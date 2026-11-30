@@ -27,7 +27,9 @@ const listeners = new Set<() => void>();
 function publish(next: Availability): void {
   if (next.back === current.back && next.forward === current.forward) return;
   current = next;
-  listeners.forEach((listener) => listener());
+  // Next's router calls history.pushState/replaceState inside useInsertionEffect, which fires `currententrychange`
+  // synchronously; notifying here would schedule a re-render during that phase (React forbids it). Notify after.
+  queueMicrotask(() => listeners.forEach((listener) => listener()));
 }
 
 function navigationApi(): NavigationApi | null {
