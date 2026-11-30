@@ -45,8 +45,17 @@ export interface ChecklistSteps {
   reviewer: number;
 }
 
-function hasText(value: string | undefined): boolean {
-  return Boolean(value && value.trim().length > 0);
+/** A rating's reason must be at least this long to submit (matches the backend's MIN_ITEM_COMMENT_LENGTH). */
+export const MIN_ITEM_COMMENT = 50;
+
+/** Characters that count towards the minimum: surrounding spaces don't. */
+export function reasonLength(value: string | undefined): number {
+  return (value ?? "").trim().length;
+}
+
+/** A KPI or value is done once it has a real rating and a reason of at least MIN_ITEM_COMMENT characters. */
+export function isExplained(rating: number | undefined | null, comment: string | undefined): boolean {
+  return rating != null && rating >= 1 && reasonLength(comment) >= MIN_ITEM_COMMENT;
 }
 
 /** A rating is a real one only from 1 up; a 0 is the form's "not chosen yet". */
@@ -54,10 +63,15 @@ function isRated(rating: number | undefined): boolean {
   return rating != null && rating >= 1;
 }
 
-function missingParts(rated: boolean, commented: boolean): string {
+function missingParts(rated: boolean, comment: string | undefined): string {
+  const length = reasonLength(comment);
+  const commented = length >= MIN_ITEM_COMMENT;
   if (rated && commented) return "";
-  if (!rated && !commented) return "rating and comment";
-  return rated ? "comment" : "rating";
+  // A started but short reason says how much is left; an empty one asks for the comment.
+  const left = MIN_ITEM_COMMENT - length;
+  const reason = length === 0 ? "comment" : `${left} more character${left === 1 ? "" : "s"}`;
+  if (!rated && !commented) return `rating and ${reason}`;
+  return rated ? reason : "rating";
 }
 
 function explainedItems(
@@ -68,12 +82,11 @@ function explainedItems(
 ): ChecklistItem[] {
   return items.map((item) => {
     const rated = isRated(ratings[item.id]);
-    const commented = hasText(comments[item.id]);
     return {
       key: `${prefix}:${item.id}`,
       label: item.name,
-      done: rated && commented,
-      missing: missingParts(rated, commented),
+      done: isExplained(ratings[item.id], comments[item.id]),
+      missing: missingParts(rated, comments[item.id]),
     };
   });
 }

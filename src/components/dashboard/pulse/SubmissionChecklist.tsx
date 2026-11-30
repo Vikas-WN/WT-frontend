@@ -11,7 +11,11 @@ const OPEN_BY_DEFAULT_UP_TO = 3;
 /** "24 need rating and comment · 1 needs comment": what is missing, counted by kind, for the collapsed bar. */
 function missingSummary(items: readonly ChecklistItem[]): string {
   const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.missing, (counts.get(item.missing) ?? 0) + 1);
+  // "12 more characters" and "3 more characters" are the same kind of gap: a reason that is still too short.
+  for (const item of items) {
+    const kind = item.missing.replace(/\d+ more characters?/, "a longer comment");
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
   return Array.from(counts, ([missing, count]) => `${count} ${count === 1 ? "needs" : "need"} ${missing}`).join(" · ");
 }
 

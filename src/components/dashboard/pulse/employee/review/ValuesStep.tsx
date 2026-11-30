@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ExplainedRatingRow, explainedRowDomId } from "@/components/dashboard/pulse/ExplainedRatingRow";
 import type { ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
+import { isExplained } from "@/utils/pulseChecklist";
 import { GroupedFocus, type FocusGroup } from "@/components/dashboard/pulse/shared/GroupedFocus";
 import type { WebknotValueItem } from "@/types/kpi";
 
@@ -59,7 +60,7 @@ export function ValuesStep({
       keyOf={(value) => value.id}
       isDone={(value) => {
         const entry = entryOf(value.id);
-        return Boolean(entry && entry.rating >= 1 && entry.comment.trim());
+        return isExplained(entry?.rating, entry?.comment);
       }}
       label="Value"
       beforeFirst={{ label: "KPIs", onClick: onBack }}

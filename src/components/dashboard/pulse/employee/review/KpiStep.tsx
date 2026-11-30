@@ -5,6 +5,7 @@ import { ExplainedRatingRow, explainedRowDomId } from "@/components/dashboard/pu
 import { NextBandNewExpectations, NextBandRowHint } from "@/components/dashboard/pulse/employee/review/NextBandHints";
 import type { ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
+import { isExplained } from "@/utils/pulseChecklist";
 import { GroupedFocus, type FocusGroup } from "@/components/dashboard/pulse/shared/GroupedFocus";
 import { useNextBandKpis } from "@/hooks/career/useNextBandKpis";
 import { formatWeight, groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
@@ -46,7 +47,7 @@ export function KpiStep({
   // A KPI counts once it has both a level and a reason.
   const isDone = (id: number) => {
     const entry = entryOf(id);
-    return Boolean(entry && entry.rating >= 1 && entry.comment.trim());
+    return isExplained(entry?.rating, entry?.comment);
   };
 
   if (ctx.kpiRows.length === 0) {
