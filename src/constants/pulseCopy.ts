@@ -23,7 +23,7 @@ export const PULSE_COPY = {
   rowCommentPlaceholder: "Why this rating? Give a specific example (required)",
   managerRowCommentPlaceholder: "Your reason for this rating (required)",
   rowNeedsBoth: "Choose a level and say why.",
-  rowNeedsComment: "Add a comment to complete this one.",
+  rowNeedsComment: "Add a comment of at least 50 characters to complete this one.",
   rowNeedsRating: "Choose a level to complete this one.",
 } as const;
 

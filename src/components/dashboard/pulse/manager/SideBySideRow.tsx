@@ -1,9 +1,11 @@
 "use client";
 
-import { RatingButtons } from "@/components/dashboard/pulse/employee/RatingButtons";
+import { ReasonCounter, shortReasonHint } from "@/components/dashboard/pulse/ReasonCounter";
+import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { pulseRatingLabel } from "@/constants/pulseRatings";
 import { cn } from "@/lib/utils";
+import { isExplained } from "@/utils/pulseChecklist";
 
 export const SIDE_BY_SIDE_GRID =
   "grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-start sm:gap-4";
@@ -56,12 +58,12 @@ export function SideBySideRow({
         ? "Higher than the employee"
         : "Lower than the employee"
       : null;
-  const complete = managerRating != null && managerComment.trim().length > 0;
+  const complete = isExplained(managerRating, managerComment);
   return (
     <div
       id={domId}
       className={cn(
-        "scroll-mt-24 rounded-2xl border bg-wt-surface-1 p-4",
+        "scroll-mt-24 rounded-2xl border bg-wt-surface-1 p-3.5 sm:p-4",
         complete ? "border-emerald-500/30" : managerRating == null ? "border-wt-border" : "border-wt-brand/30"
       )}
     >
@@ -78,7 +80,7 @@ export function SideBySideRow({
         </span>
       </div>
       <div className="space-y-1 sm:col-span-2">
-        <RatingButtons value={managerRating} onChange={onRate} disabled={disabled} label={title} />
+        <RatingSelect value={managerRating} onChange={onRate} disabled={disabled} label={title} />
         {direction ? <p className="text-xs text-amber-700 dark:text-amber-400">{direction}</p> : null}
       </div>
     </div>
@@ -99,9 +101,12 @@ export function SideBySideRow({
       aria-required="true"
       className="mt-3 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
     />
-    {managerRating != null && managerComment.trim().length === 0 ? (
-      <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{PULSE_COPY.rowNeedsComment}</p>
-    ) : null}
+    <div className="mt-1 flex items-start justify-between gap-3 text-xs">
+      <span className="text-amber-700 dark:text-amber-400" aria-live="polite">
+        {shortReasonHint(managerComment) ?? (managerRating != null && !complete ? PULSE_COPY.rowNeedsComment : null)}
+      </span>
+      <ReasonCounter comment={managerComment} />
+    </div>
     </div>
   );
 }

@@ -72,10 +72,6 @@ export function NotesTab({ submission }: { submission: MonthlySubmissionItem }) 
   const certName = (id: number) => submission.certification_details.find((c) => c.id === id)?.name ?? `Certification #${id}`;
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-wt-border bg-wt-surface-1 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Employee&apos;s self review</h3>
-        <p className="mt-1.5 whitespace-pre-wrap text-sm text-wt-text">{submission.self_review_text || "—"}</p>
-      </section>
       {submission.certifications.length > 0 || submission.recognitions_count > 0 ? (
         <section className="rounded-xl border border-wt-border bg-wt-surface-1 p-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Certifications &amp; recognition</h3>

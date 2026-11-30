@@ -85,8 +85,9 @@ export function LeaveRequestForm({
   const isLeaveType = normalizedType === "LEAVE";
   const isLeaveOrOptional = normalizedType === "LEAVE" || normalizedType === "OPTIONAL";
   const isCompOff = normalizedType === "COMP_OFF";
-  // Primary + secondary manager pickers are required for leave/optional routing (unless talent pool → HR).
-  const showManagerSelectors = (isLeaveOrOptional || isCompOff) && !routesToHr;
+  // Primary + secondary manager pickers: leave and optional leave always go to the managers the employee picks
+  // (allocation never reroutes them); comp-off keeps its own talent-pool rule.
+  const showManagerSelectors = isLeaveOrOptional || (isCompOff && !routesToHr);
 
   const selectItems = useMemo(() => {
     return leaveRequestTypeOptions.map((opt) =>
@@ -227,10 +228,9 @@ export function LeaveRequestForm({
       </div>
 
       <div className="space-y-5 border-t border-wt-border pt-6">
-        {routesToHr && isLeaveOrOptional ? (
+        {isLeaveOrOptional ? (
           <p className="rounded-lg border border-wt-border/70 bg-wt-surface-2/40 px-3 py-2 text-xs leading-relaxed text-wt-text-muted">
-            You are in the talent pool (bench or no client allocation). This leave request will go
-            directly to HR for approval.
+            Pick any managers below. HR (hr@webknot.in) is always kept informed of every leave request.
           </p>
         ) : null}
         {showManagerSelectors ? (

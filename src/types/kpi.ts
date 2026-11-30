@@ -144,7 +144,8 @@ export interface CertificationClaim {
 export interface MonthlySubmissionDraftPayload {
   month: string;
   submission_type: MonthlySubmissionType;
-  self_review_text: string;
+  /** No longer collected; the API still accepts it. */
+  self_review_text?: string;
   kpi_ratings: KpiRating[];
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];

@@ -16,8 +16,8 @@ export type ReviewStepId = "work" | "kpis" | "values" | "submit";
 export const REVIEW_STEPS: readonly { id: ReviewStepId; title: string; hint: string }[] = [
   { id: "work", title: "Work & wins", hint: "Projects, certifications" },
   { id: "kpis", title: "KPIs", hint: "Rate each KPI" },
-  { id: "values", title: "Company values", hint: "Rate + an example" },
-  { id: "submit", title: "Review & submit", hint: "Self review, send" },
+  { id: "values", title: "Webknot values", hint: "Rate + an example" },
+  { id: "submit", title: "Review & submit", hint: "Check and send" },
 ];
 
 /** Everything the form validates against — fetched once, read-only here. */
@@ -45,7 +45,6 @@ export function draftFromSubmission(row: MonthlySubmissionItem): MonthlySubmissi
   return {
     month: row.month,
     submission_type: "EMPLOYEE_MONTHLY_SUBMISSION",
-    self_review_text: row.self_review_text,
     kpi_ratings: row.kpi_ratings,
     value_ratings: row.value_ratings,
     certifications: row.certifications,
@@ -74,7 +73,7 @@ export function isEditable(row: MonthlySubmissionItem): boolean {
 }
 
 /** Each wizard step's checklist groups, by index into REVIEW_STEPS. */
-const CHECKLIST_STEPS = { projects: 0, kpis: 1, values: 2, selfReview: 3, reviewer: 3 } as const;
+const CHECKLIST_STEPS = { projects: 0, kpis: 1, values: 2, reviewer: 3 } as const;
 
 function stepProgress(groups: ChecklistGroup[], keys: string[]): StepProgress {
   return groups
@@ -105,7 +104,6 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
       valueRatings: Object.fromEntries(form.value_ratings.map((r) => [r.value_id, r.rating])),
       valueComments: Object.fromEntries(form.value_ratings.map((r) => [r.value_id, r.comment])),
       projects: { required: ctx.projectRows.length > 0, selected: selectedProjects.length, max: MAX_PROJECTS },
-      selfReviewWritten: form.self_review_text.trim().length > 0,
       reviewer: {
         required: ctx.reviewerOptions !== null,
         chosen: ctx.reviewerOptions?.some((r) => r.id === form.reviewer_id) ?? false,
@@ -119,7 +117,7 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
     work,
     kpis: stepProgress(checklist, ["kpis"]),
     values: stepProgress(checklist, ["values"]),
-    submit: stepProgress(checklist, ["self-review", "reviewer"]),
+    submit: stepProgress(checklist, ["reviewer"]),
     overall: { done: summary.done, total: summary.total },
     canSubmit: summary.complete,
     checklist,

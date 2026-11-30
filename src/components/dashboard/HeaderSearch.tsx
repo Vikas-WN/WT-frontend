@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { useCommandPalette } from "@/components/dashboard/CommandPalette";
+import { SHOW_APP_SEARCH } from "@/constants/featureFlags";
 import { modKeyLabel } from "@/lib/keyboard";
 
 /** The header's search box: a button that opens the command palette (⌘K), looking like the field in the redesign. */
@@ -16,6 +17,7 @@ export function HeaderSearch() {
     () => "Ctrl"
   );
   const shortcut = mod === "⌘" ? "⌘K" : `${mod}+K`;
+  if (!SHOW_APP_SEARCH) return null;
   return (
     <>
       <button
