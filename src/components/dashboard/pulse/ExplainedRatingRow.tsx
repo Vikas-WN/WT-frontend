@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 
-import { RatingButtons } from "@/components/dashboard/pulse/employee/RatingButtons";
+import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ export function explainedRowDomId(kind: "kpi" | "value", id: number): string {
 }
 
 /**
- * One KPI or Company Value: pick a level AND say why. The two belong together — a rating with
+ * One KPI or Webknot value: pick a level AND say why. The two belong together — a rating with
  * no reason isn't accepted — so the row shows which half is still missing rather than leaving
  * that to an error after Submit. The left edge turns green once both are in.
  */
@@ -68,7 +68,7 @@ export function ExplainedRatingRow({
         </div>
         {complete ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label="Complete" /> : null}
       </div>
-      <RatingButtons value={rated ? rating : null} onChange={onRating} disabled={disabled} label={title} />
+      <RatingSelect value={rated ? rating : null} onChange={onRating} disabled={disabled} label={title} />
       <textarea
         value={comment}
         onChange={(event) => onComment(event.target.value)}

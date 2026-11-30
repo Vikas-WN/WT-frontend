@@ -436,13 +436,6 @@ export function AdminReviewModal({
                 </div>
               ) : null}
 
-              <div>
-                <h3 className="text-sm font-semibold text-wt-text">Self review</h3>
-                <p className="mt-1.5 whitespace-pre-wrap rounded-lg border border-wt-border bg-wt-surface-2/40 p-3 text-sm text-wt-text">
-                  {submission.self_review_text || "—"}
-                </p>
-              </div>
-
               <RatingsComparison submission={submission} />
 
               {submission.manager_evaluation ? (
@@ -637,7 +630,7 @@ export function RatingsComparison({ submission }: { submission: MonthlySubmissio
   if (submission.value_details.length > 0) {
     sections.push({
       key: "values",
-      title: "Company Values",
+      title: "Webknot values",
       weight: null,
       rows: submission.value_details.map((v) => ({
         key: `v${v.id}`,

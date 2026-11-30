@@ -1,6 +1,6 @@
 "use client";
 
-import { RatingButtons } from "@/components/dashboard/pulse/employee/RatingButtons";
+import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { pulseRatingLabel } from "@/constants/pulseRatings";
 import { cn } from "@/lib/utils";
@@ -61,7 +61,7 @@ export function SideBySideRow({
     <div
       id={domId}
       className={cn(
-        "scroll-mt-24 rounded-2xl border bg-wt-surface-1 p-4",
+        "scroll-mt-24 rounded-2xl border bg-wt-surface-1 p-3.5 sm:p-4",
         complete ? "border-emerald-500/30" : managerRating == null ? "border-wt-border" : "border-wt-brand/30"
       )}
     >
@@ -78,7 +78,7 @@ export function SideBySideRow({
         </span>
       </div>
       <div className="space-y-1 sm:col-span-2">
-        <RatingButtons value={managerRating} onChange={onRate} disabled={disabled} label={title} />
+        <RatingSelect value={managerRating} onChange={onRate} disabled={disabled} label={title} />
         {direction ? <p className="text-xs text-amber-700 dark:text-amber-400">{direction}</p> : null}
       </div>
     </div>

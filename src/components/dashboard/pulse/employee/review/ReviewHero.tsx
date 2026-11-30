@@ -2,15 +2,14 @@
 
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
-import { ScoreRing } from "@/components/dashboard/pulse/shared/ScoreRing";
 import type { SaveState } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { cn } from "@/lib/utils";
 import { formatMonthLabel } from "@/utils/pulseMonth";
 
 const SAVE_COPY: Record<SaveState, { label: string; tone: string }> = {
-  saved: { label: "All changes saved", tone: "text-emerald-700 dark:text-emerald-400" },
+  saved: { label: "Saved", tone: "text-emerald-700 dark:text-emerald-400" },
   saving: { label: "Saving…", tone: "text-wt-text-muted" },
-  error: { label: "Couldn't save — we'll retry on your next edit", tone: "text-rose-600 dark:text-rose-400" },
+  error: { label: "Couldn't save, will retry on your next edit", tone: "text-rose-600 dark:text-rose-400" },
 };
 
 function SaveIndicator({ state }: { state: SaveState }) {
@@ -24,45 +23,60 @@ function SaveIndicator({ state }: { state: SaveState }) {
   );
 }
 
-/** The top of the review: which month, how far along, and what is still missing — with the autosave state beside it. */
+/** The top of the review, kept to two lines: which month and the autosave state, then one progress bar with what is next. */
 export function ReviewHero({
   month,
   done,
   total,
   missing,
   saveState,
+  onJumpToNext,
 }: {
   month: string;
   done: number;
   total: number;
   missing: readonly string[];
   saveState: SaveState;
+  /** Take the person to the first thing still missing. */
+  onJumpToNext?: () => void;
 }) {
   const pct = total === 0 ? 100 : Math.round((done / total) * 100);
   const complete = pct === 100 && missing.length === 0;
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_120%_at_0%_0%,color-mix(in_srgb,var(--wt-brand)_9%,transparent),transparent_60%)]"
-      />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-        <ScoreRing percent={pct} size={76} stroke={7} tone={complete ? "success" : "brand"} label="Review completion">
-          <span className="text-lg font-bold tabular-nums text-wt-text">{pct}%</span>
-        </ScoreRing>
-        <div className="min-w-0 sm:flex-1 sm:basis-56">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--wt-brand)]">Self review</p>
-          <h2 className="mt-0.5 text-xl font-bold tracking-[-0.02em] text-wt-text sm:text-2xl">{formatMonthLabel(month)}</h2>
-          <p className="mt-1 text-sm text-wt-text-muted [overflow-wrap:anywhere]">
-            {complete
-              ? "Everything's in. Head to Submit when you're ready."
-              : missing.length > 0
-                ? `${missing.length} ${missing.length === 1 ? "thing" : "things"} left. Next up: ${missing[0]}`
-                : "Work through the steps — your answers save as you go."}
-          </p>
-        </div>
+    <section className="rounded-2xl border border-wt-border bg-wt-surface-1 px-4 py-3 sm:px-5" aria-label="Review progress">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="text-base font-semibold tracking-[-0.01em] text-wt-text">
+          Self review <span className="font-normal text-wt-text-muted">· {formatMonthLabel(month)}</span>
+        </h2>
         <SaveIndicator state={saveState} />
       </div>
+      <div className="mt-2.5 flex items-center gap-3">
+        <div
+          className="h-1.5 flex-1 overflow-hidden rounded-full bg-wt-surface-3"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Review completion"
+        >
+          <div className={cn("h-full rounded-full transition-[width] duration-500", complete ? "bg-emerald-500" : "bg-[var(--wt-brand)]")} style={{ width: `${pct}%` }} />
+        </div>
+        <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums text-wt-text">{pct}%</span>
+      </div>
+      {missing.length > 0 && !complete ? (
+        <button
+          type="button"
+          onClick={onJumpToNext}
+          disabled={!onJumpToNext}
+          className="mt-1.5 block w-full truncate rounded text-left text-xs text-wt-text-muted hover:text-wt-text enabled:underline-offset-2 enabled:hover:underline disabled:cursor-default"
+        >
+          {missing.length} left · Next: {missing[0]}
+        </button>
+      ) : (
+        <p className="mt-1.5 truncate text-xs text-wt-text-muted">
+          {complete ? "Everything's in. Head to Submit when you're ready." : "Work through the steps. Your answers save as you go."}
+        </p>
+      )}
     </section>
   );
 }

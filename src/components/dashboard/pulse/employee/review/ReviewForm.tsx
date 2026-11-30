@@ -11,7 +11,10 @@ import { WorkStep } from "@/components/dashboard/pulse/employee/review/WorkStep"
 import { REVIEW_STEPS, type ReviewContext, type ReviewStepId } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import { useReviewForm } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { ReviewHero } from "@/components/dashboard/pulse/employee/review/ReviewHero";
+import { SubmissionChecklist } from "@/components/dashboard/pulse/SubmissionChecklist";
+import { PULSE_COPY } from "@/constants/pulseCopy";
 import { Button } from "@/components/ui/button";
+import type { ChecklistGroup, ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 
 function RevisionNotice({ submission }: { submission: MonthlySubmissionItem }) {
@@ -45,28 +48,64 @@ export function ReviewForm({
 }) {
   const api = useReviewForm(initial, ctx, onSubmitted);
   const [step, setStep] = useState<ReviewStepId>("work");
+  // A request from "What's left" to open one KPI or value; cleared as soon as the person moves on by themselves.
+  const [target, setTarget] = useState<{ step: ReviewStepId; key: number; nonce: number } | null>(null);
+  const selectStep = (next: ReviewStepId) => {
+    setTarget(null);
+    setStep(next);
+  };
   const index = REVIEW_STEPS.findIndex((s) => s.id === step);
   const isLast = index === REVIEW_STEPS.length - 1;
   const { progress } = api;
 
+  const goTo = (offset: number) => selectStep(REVIEW_STEPS[Math.min(REVIEW_STEPS.length - 1, Math.max(0, index + offset))].id);
+  // Open whatever a "What's left" line points at: its step, and for a KPI or value the item itself.
+  const jumpTo = (group: ChecklistGroup, item: ChecklistItem) => {
+    const [kind, rawId] = item.key.split(":");
+    const stepId = REVIEW_STEPS[group.step ?? 0]?.id ?? "work";
+    const id = Number(rawId);
+    setTarget(kind === "kpi" || kind === "value" ? { step: kind === "kpi" ? "kpis" : "values", key: id, nonce: (target?.nonce ?? 0) + 1 } : null);
+    setStep(stepId);
+  };
+  const jumpToNext = () => {
+    for (const group of progress.checklist) {
+      const item = group.items.find((i) => !i.done);
+      if (item) return jumpTo(group, item);
+    }
+  };
+  const targetFor = (id: ReviewStepId) => (target && target.step === id ? { key: target.key, nonce: target.nonce } : null);
+  // KPIs and Webknot values carry their own Back / Next (item by item), so the shared bar is only for the other two.
+  const stepHasOwnNav = step === "kpis" || step === "values";
+
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="mx-auto min-w-0 max-w-3xl space-y-4">
       {needsRevision ? <RevisionNotice submission={initial} /> : null}
 
-      <ReviewHero month={initial.month} done={progress.overall.done} total={progress.overall.total} missing={progress.missing} saveState={api.saveState} />
+      <ReviewHero month={initial.month} done={progress.overall.done} total={progress.overall.total} missing={progress.missing} saveState={api.saveState} onJumpToNext={jumpToNext} />
 
-      <div className="grid gap-4 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
-        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <StepRail active={step} progress={progress} onSelect={setStep} />
-        </div>
-        <div className="min-w-0 space-y-4">
-          {step === "work" ? <WorkStep api={api} ctx={ctx} projectsLoading={projectsLoading} /> : null}
-          {step === "kpis" ? <KpiStep api={api} ctx={ctx} /> : null}
-          {step === "values" ? <ValuesStep api={api} ctx={ctx} /> : null}
-          {step === "submit" ? <SubmitStep api={api} ctx={ctx} /> : null}
+      <StepRail active={step} progress={progress} onSelect={selectStep} />
 
-          <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl border border-wt-border bg-wt-surface-1/90 px-3 py-2.5 shadow-[var(--wt-shadow-lg)] backdrop-blur-md sm:px-4">
-            <Button type="button" variant="outline" onClick={() => setStep(REVIEW_STEPS[Math.max(0, index - 1)].id)} disabled={index === 0}>
+      {step !== "submit" && !progress.canSubmit ? (
+        <details className="group rounded-xl border border-wt-border bg-wt-surface-1">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-wt-text [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 truncate">
+              {PULSE_COPY.checklistTitle} <span className="font-normal text-wt-text-muted">· {progress.missing.length} to go</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-wt-text-muted transition-transform group-open:rotate-90" aria-hidden />
+          </summary>
+          <SubmissionChecklist groups={progress.checklist} onSelect={jumpTo} className="max-h-[50vh] overflow-y-auto rounded-t-none border-0 border-t p-4" />
+        </details>
+      ) : null}
+
+      <div className="min-w-0 space-y-4">
+        {step === "work" ? <WorkStep api={api} ctx={ctx} projectsLoading={projectsLoading} /> : null}
+        {step === "kpis" ? <KpiStep api={api} ctx={ctx} onBack={() => goTo(-1)} onNext={() => goTo(1)} target={targetFor("kpis")} /> : null}
+        {step === "values" ? <ValuesStep api={api} ctx={ctx} onBack={() => goTo(-1)} onNext={() => goTo(1)} target={targetFor("values")} /> : null}
+        {step === "submit" ? <SubmitStep api={api} ctx={ctx} onJump={jumpTo} /> : null}
+
+        {stepHasOwnNav ? null : (
+          <div className="flex items-center justify-between gap-3">
+            <Button type="button" variant="ghost" size="sm" onClick={() => goTo(-1)} disabled={index === 0}>
               <ChevronLeft className="size-4" /> Back
             </Button>
             {isLast ? (
@@ -79,12 +118,12 @@ export function ReviewForm({
                 </Button>
               </div>
             ) : (
-              <Button type="button" variant="brand" onClick={() => setStep(REVIEW_STEPS[index + 1].id)}>
+              <Button type="button" variant="brand" size="sm" onClick={() => goTo(1)}>
                 Next <ChevronRight className="size-4" />
               </Button>
             )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

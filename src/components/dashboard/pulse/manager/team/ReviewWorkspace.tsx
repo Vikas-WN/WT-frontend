@@ -85,20 +85,21 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const tabs: { id: ReviewTab; label: string; badge?: string }[] = [
     { id: "kpis", label: "KPIs", badge: `${checklist.find((g) => g.key === "kpis")?.items.filter((i) => i.done).length ?? 0}/${submission.kpi_details.length}` },
     { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${submission.value_ratings.length}` },
-    { id: "notes", label: "Employee notes" },
+    // Only when there is something to read: certifications the employee claimed, or recognition they received.
+    ...(submission.certifications.length > 0 || submission.recognitions_count > 0 ? [{ id: "notes" as const, label: "Certifications" }] : []),
   ];
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
       <header className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--wt-brand-soft)] text-sm font-semibold text-[var(--wt-brand)]" aria-hidden>{initials(submission.employee.name)}</span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-base font-semibold text-wt-text">{submission.employee.name}</h2>
             <p className="truncate text-xs text-wt-text-muted">{formatMonthLabel(submission.month)} · {submission.employee.emp_id ?? submission.employee.email}</p>
             {others.length > 0 ? <p className="mt-0.5 flex items-center gap-1.5 text-xs text-wt-text-muted"><Users className="size-3.5" /> Reviewing together with {others.join(", ")}</p> : null}
           </div>
-          <div className="w-32 shrink-0 text-right">
+          <div className="w-full shrink-0 sm:w-32 sm:text-right">
             <p className="text-xs font-semibold tabular-nums text-wt-text">{summary.done}/{summary.total} done</p>
             <ProgressBar done={summary.done} total={summary.total} className="mt-1.5" />
           </div>

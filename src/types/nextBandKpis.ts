@@ -2,6 +2,10 @@ export type NextBandKpi = {
   kpi_name: string;
   /** Returned by the API but intentionally not shown in the UI. */
   weightage: number;
+  /** KPI parameter group (e.g. "Technical Excellence"); null/absent for KPIs defined without one. */
+  parameter?: string | null;
+  /** What good looks like at the next band; null/absent when HR did not write any. */
+  evaluation_criteria?: string | null;
 };
 
 export type NextBandDesignationKpis = {

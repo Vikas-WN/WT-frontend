@@ -34,9 +34,9 @@ test("a fully explained form is complete", () => {
     ...base,
     kpiRatings: { 1: 4, 2: 5 }, kpiComments: { 1: "a", 2: "b" },
     valueRatings: { 7: 3, 8: 4 }, valueComments: { 7: "c", 8: "d" },
-    projects: { required: true, selected: 2, max: 3 }, selfReviewWritten: true, reviewer: { required: false, chosen: false },
+    projects: { required: true, selected: 2, max: 3 }, reviewer: { required: false, chosen: false },
   });
-  assert.deepEqual(summarizeChecklist(groups), { done: 6, total: 6, remaining: 0, complete: true });
+  assert.deepEqual(summarizeChecklist(groups), { done: 5, total: 5, remaining: 0, complete: true });
 });
 
 test("projects: at least one and no more than the cap; skipped when the employee has none", () => {
@@ -57,8 +57,9 @@ test("the reviewer item only exists for roles that must choose one", () => {
 });
 
 test("groups carry the wizard step they are filled in on, so a gap can link to it", () => {
-  const groups = buildChecklist({ ...base, selfReviewWritten: false }, { kpis: 1, values: 2, selfReview: 4 });
-  assert.deepEqual([group(groups, "kpis").step, group(groups, "values").step, group(groups, "self-review").step], [1, 2, 4]);
+  const groups = buildChecklist({ ...base, reviewer: { required: true, chosen: false } }, { kpis: 1, values: 2, reviewer: 3 });
+  assert.deepEqual([group(groups, "kpis").step, group(groups, "values").step, group(groups, "reviewer").step], [1, 2, 3]);
+  assert.equal(group(groups, "self-review"), undefined, "the written self review is no longer part of the checklist");
 });
 
 test("a manager's checklist is just the items to rate and explain, in the order given", () => {

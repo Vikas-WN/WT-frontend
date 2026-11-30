@@ -29,13 +29,12 @@ export interface ChecklistInput {
   kpis: readonly NamedItem[];
   kpiRatings: Readonly<Record<number, number>>;
   kpiComments: Readonly<Record<number, string>>;
-  /** Company Values to be rated — for a manager, only those the employee rated. */
+  /** Webknot values to be rated — for a manager, only those the employee rated. */
   values: readonly NamedItem[];
   valueRatings: Readonly<Record<number, number>>;
   valueComments: Readonly<Record<number, string>>;
   /** Employee self-review only: the parts that aren't KPIs or values. */
   projects?: { required: boolean; selected: number; max: number };
-  selfReviewWritten?: boolean;
   reviewer?: { required: boolean; chosen: boolean };
 }
 
@@ -43,7 +42,6 @@ export interface ChecklistSteps {
   projects: number;
   kpis: number;
   values: number;
-  selfReview: number;
   reviewer: number;
 }
 
@@ -112,25 +110,9 @@ export function buildChecklist(input: ChecklistInput, steps?: Partial<ChecklistS
   if (input.values.length > 0) {
     groups.push({
       key: "values",
-      title: "Company Values",
+      title: "Webknot values",
       step: steps?.values,
       items: explainedItems("value", input.values, input.valueRatings, input.valueComments),
-    });
-  }
-
-  if (input.selfReviewWritten !== undefined) {
-    groups.push({
-      key: "self-review",
-      title: "Self review",
-      step: steps?.selfReview,
-      items: [
-        {
-          key: "self-review",
-          label: "Write your self review",
-          done: input.selfReviewWritten,
-          missing: input.selfReviewWritten ? "" : "write it",
-        },
-      ],
     });
   }
 
