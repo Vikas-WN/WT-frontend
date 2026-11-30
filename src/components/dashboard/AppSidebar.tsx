@@ -7,6 +7,7 @@ import { useState, useRef, useEffect, useSyncExternalStore, type ReactNode } fro
 
 import { AccountMenu } from "@/components/dashboard/AccountMenu";
 import { SIDEBAR_BACKDROP_CLASS } from "@/components/dashboard/ui/sidebarLayout";
+import { SHOW_PULSE_NAV } from "@/constants/featureFlags";
 import { APP_NAV_FOOTER, APP_NAVIGATION, type AppNavEntry } from "@/constants/sidebarNavigation";
 import { dashboardHref } from "@/constants/routes";
 import type { NavItem } from "@/constants/dashboardNavigation";
@@ -134,7 +135,7 @@ export function AppSidebar({
   const [reportsOpen, setReportsOpen] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const allowed = visibleIds(visibleNavigation);
-  const isAllowed = (entry: AppNavEntry) => (entry.alwaysVisible ? canAccessProfile || entry.navId !== "profile" : allowed.has(entry.navId));
+  const isAllowed = (entry: AppNavEntry) => (entry.navId === "pulse" && !SHOW_PULSE_NAV ? false : entry.alwaysVisible ? canAccessProfile || entry.navId !== "profile" : allowed.has(entry.navId));
 
   const activeFor = (entry: AppNavEntry) => {
     if (entry.navId === "learning") return isLearningRoute;

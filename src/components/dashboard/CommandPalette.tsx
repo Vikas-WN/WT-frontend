@@ -27,6 +27,7 @@ import {
   employeeDirectoryProfilePath,
   DASHBOARD_ROUTES,
 } from "@/constants/routes";
+import { SHOW_APP_SEARCH } from "@/constants/featureFlags";
 import { cn } from "@/lib/utils";
 
 type PageHit = { id: string; label: string; href: string };
@@ -167,6 +168,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   // Cmd/Ctrl+K toggles the palette from anywhere.
   useEffect(() => {
+    if (!SHOW_APP_SEARCH) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
