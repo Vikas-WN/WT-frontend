@@ -165,7 +165,7 @@ import { formatLeaveDaysCount } from "@/utils/leaveRequestDisplay";
 import { useNonOptionalHolidayDates } from "@/hooks/leave/useNonOptionalHolidayDates";
 import { useSelfProfile } from "@/hooks/useSelfProfile";
 import { buildUserRequestBody } from "@/utils/leaveRequestPayload";
-import { activeAllocationsRequireClientApproval, isTalentPoolLeaveRouting } from "@/utils/leaveAllocations";
+import { activeAllocationsRequireClientApproval } from "@/utils/leaveAllocations";
 import { RequestReversalActions } from "@/components/dashboard/leave/RequestReversalActions";
 import { emailsNeedingNameLookup, mapWithConcurrency, NAME_LOOKUP_CONCURRENCY } from "@/utils/requestNameLookups";
 import { useLeaveAttachmentRequirement } from "@/hooks/leave/useLeaveAttachmentRequirement";
@@ -426,9 +426,6 @@ export function LeavePageClient() {
     Array<Record<string, unknown>>
   >([]);  
   const [profileAssignedProjectsLoading, setProfileAssignedProjectsLoading] = useState(false);
-  // UI state: whether the allocations were actually read. Until they have been (or if reading them failed) we do not know
-  // whether the person is on the bench, so the manager pickers stay visible and the server decides.
-  const [allocationsKnown, setAllocationsKnown] = useState(false);
   const [timelogs, setTimelogs] = useState<Array<Record<string, unknown>>>([]);
   const [managerEmailsForHr, setManagerEmailsForHr] = useState<string[]>([]);
   const [timelogProjects, setTimelogProjects] = useState<Array<{ code: string; name: string }>>([]);
@@ -842,13 +839,6 @@ export function LeavePageClient() {
     leaveRequestForm.request_type
   );
 
-  const routesLeaveWfhToHr = useMemo(
-    () =>
-      allocationsKnown &&
-      !profileAssignedProjectsLoading &&
-      isTalentPoolLeaveRouting(myAllocationRowsForLeave),
-    [allocationsKnown, myAllocationRowsForLeave, profileAssignedProjectsLoading]
-  );
 
   useEffect(() => {
     if (leaveSubTab === "wfh") {
@@ -950,7 +940,6 @@ export function LeavePageClient() {
             ? normalizeAssignedProjects(toPagedRows(assignedResult.value.data ?? assignedResult.value))
             : [];
         setMyActiveAllocations(myAllocations);
-        setAllocationsKnown(allocationsResult.status === "fulfilled");
         setProfileAssignedProjects(mergeProjectAndAllocationData(normalizedProjects, myAllocations));
         setProfileAssignedProjectsLoading(false);
       })();
@@ -1910,7 +1899,6 @@ export function LeavePageClient() {
                                     attachmentRequired={leaveAttachmentNeeded}
                                     attachmentFile={leaveAttachmentFile}
                                     onAttachmentFileChange={setLeaveAttachmentFile}
-                                    routesToHr={routesLeaveWfhToHr}
                                     actionLoading={actionLoading || profileAssignedProjectsLoading}
                                     leaveRequestTypeOptions={leaveRequestTypeOptions}
                                     onViewCompOffCredits={() => setCompOffCreditsOpen(true)}
@@ -1969,7 +1957,6 @@ export function LeavePageClient() {
                                         }
                                         
                                         if (
-                                          !routesLeaveWfhToHr &&
                                           (normalizeUserRequestType(requestType) === "LEAVE" ||
                                            normalizeUserRequestType(requestType) === "OPTIONAL" ||
                                            normalizeUserRequestType(requestType) === "COMP_OFF") &&
@@ -1979,7 +1966,6 @@ export function LeavePageClient() {
                                         }
                                         
                                         if (
-                                          !routesLeaveWfhToHr &&
                                           (normalizeUserRequestType(requestType) === "LEAVE" ||
                                            normalizeUserRequestType(requestType) === "OPTIONAL" ||
                                            normalizeUserRequestType(requestType) === "COMP_OFF") &&
@@ -2155,12 +2141,11 @@ export function LeavePageClient() {
                                               ? leaveRequestForm.client_approval
                                               : undefined,
                                             selected_manager_emails:
-                                              isLeaveOrOptional && !routesLeaveWfhToHr
+                                              isLeaveOrOptional
                                                 ? selectedLeaveManagerEmails
                                                 : undefined,
                                             secondary_manager_emails:
                                               isLeaveOrOptional &&
-                                              !routesLeaveWfhToHr &&
                                               selectedAdditionalRecipientEmails.length
                                                 ? selectedAdditionalRecipientEmails
                                                 : undefined,
@@ -2169,7 +2154,6 @@ export function LeavePageClient() {
                                             ...(editingLeaveRequestId
                                               ? { userRequestId: Number(editingLeaveRequestId) }
                                               : {}),
-                                            routesToHr: routesLeaveWfhToHr,
                                           }
                                         );
                                         if (editingLeaveRequestId) {

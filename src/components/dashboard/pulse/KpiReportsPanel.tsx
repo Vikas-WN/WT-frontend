@@ -295,7 +295,6 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
                       <div className="space-y-4 border-t border-wt-border px-4 py-4">
                         <RatingsComparison submission={row} />
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <ReportNote title="Employee self review" text={row.self_review_text} />
                           <ReportNote
                             title={`Manager comments${row.manager_review?.reviewed_by ? ` · ${row.manager_review.reviewed_by}` : ""}`}
                             text={row.manager_evaluation?.comments || row.manager_review?.comments}

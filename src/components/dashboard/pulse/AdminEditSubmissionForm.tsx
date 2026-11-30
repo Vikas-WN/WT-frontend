@@ -64,7 +64,6 @@ export function AdminEditSubmissionForm({
 
   const initial = useMemo(
     () => ({
-      selfText: submission.self_review_text,
       empKpi: toMap(submission.kpi_ratings, (r) => r.kpi_id, (r) => r.rating),
       empValue: toMap(submission.value_ratings, (r) => r.value_id, (r) => r.rating),
       mgrKpi: fromRecord(submission.manager_evaluation?.kpi_ratings),
@@ -74,7 +73,6 @@ export function AdminEditSubmissionForm({
     [submission]
   );
 
-  const [selfText, setSelfText] = useState(initial.selfText);
   const [empKpi, setEmpKpi] = useState<Ratings>(initial.empKpi);
   const [empValue, setEmpValue] = useState<Ratings>(initial.empValue);
   const [mgrKpi, setMgrKpi] = useState<Ratings>(initial.mgrKpi);
@@ -107,7 +105,6 @@ export function AdminEditSubmissionForm({
 
   const buildPayload = (): AdminEditPayload => {
     const payload: AdminEditPayload = { reason: reason.trim() };
-    if (selfText.trim() !== initial.selfText.trim()) payload.self_review_text = selfText;
     const ek = changed(empKpi, initial.empKpi);
     if (ek.length) payload.kpi_ratings = ek.map(({ id, rating }) => ({ kpi_id: id, rating, comment: "" }));
     const ev = changed(empValue, initial.empValue);
@@ -157,19 +154,6 @@ export function AdminEditSubmissionForm({
       <div className={INFO_BANNER_CLASS}>
         Editing as HR. The review stays where it is in the workflow; the change is logged with your reason
         and the employee{hasManager ? " and manager are" : " is"} notified.
-      </div>
-
-      <div>
-        <label className="text-sm font-semibold text-wt-text" htmlFor="edit-self-review">
-          Employee self review
-        </label>
-        <textarea
-          id="edit-self-review"
-          value={selfText}
-          onChange={(e) => setSelfText(e.target.value)}
-          rows={4}
-          className={TEXTAREA_CLASS}
-        />
       </div>
 
       {rows.length > 0 ? (

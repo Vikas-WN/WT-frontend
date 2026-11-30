@@ -2,9 +2,11 @@
 
 import { CheckCircle2 } from "lucide-react";
 
-import { RatingButtons } from "@/components/dashboard/pulse/employee/RatingButtons";
+import { ReasonCounter, shortReasonHint } from "@/components/dashboard/pulse/ReasonCounter";
+import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { cn } from "@/lib/utils";
+import { MIN_ITEM_COMMENT, reasonLength } from "@/utils/pulseChecklist";
 
 /** The DOM id a checklist item scrolls to. */
 export function explainedRowDomId(kind: "kpi" | "value", id: number): string {
@@ -12,7 +14,7 @@ export function explainedRowDomId(kind: "kpi" | "value", id: number): string {
 }
 
 /**
- * One KPI or Company Value: pick a level AND say why. The two belong together — a rating with
+ * One KPI or Webknot value: pick a level AND say why. The two belong together — a rating with
  * no reason isn't accepted — so the row shows which half is still missing rather than leaving
  * that to an error after Submit. The left edge turns green once both are in.
  */
@@ -38,15 +40,11 @@ export function ExplainedRatingRow({
   disabled?: boolean;
 }) {
   const rated = rating != null && rating >= 1;
-  const commented = comment.trim().length > 0;
+  const commented = reasonLength(comment) >= MIN_ITEM_COMMENT;
   const complete = rated && commented;
   const hint = complete
     ? null
-    : !rated && !commented
-      ? PULSE_COPY.rowNeedsBoth
-      : rated
-        ? PULSE_COPY.rowNeedsComment
-        : PULSE_COPY.rowNeedsRating;
+    : (shortReasonHint(comment) ?? (!rated && !commented ? PULSE_COPY.rowNeedsBoth : rated ? PULSE_COPY.rowNeedsComment : PULSE_COPY.rowNeedsRating));
 
   return (
     <div
@@ -58,7 +56,7 @@ export function ExplainedRatingRow({
     >
       <span
         aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-1 transition-colors", complete ? "bg-emerald-500" : rated || commented ? "bg-[var(--wt-brand)]/60" : "bg-wt-border-md")}
+        className={cn("absolute inset-y-0 left-0 w-1 transition-colors", complete ? "bg-emerald-500" : rated || reasonLength(comment) > 0 ? "bg-[var(--wt-brand)]/60" : "bg-wt-border-md")}
       />
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -68,7 +66,7 @@ export function ExplainedRatingRow({
         </div>
         {complete ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label="Complete" /> : null}
       </div>
-      <RatingButtons value={rated ? rating : null} onChange={onRating} disabled={disabled} label={title} />
+      <RatingSelect value={rated ? rating : null} onChange={onRating} disabled={disabled} label={title} />
       <textarea
         value={comment}
         onChange={(event) => onComment(event.target.value)}
@@ -84,7 +82,7 @@ export function ExplainedRatingRow({
         <span className={hint ? "text-amber-700 dark:text-amber-400" : "text-transparent"} aria-live="polite">
           {hint ?? "·"}
         </span>
-        <span className="tabular-nums text-wt-text-faint">{comment.length}/1000</span>
+        <ReasonCounter comment={comment} />
       </div>
     </div>
   );

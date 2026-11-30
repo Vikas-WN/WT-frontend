@@ -159,7 +159,7 @@ export function WebknotValuesPanel() {
         <div>
           <h3 className="text-sm font-semibold text-wt-text">WebKnot Values</h3>
           <p className="mt-0.5 text-xs text-wt-text-muted">
-            The company values every employee rates themselves on each month — 10% of the RTP score.
+            The Webknot values every employee rates themselves on each month — 10% of the RTP score.
           </p>
         </div>
         <Button type="button" onClick={openAdd} className="shrink-0">

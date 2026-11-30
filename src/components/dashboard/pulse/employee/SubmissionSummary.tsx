@@ -2,7 +2,7 @@
 
 import { Quote } from "lucide-react";
 
-import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/RatingButtons";
+import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/ratingTone";
 import { NextBandKpisDropdown } from "@/components/dashboard/pulse/employee/promotion/NextBandKpisDropdown";
 import { StagePipeline } from "@/components/dashboard/pulse/shared/StagePipeline";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
@@ -100,7 +100,7 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
         ))}
         {submission.value_ratings.length > 0 ? (
           <>
-            <p className="border-t border-wt-border bg-wt-surface-2/60 px-4 py-1.5 text-xs font-semibold text-wt-text-muted">Company values</p>
+            <p className="border-t border-wt-border bg-wt-surface-2/60 px-4 py-1.5 text-xs font-semibold text-wt-text-muted">Webknot values</p>
             {submission.value_ratings.map((v) => (
               <div key={v.value_id} className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2 border-t border-wt-border px-4 py-2.5">
                 <span className="truncate text-sm text-wt-text">{submission.value_details.find((d) => d.id === v.value_id)?.name ?? `Value #${v.value_id}`}</span>
@@ -113,13 +113,6 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
       </section>
 
       <NextBandKpisDropdown />
-
-      {submission.self_review_text ? (
-        <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Your self review</h3>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm text-wt-text">{submission.self_review_text}</p>
-        </section>
-      ) : null}
     </div>
   );
 }
