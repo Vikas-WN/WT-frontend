@@ -1,7 +1,7 @@
 /**
  * Master switch for the Pulse feature in the UI.
  *
- * `false` on the prod branch: Pulse is hidden from the sidebar, the command palette and search, the Settings page,
- * and /dashboard/pulse sends people home. Nothing is removed — set this back to `true` to turn Pulse on again.
+ * When `false`: Pulse is hidden from the sidebar, the command palette and search, the Settings page,
+ * and /dashboard/pulse sends people home. Nothing is removed — `true` turns Pulse on (it is on in production as of 2026-12-03).
  */
-export const PULSE_ENABLED = false;
+export const PULSE_ENABLED = true;
