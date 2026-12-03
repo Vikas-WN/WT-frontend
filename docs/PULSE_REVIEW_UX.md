@@ -71,7 +71,7 @@ Every Pulse screen fits from 320px up. The rules that keep it so: a grid that ge
 
 ## Handbook
 
-The in-app handbook (`/guide`) has a Pulse section: wording in `content/guide/pulseChapters.ts`, screenshots (light and dark, made-up people) in `public/guide/pulse/`. It is hidden wherever Pulse is (`SHOW_PULSE_NAV`). Retake the screenshots when a Pulse screen changes noticeably.
+The in-app handbook (`/guide`) has a Pulse section: wording in `content/guide/pulseChapters.ts`, screenshots (light and dark, made-up people) in `public/guide/pulse/`. It follows Pulse's visibility (`SHOW_PULSE_NAV`, now on in every environment including prod). Retake the screenshots when a Pulse screen changes noticeably.
 
 ## Approval flow
 
