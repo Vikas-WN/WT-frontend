@@ -19,7 +19,6 @@ import {
 } from "@/components/dashboard/ui/wtTable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { showErrorToast, showSuccessToast, showMissingFieldsToast } from "@/lib/toast";
-import { showActionSplash } from "@/lib/actionSplash";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -174,12 +173,11 @@ import { LEAVE_ATTACHMENT_COPY, leaveAttachmentRequired } from "@/utils/leaveAtt
 import { LEAVE_DECIDED_BY_SECONDARY_LABEL } from "@/constants/leaveRequest";
 import { REQUEST_REVERSAL_COPY } from "@/constants/requestReversal";
 import { LeaveHowItWorks } from "@/components/dashboard/leave/LeaveHowItWorks";
-import { LeaveYearSummaryStrip } from "@/components/dashboard/leave/LeaveYearSummaryStrip";
 import { LeaveBalanceSummary } from "@/components/dashboard/leave/LeaveBalanceSummary";
 import { HrLeaveBalancesPanel } from "@/components/dashboard/leave/HrLeaveBalancesPanel";
 import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
 import { LEAVE_QUERY_ROOT } from "@/constants/leaveQueryKeys";
-import { CONTENT_CARD_CLASS, FILTER_BAR_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { CONTENT_CARD_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { cn } from "@/lib/utils";
 
 
@@ -949,8 +947,7 @@ export function LeavePageClient() {
 
   async function runAction(
     label: string,
-    fn: () => Promise<unknown>,
-    options?: { splash?: boolean }
+    fn: () => Promise<unknown>
   ) {
     setActionLoading(true);
     setActionBusyLabel(label);
@@ -960,12 +957,7 @@ export function LeavePageClient() {
         return;
       }
 
-      const message = formatActionSuccessMessage(label);
-      showSuccessToast(message);
-      // Centre-screen tick as well — corner toasts are easy to miss on phones.
-      if (options?.splash !== false) {
-        showActionSplash(message);
-      }
+      showSuccessToast(formatActionSuccessMessage(label));
     } catch (error) {
       const backendMessage =
         error instanceof ApiError
@@ -1809,15 +1801,15 @@ export function LeavePageClient() {
   const leaveTabItems = useMemo(() => {
     if (isTeamLeaveRoute) {
       return [
-        canViewTeamLeave ? { value: "team", label: "Team Requests" } : null,
-        canViewOrgLeaveRequests ? { value: "org", label: "All Employee Requests" } : null,
+        canViewTeamLeave ? { value: "team", label: "My team" } : null,
+        canViewOrgLeaveRequests ? { value: "org", label: "Everyone" } : null,
         hasHrAccess ? { value: "balances", label: "Balances" } : null,
       ].filter((item): item is { value: string; label: string } => Boolean(item));
     }
 
     return [
-      { value: "my", label: "Leave Requests" },
-      showCompOffTab ? { value: "comp-off", label: "Compensation Off Credit" } : null,
+      { value: "my", label: "Leave" },
+      showCompOffTab ? { value: "comp-off", label: "Comp-off credit" } : null,
     ].filter((item): item is { value: string; label: string } => Boolean(item));
   }, [
     canViewTeamLeave,
@@ -1882,7 +1874,6 @@ export function LeavePageClient() {
                               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
                                 <div className="order-2 space-y-6">
                                   <LeaveBalanceSummary selectedType={normalizeUserRequestType(leaveRequestForm.request_type)} />
-                                  {normalizeUserRequestType(leaveRequestForm.request_type) !== "COMP_OFF" ? <LeaveYearSummaryStrip /> : null}
                                   <LeaveHowItWorks />
                                 </div>
                                 <section className={cn(CONTENT_CARD_CLASS, "order-1 p-5 sm:p-7")} aria-label="New request">
@@ -2199,7 +2190,7 @@ export function LeavePageClient() {
                                     pagination={myLeavePagination}
                                     highlightRequestId={highlightRequestId}
                                     actionLoading={actionLoading}
-                                    onRefresh={() => runAction("Refresh my requests", loadMyLeaveRequests, { splash: false })}
+                                    onRefresh={() => runAction("Refresh my requests", loadMyLeaveRequests)}
                                     fromDate={myRequestsFromDate}
                                     toDate={myRequestsToDate}
                                     onFromDateChange={setMyRequestsFromDate}
@@ -2291,48 +2282,46 @@ export function LeavePageClient() {
                           ) : null}
                           {(leaveSubTab === "team" || leaveSubTab === "org") && canViewTeamLeave ? (
                           <div className="space-y-5">
-                        <div className={FILTER_BAR_CLASS}>
-                          <div className="flex flex-col gap-3">
-                            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
-                              <div className="w-full sm:min-w-[140px] sm:flex-1">
-                                <SelectField
-                                  label="Request Type"
-                                  value={employeeRequestFilters.requestType}
-                                  options={[...USER_REQUEST_FILTER_TYPE_OPTIONS]}
-                                  clearSelectionOnEmptyInput={false}
-                                  onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, requestType: v || "ALL" }))}
-                                  className="min-w-0"
-                                />
-                              </div>
-                              <div className="w-full sm:min-w-[140px] sm:flex-1">
-                                <DatePicker
-                                  label="From Date"
-                                  value={employeeRequestFilters.fromDate}
-                                  onChange={(v) =>
-                                    setEmployeeRequestFilters((p) => ({
-                                      ...p,
-                                      fromDate: v,
-                                    }))
-                                  }
-                                />
-                              </div>
-                              <div className="w-full sm:min-w-[140px] sm:flex-1">
-                                <DatePicker
-                                  label="To Date"
-                                  value={employeeRequestFilters.toDate}
-                                  onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, toDate: v }))}
-                                />
-                              </div>
-                            </div>
-                            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <input
-                                type="search"
-                                value={teamLeaveSearch}
-                                onChange={(e) => setTeamLeaveSearch(e.target.value)}
-                                placeholder="Search by employee name…"
-                                className="h-11 w-full min-w-0 rounded-xl border border-wt-border bg-wt-surface-1 px-3.5 text-sm text-wt-text outline-none transition-colors placeholder:text-wt-text-faint focus-visible:border-[var(--wt-brand)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--wt-brand)_25%,transparent)] dark:border-wt-border-md dark:bg-wt-surface-1 sm:max-w-md"
-                              />
-                            </div>
+                        {/* One quiet filter row: search first (the usual task), then type and dates. No box inside the card. */}
+                        <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-end">
+                          <label className="block w-full min-w-0 lg:flex-[2]">
+                            <span className="mb-1.5 block text-sm font-medium text-wt-text">Search</span>
+                            <input
+                              type="search"
+                              value={teamLeaveSearch}
+                              onChange={(e) => setTeamLeaveSearch(e.target.value)}
+                              placeholder="Employee name…"
+                              className="h-10 w-full min-w-0 rounded-[9px] border border-wt-border-md bg-wt-surface-1 px-3.5 text-sm text-wt-text outline-none transition-colors placeholder:text-wt-text-faint focus-visible:border-[var(--wt-brand)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--wt-brand)_25%,transparent)]"
+                            />
+                          </label>
+                          <div className="w-full lg:flex-1">
+                            <SelectField
+                              label="Type"
+                              value={employeeRequestFilters.requestType}
+                              options={[...USER_REQUEST_FILTER_TYPE_OPTIONS]}
+                              clearSelectionOnEmptyInput={false}
+                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, requestType: v || "ALL" }))}
+                              className="min-w-0"
+                            />
+                          </div>
+                          <div className="w-full lg:flex-1">
+                            <DatePicker
+                              label="From"
+                              value={employeeRequestFilters.fromDate}
+                              onChange={(v) =>
+                                setEmployeeRequestFilters((p) => ({
+                                  ...p,
+                                  fromDate: v,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="w-full lg:flex-1">
+                            <DatePicker
+                              label="To"
+                              value={employeeRequestFilters.toDate}
+                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, toDate: v }))}
+                            />
                           </div>
                         </div>
 

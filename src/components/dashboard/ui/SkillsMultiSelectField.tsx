@@ -8,6 +8,7 @@ import { FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type SkillSelectOption = { value: string; label: string };
 
@@ -194,12 +195,10 @@ export function SkillsMultiSelectField({
                           key={option.value}
                           className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                         >
-                          <input
-                            type="checkbox"
-                            className="size-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                          <Checkbox
                             checked={checked}
                             disabled={disabled}
-                            onChange={() => toggleSkill(option.value, !checked)}
+                            onCheckedChange={() => toggleSkill(option.value, !checked)}
                           />
                           <span className="flex-1 min-w-0 truncate">{option.label}</span>
                           {checked ? <Check className="size-4 shrink-0 text-primary" /> : null}

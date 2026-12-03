@@ -9,6 +9,7 @@ import { hrmsService } from "@/services/hrms.service";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import type {
   EmployeeSummary,
+  InsightsFilterParams,
   ManagerReviewSubmitPayload,
   MonthlySubmissionDraftPayload,
   PulseScoreSettingsWrite,
@@ -226,10 +227,13 @@ export function useChangeCycle() {
 export type { SubmissionCycleScope };
 
 /** HR/Admin insights for a six-month cycle (the current one when `cycleKey` is empty): distribution, year trend, results. */
-export function usePulseInsights(cycleKey: string) {
+export function usePulseInsights(params: InsightsFilterParams, options: { enabled?: boolean } = {}) {
   return useQuery({
-    queryKey: PULSE_QUERY_KEYS.insights(cycleKey),
-    queryFn: () => hrmsService.getPulseInsights(cycleKey || undefined),
+    queryKey: PULSE_QUERY_KEYS.insights(params),
+    queryFn: () => hrmsService.getPulseInsights(params),
+    enabled: options.enabled ?? true,
     staleTime: 60_000,
+    // Keep the current charts on screen while a new filter loads, instead of a full-page spinner.
+    placeholderData: (previous) => previous,
   });
 }

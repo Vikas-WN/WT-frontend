@@ -2,6 +2,7 @@ import type { Components } from "react-markdown";
 import { defaultUrlTransform } from "react-markdown";
 
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** Only allow navigable http(s) and mailto URLs. Everything else (including
  *  javascript: and relative paths) is dropped so employee-authored pages
@@ -110,6 +111,6 @@ export const wikiMarkdownComponents: Components = {
   ),
   input: ({ type, checked }) =>
     type === "checkbox" ? (
-      <input type="checkbox" checked={Boolean(checked)} disabled className="mr-2 align-middle" />
+      <Checkbox checked={Boolean(checked)} disabled className="mr-2 align-middle" />
     ) : null,
 };

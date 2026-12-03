@@ -16,21 +16,19 @@ export function MonthSwitcher({
   value,
   onChange,
   marks,
-  maxMonth = shiftMonth(currentMonthKey(), 1),
 }: {
   value: string;
   onChange: (month: string) => void;
   /** Months worth a dot (e.g. have a submission, or a pending review). */
   marks?: ReadonlySet<string>;
-  /** Latest month that can be picked (default: next month, for scheduling). */
-  maxMonth?: string;
 }) {
   const [open, setOpen] = useState(false);
   const thisMonth = currentMonthKey();
-  const months = recentMonths(PULSE_MONTHS_BACK + 1, maxMonth);
+  // A month that hasn't started has no reviews and no window: the current month is the latest there is.
+  const months = recentMonths(PULSE_MONTHS_BACK + 1, thisMonth);
   const oldest = months[months.length - 1];
   const canPrev = compareMonths(value, oldest) > 0;
-  const canNext = compareMonths(value, maxMonth) < 0;
+  const canNext = compareMonths(value, thisMonth) < 0;
 
   return (
     <div className="flex items-center gap-2">

@@ -14,7 +14,7 @@ const META: Record<MonthlySubmissionReviewStatus, StatusMeta> = {
   SUBMITTED: { label: "With managers", waitingOn: "Manager review", tone: "info" },
   NEEDS_REVIEW: { label: "Sent back to employee", waitingOn: "Employee", tone: "warning" },
   NEEDS_MANAGER_REVIEW: { label: "Sent back to managers", waitingOn: "Manager review", tone: "warning" },
-  MANAGER_SUBMITTED: { label: "Awaiting HR (older)", waitingOn: "HR approval", tone: "info" },
+  MANAGER_SUBMITTED: { label: "Awaiting HR approval", waitingOn: "HR approval", tone: "info" },
   APPROVED: { label: "Final", waitingOn: "Done", tone: "success" },
 };
 

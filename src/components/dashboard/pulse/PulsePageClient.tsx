@@ -1,20 +1,18 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { BarChart3, CheckCheck, FileBarChart, LayoutDashboard, LineChart, PenLine, Settings2, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { PageHero } from "@/components/dashboard/ui/PageHero";
-import { ContentCard } from "@/components/dashboard/ui/ContentCard";
-import { PageTabs, PAGE_TAB_BODY_CLASS } from "@/components/dashboard/ui/PageTabs";
-import { KpiDefinitionsPanel } from "@/components/dashboard/pulse/KpiDefinitionsPanel";
-import { WebknotValuesPanel } from "@/components/dashboard/pulse/WebknotValuesPanel";
-import { CertificationsPanel } from "@/components/dashboard/pulse/CertificationsPanel";
+import { PulseShell, type PulseNavItem } from "@/components/dashboard/pulse/shared/PulseShell";
 import { KpiReportsPanel } from "@/components/dashboard/pulse/KpiReportsPanel";
-import { PulseScoringForm } from "@/components/dashboard/pulse/scoring/PulseScoringForm";
 import { InsightsPanel } from "@/components/dashboard/pulse/insights/InsightsPanel";
-import { SubmissionPortalPanel } from "@/components/dashboard/pulse/SubmissionPortalPanel";
-import { SubmissionsReviewPanel } from "@/components/dashboard/pulse/SubmissionsReviewPanel";
+import { AdminGlance, AdminHeaderActions, useAdminGlance } from "@/components/dashboard/pulse/admin/AdminGlance";
+import { ApprovalWorkspace } from "@/components/dashboard/pulse/admin/ApprovalWorkspace";
+import { PastWindowsReminder } from "@/components/dashboard/pulse/admin/PastWindowsReminder";
+import { PulseSetupPanel } from "@/components/dashboard/pulse/admin/PulseSetupPanel";
+import { PulseOverview } from "@/components/dashboard/pulse/admin/PulseOverview";
 import { EmployeeMonthlyReviewPanel } from "@/components/dashboard/pulse/employee/EmployeeMonthlyReviewPanel";
 import { MyKpiSummaryPanel } from "@/components/dashboard/pulse/employee/MyKpiSummaryPanel";
 import { ManagerTeamReviewPanel } from "@/components/dashboard/pulse/manager/ManagerTeamReviewPanel";
@@ -36,7 +34,7 @@ export function PulsePageClient() {
   return <PulseEmployeePageClient />;
 }
 
-type TabItem<T extends string> = { value: T; label: string };
+type TabItem<T extends string> = PulseNavItem<T>;
 
 /** `?tab=` targets used by links into Pulse (notifications). They're
  *  role-neutral — each role's page maps them onto its own tab, since the
@@ -46,10 +44,10 @@ export type PulseTabLink = "team-reviews" | "my-review" | "submissions";
 function resolveTab<T extends string>(
   raw: string | null,
   items: readonly TabItem<T>[],
-  links: Partial<Record<PulseTabLink, T>>
+  links: Partial<Record<string, T>>
 ): T | null {
   if (!raw) return null;
-  const linked = links[raw as PulseTabLink];
+  const linked = links[raw];
   if (linked) return linked;
   return items.some((item) => item.value === raw) ? (raw as T) : null;
 }
@@ -57,17 +55,22 @@ function resolveTab<T extends string>(
 /** Shared shell for every role's Pulse view: header + tabs + active panel.
  *  The active tab is mirrored in `?tab=` so links can open a specific one. */
 function PulseTabsPage<T extends string>({
+  role,
   description,
   items,
   links,
   initial,
   render,
+  header,
 }: {
+  /** Live header content that depends on the open tab (HR/Admin's figures). */
+  header?: (tab: T, open: (tab: T) => void) => { actions?: ReactNode; summary?: ReactNode };
+  role: string;
   description: string;
   items: readonly TabItem<T>[];
-  links: Partial<Record<PulseTabLink, T>>;
+  links: Partial<Record<string, T>>;
   initial: T;
-  render: (tab: T) => ReactNode;
+  render: (tab: T, open: (tab: T) => void) => ReactNode;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -85,18 +88,10 @@ function PulseTabsPage<T extends string>({
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
   return (
-    <DashboardPageShell className="wt-detail-page">
-      <PageHero title="Pulse" raw description={description} />
-      <ContentCard>
-        <PageTabs
-          embedded
-          aria-label="Pulse tabs"
-          value={tab}
-          onValueChange={(value) => changeTab(value as T)}
-          items={items}
-        />
-        <div className={PAGE_TAB_BODY_CLASS}>{render(tab)}</div>
-      </ContentCard>
+    <DashboardPageShell className="wt-detail-page max-w-none">
+      <PulseShell role={role} description={description} items={items} value={tab} onChange={changeTab} {...header?.(tab, changeTab)}>
+        {render(tab, changeTab)}
+      </PulseShell>
     </DashboardPageShell>
   );
 }
@@ -104,14 +99,15 @@ function PulseTabsPage<T extends string>({
 type EmployeeTab = "review" | "history";
 
 const EMPLOYEE_TABS: readonly TabItem<EmployeeTab>[] = [
-  { value: "review", label: "My Review" },
-  { value: "history", label: "My KPI Summary" },
+  { value: "review", label: "My review", icon: PenLine },
+  { value: "history", label: "My KPI summary", icon: LineChart },
 ];
 const EMPLOYEE_LINKS: Partial<Record<PulseTabLink, EmployeeTab>> = { "my-review": "review" };
 
 function PulseEmployeePageClient() {
   return (
     <PulseTabsPage<EmployeeTab>
+      role="Employee"
       description="Fill in your self-review month by month while its window is open, and look back at how past months were rated."
       initial="review"
       items={EMPLOYEE_TABS}
@@ -124,9 +120,9 @@ function PulseEmployeePageClient() {
 type ManagerTab = "team" | "review" | "history";
 
 const MANAGER_TABS: readonly TabItem<ManagerTab>[] = [
-  { value: "team", label: "Team Reviews" },
-  { value: "review", label: "My Review" },
-  { value: "history", label: "My KPI Summary" },
+  { value: "team", label: "Team reviews", icon: Users },
+  { value: "review", label: "My review", icon: PenLine },
+  { value: "history", label: "My KPI summary", icon: LineChart },
 ];
 const MANAGER_LINKS: Partial<Record<PulseTabLink, ManagerTab>> = {
   "team-reviews": "team",
@@ -136,6 +132,7 @@ const MANAGER_LINKS: Partial<Record<PulseTabLink, ManagerTab>> = {
 function PulseManagerPageClient() {
   return (
     <PulseTabsPage<ManagerTab>
+      role="Manager"
       description="Review your team's self-reviews month by month, and submit your own while your window is open."
       initial="team"
       items={MANAGER_TABS}
@@ -153,62 +150,68 @@ function PulseManagerPageClient() {
   );
 }
 
-type AdminTab =
-  | "submissions"
-  | "insights"
-  | "manager-reviews"
-  | "my-review"
-  | "kpis"
-  | "values"
-  | "certifications"
-  | "reports"
-  | "portal"
-  | "scoring";
+type AdminTab = "overview" | "submissions" | "insights" | "reports" | "manager-reviews" | "my-review" | "setup";
 
 const ADMIN_TABS: readonly TabItem<AdminTab>[] = [
-  { value: "submissions", label: "Submissions" },
-  { value: "insights", label: "Insights" },
+  { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "submissions", label: "Approvals", icon: CheckCheck },
+  { value: "insights", label: "Insights", icon: BarChart3 },
+  { value: "reports", label: "Reports", icon: FileBarChart },
   // HR/Admin can act as reviewer for anyone — this is how submissions
   // from employees with no manager on record get their manager step.
-  { value: "manager-reviews", label: "Manager Reviews" },
-  { value: "my-review", label: "My Review" },
-  { value: "kpis", label: "KPI Definitions" },
-  { value: "values", label: "WebKnot Values" },
-  { value: "certifications", label: "Certifications" },
-  { value: "reports", label: "KPI Reports" },
-  { value: "portal", label: "Submission Portal" },
-  { value: "scoring", label: "Scoring" },
+  { value: "manager-reviews", label: "Manager reviews", icon: Users },
+  { value: "my-review", label: "My review", icon: PenLine },
+  { value: "setup", label: "Setup", icon: Settings2 },
 ];
-const ADMIN_LINKS: Partial<Record<PulseTabLink, AdminTab>> = { "team-reviews": "manager-reviews" };
+// Older links (`?tab=kpis`, `?tab=portal`, …) open the matching Setup section.
+const ADMIN_LINKS: Partial<Record<string, AdminTab>> = {
+  "team-reviews": "manager-reviews",
+  kpis: "setup",
+  values: "setup",
+  certifications: "setup",
+  portal: "setup",
+  scoring: "setup",
+};
 
 function PulseAdminPageClient() {
+  const searchParams = useSearchParams();
+  const view = searchParams.get("tab") ?? "overview";
+  const glance = useAdminGlance(view);
+  const items = useMemo(
+    () => ADMIN_TABS.map((item) => (item.value === "submissions" ? { ...item, badge: glance.glance?.awaiting } : item)),
+    [glance.glance?.awaiting]
+  );
   return (
     <PulseTabsPage<AdminTab>
-      description="Define KPIs and WebKnot values, open Pulse month by month (for everyone, employees, managers or one person), set the scoring weightage, send reviews back when needed, and review KPI reports."
-      initial="submissions"
-      items={ADMIN_TABS}
+      role="HR · Admin"
+      description="This month's reviews at a glance. Pick a figure to deal with it."
+      initial="overview"
+      items={items}
       links={ADMIN_LINKS}
-      render={(tab) =>
-        tab === "submissions" ? (
-          <SubmissionsReviewPanel />
+      header={(_tab, open) => ({
+        actions: <AdminHeaderActions state={glance} onOpen={open} />,
+        summary: (
+          <>
+            <PastWindowsReminder />
+            <AdminGlance state={glance} onOpen={open} />
+          </>
+        ),
+      })}
+      render={(tab, open) =>
+        tab === "overview" ? (
+          <PulseOverview onOpenTab={open} />
+        ) : tab === "submissions" ? (
+          <ApprovalWorkspace />
         ) : tab === "insights" ? (
           <InsightsPanel />
+        ) : tab === "reports" ? (
+          <KpiReportsPanel />
         ) : tab === "manager-reviews" ? (
           <ManagerTeamReviewPanel />
         ) : tab === "my-review" ? (
           <EmployeeMonthlyReviewPanel />
-        ) : tab === "kpis" ? (
-          <KpiDefinitionsPanel />
-        ) : tab === "values" ? (
-          <WebknotValuesPanel />
-        ) : tab === "certifications" ? (
-          <CertificationsPanel />
-        ) : tab === "reports" ? (
-          <KpiReportsPanel />
-        ) : tab === "portal" ? (
-          <SubmissionPortalPanel />
         ) : (
-          <PulseScoringForm />
+          <PulseSetupPanel />
         )
       }
     />

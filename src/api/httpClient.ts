@@ -36,6 +36,11 @@ export interface ApiRequestOptions {
    * Pass 0 to disable (e.g. a long-running upload/export).
    */
   timeoutMs?: number;
+  /**
+   * Let the browser finish this request after the page is closed or navigated away (fetch `keepalive`), for a last
+   * save while leaving. Browsers cap such a body at 64 KB, so only use it for small payloads.
+   */
+  keepalive?: boolean;
   /** Internal: set when a request is being retried after a silent token refresh. */
   __isRetry?: boolean;
 }
@@ -171,6 +176,7 @@ export class HttpClient {
       responseType = "json",
       skipAuth = false,
       timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+      keepalive = false,
       __isRetry = false,
     } = options;
 
@@ -190,6 +196,7 @@ export class HttpClient {
         headers,
         body,
         credentials: withCredentials ? "include" : "same-origin",
+        ...(keepalive ? { keepalive: true } : {}),
       } as RequestInit,
     };
 

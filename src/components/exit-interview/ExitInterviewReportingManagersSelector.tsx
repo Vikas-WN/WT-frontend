@@ -12,6 +12,7 @@ import {
   parseReportingManagerNames,
 } from "@/utils/exitInterviewManagers";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function matchesQuery(option: OnboardOptionItem, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -145,12 +146,10 @@ export function ExitInterviewReportingManagersSelector({
                       key={option.value}
                       className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                     >
-                      <input
-                        type="checkbox"
-                        className="size-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                      <Checkbox
                         checked={checked}
                         disabled={disabled}
-                        onChange={() => toggleName(name, !checked)}
+                        onCheckedChange={() => toggleName(name, !checked)}
                       />
                       <span className="flex-1 min-w-0">
                         <span className="font-medium block truncate">{name}</span>

@@ -193,7 +193,7 @@ export function HomePageClient() {
   );
   const approvals = useHomePendingApprovals(isApprover);
 
-  // One toast (desktop) / splash (mobile) if any card's data fails — never one
+  // One toast if any card's data fails — never one
   // per card. See memory `webtrak-ui-conventions`.
   const anyError =
     balance.status === "error" ||

@@ -1,4 +1,4 @@
-import type { SubmissionCycleScope } from "@/types/kpi";
+import type { InsightsFilterParams, SubmissionCycleScope } from "@/types/kpi";
 
 /** TanStack Query keys for Pulse. Everything lives under "pulse" so one
  *  invalidation refreshes every Pulse screen after a write. */
@@ -15,7 +15,8 @@ export const PULSE_QUERY_KEYS = {
   adminReviewers: ["pulse", "admin-reviewers"] as const,
   managerTeam: ["pulse", "manager-team"] as const,
   cycles: ["pulse", "cycles"] as const,
-  insights: (cycleKey: string) => ["pulse", "insights", cycleKey] as const,
+  insights: (params: InsightsFilterParams) =>
+    ["pulse", "insights", params.cycleKey ?? "", params.month ?? "", params.projectCode ?? "", params.managerId ?? null, params.managerType ?? ""] as const,
   candidates: (query: string) => ["pulse", "window-candidates", query] as const,
   scoring: ["pulse", "scoring"] as const,
 };
@@ -32,8 +33,8 @@ export const WINDOW_SCOPE_LABELS: Record<SubmissionCycleScope, string> = {
 
 /** The one-line meaning of each window, shown on the Submission Portal. */
 export const WINDOW_SCOPE_HINTS: Record<SubmissionCycleScope, string> = {
-  GLOBAL: "Opens Pulse for every employee and manager at once.",
-  EMPLOYEE: "Opens Pulse for employees only. Managers are not affected.",
-  MANAGER: "Opens Pulse for managers only — their own review and their team reviews.",
-  PERSON: "Opens Pulse for one named employee, e.g. a late submission.",
+  GLOBAL: "Opens, schedules or closes Pulse for employees and managers together.",
+  EMPLOYEE: "Employees only. Closing it closes Everyone and leaves managers as they are.",
+  MANAGER: "Managers only: their own review and their team reviews. Closing it closes Everyone and leaves employees as they are.",
+  PERSON: "Opens Pulse for one named employee for up to 24 hours, e.g. a late submission.",
 };

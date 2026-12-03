@@ -7,6 +7,7 @@ import { FieldLabel } from "@/components/dashboard/ui/forms";
 import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const DROPDOWN_MAX_HEIGHT = 240;
 const DROPDOWN_GAP = 6;
@@ -200,12 +201,10 @@ export function InternalEmployeesMultiSelect({
                           key={employee.employeeEmail}
                           className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                         >
-                          <input
-                            type="checkbox"
-                            className="size-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                          <Checkbox
                             checked={checked}
                             disabled={disabled}
-                            onChange={() => toggleEmail(employee.employeeEmail, !checked)}
+                            onCheckedChange={() => toggleEmail(employee.employeeEmail, !checked)}
                           />
                           <span className="flex-1 min-w-0">
                             <span className="font-medium block truncate">{employee.employeeName}</span>

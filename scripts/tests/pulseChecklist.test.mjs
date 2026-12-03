@@ -2,7 +2,7 @@
 // The "what have I missed?" checklist behind the Pulse forms and their Submit buttons.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildChecklist, isExplained, MIN_ITEM_COMMENT, summarizeChecklist, summarizeGroup } from "../../src/utils/pulseChecklist.ts";
+import { buildChecklist, isExplained, MANAGER_KPI_COMMENT_REQUIRED_ABOVE, MIN_ITEM_COMMENT, reasonRequired, selfCommentRequired, summarizeChecklist, summarizeGroup } from "../../src/utils/pulseChecklist.ts";
 
 const kpis = [{ id: 1, name: "Code Quality" }, { id: 2, name: "Delivery" }];
 const values = [{ id: 7, name: "Ownership" }, { id: 8, name: "Curiosity" }];
@@ -83,4 +83,53 @@ test("surrounding spaces don't count towards the 50, and a rating is still requi
   assert.equal(isExplained(4, "x".repeat(50)), true);
   assert.equal(isExplained(0, "x".repeat(50)), false);
   assert.equal(isExplained(null, "x".repeat(50)), false);
+});
+
+test("manager KPIs: a reason is required only above Meets Expectations", () => {
+  assert.equal(MANAGER_KPI_COMMENT_REQUIRED_ABOVE, 3);
+  for (const rating of [1, 2, 3]) {
+    assert.equal(reasonRequired(rating, 3), false);
+    assert.equal(isExplained(rating, "", 3), true, `rating ${rating} without a comment is done`);
+  }
+  for (const rating of [4, 5]) {
+    assert.equal(reasonRequired(rating, 3), true);
+    assert.equal(isExplained(rating, "", 3), false, `rating ${rating} needs a comment`);
+    assert.equal(isExplained(rating, "x".repeat(50), 3), true);
+  }
+  assert.equal(isExplained(0, "", 3), false, "unrated is never done");
+  assert.equal(isExplained(3, ""), false, "without the manager rule a comment is still required");
+});
+
+test("the manager checklist only asks for comments on KPIs rated above Meets Expectations", () => {
+  const groups = buildChecklist({ ...base, values: [], kpiRatings: { 1: 3, 2: 5 }, kpiComments: {}, kpiCommentRequiredAbove: 3 });
+  assert.deepEqual(missing(group(groups, "kpis")), { "Code Quality": "", Delivery: "comment" });
+  const values = buildChecklist({ ...base, kpis: [], valueRatings: { 7: 3, 8: 3 }, valueComments: {}, kpiCommentRequiredAbove: 3 });
+  assert.deepEqual(missing(group(values, "values")), { Ownership: "comment", Curiosity: "comment" }, "values are unaffected");
+});
+
+test("every claimed certification needs proof before submit; none claimed adds nothing", () => {
+  assert.equal(group(buildChecklist(base), "certifications"), undefined);
+  assert.equal(group(buildChecklist({ ...base, certifications: [] }), "certifications"), undefined);
+
+  const groups = buildChecklist(
+    { ...base, certifications: [{ id: 1, name: "AWS SAA", proof: "https://cred.example/abc" }, { id: 2, name: "CKA", proof: "   " }] },
+    { certifications: 0 }
+  );
+  const certs = group(groups, "certifications");
+  assert.equal(certs.step, 0);
+  assert.deepEqual(missing(certs), { "AWS SAA": "", CKA: "needs proof" });
+  assert.deepEqual(summarizeGroup(certs), { done: 1, total: 2 });
+});
+
+test("self review: an unrated item needs only its rating; a reason is asked for from Meets Expectations up", () => {
+  assert.deepEqual(missing(group(buildChecklist({ ...base, selfReview: true }), "kpis")), { "Code Quality": "rating", Delivery: "rating" });
+  const meets = buildChecklist({ ...base, selfReview: true, kpiRatings: { 1: 3, 2: 3 }, valueRatings: { 7: 3, 8: 3 } });
+  assert.equal(summarizeChecklist(meets).complete, true, "Meets Expectations needs no comment");
+  const others = buildChecklist({ ...base, selfReview: true, kpiRatings: { 1: 1, 2: 5 }, kpiComments: { 2: why("b") }, valueRatings: { 7: 4, 8: 2 } });
+  assert.deepEqual(missing(group(others, "kpis")), { "Code Quality": "comment", Delivery: "" });
+  assert.deepEqual(missing(group(others, "values")), { Ownership: "comment", Curiosity: "comment" });
+});
+
+test("self review: a comment is required at every level except Meets Expectations", () => {
+  assert.deepEqual([undefined, null, 0, 1, 2, 3, 4, 5].map(selfCommentRequired), [false, false, false, true, true, false, true, true]);
 });

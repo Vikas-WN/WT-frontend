@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Search, Trash2, UserPlus } from "lucide-react";
 
-import { personRows, fromInputValue, windowState } from "@/components/dashboard/pulse/portal/portalModel";
+import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
+import { PERSON_WINDOW_HOURS, personRows, fromInputValue, windowState } from "@/components/dashboard/pulse/portal/portalModel";
 import { InputField } from "@/components/dashboard/ui/forms";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -19,6 +20,7 @@ import type { EmployeeSummary, SubmissionCycleItem } from "@/types/kpi";
  *  a late submission, a new joiner, anyone the shared windows missed. */
 export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycleItem[]; month: string; nowMs: number }) {
   const mine = personRows(rows, month);
+  const minePages = usePaged(mine, 10, [month]);
   const change = useChangeCycle();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<EmployeeSummary | null>(null);
@@ -33,6 +35,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
     const closes = fromInputValue(end);
     if (end && !closes) return notifyError("Pick a valid close time.");
     if (end && new Date(end).getTime() <= Date.now()) return notifyError("Close time must be in the future.");
+    if (end && new Date(end).getTime() > Date.now() + PERSON_WINDOW_HOURS * 3_600_000) return notifyError(`An individual window can stay open for ${PERSON_WINDOW_HOURS} hours at most.`);
     const existing = mine.find((r) => r.user_id === picked.id);
     const changes = { window_start_at: formatApiDateTime(new Date()), window_end_at: closes, manual_closed: false };
     const done = () => {
@@ -40,7 +43,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
       setQuery("");
       setEnd("");
     };
-    const success = `Opened ${formatMonthLabel(month)} for ${picked.name}.`;
+    const success = `Opened ${formatMonthLabel(month)} for ${picked.name}. It closes ${end ? "at the time you set" : `in ${PERSON_WINDOW_HOURS} hours`}; HR has been told.`;
     if (existing) change.mutate({ kind: "update", id: existing.id, changes, success }, { onSuccess: done });
     else change.mutate({ kind: "create", payload: { cycle_key: month, scope: "PERSON", user_id: picked.id, ...changes }, success }, { onSuccess: done });
   };
@@ -49,10 +52,10 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
     <section className="space-y-4 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:p-5">
       <header>
         <h3 className="text-sm font-semibold text-wt-text">Individual windows · {formatMonthLabel(month)}</h3>
-        <p className="mt-0.5 text-xs text-wt-text-muted">Open Pulse for one employee only — it works even when the shared windows are closed.</p>
+        <p className="mt-0.5 text-xs text-wt-text-muted">Open Pulse for one employee only, even when the shared windows are closed. It closes by itself after {PERSON_WINDOW_HOURS} hours at most, and HR/Admin are notified.</p>
       </header>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-end">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-end">
         <div className="relative">
           <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="person-search">Employee</label>
           <Search className="pointer-events-none absolute left-3 top-[2.45rem] size-4 text-wt-text-faint" aria-hidden />
@@ -78,7 +81,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
             </ul>
           ) : null}
         </div>
-        <InputField label="Closes at" type="datetime-local" value={end} onChange={setEnd} description="Blank = stays open." />
+        <InputField label="Closes at" type="datetime-local" value={end} onChange={setEnd} description={`Blank = after ${PERSON_WINDOW_HOURS} hours.`} />
         <Button type="button" variant="brand" disabled={!picked || change.isPending} onClick={open}>
           <UserPlus className="size-4" /> Open window
         </Button>
@@ -88,7 +91,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
         <p className="rounded-xl border border-dashed border-wt-border px-4 py-6 text-center text-sm text-wt-text-muted">No individual windows for {formatMonthLabel(month)}.</p>
       ) : (
         <ul className="divide-y divide-wt-border rounded-xl border border-wt-border">
-          {mine.map((r) => {
+          {minePages.pageItems.map((r) => {
             const state = windowState(r, nowMs);
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -114,6 +117,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
           })}
         </ul>
       )}
+      <Pager {...minePages} />
 
       <ConfirmDialog
         open={removing != null}

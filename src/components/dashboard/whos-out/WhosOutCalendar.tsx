@@ -60,13 +60,21 @@ function DayCell({
       aria-pressed={selected}
       aria-label={`${date.toDateString()}${out ? `, ${CALENDAR_COPY.outCount(out)}` : ""}${holiday ? `, ${holiday.name}` : ""}`}
       className={cn(
-        "relative flex min-h-[64px] flex-col gap-1.5 rounded-xl border border-wt-border bg-wt-surface-1 p-2 text-left transition-colors sm:min-h-[96px]",
-        "hover:border-[var(--wt-brand)]/40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]",
-        isWeekend(day) && "bg-wt-surface-2/70",
-        (selected || today) && "border-[var(--wt-brand)] ring-2 ring-inset ring-[var(--wt-brand)]"
+        // Calm & airy: borderless days; today is the date in a brand circle, the selected day a soft tint.
+        "relative flex min-h-[64px] flex-col gap-1.5 rounded-xl p-2 text-left transition-colors sm:min-h-[96px]",
+        "hover:bg-wt-surface-2 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]",
+        isWeekend(day) && "bg-wt-surface-2/50",
+        selected && "bg-[var(--wt-brand-soft)] hover:bg-[var(--wt-brand-soft)]"
       )}
     >
-      <span className={cn("text-sm font-semibold", today ? "text-[var(--wt-brand)]" : isWeekend(day) ? "text-wt-text-faint" : "text-wt-text")}>{date.getDate()}</span>
+      <span
+        className={cn(
+          "grid size-7 place-items-center rounded-full text-sm font-semibold",
+          today ? "bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" : isWeekend(day) ? "text-wt-text-faint" : "text-wt-text"
+        )}
+      >
+        {date.getDate()}
+      </span>
       {holiday ? (
         <span className="truncate rounded-md bg-[var(--wt-brand-soft)] px-1.5 text-[11px] font-semibold leading-5 text-[var(--wt-brand)]" title={holiday.name}>
           {holiday.name}

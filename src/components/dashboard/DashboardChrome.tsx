@@ -706,8 +706,9 @@ export function DashboardChrome({ children }: { children: ReactNode }) {
         <div className="wt-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
           {/* Cap content width on very large / TV screens so line lengths, forms
               and tables stay readable instead of stretching edge-to-edge. Below
-              ~2000px viewport this has no visible effect. */}
-          <div className="mx-auto w-full max-w-[2000px] lg:h-full">
+              ~2000px viewport this has no visible effect. Pulse is a wide working
+              area (queues beside review panes), so it uses the whole screen. */}
+          <div className={cn("mx-auto w-full lg:h-full", pathname?.startsWith("/dashboard/pulse") ? "max-w-none" : "max-w-[2000px]")}>
             {/* Pages that draw their own heading mark it `data-page-hero` and this one steps aside (see globals.css). */}
             <div className="wt-chrome-title px-4 pt-5 sm:px-5 md:px-8 md:pt-7">
               <h1 className="text-[1.5rem] font-semibold leading-tight tracking-[-0.02em] text-wt-text">{breadcrumb.title}</h1>

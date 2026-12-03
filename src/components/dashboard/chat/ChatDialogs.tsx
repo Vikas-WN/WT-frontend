@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { CHAT_COPY as COPY } from "@/constants/chat";
 import { useBrowseChannels, useChatMembership, useReportMessage } from "@/hooks/chat/useChatActions";
 import type { ChatPerson } from "@/types/chat";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function NewMessageDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (conversationId: number) => void }) {
   const { openDm } = useChatMembership();
@@ -77,7 +78,7 @@ export function NewChannelDialog({ onClose, onOpen }: { onClose: () => void; onO
           <Input id="channel-topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={200} />
         </div>
         <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-wt-surface-2 px-3 py-2.5">
-          <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="mt-0.5 size-4 accent-[var(--wt-brand)]" />
+          <Checkbox checked={isPrivate} onCheckedChange={(next) => setIsPrivate(next === true)} className="mt-0.5" />
           <span>
             <span className="block text-sm font-medium text-wt-text">{COPY.makePrivate}</span>
             <span className="block text-xs text-wt-text-muted">{COPY.makePrivateHint}</span>

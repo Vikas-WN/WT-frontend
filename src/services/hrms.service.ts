@@ -16,6 +16,9 @@ import {
 import { timelogViewerRolesQueryValue } from "@/utils/timelog/viewerRoles";
 import type { BandListItem, DepartmentListItem, Designation } from "@/types/masters";
 import type {
+  PersonKpiOverview,
+  PersonKpiSet,
+  PersonKpiWritePayload,
   KpiDefinitionItem,
   KpiDefinitionWritePayload,
   SubmissionCycleItem,
@@ -43,6 +46,8 @@ import type {
   AllTimeKpiSummary,
   AdminMonthlyOverview,
   PulseInsights,
+  PulseFollowUp,
+  InsightsFilterParams,
 } from "@/types/kpi";
 import type { SeasonalThemeSettings } from "@/types/seasonal";
 import type { SkillsSearchResult } from "@/types/skillsMatrix";
@@ -1842,6 +1847,27 @@ export const hrmsService = {
       .then(toEnvelope);
   },
 
+  /** Everyone who has their own KPI set (HR/Admin). */
+  getPeopleWithKpis() {
+    return apiClient.get<PersonKpiOverview[]>(endpoints.masters.kpiPeople);
+  },
+
+  getPersonKpis(userId: number) {
+    return apiClient.get<PersonKpiSet>(endpoints.masters.kpiPerson(userId));
+  },
+
+  addPersonKpi(userId: number, payload: PersonKpiWritePayload) {
+    return apiClient.post<PersonKpiSet>(endpoints.masters.kpiPerson(userId), { contentType: "application/json", body: JSON.stringify(payload) });
+  },
+
+  copyStandardKpis(userId: number) {
+    return apiClient.post<PersonKpiSet>(endpoints.masters.kpiPersonCopyStandard(userId), { contentType: "application/json", body: "{}" });
+  },
+
+  revertPersonKpis(userId: number) {
+    return apiClient.delete<PersonKpiSet>(endpoints.masters.kpiPerson(userId));
+  },
+
   createKpiDefinition(payload: KpiDefinitionWritePayload) {
     return apiClient.post<ApiEnvelope<KpiDefinitionItem>>(endpoints.masters.kpiDefinitions, {
       contentType: "application/json",
@@ -2007,10 +2033,14 @@ export const hrmsService = {
     });
   },
 
-  saveMonthlySubmissionDraft(payload: MonthlySubmissionDraftPayload) {
+  /** `leaving`: the page is closing or being hidden, so ask the browser to finish the request even if the tab goes
+   *  away. Browsers cap a keepalive body at 64 KB; a bigger draft is sent as a normal request instead. */
+  saveMonthlySubmissionDraft(payload: MonthlySubmissionDraftPayload, options: { leaving?: boolean } = {}) {
+    const body = JSON.stringify(payload);
     return apiClient.put<MonthlySubmissionItem>(endpoints.monthlySubmissions.draft, {
       contentType: "application/json",
-      body: JSON.stringify(payload),
+      body,
+      keepalive: Boolean(options.leaving) && new Blob([body]).size < 60_000,
     });
   },
 
@@ -2098,9 +2128,13 @@ export const hrmsService = {
     return apiClient.get<AdminMonthlyOverview>(endpoints.monthlySubmissions.adminOverview, { query });
   },
 
-  getPulseInsights(cycleKey?: string) {
+  getPulseInsights(params: InsightsFilterParams = {}) {
     const query: Record<string, string> = {};
-    if (cycleKey?.trim()) query.cycle_key = cycleKey.trim();
+    if (params.cycleKey?.trim()) query.cycle_key = params.cycleKey.trim();
+    if (params.month) query.month = params.month;
+    if (params.projectCode?.trim()) query.project_code = params.projectCode.trim();
+    if (params.managerId != null) query.manager_id = String(params.managerId);
+    if (params.managerType) query.manager_type = params.managerType;
     return apiClient.get<PulseInsights>(endpoints.monthlySubmissions.insights, { query });
   },
 
@@ -2112,6 +2146,27 @@ export const hrmsService = {
     return apiClient.put<MonthlySubmissionItem>(
       endpoints.monthlySubmissions.adminReview(submissionId),
       { contentType: "application/json", body: JSON.stringify(payload) }
+    );
+  },
+
+  /** HR/Admin final approval of several manager-reviewed submissions; each one that couldn't be approved comes back with why. */
+  getPulseFollowUp(month: string) {
+    return apiClient.get<PulseFollowUp>(endpoints.monthlySubmissions.followUp, { query: { month } });
+  },
+
+  /** Nudge (in-app + email) everyone holding the month up, or just `userIds`. People reminded in the last 12 hours
+   *  are skipped (`skipped_recent`). */
+  sendPulseReminders(month: string, audience: "EMPLOYEES" | "MANAGERS", userIds?: number[]) {
+    return apiClient.post<{ audience: string; sent: number; skipped_recent: number }>(endpoints.monthlySubmissions.reminders, {
+      contentType: "application/json",
+      body: JSON.stringify({ month, audience, ...(userIds ? { user_ids: userIds } : {}) }),
+    });
+  },
+
+  bulkApproveMonthlySubmissions(submissionIds: number[]) {
+    return apiClient.post<{ approved: number[]; skipped: { id: number; reason: string }[] }>(
+      endpoints.monthlySubmissions.bulkApprove,
+      { contentType: "application/json", body: JSON.stringify({ submission_ids: submissionIds }) }
     );
   },
 

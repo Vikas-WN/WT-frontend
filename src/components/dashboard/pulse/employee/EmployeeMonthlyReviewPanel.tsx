@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 
+import { PathToPromotionCard } from "@/components/dashboard/pulse/employee/promotion/PathToPromotionCard";
 import { SubmissionSummary } from "@/components/dashboard/pulse/employee/SubmissionSummary";
 import { ReviewForm } from "@/components/dashboard/pulse/employee/review/ReviewForm";
 import { isEditable } from "@/components/dashboard/pulse/employee/review/reviewModel";
@@ -22,6 +23,7 @@ import {
   useMyMonthSubmission,
   usePulseWindow,
 } from "@/hooks/pulse/usePulse";
+import { levelsByKpi } from "@/utils/pulse/lastMonth";
 import { currentMonthKey, formatMonthLabel, shiftMonth } from "@/utils/pulseMonth";
 import { PULSE_REVIEWER_PICKER_ROLES } from "@/constants/pulseCopy";
 import { normalizeRoles } from "@/utils/roles";
@@ -74,8 +76,16 @@ export function EmployeeMonthlyReviewPanel() {
   const windowQ = usePulseWindow(month, "self");
   const existing = useMyMonthSubmission(month);
   const months = useMySubmissionMonths();
+  // Last month's levels, so each KPI can show what you said before. Only a review that was actually sent counts.
+  const previous = useMyMonthSubmission(shiftMonth(month, -1));
+  const lastMonth = useMemo(
+    () => (previous.data && !isEditable(previous.data) ? levelsByKpi(previous.data.kpi_ratings) : undefined),
+    [previous.data]
+  );
   const editable = existing.data ? isEditable(existing.data) : true;
   const draft = useMonthDraft(month, Boolean(windowQ.data?.open) && editable);
+  // Bumped by "Reload latest" after another tab saved: forces the form to start over from the freshly fetched draft.
+  const [reloads, setReloads] = useState(0);
 
   const kpis = useApplicableKpis();
   const values = useActiveValues();
@@ -84,6 +94,8 @@ export function EmployeeMonthlyReviewPanel() {
   const reviewers = useAdminReviewers(needsReviewer);
 
   const loading = windowQ.isLoading || existing.isLoading || (draft.isLoading && draft.fetchStatus !== "idle");
+
+  const formShown = !loading && Boolean(windowQ.data?.open) && !kpis.isLoading && !values.isLoading && !certs.isLoading && Boolean(draft.data && isEditable(draft.data)) && !(existing.data && !editable);
 
   const body = () => {
     if (loading) return <SectionLoading label="" />;
@@ -103,7 +115,7 @@ export function EmployeeMonthlyReviewPanel() {
       <ReviewForm
         // Remount (re-seeding the form from fresh server data) only when the
         // underlying row changes — e.g. after a resubmit — not on every render.
-        key={`${draft.data.id}-${draft.data.updated_at}`}
+        key={`${draft.data.id}-${draft.data.revision ?? draft.data.updated_at}-${reloads}`}
         initial={draft.data}
         ctx={{
           kpiRows: kpis.data ?? [],
@@ -111,10 +123,12 @@ export function EmployeeMonthlyReviewPanel() {
           certRows: certs.data ?? [],
           projectRows: projects.data ?? [],
           reviewerOptions: needsReviewer ? (reviewers.data ?? []) : null,
+          lastMonth,
         }}
         projectsLoading={projects.isLoading}
         needsRevision={draft.data.review_status === "NEEDS_REVIEW"}
         onSubmitted={() => void existing.refetch()}
+        onReload={() => void draft.refetch().then(() => setReloads((n) => n + 1))}
       />
     );
   };
@@ -125,6 +139,8 @@ export function EmployeeMonthlyReviewPanel() {
         <MonthSwitcher value={month} onChange={setChosen} marks={months.data} />
         <WindowPill status={windowQ.data} loading={windowQ.isLoading} openLabel="Accepting submissions" closedLabel="Window closed" />
       </div>
+      {/* On wide screens the form shows Path to Promotion as its own third column, so the banner steps aside. */}
+      <PathToPromotionCard className={formShown ? "xl:hidden" : undefined} />
       {body()}
     </div>
   );

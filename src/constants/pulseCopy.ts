@@ -1,15 +1,21 @@
+/** "Asha" from "Asha Rao"; the whole name when it has no space (or a "Name | Org" suffix). */
+function firstName(name: string): string {
+  return name.split("|")[0].trim().split(/\s+/)[0] || name;
+}
+
 /** User-facing copy for the Pulse review flow. */
 export const PULSE_COPY = {
   managerQueueIntro:
-    "Self-reviews routed to you. Every manager the employee chose sees the same review: ratings you enter appear for the others, and the first manager to submit makes it final.",
-  managerFinalConfirmTitle: "Submit the final review?",
+    "Self-reviews routed to you. Every manager the employee chose sees the same review: ratings you enter appear for the others, and the first manager to submit sends it to HR for final approval.",
+  managerFinalConfirmTitle: "Submit this review to HR?",
   managerFinalConfirmBody:
-    "This becomes the final score and locks the review. The other managers are told it's done and can't change it.",
-  managerFinalConfirmLabel: "Submit Final Review",
-  managerSubmitLabel: "Submit Final Review",
-  managerRejectLabel: "Reject & Send Back",
-  managerSubmittedToast: "Final review submitted.",
-  managerRejectedToast: "Sent back to the employee.",
+    "HR or Admin gives the final approval, which sets the score and locks the review. The other managers are told it's done. If HR sends it back to you, you can resubmit it or send it on to the employee.",
+  managerFinalConfirmLabel: "Submit to HR",
+  managerSubmitLabel: "Submit to HR",
+  /** Button that returns the self review to the employee to redo, e.g. "Send back to Asha". */
+  managerSendBackLabel: (employeeName: string) => `Send back to ${firstName(employeeName)}`,
+  managerSubmittedToast: "Review submitted to HR for approval.",
+  managerRejectedToast: "Sent back to the employee to redo. It comes back to you once they resubmit.",
   sharedDraftHint: "Ratings and comments are shared live with the other managers reviewing this.",
   decidedByPrefix: "Already decided",
   reviewerFieldLabel: "Reviewer (HR or Admin)",
@@ -21,8 +27,8 @@ export const PULSE_COPY = {
   checklistTitle: "What's left",
   checklistDone: "Everything is filled in",
   rowCommentPlaceholder: "Why this rating? Give a specific example (required)",
+  rowOptionalCommentPlaceholder: "Add an example if you like (optional)",
   managerRowCommentPlaceholder: "Your reason for this rating (required)",
-  rowNeedsBoth: "Choose a level and say why.",
   rowNeedsComment: "Add a comment of at least 50 characters to complete this one.",
   rowNeedsRating: "Choose a level to complete this one.",
 } as const;

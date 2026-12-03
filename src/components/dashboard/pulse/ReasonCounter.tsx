@@ -2,8 +2,9 @@ import { cn } from "@/lib/utils";
 import { MIN_ITEM_COMMENT, reasonLength } from "@/utils/pulseChecklist";
 
 /** Live count under a rating's reason: how far to the 50-character minimum, then the usual length / 1000. */
-export function ReasonCounter({ comment, max = 1000 }: { comment: string; max?: number }) {
+export function ReasonCounter({ comment, max = 1000, optional = false }: { comment: string; max?: number; optional?: boolean }) {
   const length = reasonLength(comment);
+  if (optional) return <span className="shrink-0 tabular-nums text-wt-text-faint">{comment.length}/{max} · optional</span>;
   const short = length < MIN_ITEM_COMMENT;
   return (
     <span className={cn("shrink-0 tabular-nums", short ? "text-amber-700 dark:text-amber-400" : "text-wt-text-faint")}>

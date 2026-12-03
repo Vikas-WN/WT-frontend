@@ -34,7 +34,7 @@ export interface WfhRequestActionsParams {
   requiresClientApproval: boolean;
   routesToHr: boolean;
   /** The Leave page's shared busy/toast wrapper. */
-  runAction: (label: string, fn: () => Promise<unknown>, options?: { splash?: boolean }) => Promise<void>;
+  runAction: (label: string, fn: () => Promise<unknown>) => Promise<void>;
   reloadRequests: () => Promise<void>;
   invalidateBalance: () => void;
   confirm: (state: LeaveConfirmState) => void;
@@ -194,7 +194,7 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
   );
 
   const refresh = useCallback(
-    () => void runAction(WFH_COPY.refreshLabel, reloadRequests, { splash: false }),
+    () => void runAction(WFH_COPY.refreshLabel, reloadRequests),
     [runAction, reloadRequests]
   );
 

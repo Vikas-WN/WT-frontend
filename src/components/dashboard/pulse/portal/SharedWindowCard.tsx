@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { notifyError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import type { SubmissionCycleItem, SubmissionCycleScope } from "@/types/kpi";
+import { actorName } from "@/utils/pulse/actorName";
 
 const ICONS = { GLOBAL: Globe2, EMPLOYEE: UserCheck, MANAGER: Shield, PERSON: UserCheck } as const;
 
@@ -20,12 +21,11 @@ const STATE_STYLE: Record<WindowState, { label: string; className: string }> = {
   unset: { label: "Not set", className: "border-wt-border bg-wt-surface-2 text-wt-text-muted" },
 };
 
-/** One shared window (Global / Employee / Manager) for the month on screen. */
+/** One shared window (Everyone / Employees / Managers) for the month on screen, as a row: who, status, times, actions. */
 export function SharedWindowCard({
   scope,
   row,
   state,
-  viaGlobal,
   busy,
   onToggle,
   onSchedule,
@@ -33,8 +33,6 @@ export function SharedWindowCard({
   scope: Exclude<SubmissionCycleScope, "PERSON">;
   row: SubmissionCycleItem | null;
   state: WindowState;
-  /** The audience can submit only because the Global window is open. */
-  viaGlobal: boolean;
   busy: boolean;
   onToggle: () => void;
   onSchedule: (start: string, end: string) => void;
@@ -54,44 +52,42 @@ export function SharedWindowCard({
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:p-5">
-      <header className="flex items-start gap-3">
+    <li className="grid grid-cols-1 gap-4 px-4 py-4 sm:px-5 2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_auto] 2xl:items-start">
+      <div className="flex min-w-0 items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-wt-text">{WINDOW_SCOPE_LABELS[scope]} window</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-wt-text">{WINDOW_SCOPE_LABELS[scope]}</h3>
+            <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", style.className)}>{style.label}</span>
+          </div>
           <p className="mt-0.5 text-xs text-wt-text-muted">{WINDOW_SCOPE_HINTS[scope]}</p>
+          {state === "scheduled" ? <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">Opens {row?.window_start_at}</p> : null}
+          {row?.updated_by ? <p className="mt-1.5 text-[11px] text-wt-text-faint">Last changed by {actorName(row.updated_by_name, row.updated_by)}</p> : null}
         </div>
-        <span className={cn("shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", style.className)}>{style.label}</span>
-      </header>
+      </div>
 
-      {viaGlobal && !isOpen ? (
-        <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">Currently open through the Global window.</p>
-      ) : null}
-      {state === "scheduled" ? <p className="text-xs text-amber-700 dark:text-amber-400">Opens {row?.window_start_at}</p> : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <InputField label="Opens at" type="datetime-local" value={start} onChange={setStart} />
         <InputField label="Closes at" type="datetime-local" value={end} onChange={setEnd} description="Blank = stays open." />
       </div>
 
-      <div className="mt-auto flex gap-2">
+      <div className="flex gap-2 xl:flex-col xl:pt-6">
         <Button
           type="button"
           size="sm"
           disabled={busy}
           onClick={onToggle}
-          className={cn("flex-1", isOpen ? "!bg-rose-500/10 !text-rose-700 hover:!bg-rose-500 hover:!text-white dark:!text-rose-400" : "!bg-emerald-600 !text-white hover:!bg-emerald-500")}
+          className={cn("flex-1 xl:w-32 xl:flex-none", isOpen ? "!bg-rose-500/10 !text-rose-700 hover:!bg-rose-500 hover:!text-white dark:!text-rose-400" : "!bg-emerald-600 !text-white hover:!bg-emerald-500")}
         >
           {isOpen ? <Square className="size-3.5" /> : <Play className="size-3.5" />}
-          {busy ? "Working…" : isOpen ? "Stop now" : "Open now"}
+          {busy ? "Working…" : isOpen ? "Close now" : "Open now"}
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={schedule} className="flex-1">
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={schedule} className="flex-1 xl:w-32 xl:flex-none">
           <CalendarClock className="size-3.5" /> Schedule
         </Button>
       </div>
-      {row?.updated_by ? <p className="text-[11px] text-wt-text-faint">Last updated by {row.updated_by}</p> : null}
-    </section>
+    </li>
   );
 }

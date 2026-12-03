@@ -6,6 +6,7 @@ import { IndividualWindows } from "@/components/dashboard/pulse/portal/Individua
 import { SharedWindowCard } from "@/components/dashboard/pulse/portal/SharedWindowCard";
 import {
   SHARED_SCOPES,
+  effectiveRow,
   endIsStale,
   fromInputValue,
   monthsWithWindows,
@@ -35,8 +36,9 @@ export function SubmissionPortalPanel() {
   const [busyScope, setBusyScope] = useState<SharedScope | null>(null);
   const rows = cycles.data ?? [];
 
-  const stateOf = (scope: SharedScope) => windowState(sharedRow(rows, month, scope), nowMs);
-  const globalOpen = stateOf("GLOBAL") === "open";
+  // While Everyone is open both audiences are open with it; the server keeps their rows in step.
+  const rowOf = (scope: SharedScope) => effectiveRow(rows, month, scope, nowMs);
+  const stateOf = (scope: SharedScope) => windowState(rowOf(scope), nowMs);
 
   /** Rows are unique per (month, scope) — write to that exact row. */
   const write = (scope: SharedScope, changes: { window_start_at: string; window_end_at: string | null; manual_closed: boolean }, success: string) => {
@@ -49,12 +51,9 @@ export function SubmissionPortalPanel() {
 
   const toggle = (scope: SharedScope) => {
     const row = sharedRow(rows, month, scope);
-    if (stateOf(scope) === "open" && row) {
-      setBusyScope(scope);
-      change.mutate(
-        { kind: "update", id: row.id, changes: { manual_closed: true }, success: `${WINDOW_SCOPE_LABELS[scope]} window closed.` },
-        { onSettled: () => setBusyScope(null) }
-      );
+    const shown = rowOf(scope);
+    if (stateOf(scope) === "open" && shown) {
+      write(scope, { window_start_at: shown.window_start_at, window_end_at: shown.window_end_at, manual_closed: true }, `${WINDOW_SCOPE_LABELS[scope]} window closed.`);
       return;
     }
     // A stale close time would leave the window shut right after opening it.
@@ -73,8 +72,8 @@ export function SubmissionPortalPanel() {
     );
 
   const audiences = [
-    { label: "Employees can submit", open: globalOpen || stateOf("EMPLOYEE") === "open" },
-    { label: "Managers can submit", open: globalOpen || stateOf("MANAGER") === "open" },
+    { label: "Employees can submit", open: stateOf("EMPLOYEE") === "open" },
+    { label: "Managers can submit", open: stateOf("MANAGER") === "open" },
   ];
 
   return (
@@ -98,20 +97,19 @@ export function SubmissionPortalPanel() {
       {cycles.isLoading ? (
         <SectionLoading label="" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <ul className="divide-y divide-wt-border overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
           {SHARED_SCOPES.map((scope) => (
             <SharedWindowCard
-              key={`${month}-${scope}-${sharedRow(rows, month, scope)?.updated_at ?? "new"}`}
+              key={`${month}-${scope}-${rowOf(scope)?.updated_at ?? "new"}`}
               scope={scope}
-              row={sharedRow(rows, month, scope)}
+              row={rowOf(scope)}
               state={stateOf(scope)}
-              viaGlobal={scope !== "GLOBAL" && globalOpen}
               busy={busyScope === scope}
               onToggle={() => toggle(scope)}
               onSchedule={(start, end) => schedule(scope, start, end)}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       <IndividualWindows rows={rows} month={month} nowMs={nowMs} />

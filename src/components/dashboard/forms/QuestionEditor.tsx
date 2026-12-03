@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { InputField, SelectField, TextAreaField } from "@/components/dashboard/ui/forms";
 import { CHOICE_TYPES, QUESTION_TYPE_OPTIONS } from "@/constants/forms";
 import type { FormQuestion, QuestionType } from "@/types/form";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** One question in the builder: type, label, required, options (one per line), and move / delete. */
 export function QuestionEditor({
@@ -53,11 +54,10 @@ export function QuestionEditor({
           clearSelectionOnEmptyInput={false}
         />
         <label className="flex cursor-pointer items-center gap-2.5 self-end pb-2.5 text-sm text-wt-text">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={question.required}
-            onChange={(event) => onChange({ ...question, required: event.target.checked })}
-            className="size-4 rounded border-wt-border-md accent-[var(--wt-brand)]"
+            onCheckedChange={(next) => onChange({ ...question, required: next === true })}
+
           />
           Required
         </label>

@@ -61,7 +61,7 @@ export function MyLeaveRequestsView({
   onEdit,
   onRevoke,
   onCancel,
-  emptyLabel = "No Leave Requests",
+  emptyLabel = "No leave requests",
   fromDate,
   toDate,
   onFromDateChange,
@@ -94,25 +94,17 @@ export function MyLeaveRequestsView({
   const columnCount = showRequestType ? 7 : 6;
   return (
     <div className="space-y-0">
-      <div className="flex items-center justify-between pb-3 border-b border-border/50">
-        <h3 className="text-base font-semibold tracking-tight">Previous Requests</h3>
-        <div className="flex items-end gap-2">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="space-y-1">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">From Date</span>
-              <DatePicker value={fromDate ?? ""} onChange={(v) => onFromDateChange?.(v)} />
-            </div>
-            <div className="space-y-1">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">To Date</span>
-              <DatePicker value={toDate ?? ""} onChange={(v) => onToDateChange?.(v)} />
-            </div>
-          </div>
-          <RefreshIconButton
-            onClick={onRefresh}
-            disabled={actionLoading}
-            loading={loading}
-          />
+      {/* The section around this list carries its title ("My requests"); this row is only the date filter, read as a sentence. */}
+      <div className="flex flex-wrap items-center justify-end gap-2 pb-3 text-sm text-wt-text-muted">
+        <span>Showing</span>
+        <div className="w-40">
+          <DatePicker value={fromDate ?? ""} onChange={(v) => onFromDateChange?.(v)} aria-label="Show requests from" />
         </div>
+        <span>to</span>
+        <div className="w-40">
+          <DatePicker value={toDate ?? ""} onChange={(v) => onToDateChange?.(v)} aria-label="Show requests until" />
+        </div>
+        <RefreshIconButton onClick={onRefresh} disabled={actionLoading} loading={loading} />
       </div>
 
       <ScrollableTable
@@ -136,7 +128,7 @@ export function MyLeaveRequestsView({
               </TableHead>
               <TableHead className="font-semibold px-3">To</TableHead>
               <TableHead className="font-semibold px-3 text-center">{DAYS_COLUMN_LABEL}</TableHead>
-              {showRequestType ? <TableHead className="font-semibold px-3">Request Type</TableHead> : null}
+              {showRequestType ? <TableHead className="font-semibold px-3">Type</TableHead> : null}
               <TableHead className="font-semibold px-3">Status</TableHead>
               <TableHead className="font-semibold px-3">Comments</TableHead>
               <TableHead className="font-semibold px-3 text-right">Actions</TableHead>
@@ -294,7 +286,7 @@ export function MyLeaveRequestsView({
                   <div className="flex flex-col items-center gap-2">
                     <Inbox className="size-8 text-muted-foreground/40" />
                     <span className="text-sm text-muted-foreground">
-                      {rows.length ? "No requests match your search." : fromDate && toDate ? `${emptyLabel} from ${fromDate} to ${toDate}` : emptyLabel}
+                      {rows.length ? "No requests match your search." : fromDate && toDate ? `${emptyLabel} between ${fromDate} and ${toDate}.` : emptyLabel}
                     </span>
                   </div>
                 </TableCell>

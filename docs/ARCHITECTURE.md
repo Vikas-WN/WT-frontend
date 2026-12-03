@@ -263,6 +263,8 @@ Here K is the weighted KPI average and V the values average, each clamped to 1�
 
 **Score settings:** HR/Admin tune the KPI/values split, both bonus tiers and the promotion threshold under **Settings → Pulse scoring** (`GET/PUT/DELETE /api/v1/masters/pulse-score-settings`, single-row table `pulse_score_settings`; no row = defaults). Changes apply to scores computed from then on; approved scores are not recalculated. HR may override a final score on approve, up to the highest score the current settings can produce. Per-KPI weightage is set on each KPI definition.
 
+**Automatic nudges:** 5 days and 2 days before the month ends, at 10:30 IST, everyone still holding that month up is reminded in-app and by email (`pulse_auto_reminders_daily`): employees who haven't submitted or must redo it, and managers with reviews waiting. An audience whose review window isn't open is skipped, as is anyone reminded in the last 12 hours.
+
 **Notifications** go out at every hand-off (in-app plus email): submitted → reviewer; reviewed → HR/Admin; sent back → employee or reviewer; approved → employee with the score.
 
 ## Cross-cutting concerns
@@ -276,14 +278,14 @@ Four conventions apply to every module: notifications never block a save, backgr
 - `EmailService` uses SMTP behind a circuit breaker. Outside prod it redirects every recipient to `SMTP_DEV_REDIRECT_EMAIL`. HR-triggered resends are rate-limited (`HR_EMAIL_COOLDOWN_MINUTES`, `HR_EMAIL_DAILY_CAP`).
 - A notification failure is logged and swallowed; it never rolls back the business action.
 
-**Scheduled jobs:** 22 APScheduler jobs start with the app (`ENABLE_SCHEDULER`; timezone `SCHEDULER_TIMEZONE`, default `APP_TIMEZONE` = Asia/Kolkata, so job hours are IST). Each job gets a 1-hour misfire grace window, and every run logs `[scheduler] job=<id> STARTING` → `COMPLETED … result=…` or `FAILED` (startup logs each job's next run). They can also be triggered manually through the `scheduler` router.
+**Scheduled jobs:** 23 APScheduler jobs start with the app (`ENABLE_SCHEDULER`; timezone `SCHEDULER_TIMEZONE`, default `APP_TIMEZONE` = Asia/Kolkata, so job hours are IST). Each job gets a 1-hour misfire grace window, and every run logs `[scheduler] job=<id> STARTING` → `COMPLETED … result=…` or `FAILED` (startup logs each job's next run). They can also be triggered manually through the `scheduler` router.
 
 | Area | Jobs |
 | --- | --- |
 | People lifecycle | apply future-dated user-type transitions, internship completion, finalize or revert notice periods, reconcile stale manager roles, birthday wishes |
 | Time off | monthly leave roll-up, daily leave reminders, auto-approve leave / WFH after 24 h, month-end and monthly LOP reports to HR |
 | Work | timelog default reminders (every 3 days), timelog auto-approve after 24 h, deallocation, allocation-ending reminders |
-| Other | policy pending marking (hourly), training deadlines, exit interview reminders, monthly skill-rating reminder, notification cleanup, referral ATS scoring worker |
+| Other | policy pending marking (hourly), training deadlines, exit interview reminders, monthly skill-rating reminder, Pulse nudges (5 and 2 days before month end), notification cleanup, referral ATS scoring worker |
 
 **Errors:** services raise `HTTPException` with a machine-readable `detail` (for example `account_inactive`, `unregistered_user`); validation errors and uncaught exceptions are turned into JSON by global handlers. The frontend maps codes to messages (`oauthErrorMessages`, `toUserFriendlyApiErrorMessage`).
 

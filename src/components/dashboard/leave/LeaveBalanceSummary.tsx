@@ -1,154 +1,135 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
-import { LEAVE_YEAR_COPY } from "@/constants/leaveYearSummary";
-import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
-import { formatBalanceDays } from "@/utils/leaveRequestDisplay";
-import { CalendarDays, User, Users, Clock, Info } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-const TONE = {
-  brand: { tile: "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]", card: "border-[color-mix(in_srgb,var(--wt-brand)_30%,transparent)] bg-[var(--wt-brand-soft)]" },
-  emerald: { tile: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400", card: "border-wt-border bg-wt-surface-1" },
-  sky: { tile: "bg-sky-500/12 text-sky-700 dark:text-sky-300", card: "border-wt-border bg-wt-surface-1" },
-  amber: { tile: "bg-amber-500/14 text-amber-700 dark:text-amber-400", card: "border-wt-border bg-wt-surface-1" },
-  orange: { tile: "bg-orange-500/12 text-orange-700 dark:text-orange-300", card: "border-wt-border bg-wt-surface-1" },
-} as const;
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LEAVE_YEAR_COPY as YEAR } from "@/constants/leaveYearSummary";
+import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
+import { cn } from "@/lib/utils";
+import { formatBalanceDays } from "@/utils/leaveRequestDisplay";
 
-function BalanceStatCard({
-  label,
-  amount,
-  unit,
-  icon: Icon,
-  tone,
-}: {
-  label: string | ReactNode;
-  amount: string;
-  unit: string;
-  icon: LucideIcon;
-  tone: keyof typeof TONE;
-}) {
-  const value = Number.parseFloat(amount);
-  const decimals = amount.includes(".") ? (amount.split(".")[1]?.length ?? 0) : 0;
+const days = (value: number | null | undefined) => {
+  const { amount, unit } = formatBalanceDays(value);
+  return `${amount} ${unit}`;
+};
+
+function Row({ label, hint, children, dot }: { label: string; hint?: string; children: ReactNode; dot?: string }) {
   return (
-    <div className={`wt-lift flex flex-col gap-3 rounded-2xl border p-4 shadow-[var(--wt-shadow-sm)] sm:p-5 ${TONE[tone].card}`}>
-      <div className="flex items-center gap-2.5">
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${TONE[tone].tile}`}>
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-wt-text-muted">{label}</p>
-      </div>
-      <p className="text-3xl font-semibold leading-none tracking-tight text-wt-text">
-        {Number.isFinite(value) ? <AnimatedNumber value={value} decimals={decimals} /> : amount}
-        <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{unit}</span>
-      </p>
+    <div className="flex items-baseline justify-between gap-3 py-1.5" title={hint}>
+      <dt className="flex min-w-0 items-center gap-2 text-sm text-wt-text-muted">
+        {dot ? <span className={cn("size-2 shrink-0 rounded-full", dot)} aria-hidden /> : null}
+        {label}
+      </dt>
+      <dd className="shrink-0 text-right text-sm font-semibold tabular-nums text-wt-text">{children}</dd>
     </div>
   );
 }
 
-function BalanceCardsSkeleton() {
+function BalanceSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3" aria-hidden>
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div key={index} className="rounded-2xl border border-wt-border p-4">
-          <Skeleton className="h-10 w-10 rounded-xl" />
-          <Skeleton className="mt-3 h-4 w-24" />
-          <Skeleton className="mt-2 h-7 w-16" />
-        </div>
-      ))}
+    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5" aria-hidden>
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-3 h-9 w-24" />
+      <Skeleton className="mt-4 h-1.5 w-full" />
+      <Skeleton className="mt-4 h-4 w-full" />
+      <Skeleton className="mt-2 h-4 w-full" />
     </div>
   );
 }
 
+/**
+ * The person's leave in one calm card that reads the same in a narrow side column or at full width: what is available
+ * (with the Primary / Secondary split), comp-off (tracked separately), and this year so far: opening, accrued, and
+ * taken (approved, with what is still pending). Replaces the 2x2 icon tiles and the four-column year strip, whose
+ * labels and "approved · pending" line wrapped in the side column.
+ */
 export function LeaveBalanceSummary({ enabled = true, selectedType }: { enabled?: boolean; selectedType?: string }) {
   const { data, isLoading, isError, refetch } = useMyLeaveBalance({ enabled });
 
-  if (isLoading) {
-    return <BalanceCardsSkeleton />;
-  }
-
+  if (isLoading) return <BalanceSkeleton />;
   if (isError) {
     return (
-      <p className="text-sm text-rose-700">
-        Could not load leave balance.{" "}
+      <p className="text-sm text-rose-700 dark:text-rose-300">
+        Couldn&apos;t load your leave balance.{" "}
         <Button type="button" variant="link" className="h-auto p-0 underline" onClick={() => void refetch()}>
-          Retry
+          Try again
         </Button>
       </p>
     );
   }
+  if (!data?.leave) return null;
 
-  if (!data?.leave) {
-    return null;
+  const primary = Math.max(0, Number(data.leave.primary ?? 0));
+  const secondary = Math.max(0, Number(data.leave.secondary ?? 0));
+  const total = Number(data.leave.total ?? 0);
+  const compOff = Number(data.comp_off_balance ?? 0);
+  const compOffOnly = String(selectedType ?? "").trim().toUpperCase() === "COMP_OFF";
+  const split = primary + secondary;
+
+  if (compOffOnly) {
+    return (
+      <section aria-label="Comp-off balance" className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
+        <p className="text-sm font-medium text-wt-text-muted">Comp-off available</p>
+        <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-wt-text">
+          <AnimatedNumber value={compOff} decimals={Number.isInteger(compOff) ? 0 : 1} />
+          <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{formatBalanceDays(compOff).unit}</span>
+        </p>
+        <p className="mt-1 text-xs text-wt-text-faint">Earned for days you worked; separate from your leave balance.</p>
+      </section>
+    );
   }
 
-  const { primary, secondary, total } = data.leave;
-  const compOff = Number(data.comp_off_balance ?? 0);
-  const normalizedType = String(selectedType ?? "").trim().toUpperCase();
-  const isCompOffOnly = normalizedType === "COMP_OFF";
-  // Keep Primary/Secondary balance cards visible for leave/optional (and unknown types).
-  const showAll = !isCompOffOnly;
-
+  const year = data.year_summary;
   return (
-    <>
-    <div className={`grid gap-3 ${isCompOffOnly ? "" : "grid-cols-2"}`}>
-      {showAll ? (
-        <BalanceStatCard
-          label={
-            <span>
-              Total Available
-              <span title="Comp Off is not included in this total. It is tracked separately." className="inline-flex align-middle ml-1 cursor-help">
-                <Info className="size-3.5 text-[var(--wt-brand)]/60" />
+    <section aria-label="Your leave balance" className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
+      <p className="text-sm font-medium text-wt-text-muted">Available to take</p>
+      <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-wt-text">
+        <AnimatedNumber value={total} decimals={Number.isInteger(total) ? 0 : 1} />
+        <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{formatBalanceDays(total).unit}</span>
+      </p>
+
+      <div className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-wt-surface-3" aria-hidden>
+        {split > 0 ? (
+          <>
+            <span className="h-full rounded-full bg-[var(--wt-brand)]" style={{ width: `${(primary / split) * 100}%` }} />
+            <span className="h-full flex-1 rounded-full bg-emerald-500" />
+          </>
+        ) : null}
+      </div>
+
+      <dl className="mt-3">
+        <Row label="Primary" dot="bg-[var(--wt-brand)]" hint="Used first">
+          {days(primary)}
+        </Row>
+        <Row label="Secondary" dot="bg-emerald-500" hint="Used once Primary runs out; includes leave carried forward from last year">
+          {days(secondary)}
+        </Row>
+        <Row label="Comp-off" dot="bg-amber-500" hint="Earned for days you worked; not part of the total above">
+          {days(compOff)} <span className="font-normal text-wt-text-faint">· separate</span>
+        </Row>
+      </dl>
+
+      {year ? (
+        <div className="mt-4 border-t border-wt-border pt-4">
+          <p className="text-xs font-semibold text-wt-text">This year · {year.year}</p>
+          <dl className="mt-1">
+            <Row label={YEAR.opening} hint={YEAR.openingHint}>
+              {days(year.carried_forward)}
+            </Row>
+            <Row label={YEAR.accrued} hint={YEAR.accruedHint}>
+              {days(year.accrued)}
+            </Row>
+            <Row label={YEAR.taken} hint={YEAR.takenHint}>
+              {days(year.taken_approved ?? year.leaves_taken)}
+              <span className="block text-xs font-normal text-wt-text-faint">
+                {formatBalanceDays(year.taken_pending ?? 0).amount} {YEAR.pending}
               </span>
-            </span>
-          }
-          {...formatBalanceDays(total)}
-          icon={CalendarDays}
-          tone="brand"
-        />
+            </Row>
+          </dl>
+        </div>
       ) : null}
-      {showAll ? (
-        <BalanceStatCard
-          label="Primary"
-          {...formatBalanceDays(primary)}
-          icon={User}
-          tone="emerald"
-        />
-      ) : null}
-      {showAll ? (
-        <BalanceStatCard
-          label={
-            <span>
-              Secondary
-              <span title="Includes any leave carried forward from earlier." className="inline-flex align-middle ml-1 cursor-help">
-                <Info className="size-3.5 text-[var(--wt-brand)]/60" />
-              </span>
-            </span>
-          }
-          {...formatBalanceDays(secondary)}
-          icon={Users}
-          tone="sky"
-        />
-      ) : null}
-      {(showAll || isCompOffOnly) ? (
-        <BalanceStatCard
-          label={
-            <span>
-              Comp Off
-              <span title="Comp Off credits are tracked separately and not included in the Total Available balance." className="inline-flex align-middle ml-1.5 cursor-help">
-                <Info className="size-3 text-muted-foreground/50" />
-              </span>
-            </span>
-          }
-          {...formatBalanceDays(compOff)}
-          icon={Clock}
-          tone="orange"
-        />
-      ) : null}
-    </div>
-    </>
+    </section>
   );
 }
