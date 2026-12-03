@@ -47,11 +47,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
-      position="top-right"
+      position="top-center"
       className="wt-toaster group"
       duration={TOAST_DURATION_MS}
-      gap={12}
-      offset={18}
+      gap={8}
+      expand
+      offset={{ top: 68 }}
       visibleToasts={4}
       closeButton
       swipeDirections={["right"]}

@@ -29,17 +29,25 @@ export interface ChecklistInput {
   kpis: readonly NamedItem[];
   kpiRatings: Readonly<Record<number, number>>;
   kpiComments: Readonly<Record<number, string>>;
+  /** Managers only: a KPI rated at or below this level needs no reason (see MANAGER_KPI_COMMENT_REQUIRED_ABOVE). */
+  kpiCommentRequiredAbove?: number;
+  /** Employee self-review: a reason is asked for at every level except Meets Expectations (KPIs and values alike), and an
+   *  unrated item is missing just its rating, because there is no comment box until a level is chosen. */
+  selfReview?: boolean;
   /** Webknot values to be rated — for a manager, only those the employee rated. */
   values: readonly NamedItem[];
   valueRatings: Readonly<Record<number, number>>;
   valueComments: Readonly<Record<number, string>>;
   /** Employee self-review only: the parts that aren't KPIs or values. */
   projects?: { required: boolean; selected: number; max: number };
+  /** Employee self-review only: each claimed certification needs proof (a link or note) to submit. */
+  certifications?: readonly { id: number; name: string; proof: string }[];
   reviewer?: { required: boolean; chosen: boolean };
 }
 
 export interface ChecklistSteps {
   projects: number;
+  certifications: number;
   kpis: number;
   values: number;
   reviewer: number;
@@ -53,9 +61,37 @@ export function reasonLength(value: string | undefined): number {
   return (value ?? "").trim().length;
 }
 
-/** A KPI or value is done once it has a real rating and a reason of at least MIN_ITEM_COMMENT characters. */
-export function isExplained(rating: number | undefined | null, comment: string | undefined): boolean {
-  return rating != null && rating >= 1 && reasonLength(comment) >= MIN_ITEM_COMMENT;
+/** A manager's KPI rating needs its reason only above this level (3 = Meets Expectations), matching the backend's
+ *  MANAGER_KPI_COMMENT_REQUIRED_ABOVE: Above Expectations and Exceptional must be explained. */
+export const MANAGER_KPI_COMMENT_REQUIRED_ABOVE = 3;
+
+/** The one level a self-review needs no reason for (3 = Meets Expectations), matching the backend's
+ *  SELF_COMMENT_EXEMPT_LEVEL. Poor, Below, Above and Exceptional must each be explained. */
+export const SELF_COMMENT_EXEMPT_LEVEL = 3;
+
+/** Whether the self-review requires a comment: any level but Meets Expectations. At Meets one can still be added
+ *  (optional, behind a + button). */
+export function selfCommentRequired(rating: number | undefined | null): boolean {
+  return rating != null && rating >= 1 && rating !== SELF_COMMENT_EXEMPT_LEVEL;
+}
+
+/** A self-review KPI or value is done once it is rated and, unless it is Meets Expectations, explained at length. */
+export function isSelfExplained(rating: number | undefined | null, comment: string | undefined): boolean {
+  if (rating == null || rating < 1) return false;
+  return !selfCommentRequired(rating) || reasonLength(comment) >= MIN_ITEM_COMMENT;
+}
+
+/** Whether a reason is required for this rating: always, unless `commentRequiredAbove` is set and the rating is at or
+ *  below it. */
+export function reasonRequired(rating: number | undefined | null, commentRequiredAbove?: number): boolean {
+  return commentRequiredAbove == null || rating == null || rating < 1 || rating > commentRequiredAbove;
+}
+
+/** A KPI or value is done once it has a real rating and, where one is required, a reason of at least MIN_ITEM_COMMENT
+ *  characters. */
+export function isExplained(rating: number | undefined | null, comment: string | undefined, commentRequiredAbove?: number): boolean {
+  if (rating == null || rating < 1) return false;
+  return !reasonRequired(rating, commentRequiredAbove) || reasonLength(comment) >= MIN_ITEM_COMMENT;
 }
 
 /** A rating is a real one only from 1 up; a 0 is the form's "not chosen yet". */
@@ -63,9 +99,9 @@ function isRated(rating: number | undefined): boolean {
   return rating != null && rating >= 1;
 }
 
-function missingParts(rated: boolean, comment: string | undefined): string {
+function missingParts(rated: boolean, comment: string | undefined, required = true): string {
   const length = reasonLength(comment);
-  const commented = length >= MIN_ITEM_COMMENT;
+  const commented = !required || length >= MIN_ITEM_COMMENT;
   if (rated && commented) return "";
   // A started but short reason says how much is left; an empty one asks for the comment.
   const left = MIN_ITEM_COMMENT - length;
@@ -78,15 +114,18 @@ function explainedItems(
   prefix: string,
   items: readonly NamedItem[],
   ratings: Readonly<Record<number, number>>,
-  comments: Readonly<Record<number, string>>
+  comments: Readonly<Record<number, string>>,
+  commentRequiredAbove?: number,
+  selfReview = false
 ): ChecklistItem[] {
   return items.map((item) => {
     const rated = isRated(ratings[item.id]);
+    const required = selfReview ? selfCommentRequired(ratings[item.id]) : reasonRequired(ratings[item.id], commentRequiredAbove);
     return {
       key: `${prefix}:${item.id}`,
       label: item.name,
-      done: isExplained(ratings[item.id], comments[item.id]),
-      missing: missingParts(rated, comments[item.id]),
+      done: selfReview ? isSelfExplained(ratings[item.id], comments[item.id]) : isExplained(ratings[item.id], comments[item.id], commentRequiredAbove),
+      missing: missingParts(rated, comments[item.id], required),
     };
   });
 }
@@ -112,12 +151,31 @@ export function buildChecklist(input: ChecklistInput, steps?: Partial<ChecklistS
     });
   }
 
+  if (input.certifications && input.certifications.length > 0) {
+    groups.push({
+      key: "certifications",
+      title: "Certifications",
+      step: steps?.certifications,
+      items: input.certifications.map((c) => {
+        const done = c.proof.trim().length > 0;
+        return { key: `certification-${c.id}`, label: c.name, done, missing: done ? "" : "needs proof" };
+      }),
+    });
+  }
+
   if (input.kpis.length > 0) {
     groups.push({
       key: "kpis",
       title: "KPIs",
       step: steps?.kpis,
-      items: explainedItems("kpi", input.kpis, input.kpiRatings, input.kpiComments),
+      items: explainedItems(
+        "kpi",
+        input.kpis,
+        input.kpiRatings,
+        input.kpiComments,
+        input.kpiCommentRequiredAbove,
+        input.selfReview
+      ),
     });
   }
   if (input.values.length > 0) {
@@ -125,7 +183,14 @@ export function buildChecklist(input: ChecklistInput, steps?: Partial<ChecklistS
       key: "values",
       title: "Webknot values",
       step: steps?.values,
-      items: explainedItems("value", input.values, input.valueRatings, input.valueComments),
+      items: explainedItems(
+        "value",
+        input.values,
+        input.valueRatings,
+        input.valueComments,
+        undefined,
+        input.selfReview
+      ),
     });
   }
 

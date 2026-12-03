@@ -1241,6 +1241,82 @@ select.input-field {
   animation-delay: 360ms;
 }
 
+/* A side panel (native <dialog>) that slides in from the right and back out, with its backdrop fading alongside.
+   `translate` is used so nothing else's `transform` is disturbed. Browsers without `overlay` transitions simply close
+   it at once. */
+.wt-drawer {
+  translate: 100% 0;
+  transition:
+    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.wt-drawer[open] {
+  translate: 0 0;
+}
+
+.wt-drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.32s ease,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.wt-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .wt-drawer[open] {
+    translate: 100% 0;
+  }
+
+  .wt-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Data tables on phones: each row becomes a small card, each cell labelled by `data-label`, so nothing scrolls sideways.
+   `data-wide` cells take the whole row. */
+@media (max-width: 639.98px) {
+  .wt-stack-table,
+  .wt-stack-table tbody {
+    display: block;
+  }
+
+  .wt-stack-table thead {
+    display: none;
+  }
+
+  .wt-stack-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 0.75rem;
+    padding: 0.875rem 0.75rem;
+  }
+
+  .wt-stack-table tbody :is(td, th) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .wt-stack-table tbody [data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .wt-stack-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--wt-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wt-not-found-nebula,
   .wt-space-ring--outer,
@@ -1840,112 +1916,107 @@ select.input-field {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sonner toasts — smooth motion + webtrak surface styling               */
+/* Sonner toasts: one message, one capsule, top centre under the header,
+   on desktop and phone alike.   */
+/* Motion uses `translate`/`scale` so Sonner keeps `transform` for      */
+/* stacking the capsules.                                               */
 /* ------------------------------------------------------------------ */
-.wt-toaster,
-[data-sonner-toaster] {
+@property --wt-ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+[data-sonner-toaster].wt-toaster {
   font-family: var(--font-sans) !important;
+  --width: min(30rem, calc(100vw - 1.5rem)) !important;
   --wt-toast-duration: 3.6s;
 }
 
-[data-sonner-toaster][data-x-position="right"] {
-  transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /* When a right-side timelog panel (day entries / entry form / entry review)
-   is open, shift toasts left so they never overlap the panel. */
-@media (min-width: 40rem) {
+   is open, centre the toasts in the space left of it. */
+@media (min-width: 64rem) {
   body:has(.day-entries-overlay, .day-entry-form-overlay, .entry-review-overlay)
-    [data-sonner-toaster][data-x-position="right"] {
-    right: calc(28rem + 1.25rem) !important;
+    [data-sonner-toaster].wt-toaster {
+    left: calc((100vw - 28rem) / 2) !important;
   }
 }
 
-/* Phones: the top-right toast sat behind the notch and the sticky app header,
-   so success / error confirmations were effectively invisible. Pin the stack
-   full-width just below the safe area + header instead. */
+/* Phones: clear the notch and the sticky app header. */
 @media (max-width: 40rem) {
-  [data-sonner-toaster],
-  [data-sonner-toaster][data-x-position="right"],
-  [data-sonner-toaster][data-x-position="left"] {
+  [data-sonner-toaster].wt-toaster {
     top: calc(env(safe-area-inset-top, 0px) + 3.75rem) !important;
     left: 0.75rem !important;
     right: 0.75rem !important;
     width: auto !important;
     transform: none !important;
   }
-  [data-sonner-toast].wt-toast {
-    width: 100% !important;
-  }
 }
 
 [data-sonner-toast].wt-toast {
-  position: relative;
-  overflow: hidden;
-  width: min(22rem, calc(100vw - 2rem));
-  border-radius: 14px !important;
-  border: 1px solid color-mix(in oklch, var(--wt-border-md) 88%, transparent) !important;
-  background: color-mix(in oklch, var(--wt-surface-1) 92%, transparent) !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin-inline: auto;
+  width: fit-content !important;
+  max-width: 100%;
+  min-height: 3.25rem;
+  border-radius: 1.625rem !important;
+  border: 1px solid color-mix(in oklch, var(--wt-toast-accent, var(--wt-brand)) 28%, var(--wt-border-md)) !important;
+  background:
+    radial-gradient(120% 180% at 0% 50%, color-mix(in srgb, var(--wt-toast-accent, var(--wt-brand)) 14%, transparent), transparent 55%),
+    var(--wt-surface-1) !important;
   color: var(--wt-text) !important;
   box-shadow:
-    0 18px 40px rgba(15, 23, 42, 0.1),
-    0 4px 12px rgba(15, 23, 42, 0.05) !important;
-  backdrop-filter: blur(14px);
-  padding: 0.875rem 1rem 0.95rem 1rem !important;
+    0 14px 34px rgba(15, 23, 42, 0.14),
+    0 3px 10px rgba(15, 23, 42, 0.06) !important;
+  padding: 0.55rem 3rem 0.55rem 0.6rem !important;
   gap: 0.75rem !important;
   font-size: 0.875rem !important;
-  font-weight: 400 !important;
-  line-height: 1.45 !important;
+  line-height: 1.4 !important;
   letter-spacing: -0.01em;
-  animation: wt-toast-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s ease,
-    border-color 0.32s ease;
+  animation: wt-toast-drop 0.55s cubic-bezier(0.34, 1.45, 0.5, 1) backwards;
 }
 
 :is(.dark, [data-theme="dark"]) [data-sonner-toast].wt-toast {
-  background: color-mix(in oklch, var(--wt-surface-2) 94%, transparent) !important;
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset !important;
-}
-
-[data-sonner-toast].wt-toast:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    0 22px 46px rgba(15, 23, 42, 0.12),
-    0 6px 16px rgba(15, 23, 42, 0.06) !important;
-}
-
-[data-sonner-toast].wt-toast::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: 14px 0 0 14px;
-  background: var(--wt-toast-accent, var(--wt-brand));
-}
-
-[data-sonner-toast].wt-toast::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  transform-origin: left center;
-  background: linear-gradient(
-    90deg,
-    var(--wt-toast-accent, var(--wt-brand)),
-    color-mix(in oklch, var(--wt-toast-accent, var(--wt-brand)) 35%, transparent)
-  );
-  opacity: 0.7;
-  animation: wt-toast-progress var(--duration, var(--wt-toast-duration)) linear forwards;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
 }
 
 [data-sonner-toast].wt-toast[data-removed="true"] {
-  animation: wt-toast-exit 0.36s cubic-bezier(0.4, 0, 0.8, 0.35) both !important;
+  animation: wt-toast-lift 0.2s ease-in forwards;
+}
+
+[data-sonner-toast].wt-toast [data-icon] {
+  position: relative;
+  justify-content: center;
+  width: 2rem !important;
+  height: 2rem !important;
+  margin: 0 !important;
+}
+
+[data-sonner-toast].wt-toast [data-icon] > * {
+  margin: 0;
+}
+
+/* The countdown: a ring around the icon that unwinds over the toast's own time. */
+[data-sonner-toast].wt-toast [data-icon]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: conic-gradient(var(--wt-toast-accent, var(--wt-brand)) calc(var(--wt-ring) * 1turn), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  pointer-events: none;
+  animation: wt-toast-ring var(--duration, var(--wt-toast-duration)) linear forwards;
+}
+
+/* A repeated toast restarts its ring: alternating between two identical animations does that. */
+[data-sonner-toast].wt-toast.wt-toast--rev0 [data-icon]::after {
+  animation-name: wt-toast-ring-again;
+}
+
+/* The timer pauses while the stack is hovered, so the ring pauses with it. */
+[data-sonner-toaster]:hover [data-sonner-toast].wt-toast [data-icon]::after {
+  animation-play-state: paused;
 }
 
 [data-sonner-toast].wt-toast--success {
@@ -1956,7 +2027,8 @@ select.input-field {
   --wt-toast-accent: #e11d48;
 }
 
-[data-sonner-toast].wt-toast--info {
+[data-sonner-toast].wt-toast--info,
+[data-sonner-toast].wt-toast--loading {
   --wt-toast-accent: var(--wt-brand);
 }
 
@@ -1964,120 +2036,86 @@ select.input-field {
   --wt-toast-accent: #d97706;
 }
 
-[data-sonner-toast].wt-toast--loading {
-  --wt-toast-accent: var(--wt-brand);
+[data-sonner-toast] .wt-toast__content {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  min-width: 0;
 }
 
+/* Some messages carry their own line breaks (a form's missing fields). */
 [data-sonner-toast] .wt-toast__title {
   font-weight: 500 !important;
   color: var(--wt-text) !important;
+  white-space: pre-line;
 }
 
+/* The only description is the repeat count. */
 [data-sonner-toast] .wt-toast__description {
-  color: var(--wt-text-muted) !important;
-  font-weight: 400 !important;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wt-toast-accent, var(--wt-brand)) 18%, transparent);
+  padding: 0.05rem 0.45rem;
+  color: var(--wt-text) !important;
+  font-size: 0.75rem;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
 }
 
-[data-sonner-toast] .wt-toast__content {
-  gap: 0.2rem !important;
-}
-
-[data-sonner-toast] .wt-toast__close {
+[data-sonner-toast].wt-toast .wt-toast__close {
   position: absolute !important;
-  top: 0.55rem !important;
-  right: 0.55rem !important;
+  top: 50% !important;
+  right: 0.7rem !important;
   left: auto !important;
-  transform: none !important;
+  transform: translateY(-50%) !important;
   width: 1.65rem !important;
   height: 1.65rem !important;
+  border: 0 !important;
   border-radius: 999px !important;
-  border: 1px solid color-mix(in oklch, var(--wt-border-md) 90%, transparent) !important;
-  background: color-mix(in oklch, var(--wt-surface-2) 88%, transparent) !important;
+  background: transparent !important;
   color: var(--wt-text-muted) !important;
-  opacity: 0;
-  transition:
-    opacity var(--wt-duration-fast) var(--wt-ease),
-    background-color var(--wt-duration-fast) var(--wt-ease),
-    color var(--wt-duration-fast) var(--wt-ease),
-    transform var(--wt-duration-fast) var(--wt-ease);
+  opacity: 0.55;
 }
 
-[data-sonner-toast]:hover .wt-toast__close,
-[data-sonner-toast]:focus-within .wt-toast__close {
+[data-sonner-toast].wt-toast .wt-toast__close:hover,
+[data-sonner-toast].wt-toast .wt-toast__close:focus-visible {
+  background: var(--wt-surface-3) !important;
+  color: var(--wt-text) !important;
   opacity: 1;
 }
 
-[data-sonner-toast] .wt-toast__close:hover {
-  background: var(--wt-surface-3) !important;
-  color: var(--wt-text) !important;
-  transform: scale(1.04) !important;
-}
-
-@keyframes wt-toast-enter {
+@keyframes wt-toast-drop {
   from {
     opacity: 0;
-    transform: translate3d(calc(100% + 14px), 0, 0) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    translate: 0 -140%;
+    scale: 0.7 1;
   }
 }
 
-@keyframes wt-toast-exit {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+@keyframes wt-toast-lift {
   to {
     opacity: 0;
-    transform: translate3d(calc(100% + 10px), 0, 0) scale(0.97);
+    translate: 0 -40%;
+    scale: 0.85;
   }
 }
 
-@keyframes wt-toast-progress {
+@keyframes wt-toast-ring {
   from {
-    transform: scaleX(1);
+    --wt-ring: 1;
   }
   to {
-    transform: scaleX(0);
+    --wt-ring: 0;
   }
 }
 
-/* Centre-screen action confirmation splash (see ActionSplash.tsx) */
-@keyframes wt-action-splash-pop {
+@keyframes wt-toast-ring-again {
   from {
-    transform: scale(0.82);
-    opacity: 0;
+    --wt-ring: 1;
   }
   to {
-    transform: scale(1);
-    opacity: 1;
+    --wt-ring: 0;
   }
-}
-
-@keyframes wt-action-splash-check {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.wt-action-splash--in {
-  animation: wt-action-splash-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.wt-action-splash--out {
-  transform: scale(0.96);
-  opacity: 0;
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.wt-action-splash__check path {
-  stroke-dasharray: 28;
-  stroke-dashoffset: 28;
-  animation: wt-action-splash-check 0.34s 0.12s ease forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2099,13 +2137,9 @@ select.input-field {
   }
 
   [data-sonner-toast].wt-toast,
-  [data-sonner-toast].wt-toast[data-removed="true"] {
+  [data-sonner-toast].wt-toast[data-removed="true"],
+  [data-sonner-toast].wt-toast [data-icon]::after {
     animation: none !important;
-  }
-
-  [data-sonner-toast].wt-toast::after {
-    animation: none !important;
-    opacity: 0.35;
   }
 }
 

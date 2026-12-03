@@ -27,7 +27,7 @@ function ItemButton({ group, item, onSelect }: { group: ChecklistGroup; item: Ch
       disabled={!onSelect}
       className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-xs text-wt-text hover:bg-wt-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
     >
-      <Circle className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+      <Circle className="mt-px size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {item.label}
         <span className="text-wt-text-muted"> — {item.missing}</span>
@@ -56,7 +56,7 @@ export function SubmissionChecklist({
 
   return (
     <section aria-label={PULSE_COPY.checklistTitle} className={cn("rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:p-5", className)}>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-sm font-semibold text-wt-text">{PULSE_COPY.checklistTitle}</h3>
         <p className="text-xs text-wt-text-muted" aria-live="polite">
           {summary.complete ? PULSE_COPY.checklistDone : `${summary.done} of ${summary.total} done`}
@@ -73,7 +73,8 @@ export function SubmissionChecklist({
 
           if (outstanding.length === 0) {
             return (
-              <li key={group.key} className="flex items-center gap-2 px-1 text-xs text-wt-text-muted">
+              // Same inset as the bordered groups below (transparent border), so icons and titles line up in one column.
+              <li key={group.key} className="flex items-center gap-2 rounded-xl border border-transparent px-3 py-1.5 text-xs text-wt-text-muted">
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
                 {group.title}
                 {group.items.length > 1 ? ` — all ${group.items.length} done` : ""}
@@ -81,12 +82,25 @@ export function SubmissionChecklist({
             );
           }
 
-          // One-item groups (projects, self review, reviewer) need no bar: the item is the line.
+          // One-item groups (projects, self review, reviewer) need no bar: a single bordered line, framed like the rest.
           if (group.items.length === 1) {
+            const item = outstanding[0];
             return (
               <li key={group.key}>
-                <p className="px-1.5 text-xs font-semibold text-wt-text">{group.title}</p>
-                <ItemButton group={group} item={outstanding[0]} onSelect={onSelect} />
+                <button
+                  type="button"
+                  onClick={() => onSelect?.(group, item)}
+                  disabled={!onSelect}
+                  className="flex w-full items-start gap-2 rounded-xl border border-wt-border bg-wt-surface-2/40 px-3 py-2.5 text-left hover:bg-wt-surface-2 disabled:cursor-default disabled:hover:bg-wt-surface-2/40"
+                >
+                  <Circle className="mt-px size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="block text-xs font-semibold text-wt-text">{group.title}</span>
+                    <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-400">
+                      {item.label} — {item.missing}
+                    </span>
+                  </span>
+                </button>
               </li>
             );
           }
@@ -106,7 +120,7 @@ export function SubmissionChecklist({
                     <span className="mt-0.5 block text-xs text-amber-700 dark:text-amber-400">{missingSummary(outstanding)}</span>
                   </span>
                 </summary>
-                <ul className="max-h-72 space-y-0.5 overflow-y-auto border-t border-wt-border px-2 py-2">
+                <ul className="max-h-72 space-y-0.5 overflow-y-auto border-t border-wt-border px-1.5 py-2">
                   {outstanding.map((item) => (
                     <li key={item.key}>
                       <ItemButton group={group} item={item} onSelect={onSelect} />

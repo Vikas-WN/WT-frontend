@@ -9,8 +9,11 @@ import {
   toApiPayload,
   type ReviewContext,
 } from "@/components/dashboard/pulse/employee/review/reviewModel";
-import { useSaveDraft, useSubmitSelfReview } from "@/hooks/pulse/usePulse";
+import { useSubmitSelfReview } from "@/hooks/pulse/usePulse";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { ApiError } from "@/api/error";
+import { notifyError } from "@/lib/notify";
+import { hrmsService } from "@/services/hrms.service";
 import type { MonthlySubmissionDraftPayload, MonthlySubmissionItem } from "@/types/kpi";
 
 const AUTOSAVE_DELAY_MS = 900;
@@ -23,24 +26,84 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
   // The form owns its edits while mounted (a draft is fetched once per mount).
   const [form, setForm] = useState<MonthlySubmissionDraftPayload>(() => draftFromSubmission(initial));
   const [saveState, setSaveState] = useState<SaveState>("saved");
-  const saveDraft = useSaveDraft();
   const submit = useSubmitSelfReview();
 
   // Autosave: debounce edits, PUT only when the payload really changed.
   const debounced = useDebouncedValue(form, AUTOSAVE_DELAY_MS);
-  const lastSaved = useRef<string>(JSON.stringify(draftFromSubmission(initial)));
-  const { mutate: persist } = saveDraft;
+  // `lastSaved` is what was last sent (so the same payload isn't sent twice); `confirmed` is what the server is known
+  // to hold. A failed save rewinds `lastSaved` to `confirmed`, so the content that failed is sent again, not forgotten.
+  // Compared as what the API would receive.
+  const initialSerialized = JSON.stringify(toApiPayload(draftFromSubmission(initial)));
+  const lastSaved = useRef<string>(initialSerialized);
+  const confirmed = useRef<string>(initialSerialized);
+  // Set once the review is submitted: nothing is saved as a draft after that.
+  const closed = useRef(false);
+  const formRef = useRef(form);
   useEffect(() => {
-    const serialized = JSON.stringify(debounced);
+    formRef.current = form;
+  }, [form]);
+  // Which version of the draft this tab last saw or saved. Every save says which one it started from, so a save from
+  // a tab that has fallen behind another one (another tab or device saved in between) is refused rather than
+  // overwriting that work. Saves go out one at a time, so this tab can't conflict with its own previous save.
+  const revision = useRef<string | null>(initial.revision ?? null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const [conflict, setConflict] = useState(false);
+  const conflicted = useRef(false);
+
+  const sendDraft = useCallback((payload: MonthlySubmissionDraftPayload, serialized: string, leaving = false) => {
+    const run = async () => {
+      if (conflicted.current || closed.current) return;
+      try {
+        const saved = await hrmsService.saveMonthlySubmissionDraft({ ...payload, expected_revision: revision.current }, { leaving });
+        if (saved?.revision) revision.current = saved.revision;
+        if (lastSaved.current === serialized) confirmed.current = serialized;
+        setSaveState("saved");
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 412) {
+          // Newer work exists elsewhere. Keep saving off, so it is never overwritten, until the person reloads.
+          conflicted.current = true;
+          setConflict(true);
+        } else if (lastSaved.current === serialized) {
+          lastSaved.current = confirmed.current;
+        }
+        setSaveState("error");
+      }
+    };
+    queue.current = queue.current.then(run, run);
+  }, []);
+
+  useEffect(() => {
+    if (closed.current || conflicted.current) return;
+    const serialized = JSON.stringify(toApiPayload(debounced));
     if (serialized === lastSaved.current) return;
     lastSaved.current = serialized;
     // Mirrors the in-flight save into the header indicator.
     setSaveState("saving");
-    persist(toApiPayload(debounced), {
-      onSuccess: () => setSaveState("saved"),
-      onError: () => setSaveState("error"),
-    });
-  }, [debounced, persist]);
+    sendDraft(toApiPayload(debounced), serialized);
+  }, [debounced, sendDraft]);
+
+  // Typing is only saved 0.9 s after the last keystroke, so leaving the screen (another tab, another month, hiding the
+  // page) inside that window would lose it. Send anything unsaved at those moments, asking the browser to finish the
+  // request even if the tab is going away.
+  const flush = useCallback(() => {
+    if (closed.current || conflicted.current) return;
+    const serialized = JSON.stringify(toApiPayload(formRef.current));
+    if (serialized === confirmed.current || serialized === lastSaved.current) return;
+    lastSaved.current = serialized;
+    sendDraft(toApiPayload(formRef.current), serialized, true);
+  }, [sendDraft]);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush]);
 
   const progress = computeProgress(form, ctx);
 
@@ -57,8 +120,8 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     [ctx.projectRows]
   );
 
-  // A KPI's rating and its reason are one entry; either can be set first, so the
-  // other half is kept (a not-yet-chosen rating is 0 and never leaves the browser).
+  // A KPI's rating and its reason are one entry: changing one keeps the other, so
+  // lowering a level and raising it again brings the reason back.
   const setKpi = useCallback(
     (kpiId: number, patch: { rating?: number; comment?: string }) =>
       setForm((f) => {
@@ -87,17 +150,34 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     []
   );
 
-  const toggleCertification = useCallback(
-    (certificationId: number) =>
+  // A Webknot value theme has one rating and one reason: save it onto every value in the theme. Whatever is not in
+  // the patch is kept per value.
+  const setValueTheme = useCallback(
+    (valueIds: readonly number[], patch: { rating?: number; comment?: string }) =>
       setForm((f) => {
-        const has = f.certifications.some((c) => c.certification_id === certificationId);
-        return {
-          ...f,
-          certifications: has
-            ? f.certifications.filter((c) => c.certification_id !== certificationId)
-            : [...f.certifications, { certification_id: certificationId, proof: "" }],
-        };
+        const ids = new Set(valueIds);
+        const next = valueIds.map((valueId) => {
+          const existing = f.value_ratings.find((r) => r.value_id === valueId);
+          return {
+            value_id: valueId,
+            rating: patch.rating ?? existing?.rating ?? 0,
+            comment: patch.comment ?? existing?.comment ?? "",
+          };
+        });
+        return { ...f, value_ratings: [...f.value_ratings.filter((r) => !ids.has(r.value_id)), ...next] };
       }),
+    []
+  );
+
+  // The multi-select hands back the whole selection: keep the proof already typed for certifications still chosen.
+  const setCertifications = useCallback(
+    (certificationIds: readonly number[]) =>
+      setForm((f) => ({
+        ...f,
+        certifications: [...new Set(certificationIds)].map(
+          (id) => f.certifications.find((c) => c.certification_id === id) ?? { certification_id: id, proof: "" }
+        ),
+      })),
     []
   );
 
@@ -117,16 +197,29 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
 
   const send = () => {
     if (!progress.canSubmit) return;
+    if (conflicted.current) {
+      notifyError("This review was changed somewhere else. Reload the latest version first, so nothing is overwritten.");
+      return;
+    }
     const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
-    submit.mutate({ ...toApiPayload(form), project_codes: selected }, { onSuccess: onSubmitted });
+    submit.mutate(
+      { ...toApiPayload(form), project_codes: selected },
+      {
+        onSuccess: () => {
+          closed.current = true;
+          onSubmitted();
+        },
+      }
+    );
   };
 
   return {
     form,
     progress,
     saveState,
+    conflict,
     submitting: submit.isPending,
-    actions: { toggleProject, setKpi, setValue, toggleCertification, setCertificationProof, patch, send },
+    actions: { toggleProject, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
   };
 }
 

@@ -11,6 +11,7 @@ import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { SeasonalThemeId } from "@/types/seasonal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function formatRange(start: string, end: string): string {
   const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -72,7 +73,7 @@ export function SeasonalThemeSettingsSection() {
                 {data.active ? `Showing now: ${SEASONAL_COPY[data.active].label}` : "Nothing is in season right now"}
               </span>
             </span>
-            <input type="checkbox" className="size-4 accent-[var(--wt-brand)]" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+            <Checkbox checked={enabled} onCheckedChange={(next) => setEnabled(next === true)} />
           </label>
 
           <div className={cn("grid gap-2 sm:grid-cols-2", !enabled && "opacity-50")}>
@@ -82,12 +83,10 @@ export function SeasonalThemeSettingsSection() {
                   <span className="block text-sm font-medium text-wt-text">{SEASONAL_COPY[id].label}</span>
                   <span className="block text-xs text-wt-text-muted">{SEASONAL_COPY[id].blurb}</span>
                 </span>
-                <input
-                  type="checkbox"
-                  className="size-4 accent-[var(--wt-brand)]"
+                <Checkbox
                   checked={themes.includes(id)}
                   disabled={!enabled}
-                  onChange={() => toggleTheme(id)}
+                  onCheckedChange={() => toggleTheme(id)}
                 />
               </label>
             ))}

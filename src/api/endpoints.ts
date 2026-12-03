@@ -336,6 +336,9 @@ export const endpoints = {
     kpiDefinitionById: (kpiId: string) =>
       `${api}/masters/kpi-definitions/${encodeURIComponent(kpiId)}`,
     kpiDefinitionsImportCsv: `${api}/masters/kpi-definitions/import-csv`,
+    kpiPeople: `${api}/masters/kpi-definitions/people`,
+    kpiPerson: (userId: number) => `${api}/masters/kpi-definitions/people/${userId}`,
+    kpiPersonCopyStandard: (userId: number) => `${api}/masters/kpi-definitions/people/${userId}/copy-standard`,
     webknotValues: `${api}/masters/webknot-values`,
     webknotValueById: (rowId: string) =>
       `${api}/masters/webknot-values/${encodeURIComponent(rowId)}`,
@@ -380,10 +383,14 @@ export const endpoints = {
     list: `${api}/monthly-submissions`,
     adminOverview: `${api}/monthly-submissions/admin-overview`,
     insights: `${api}/monthly-submissions/insights`,
+    followUp: `${api}/monthly-submissions/follow-up`,
+    reminders: `${api}/monthly-submissions/follow-up/reminders`,
     scoreBreakdown: (submissionId: string | number) =>
       `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/score-breakdown`,
     adminReview: (submissionId: string | number) =>
       `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/admin-review`,
+    /** HR/Admin final approval of several manager-reviewed submissions at once. */
+    bulkApprove: `${api}/monthly-submissions/admin-review/bulk-approve`,
     adminEdit: (submissionId: string | number) =>
       `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/admin-edit`,
     byId: (submissionId: string | number) =>

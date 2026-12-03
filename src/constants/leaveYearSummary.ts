@@ -4,10 +4,8 @@ export const LEAVE_YEAR_COPY = {
   // Opening + accrued - taken = balance. Opening is only what carried forward from last year; it is never mixed into accrued.
   opening: "Opening balance",
   openingHint: "Leave carried forward from last year (it sits in Secondary)",
-  openingSub: "Carried forward",
   accrued: "Accrued",
   accruedHint: "Leave credited so far this year, 1.5 days a month",
-  accruedSub: "Credited this year",
   taken: "Taken",
   takenHint: "Approved leave that has come off your balance",
   approved: "approved",
@@ -15,7 +13,6 @@ export const LEAVE_YEAR_COPY = {
   pendingHint: "Waiting for approval — not yet taken off your balance",
   balance: "Balance",
   balanceHint: "Opening + accrued - taken: what is left to use today",
-  balanceSub: "Opening + accrued - taken",
   unavailable: "Your yearly leave figures are not available right now.",
 } as const;
 

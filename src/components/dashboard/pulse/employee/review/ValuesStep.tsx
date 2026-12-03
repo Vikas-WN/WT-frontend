@@ -4,35 +4,11 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ExplainedRatingRow, explainedRowDomId } from "@/components/dashboard/pulse/ExplainedRatingRow";
 import type { ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
-import { isExplained } from "@/utils/pulseChecklist";
-import { GroupedFocus, type FocusGroup } from "@/components/dashboard/pulse/shared/GroupedFocus";
-import type { WebknotValueItem } from "@/types/kpi";
+import { ThemeCards } from "@/components/dashboard/pulse/shared/ThemeCards";
+import { groupValuesIntoThemes, isThemeExplained, themeAnswer } from "@/utils/valueThemes";
 
-const OTHER_THEME = "Other";
-
-/** A Webknot value's theme (Extreme Ownership, Radical Honesty, …) is held in its `evaluation_criteria`, so that is
- *  what the values are grouped by: one group per theme, in first-appearance order. */
-function themeOf(value: WebknotValueItem): string {
-  return value.evaluation_criteria?.trim() || OTHER_THEME;
-}
-
-function buildGroups(rows: WebknotValueItem[]): FocusGroup<WebknotValueItem>[] {
-  const groups = new Map<string, FocusGroup<WebknotValueItem>>();
-  const items = new Map<string, WebknotValueItem[]>();
-  for (const row of rows) {
-    const title = themeOf(row);
-    const key = title.toLowerCase();
-    if (!groups.has(key)) {
-      const list: WebknotValueItem[] = [];
-      items.set(key, list);
-      groups.set(key, { key, title, items: list });
-    }
-    items.get(key)?.push(row);
-  }
-  return Array.from(groups.values());
-}
-
-/** Step 3: Webknot values, theme by theme and one value at a time. Each needs a level and a short real example. */
+/** Step 3: Webknot values, one card per theme (Extreme Ownership, Radical Honesty, ...). A theme has ONE rating and
+ *  ONE reason, which is saved onto every value in it; the screen lists those values so people know what they are rating. */
 export function ValuesStep({
   api,
   ctx,
@@ -44,41 +20,46 @@ export function ValuesStep({
   ctx: ReviewContext;
   onBack: () => void;
   onNext: () => void;
-  /** Open on this item (from "What's left"). */
+  /** Open on the theme holding this value (from "What's left"). */
   target?: { key: number; nonce: number } | null;
 }) {
   if (ctx.valueRows.length === 0) {
     return <EmptyState title="No Webknot values yet" description="Nothing to rate here right now." />;
   }
-  const groups = buildGroups(ctx.valueRows);
-  const grouped = groups.length > 1;
-  const entryOf = (id: number) => api.form.value_ratings.find((r) => r.value_id === id);
+  const entries = api.form.value_ratings;
   return (
-    <GroupedFocus
+    <ThemeCards
       target={target}
-      groups={groups}
-      keyOf={(value) => value.id}
-      isDone={(value) => {
-        const entry = entryOf(value.id);
-        return isExplained(entry?.rating, entry?.comment);
-      }}
-      label="Value"
+      themes={groupValuesIntoThemes(ctx.valueRows)}
+      // The first value's id stands for the theme, matching the "What's left" item.
+      keyOf={(theme) => theme.id}
+      titleOf={(theme) => theme.title}
+      domIdOf={(theme) => explainedRowDomId("value", theme.id)}
+      isDone={(theme) => isThemeExplained(theme, entries)}
       beforeFirst={{ label: "KPIs", onClick: onBack }}
-      afterLast={{ label: "Review & submit", onClick: onNext }}
-      render={(value) => {
-        const entry = entryOf(value.id);
+      afterLast={{ label: "Read through & submit", onClick: onNext }}
+      render={(theme) => {
+        const answer = themeAnswer(theme, entries);
+        const ids = theme.values.map((value) => value.id);
         return (
           <ExplainedRatingRow
-            domId={explainedRowDomId("value", value.id)}
-            title={value.title}
-            // The theme is already the group title when grouped, so only show it as detail when it is not.
-            detail={grouped ? null : value.evaluation_criteria}
-            meta="Rate yourself and give a real example. Both are required."
-            rating={entry?.rating || null}
-            comment={entry?.comment ?? ""}
-            onRating={(rating) => api.actions.setValue(value.id, { rating })}
-            onComment={(comment) => api.actions.setValue(value.id, { comment })}
-          />
+            domId={explainedRowDomId("value", theme.id)}
+            title={theme.title}
+            meta={`One rating for all ${theme.values.length} ${theme.values.length === 1 ? "value" : "values"} below. Except at Meets Expectations, add an example.`}
+            rating={answer.rating}
+            comment={answer.comment}
+            onRating={(rating) => api.actions.setValueTheme(ids, { rating })}
+            onComment={(comment) => api.actions.setValueTheme(ids, { comment })}
+          >
+            <ul className="mb-3 space-y-1.5 rounded-xl bg-wt-surface-2/60 px-4 py-3" aria-label={`Values in ${theme.title}`}>
+              {theme.values.map((value) => (
+                <li key={value.id} className="flex gap-2 text-sm text-wt-text">
+                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--wt-brand)]" />
+                  {value.title}
+                </li>
+              ))}
+            </ul>
+          </ExplainedRatingRow>
         );
       }}
     />

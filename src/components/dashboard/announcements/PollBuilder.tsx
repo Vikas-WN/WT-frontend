@@ -6,6 +6,7 @@ import { InputField } from "@/components/dashboard/ui/forms";
 import { Button } from "@/components/ui/button";
 import { POLL_COPY, POLL_LIMITS } from "@/constants/announcements";
 import type { PollCreatePayload } from "@/types/announcement";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const EMPTY_POLL: PollCreatePayload = { question: "", options: ["", ""], multiple: false };
 
@@ -77,11 +78,10 @@ export function PollBuilder({
           <Plus className="size-3.5" /> {POLL_COPY.addOption}
         </Button>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-wt-text">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={value.multiple}
-            onChange={(event) => onChange({ ...value, multiple: event.target.checked })}
-            className="size-4 rounded border-wt-border-md accent-[var(--wt-brand)]"
+            onCheckedChange={(next) => onChange({ ...value, multiple: next === true })}
+
           />
           {POLL_COPY.multipleLabel}
         </label>

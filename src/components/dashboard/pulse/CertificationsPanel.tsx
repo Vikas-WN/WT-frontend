@@ -216,8 +216,9 @@ export function CertificationsPanel() {
             <div role="dialog" aria-modal="true" className={MODAL_PANEL_CLASS}>
               <div className={MODAL_HEADER_CLASS}>
                 <h2 className="text-base font-semibold text-wt-text">
-                  {dialog.mode === "add" ? "Add Certification" : "Edit Certification"}
+                  {dialog.mode === "add" ? "Add a certification" : "Edit certification"}
                 </h2>
+                <p className="mt-1 text-sm text-wt-text-muted">Employees pick from this list when they claim a certification in their review.</p>
               </div>
               <div className={MODAL_BODY_CLASS}>
                 <div className="space-y-4">
@@ -228,12 +229,16 @@ export function CertificationsPanel() {
                     required
                     placeholder="e.g. AWS Certified Solutions Architect"
                   />
-                  <label className="flex items-center gap-2 text-sm text-wt-text">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-wt-border px-3.5 py-3">
                     <Checkbox
+                      className="mt-0.5"
                       checked={form.active}
                       onCheckedChange={(v) => setForm((f) => ({ ...f, active: Boolean(v) }))}
                     />
-                    Active
+                    <span>
+                      <span className="block text-sm font-medium text-wt-text">Active</span>
+                      <span className="block text-xs text-wt-text-muted">Shown to employees in their self review. Turn off to retire it without deleting.</span>
+                    </span>
                   </label>
                   {formError ? (
                     <p className="text-sm text-destructive" role="alert">
@@ -246,7 +251,7 @@ export function CertificationsPanel() {
                 <Button type="button" variant="outline" onClick={() => setDialog(null)} disabled={saving}>
                   Cancel
                 </Button>
-                <Button type="button" onClick={() => void submit()} disabled={saving}>
+                <Button type="button" variant="brand" onClick={() => void submit()} disabled={saving}>
                   {saving ? "Saving…" : dialog.mode === "add" ? "Add certification" : "Save changes"}
                 </Button>
               </div>

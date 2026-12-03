@@ -24,6 +24,18 @@ export function LeaveImpactNotice({
   if (!data.message) return null;
   const lop = data.lop_days > 0;
   const Icon = lop ? TriangleAlert : CheckCircle2;
+  const n = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} ${value === 1 ? "day" : "days"}`;
+  // Say it with the numbers, not "0 day(s) are covered…": the backend's sentence is kept only when no leave is used.
+  const headline =
+    data.leave_days <= 0
+      ? data.message
+      : !lop
+        ? `Covered by your balance: ${n(data.leave_days)} of leave.`
+        : data.covered_days > 0
+          ? `Your balance covers ${n(data.covered_days)}; the other ${n(data.lop_days)} would be Loss of Pay.`
+          : data.leave_days === 1
+            ? "Your balance doesn't cover this day, so it would be Loss of Pay."
+            : `Your balance doesn't cover these ${n(data.leave_days)}, so they would be Loss of Pay.`;
   return (
     <div
       role="status"
@@ -36,10 +48,10 @@ export function LeaveImpactNotice({
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
-        <p className="font-medium">{data.message}</p>
+        <p className="font-medium">{headline}</p>
         {data.leave_days > 0 ? (
           <p className="mt-0.5 text-xs opacity-80">
-            Balance after this leave: {data.balance_after} day(s). Leaves are credited 1.5 on the last day of every month.
+            Balance afterwards: {n(Math.max(0, data.balance_after))}. Leave is credited 1.5 days on the last day of every month.
           </p>
         ) : null}
       </div>

@@ -219,7 +219,7 @@ export function PersonalHolidayCalendarView() {
     <ContentCard>
       <div className={CARD_CONTENT_CLASS}>
         <PageSectionHeader
-          title="Holiday Calendar"
+          title="Holiday calendar"
           description={
             isValidHolidayCalendarYear(selectedYear)
               ? `View and export organization holidays for ${selectedYear}.`
@@ -229,7 +229,7 @@ export function PersonalHolidayCalendarView() {
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 type="button"
-                variant="brand"
+                variant="outline"
                 className="h-10 shrink-0 gap-2 px-4"
                 disabled={!canExport}
                 title={

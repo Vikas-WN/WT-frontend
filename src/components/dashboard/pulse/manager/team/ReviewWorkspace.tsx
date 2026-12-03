@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { CheckCircle2, Undo2, Users } from "lucide-react";
 
-import { KpiTab, NotesTab, ValuesTab, type ReviewTab } from "@/components/dashboard/pulse/manager/team/ReviewTabs";
+import { ManagerReadThrough } from "@/components/dashboard/pulse/manager/team/ManagerReadThrough";
+import { employeeFirstName, KpiTab, managerValueEntries, NotesTab, ratedValueThemes, ValuesTab, type ReviewTab } from "@/components/dashboard/pulse/manager/team/ReviewTabs";
+import { pulseRatingLabel } from "@/constants/pulseRatings";
+import { compareRatings, type Comparison } from "@/utils/pulse/managerCompare";
+import { themeAnswer } from "@/utils/valueThemes";
 import { useManagerReviewDraft } from "@/components/dashboard/pulse/manager/useManagerReviewDraft";
 import { explainedRowDomId } from "@/components/dashboard/pulse/ExplainedRatingRow";
 import { ProgressBar } from "@/components/dashboard/pulse/shared/ProgressBar";
@@ -16,7 +20,7 @@ import { useSubmitManagerReview } from "@/hooks/pulse/usePulse";
 import { notifyError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { formatMonthLabel } from "@/utils/pulseMonth";
-import { buildChecklist, summarizeChecklist, type ChecklistGroup, type ChecklistItem } from "@/utils/pulseChecklist";
+import { buildChecklist, MANAGER_KPI_COMMENT_REQUIRED_ABOVE, summarizeChecklist, type ChecklistGroup, type ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 
 const MIN_SEND_BACK_COMMENT = 10;
@@ -27,10 +31,52 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
+/** In the confirm: a bar of same / higher / lower against the employee, and the items that differ. */
+function ComparisonSummary({ comparison, employeeName }: { comparison: Comparison; employeeName: string }) {
+  const total = comparison.same + comparison.higher + comparison.lower;
+  if (total === 0) return null;
+  const parts = [
+    { key: "same", n: comparison.same, label: "the same", bar: "bg-wt-border-md" },
+    { key: "higher", n: comparison.higher, label: "higher", bar: "bg-emerald-500" },
+    { key: "lower", n: comparison.lower, label: "lower", bar: "bg-amber-500" },
+  ];
+  return (
+    <div className="mt-4 rounded-xl border border-wt-border p-3.5 text-sm">
+      <p className="font-semibold text-wt-text">How your ratings compare with {employeeName}&rsquo;s</p>
+      <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-full" role="img" aria-label={parts.map((p) => `${p.n} ${p.label}`).join(", ")}>
+        {parts.filter((p) => p.n > 0).map((p) => (
+          <span key={p.key} className={p.bar} style={{ flex: p.n }} />
+        ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-wt-text-muted">
+        {parts.map((p) => (
+          <span key={p.key} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className={cn("size-2 rounded-full", p.bar)} />
+            <b className="font-semibold text-wt-text">{p.n}</b> {p.label}
+          </span>
+        ))}
+      </div>
+      {comparison.differences.length > 0 ? (
+        <ul className="mt-3 space-y-1.5 border-t border-wt-border pt-3 text-[13px]">
+          {comparison.differences.map((d) => (
+            <li key={d.title} className="flex flex-wrap justify-between gap-x-3">
+              <span className="font-medium text-wt-text">{d.title}</span>
+              <span className="text-wt-text-muted">
+                {pulseRatingLabel(d.self)}{" "}
+                <b className={cn("font-semibold", d.kind === "higher" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>&rarr; {pulseRatingLabel(d.mine)}</b>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 /** Review one team member's submission in place — tabs for KPIs / values /
- *  their notes. The ratings are the draft every manager the review went to
- *  shares (the first to submit makes it final); the comment box and the
- *  Submit / Reject bar stay in view. */
+ *  their notes, then a read-through that matches the employee's. The ratings are the draft every manager the review
+ *  went to shares (the first to submit makes it final); the comment box and the Submit / Reject bar are on the
+ *  read-through. */
 export function ReviewWorkspace({ submission, canAct, onDone }: { submission: MonthlySubmissionItem; canAct: boolean; onDone: () => void }) {
   const { user } = useAuth();
   const draft = useManagerReviewDraft(submission, user?.email);
@@ -38,9 +84,11 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const [tab, setTab] = useState<ReviewTab>("kpis");
   // Transient UI flag: whether the "make it final?" confirm is open.
   const [confirming, setConfirming] = useState(false);
+  // A request from "What's left" to open one KPI or value theme on its parameter's screen.
+  const [target, setTarget] = useState<{ key: number; nonce: number } | null>(null);
   const { fields, decided } = draft;
   const readOnly = decided !== null || !canAct;
-  const valueName = (id: number) => submission.value_details.find((v) => v.id === id)?.name ?? `Value #${id}`;
+  const themes = ratedValueThemes(submission);
 
   // Mirrors the backend: every KPI and every value the employee rated needs a
   // level AND the reviewer's reason before the review can be submitted.
@@ -48,16 +96,34 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
     kpis: submission.kpi_details.map((k) => ({ id: k.id, name: k.kpi_name })),
     kpiRatings: fields.kpi,
     kpiComments: fields.kpiComments,
-    values: submission.value_ratings.map((v) => ({ id: v.value_id, name: valueName(v.value_id) })),
-    valueRatings: fields.values,
-    valueComments: fields.valueComments,
+    // Managers explain a KPI only when they rate it above Meets Expectations.
+    kpiCommentRequiredAbove: MANAGER_KPI_COMMENT_REQUIRED_ABOVE,
+    // Values are answered one theme at a time (one rating and reason saved onto every value in it), so a theme is
+    // one item, done only once every value in it has the manager's level and reason.
+    values: themes.map((t) => ({ id: t.id, name: t.title })),
+    valueRatings: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, managerValueEntries(draft, t)).rating ?? 0])),
+    valueComments: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, managerValueEntries(draft, t)).comment])),
   });
   const summary = summarizeChecklist(checklist);
+  // Shown in the "submit to HR?" confirm: where the manager's levels differ from the employee's.
+  const selfKpi = new Map(submission.kpi_ratings.map((r) => [r.kpi_id, r.rating]));
+  const selfValues = submission.value_ratings.map((r) => ({ value_id: r.value_id, rating: r.rating, comment: r.comment ?? "" }));
+  const comparison = compareRatings([
+    ...submission.kpi_details.map((k) => ({ title: k.kpi_name, self: selfKpi.get(k.id) ?? null, mine: fields.kpi[k.id] ?? null })),
+    ...themes.map((t) => ({ title: t.title, self: themeAnswer(t, selfValues).rating, mine: themeAnswer(t, managerValueEntries(draft, t)).rating })),
+  ]);
+  const jumpTo = (kind: "kpi" | "value", id: number) => {
+    setTab(kind === "kpi" ? "kpis" : "values");
+    setTarget({ key: id, nonce: (target?.nonce ?? 0) + 1 });
+    window.setTimeout(() => document.getElementById(explainedRowDomId(kind, id))?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+  };
   const goToItem = (_group: ChecklistGroup, item: ChecklistItem) => {
     const [kind, id] = item.key.split(":");
-    if (kind !== "kpi" && kind !== "value") return;
-    setTab(kind === "kpi" ? "kpis" : "values");
-    window.setTimeout(() => document.getElementById(explainedRowDomId(kind, Number(id)))?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    if (kind === "kpi" || kind === "value") jumpTo(kind, Number(id));
+  };
+  const openTab = (next: ReviewTab) => {
+    setTarget(null);
+    setTab(next);
   };
   const hrSendBack =
     submission.review_status === "NEEDS_MANAGER_REVIEW" && submission.admin_review?.action === "REJECT_MANAGER" ? submission.admin_review.comments : null;
@@ -84,9 +150,10 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const busy = review.isPending ? review.variables?.payload.action : null;
   const tabs: { id: ReviewTab; label: string; badge?: string }[] = [
     { id: "kpis", label: "KPIs", badge: `${checklist.find((g) => g.key === "kpis")?.items.filter((i) => i.done).length ?? 0}/${submission.kpi_details.length}` },
-    { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${submission.value_ratings.length}` },
+    { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${themes.length}` },
     // Only when there is something to read: certifications the employee claimed, or recognition they received.
     ...(submission.certifications.length > 0 || submission.recognitions_count > 0 ? [{ id: "notes" as const, label: "Certifications" }] : []),
+    { id: "submit", label: "Read through & submit" },
   ];
 
   return (
@@ -116,7 +183,10 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
         )}
         {hrSendBack ? (
           <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-wt-text-muted">
-            <span className="font-semibold text-wt-text">HR rejected the managers&apos; review: </span>{hrSendBack} Your previous ratings are filled in — change what needs changing and submit again.
+            <span className="font-semibold text-wt-text">HR sent this back to you: </span>{hrSendBack}
+            <span className="mt-1 block">
+              Your previous ratings are filled in — change what needs changing and submit to HR again, or use &ldquo;{PULSE_COPY.managerSendBackLabel(submission.employee.name)}&rdquo; if {submission.employee.name.split("|")[0].trim()} needs to redo their part.
+            </span>
           </p>
         ) : null}
       </header>
@@ -132,7 +202,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
 
       <div className="flex gap-1.5 border-b border-wt-border" role="tablist">
         {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => openTab(t.id)}
             className={cn("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-medium transition-colors", tab === t.id ? "border-[var(--wt-brand)] text-[var(--wt-brand)]" : "border-transparent text-wt-text-muted hover:text-wt-text")}>
             {t.label}
             {t.badge ? <span className="rounded-full bg-wt-surface-3 px-1.5 text-[11px] tabular-nums text-wt-text-muted">{t.badge}</span> : null}
@@ -140,34 +210,56 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
         ))}
       </div>
 
-      {tab === "kpis" ? <KpiTab submission={submission} draft={draft} readOnly={readOnly} /> : null}
-      {tab === "values" ? <ValuesTab submission={submission} draft={draft} readOnly={readOnly} /> : null}
-      {tab === "notes" ? <NotesTab submission={submission} /> : null}
-
-      <div className="sticky bottom-3 z-10 space-y-2.5 rounded-2xl border border-wt-border bg-wt-surface-1/95 p-3 shadow-[var(--wt-shadow-lg)] backdrop-blur sm:p-4">
-        <textarea
-          value={fields.comments}
-          onChange={(e) => draft.setComments(e.target.value)}
-          placeholder="Comments — shared with the other managers and the employee. Required to send back (min. 10 characters)."
-          rows={2}
-          aria-label="Your comments"
-          disabled={readOnly}
-          className="w-full resize-none rounded-lg border border-wt-border bg-wt-surface-1 px-3 py-2 text-sm text-wt-text placeholder:text-wt-text-faint focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/40 disabled:opacity-60"
+      {tab === "kpis" ? (
+        <KpiTab
+          submission={submission}
+          draft={draft}
+          readOnly={readOnly}
+          target={target}
+          afterLast={themes.length > 0 ? { label: "Values", onClick: () => openTab("values") } : { label: "Read through & submit", onClick: () => openTab("submit") }}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-wt-text-muted">{!canAct ? "The manager window is closed — read only." : summary.complete ? "Everything is filled in — ready to submit." : `${summary.remaining} left.`}</span>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" className="!border-rose-300 !text-rose-600 hover:!bg-rose-50" disabled={readOnly || busy != null} onClick={() => void send("REJECT")}>
-              <Undo2 className="size-4" /> {busy === "REJECT" ? "Sending…" : PULSE_COPY.managerRejectLabel}
-            </Button>
-            <Button type="button" variant="brand" size="sm" disabled={readOnly || busy != null || !summary.complete} onClick={() => setConfirming(true)}>
-              <CheckCircle2 className="size-4" /> {busy === "SUBMIT" ? "Submitting…" : PULSE_COPY.managerSubmitLabel}
-            </Button>
+      ) : null}
+      {tab === "values" ? (
+        <ValuesTab
+          submission={submission}
+          draft={draft}
+          readOnly={readOnly}
+          target={target}
+          beforeFirst={{ label: "KPIs", onClick: () => openTab("kpis") }}
+          afterLast={{ label: "Read through & submit", onClick: () => openTab("submit") }}
+        />
+      ) : null}
+      {tab === "notes" ? <NotesTab submission={submission} /> : null}
+      {tab === "submit" ? <ManagerReadThrough submission={submission} draft={draft} onEdit={jumpTo} /> : null}
+
+      {tab === "submit" ? (
+        <div className="space-y-2.5 rounded-2xl border border-wt-border bg-wt-surface-1 p-3 sm:p-4">
+          <textarea
+            value={fields.comments}
+            onChange={(e) => draft.setComments(e.target.value)}
+            placeholder={`Comments — shared with the other managers and ${submission.employee.name.split("|")[0].trim()}. Required to send it back to them (min. 10 characters).`}
+            rows={2}
+            aria-label="Your comments"
+            disabled={readOnly}
+            className="w-full resize-none rounded-lg border border-wt-border bg-wt-surface-1 px-3 py-2 text-sm text-wt-text placeholder:text-wt-text-faint focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/40 disabled:opacity-60"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-wt-text-muted">{!canAct ? "The manager window is closed — read only." : summary.complete ? "Everything is filled in — ready to submit." : `${summary.remaining} left.`}</span>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" className="!border-rose-300 !text-rose-600 hover:!bg-rose-50" disabled={readOnly || busy != null} onClick={() => void send("REJECT")}>
+                <Undo2 className="size-4" /> {busy === "REJECT" ? "Sending…" : PULSE_COPY.managerSendBackLabel(submission.employee.name)}
+              </Button>
+              <Button type="button" variant="brand" size="sm" disabled={readOnly || busy != null || !summary.complete} onClick={() => setConfirming(true)}>
+                <CheckCircle2 className="size-4" /> {busy === "SUBMIT" ? "Submitting…" : PULSE_COPY.managerSubmitLabel}
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
-      <ConfirmDialog open={confirming} title={PULSE_COPY.managerFinalConfirmTitle} description={PULSE_COPY.managerFinalConfirmBody} confirmLabel={PULSE_COPY.managerFinalConfirmLabel} loading={busy === "SUBMIT"} onConfirm={() => void send("SUBMIT")} onCancel={() => setConfirming(false)} />
+      <ConfirmDialog open={confirming} title={PULSE_COPY.managerFinalConfirmTitle} description={PULSE_COPY.managerFinalConfirmBody} confirmLabel={PULSE_COPY.managerFinalConfirmLabel} loading={busy === "SUBMIT"} onConfirm={() => void send("SUBMIT")} onCancel={() => setConfirming(false)}>
+        {confirming ? <ComparisonSummary comparison={comparison} employeeName={employeeFirstName(submission)} /> : null}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { BUG_CONTEXT_COPY as COPY } from "@/constants/bugReports";
 import type { BugContext } from "@/types/bugContext";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -24,7 +25,7 @@ export function BugContextSummary({ context, included, onIncludedChange }: { con
   return (
     <div className="rounded-xl bg-wt-surface-2 px-3.5 py-3">
       <label className="flex cursor-pointer items-start gap-2.5">
-        <input type="checkbox" checked={included} onChange={(e) => onIncludedChange(e.target.checked)} className="mt-0.5 size-4 accent-[var(--wt-brand)]" />
+        <Checkbox checked={included} onCheckedChange={(next) => onIncludedChange(next === true)} className="mt-0.5" />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5 text-sm font-medium text-wt-text">
             <ShieldCheck className="size-4 text-emerald-600" aria-hidden />

@@ -18,6 +18,8 @@ export interface MonthStats {
   total: number;
   approved: number;
   withManagers: number;
+  /** Manager-reviewed, waiting for HR/Admin final approval. */
+  awaitingApproval: number;
   sentBack: number;
   /** Mean of the final scores in this month, or null when none are final yet. */
   averageScore: number | null;
@@ -41,7 +43,9 @@ export function computeMonthStats(rows: readonly MonthlySubmissionItem[]): Month
   return {
     total: rows.length,
     approved: byStatus.APPROVED ?? 0,
-    withManagers: (byStatus.SUBMITTED ?? 0) + (byStatus.NEEDS_MANAGER_REVIEW ?? 0) + (byStatus.MANAGER_SUBMITTED ?? 0),
+    withManagers: (byStatus.SUBMITTED ?? 0) + (byStatus.NEEDS_MANAGER_REVIEW ?? 0),
+    // Manager-reviewed and waiting for HR/Admin's final approval (what bulk approval acts on).
+    awaitingApproval: byStatus.MANAGER_SUBMITTED ?? 0,
     sentBack: (byStatus.NEEDS_REVIEW ?? 0) + (byStatus.NEEDS_MANAGER_REVIEW ?? 0),
     averageScore: scored ? scoreSum / scored : null,
     byStatus,

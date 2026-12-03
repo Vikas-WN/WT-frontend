@@ -9,6 +9,7 @@ import { useEmployeeManagers } from "@/hooks/leave/useEmployeeManagers";
 import { filterEligibleLeaveManagers } from "@/utils/leaveManagerEligibility";
 import { resolveEmployeeNamesByEmail } from "@/utils/compOff/resolveEmployeeDisplayNames";
 import { ChevronsUpDown, X, Check, Search, Loader2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function optionLabel(option: LeaveManagerOption): string {
   return option.name?.trim() || option.email;
@@ -285,12 +286,10 @@ export function LeaveManagerSelector({
                         key={email}
                         className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                       >
-                        <input
-                          type="checkbox"
-                          className="size-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                        <Checkbox
                           checked={checked}
                           disabled={disabled}
-                          onChange={() => toggleEmail(email, !checked)}
+                          onCheckedChange={() => toggleEmail(email, !checked)}
                         />
                         <span className="flex-1 min-w-0">
                           <span className="font-medium">{optionLabel(option)}</span>

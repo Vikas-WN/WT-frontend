@@ -14,7 +14,6 @@ import { useClientPagination } from "@/hooks/useClientPagination";
 import { useWfhRequestActions } from "@/hooks/wfh/useWfhRequestActions";
 import { LEAVE_QUERY_ROOT } from "@/constants/leaveQueryKeys";
 import { WFH_PAGE_COPY } from "@/constants/wfhRequest";
-import { showActionSplash } from "@/lib/actionSplash";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { formatActionErrorMessage, formatActionSuccessMessage, normalizeUserRequestType } from "@/utils/actionToast";
 import { toPagedRows } from "@/utils/apiRows";
@@ -91,14 +90,12 @@ export function useWfhPage() {
     if (refetchRequests) await refetchRequests();
   }, [refetchRequests]);
 
-  const runAction = useCallback(async (label: string, fn: () => Promise<unknown>, options?: { splash?: boolean }) => {
+  const runAction = useCallback(async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
       const result = await fn();
       if (result === false) return;
-      const message = formatActionSuccessMessage(label);
-      showSuccessToast(message);
-      if (options?.splash !== false) showActionSplash(message);
+      showSuccessToast(formatActionSuccessMessage(label));
     } catch (error) {
       const backendMessage = error instanceof ApiError || error instanceof Error ? error.message : "";
       showErrorToast(formatActionErrorMessage(label, backendMessage));
@@ -135,7 +132,6 @@ export function useWfhPage() {
       });
       await apiClient.post(endpoints.userRequest.root, { contentType: "application/json", body: JSON.stringify(body) });
       showSuccessToast(WFH_PAGE_COPY.exceptionSubmitted);
-      showActionSplash(WFH_PAGE_COPY.exceptionSplash);
       invalidateBalance();
       // The request exists; refresh the list in the background rather than holding the dialog on a second round-trip.
       void reloadRequests();

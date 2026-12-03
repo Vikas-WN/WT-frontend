@@ -13,17 +13,17 @@ import { formatApiDate } from "@/utils/apiDate";
 import { EMPTY_AUDIENCE, type AudienceScope, type AudienceSpec } from "@/types/audience";
 import type { AnnouncementCategory, PollCreatePayload } from "@/types/announcement";
 import { ANNOUNCEMENT_CATEGORY_OPTIONS } from "@/constants/contentCategories";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const MIN_LENGTH = 3;
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (next: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-center gap-2.5 text-sm text-wt-text">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="size-4 rounded border-wt-border-md accent-[var(--wt-brand)]"
+        onCheckedChange={(next) => onChange(next === true)}
+
       />
       {label}
     </label>

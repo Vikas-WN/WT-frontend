@@ -6,6 +6,8 @@ import { ArrowUpRight, FileDown, Loader2, Search } from "lucide-react";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { Button } from "@/components/ui/button";
 import { GuideFigure } from "@/components/guide/GuideFigure";
+import { GuideScreenshot } from "@/components/guide/GuideScreenshot";
+import { PulseHighlight } from "@/components/guide/PulseHighlight";
 import {
   availableHandbookFilters,
   filterChaptersForHandbook,
@@ -18,6 +20,8 @@ import {
   type GuideChapter,
   type GuideHandbookKind,
 } from "@/content/guide/guideContent";
+import { PULSE_HANDBOOK_COPY } from "@/content/guide/pulseChapters";
+import { notifyError } from "@/lib/notify";
 import { exportGuidePdf } from "@/utils/guide/exportGuidePdf";
 import { cn } from "@/lib/utils";
 
@@ -89,19 +93,26 @@ export function GuidePageClient() {
     });
   }, [query, handbookChapters, handbookView]);
 
+  // Pulse has its own group at the top; everything else is grouped by who it is for.
   const groupedChapters = useMemo(() => {
-    return AUDIENCE_GROUP_ORDER.map((audience) => ({
-      audience,
-      chapters: filteredChapters.filter((c) => c.audience === audience),
-    })).filter((group) => group.chapters.length > 0);
-  }, [filteredChapters]);
+    const pulse = { key: "pulse", heading: PULSE_HANDBOOK_COPY.groupHeading, chapters: filteredChapters.filter((c) => c.topic === "pulse") };
+    const byAudience = AUDIENCE_GROUP_ORDER.map((audience) => ({
+      key: audience,
+      heading: groupHeading(audience, handbookView),
+      chapters: filteredChapters.filter((c) => !c.topic && c.audience === audience),
+    }));
+    return [pulse, ...byAudience].filter((group) => group.chapters.length > 0);
+  }, [filteredChapters, handbookView]);
+  // The reading column follows the contents list.
+  const orderedChapters = groupedChapters.flatMap((group) => group.chapters);
+  const firstPulseId = orderedChapters.find((c) => c.topic === "pulse")?.id;
 
   // Active chapter for the contents rail. Derived so an empty / changed result
   // set never needs a state-sync effect.
   const activeChapter =
     (activeChapterId && filteredChapters.some((c) => c.id === activeChapterId)
       ? activeChapterId
-      : filteredChapters[0]?.id) ?? null;
+      : orderedChapters[0]?.id) ?? null;
 
   // Scroll spy: highlight the chapter nearest the top of the reading column.
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -133,7 +144,9 @@ export function GuidePageClient() {
     if (!chapters.length) return;
     setExporting(true);
     try {
-      exportGuidePdf(chapters, handbookView);
+      await exportGuidePdf(chapters, handbookView);
+    } catch {
+      notifyError("Couldn't create the PDF. Please try again.");
     } finally {
       setExporting(false);
     }
@@ -142,7 +155,7 @@ export function GuidePageClient() {
   const totalCount = filteredChapters.length;
 
   return (
-    <main className="wt-page-enter mx-auto w-full max-w-[1200px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
+    <main className="wt-page-enter mx-auto w-full max-w-[1280px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
       <header className="border-b border-wt-border pb-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
@@ -212,7 +225,9 @@ export function GuidePageClient() {
         </div>
       </header>
 
-      <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:gap-16">
+      {firstPulseId && !query.trim() ? <PulseHighlight firstChapterId={firstPulseId} /> : null}
+
+      <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:gap-12">
         <nav
           aria-label="Handbook contents"
           className="lg:sticky lg:top-6 lg:h-[calc(100dvh-7rem)] lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:pb-10"
@@ -222,9 +237,9 @@ export function GuidePageClient() {
           ) : (
             <div className="space-y-6">
               {groupedChapters.map((group) => (
-                <div key={group.audience}>
+                <div key={group.key}>
                   <p className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-wt-text-muted">
-                    {groupHeading(group.audience, handbookView)}
+                    {group.heading}
                   </p>
                   <ul className="space-y-0.5">
                     {group.chapters.map((chapter) => {
@@ -254,7 +269,7 @@ export function GuidePageClient() {
           )}
         </nav>
 
-        <div ref={contentRef} className="min-w-0 flex-1 lg:max-w-[46rem]">
+        <div ref={contentRef} className="min-w-0 flex-1 lg:max-w-[54rem]">
           {filteredChapters.length === 0 ? (
             <div className="rounded-xl border border-dashed border-wt-border bg-wt-surface-1 px-6 py-14 text-center">
               <p className="text-sm font-medium text-wt-text">No articles match “{query}”.</p>
@@ -273,7 +288,7 @@ export function GuidePageClient() {
             </div>
           ) : (
             <div className="space-y-6">
-              {filteredChapters.map((chapter) => (
+              {orderedChapters.map((chapter) => (
                 <GuideChapterCard
                   key={chapter.id}
                   chapter={chapter}
@@ -335,11 +350,12 @@ function GuideChapterCard({
             <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--wt-brand-soft)] text-[11px] font-semibold tabular-nums text-[var(--wt-brand)]">
               {index + 1}
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h3 className="text-[14px] font-semibold text-wt-text">{step.title}</h3>
               <p className="mt-1 text-[14px] leading-relaxed text-wt-text-muted">
                 {step.body}
               </p>
+              {step.shot ? <GuideScreenshot shot={step.shot} /> : null}
               {step.tip ? (
                 <p className="mt-2.5 border-l-2 border-[color-mix(in_srgb,var(--wt-brand)_45%,transparent)] bg-wt-surface-2 py-1.5 pl-3 pr-3 text-[13px] leading-relaxed text-wt-text-muted">
                   <span className="font-semibold text-[var(--wt-brand)]">Tip</span>{" "}

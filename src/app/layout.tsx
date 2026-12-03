@@ -2,13 +2,14 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
-import { ActionSplashHost } from "@/components/ui/ActionSplash";
 import { PwaHost } from "@/components/pwa/PwaHost";
 import { RouteProgress } from "@/components/motion/RouteProgress";
 import { Suspense } from "react";
 import { themeInitScript } from "@/components/shared/ThemeInitScript";
 import "./globals.css";
 import "./workspace.css";
+import "./identity.css";
+import "./calm.css";
 import { cn } from "@/lib/utils";
 
 // Self-hosted (latin subset, variable) rather than next/font/google: the Google
@@ -80,7 +81,6 @@ export default function RootLayout({
       <body className="min-h-full bg-wt-bg text-wt-text antialiased">
         <AuthProvider>{children}</AuthProvider>
         <Toaster />
-        <ActionSplashHost />
         <PwaHost />
         <Suspense fallback={null}>
           <RouteProgress />

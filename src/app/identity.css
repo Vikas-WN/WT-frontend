@@ -1,0 +1,250 @@
+/*
+ * WebTrak People: the app-wide visual identity for an HR platform.
+ * Loaded after globals.css and workspace.css, so it refines their tokens and shared components without touching
+ * flows. Everything here works through design tokens and stable hooks (data-slot attributes and wt-* classes), so
+ * every screen picks it up and removing this file restores the previous look.
+ *
+ *  - A deep Webknot-navy sidebar, a light work area (porcelain canvas, white panels).
+ *  - Cobalt brand blue for action, a teal "people" accent for positive signals.
+ *  - Plus Jakarta Sans for headings; Inter for everything else.
+ *  - Soft, layered elevation; generous radius; quiet hairlines; calm motion.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --wt-brand: #3b4fe0;
+  --wt-brand-hover: #2f41c7;
+  --wt-brand-active: #2737a8;
+  --wt-brand-text: #ffffff;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 8%, white);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 16%, transparent);
+  --wt-accent: #0f9f8f;
+  --wt-accent-soft: color-mix(in srgb, var(--wt-accent) 10%, white);
+  --wt-navy: #121a45;
+
+  --wt-bg: #f4f5f9;
+  --wt-page-bg: #f4f5f9;
+  --wt-surface-1: #ffffff;
+  --wt-surface-2: #f8f9fc;
+  --wt-surface-3: #eef0f6;
+
+  --wt-text: #141a33;
+  --wt-text-muted: #545d7a;
+  --wt-text-faint: #6c7590;
+  --wt-border: rgba(20, 26, 51, 0.08);
+  --wt-border-md: rgba(20, 26, 51, 0.15);
+
+  --wt-shadow-sm: 0 1px 2px rgba(20, 26, 51, 0.04), 0 2px 8px -4px rgba(20, 26, 51, 0.06);
+  --wt-shadow-md: 0 1px 2px rgba(20, 26, 51, 0.05), 0 10px 24px -12px rgba(20, 26, 51, 0.16);
+  --wt-shadow-lg: 0 2px 6px -2px rgba(20, 26, 51, 0.08), 0 28px 56px -20px rgba(20, 26, 51, 0.28);
+
+  /* Navy rail */
+  --wt-sidebar-bg: #121a45;
+  --wt-sidebar-surface-2: #1a2459;
+  --wt-sidebar-border: rgba(255, 255, 255, 0.08);
+  --wt-sidebar-text: #f1f3ff;
+  --wt-sidebar-text-muted: #b3bbe0;
+  --wt-sidebar-text-faint: #8b94c2;
+  --wt-sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+  --wt-sidebar-active-bg: rgba(255, 255, 255, 0.1);
+  --wt-sidebar-active-bg-collapsed: rgba(255, 255, 255, 0.12);
+  --wt-sidebar-active-text: #ffffff;
+
+  --background: #f4f5f9;
+  --foreground: #141a33;
+  --ring: var(--wt-brand);
+}
+
+:is(.dark, [data-theme="dark"]) {
+  --wt-brand: #8ea2ff;
+  --wt-brand-hover: #a9b8ff;
+  --wt-brand-active: #7a8ff0;
+  --wt-brand-text: #0b1030;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 16%, transparent);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 24%, transparent);
+  --wt-accent: #2ec4b0;
+  --wt-accent-soft: color-mix(in srgb, var(--wt-accent) 16%, transparent);
+
+  --wt-bg: #0c0f1c;
+  --wt-page-bg: #0c0f1c;
+  --wt-surface-1: #141829;
+  --wt-surface-2: #1b2034;
+  --wt-surface-3: #252b42;
+  --wt-text: #eef0fa;
+  --wt-text-muted: #aab2cc;
+  --wt-text-faint: #8890ab;
+  --wt-border: rgba(255, 255, 255, 0.08);
+  --wt-border-md: rgba(255, 255, 255, 0.15);
+
+  --wt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --wt-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 28px -12px rgba(0, 0, 0, 0.7);
+  --wt-shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 28px 56px -18px rgba(0, 0, 0, 0.8);
+
+  --wt-sidebar-bg: #0a0e24;
+  --wt-sidebar-surface-2: #121838;
+  --wt-sidebar-active-bg: rgba(142, 162, 255, 0.14);
+  --wt-sidebar-active-bg-collapsed: rgba(142, 162, 255, 0.16);
+
+  --background: #0c0f1c;
+  --foreground: #eef0fa;
+  --card: #141829;
+  --popover: #1b2034;
+  --muted: #1b2034;
+  --muted-foreground: #aab2cc;
+  --accent: #252b42;
+  --secondary: #1b2034;
+}
+
+/* ------------------------------------------------------------- sidebar */
+/* Inside the rail every generic token resolves to its navy counterpart, so components written for the light work
+   area (text-wt-text, bg-wt-surface-2, ...) read correctly on navy without per-component changes. Menus that open
+   from the rail render in a portal outside it and keep the normal tokens. */
+.wt-appsidebar {
+  --wt-text: var(--wt-sidebar-text);
+  --wt-text-muted: var(--wt-sidebar-text-muted);
+  --wt-text-faint: var(--wt-sidebar-text-faint);
+  --wt-surface-1: rgba(255, 255, 255, 0.06);
+  --wt-surface-2: rgba(255, 255, 255, 0.05);
+  --wt-surface-3: rgba(255, 255, 255, 0.1);
+  --wt-border: var(--wt-sidebar-border);
+  --wt-border-md: rgba(255, 255, 255, 0.16);
+  --wt-brand-soft: rgba(255, 255, 255, 0.1);
+  color-scheme: dark;
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(80, 104, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--wt-sidebar-bg), color-mix(in srgb, var(--wt-sidebar-bg) 88%, black));
+  box-shadow: none;
+  border-right-color: transparent !important;
+}
+.wt-appsidebar nav a,
+.wt-appsidebar .wt-nav-group { position: relative; border-radius: 10px; color: var(--wt-sidebar-text-muted); }
+.wt-appsidebar nav a:hover,
+.wt-appsidebar .wt-nav-group:hover { color: var(--wt-sidebar-text); background: var(--wt-sidebar-hover-bg); }
+.wt-appsidebar nav a[aria-current="page"] {
+  background: var(--wt-sidebar-active-bg);
+  color: var(--wt-sidebar-active-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.wt-appsidebar nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #8ea2ff, var(--wt-accent));
+}
+.wt-appsidebar nav a[aria-current="page"] svg { color: #c7d0ff; }
+.wt-appsidebar .wt-section-badge { background: rgba(142, 162, 255, 0.22) !important; color: #e4e8ff !important; }
+.wt-appsidebar [data-nav-section-label],
+.wt-appsidebar .wt-nav-section > p,
+.wt-appsidebar .wt-nav-section-title { color: var(--wt-sidebar-text-faint); letter-spacing: 0.08em; }
+
+/* --------------------------------------------------------------- header */
+.wt-app-header {
+  background: color-mix(in srgb, var(--wt-page-bg) 82%, transparent) !important;
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--wt-border);
+}
+
+/* ------------------------------------------------------------ typography */
+main h1,
+main h2,
+.wt-page-hero h1,
+.wt-chrome-title h1,
+[data-slot="card-title"],
+.wt-home-card-heading h2 {
+  font-family: var(--font-brand), var(--font-inter), sans-serif;
+}
+.wt-page-hero h1,
+.wt-chrome-title h1 { font-size: clamp(1.7rem, 2.2vw, 2.15rem); font-weight: 700; letter-spacing: -0.035em; }
+.wt-page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wt-brand);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.wt-page-description { font-size: 14px; }
+
+/* ------------------------------------------------------------- surfaces */
+.wt-content-panel,
+.wt-surface-card,
+[data-slot="card"],
+.wt-home-card,
+.wt-record-card {
+  border-radius: 18px;
+  border-color: var(--wt-border);
+  background: var(--wt-surface-1);
+  box-shadow: var(--wt-shadow-sm);
+}
+.wt-home-card { transition: border-color 180ms var(--wt-ease), box-shadow 220ms var(--wt-ease), transform 220ms var(--wt-ease); }
+.wt-home-card:hover { border-color: var(--wt-border-md); box-shadow: var(--wt-shadow-md); }
+.wt-home-hero {
+  border-radius: 24px;
+  background:
+    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--wt-brand) 10%, transparent), transparent 60%),
+    radial-gradient(50% 90% at 0% 100%, color-mix(in srgb, var(--wt-accent) 8%, transparent), transparent 60%),
+    var(--wt-surface-1);
+  box-shadow: var(--wt-shadow-md);
+}
+.wt-metric { border-radius: 16px; }
+
+/* --------------------------------------------------------------- tabs */
+[data-slot="tabs-list"][data-variant="line"] { gap: 4px; }
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"] { font-weight: 500; }
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-active] { color: var(--wt-brand); font-weight: 600; }
+[data-slot="tabs-indicator"] { height: 3px !important; border-radius: 3px 3px 0 0 !important; background: var(--wt-brand) !important; }
+[data-slot="tabs-list"][data-variant="default"] {
+  border: 1px solid var(--wt-border);
+  background: var(--wt-surface-1);
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: var(--wt-shadow-sm);
+}
+
+/* -------------------------------------------------------------- controls */
+[data-slot="button"] { border-radius: 10px; font-weight: 550; }
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] { border-radius: 10px; background: var(--wt-surface-1); border-color: var(--wt-border-md); }
+[data-slot="input"]:hover,
+[data-slot="textarea"]:hover,
+[data-slot="select-trigger"]:hover { border-color: color-mix(in srgb, var(--wt-brand) 40%, var(--wt-border-md)); }
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible { border-color: var(--wt-brand); box-shadow: 0 0 0 4px var(--wt-brand-muted); }
+[data-slot="badge"] { border-radius: 999px; font-weight: 600; letter-spacing: 0.01em; }
+[data-slot="select-content"],
+[data-slot="popover-content"],
+[data-slot="combobox-content"],
+[data-slot="dropdown-menu-content"] { border-radius: 14px; border: 1px solid var(--wt-border); box-shadow: var(--wt-shadow-lg); }
+.wt-modal-panel { border-radius: 22px; box-shadow: var(--wt-shadow-lg); }
+
+/* ---------------------------------------------------------------- tables */
+[data-slot="table-header"] [data-slot="table-row"],
+.wt-scrollable-table thead,
+.wt-data-view th { background: var(--wt-surface-2); }
+[data-slot="table-head"] {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--wt-text-faint);
+}
+[data-slot="table-body"] [data-slot="table-row"] { transition: background-color 140ms var(--wt-ease); }
+[data-slot="table-body"] [data-slot="table-row"]:hover { background: color-mix(in srgb, var(--wt-brand) 4%, transparent); }
+
+/* ------------------------------------------------------------- scrollbars */
+.wt-page-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--wt-text-faint) 35%, transparent) transparent; }
+.wt-appsidebar nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+
+/* --------------------------------------------------------------- motion */
+@media (prefers-reduced-motion: reduce) {
+  .wt-home-card { transition: none; }
+}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { InputField, TextAreaField } from "@/components/dashboard/ui/forms";
+import { InputField } from "@/components/dashboard/ui/forms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,30 +25,7 @@ import { hrmsService } from "@/services/hrms.service";
 import type { WebknotValueItem, WebknotValueWritePayload } from "@/types/kpi";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
-
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
-
-/** Local copy of the small async-fetch hook used across dashboard pages —
- *  kept file-local rather than shared (see HomePageClient's own copy). */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
+import { groupValuesIntoThemes } from "@/utils/valueThemes";
 
 type FormState = {
   title: string;
@@ -56,8 +35,8 @@ type FormState = {
 
 const EMPTY_FORM: FormState = { title: "", evaluationCriteria: "", active: true };
 
-/** Admin CRUD for the company's WebKnot values catalog — the 10% "values"
- *  component of an employee's monthly RTP score, rated alongside their KPIs. */
+/** Admin CRUD for the Webknot values catalog, shown the way people answer it: one card per theme (Extreme Ownership,
+ *  Radical Honesty, ...), each listing the values it covers. A value's theme is its `evaluation_criteria`. */
 export function WebknotValuesPanel() {
   const [reloadTick, setReloadTick] = useState(0);
   const refresh = useCallback(() => setReloadTick((t) => t + 1), []);
@@ -66,7 +45,7 @@ export function WebknotValuesPanel() {
     () => hrmsService.getWebknotValues({ limit: 200 }).then((res) => res.data ?? []),
     [reloadTick]
   );
-  const rows: WebknotValueItem[] = rowsQuery.data ?? [];
+  const rows: WebknotValueItem[] = useMemo(() => rowsQuery.data ?? [], [rowsQuery.data]);
   const status = rowsQuery.status;
 
   useEffect(() => {
@@ -83,8 +62,10 @@ export function WebknotValuesPanel() {
   const [deleteTarget, setDeleteTarget] = useState<WebknotValueItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const openAdd = () => {
-    setForm(EMPTY_FORM);
+  const themes = useMemo(() => groupValuesIntoThemes(rows), [rows]);
+
+  const openAdd = (theme = "") => {
+    setForm({ ...EMPTY_FORM, evaluationCriteria: theme });
     setFormError(null);
     setDialog({ mode: "add" });
   };
@@ -157,12 +138,13 @@ export function WebknotValuesPanel() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-wt-text">WebKnot Values</h3>
+          <h3 className="text-base font-semibold text-wt-text">Webknot values</h3>
           <p className="mt-0.5 text-xs text-wt-text-muted">
-            The Webknot values every employee rates themselves on each month — 10% of the RTP score.
+            {themes.length} themes · {rows.length} values. Everyone gives one rating and one reason per theme each month; it
+            makes up the values part of the score.
           </p>
         </div>
-        <Button type="button" onClick={openAdd} className="shrink-0">
+        <Button type="button" onClick={() => openAdd()} className="shrink-0">
           <Plus className="mr-1.5 size-4" /> Add value
         </Button>
       </div>
@@ -187,41 +169,45 @@ export function WebknotValuesPanel() {
           className="py-12"
         />
       ) : (
-        <ul className="divide-y divide-wt-border overflow-hidden rounded-xl border border-wt-border">
-          {rows.map((row) => (
-            <li key={row.id} className="flex items-start justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-medium text-wt-text">{row.title}</p>
-                  {!row.active ? <Badge variant="secondary">Inactive</Badge> : null}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {themes.map((theme) => (
+            <section key={theme.key} className="flex flex-col rounded-2xl border border-wt-border bg-wt-surface-1">
+              <header className="flex items-center justify-between gap-2 border-b border-wt-border px-4 py-3">
+                <div className="min-w-0">
+                  <h4 className="truncate text-sm font-semibold text-wt-text">{theme.title}</h4>
+                  <p className="text-[11px] text-wt-text-muted">
+                    {theme.values.length} {theme.values.length === 1 ? "value" : "values"} · answered as one
+                  </p>
                 </div>
-                {row.evaluation_criteria ? (
-                  <p className="mt-1 max-w-xl text-xs text-wt-text-faint">{row.evaluation_criteria}</p>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => openEdit(row)}
-                  aria-label={`Edit ${row.title}`}
-                >
-                  <Pencil className="size-3.5" />
+                <Button type="button" variant="ghost" size="sm" onClick={() => openAdd(theme.title === "Other" ? "" : theme.title)} aria-label={`Add a value to ${theme.title}`}>
+                  <Plus className="size-3.5" /> Add
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setDeleteTarget(row)}
-                  aria-label={`Delete ${row.title}`}
-                >
-                  <Trash2 className="size-3.5 text-rose-600" />
-                </Button>
-              </div>
-            </li>
+              </header>
+              <ul className="divide-y divide-wt-border">
+                {theme.values.map((row) => (
+                  <li key={row.id} className="group/value flex items-start gap-2 px-4 py-2.5">
+                    <p className="min-w-0 flex-1 text-sm text-wt-text">
+                      {row.title}
+                      {!row.active ? (
+                        <Badge variant="secondary" className="ml-1.5 align-middle">
+                          Inactive
+                        </Badge>
+                      ) : null}
+                    </p>
+                    <div className="flex shrink-0 gap-0.5 opacity-70 transition-opacity group-hover/value:opacity-100 md:opacity-0 md:focus-within:opacity-100">
+                      <Button type="button" variant="ghost" size="icon-sm" onClick={() => openEdit(row)} aria-label={`Edit ${row.title}`}>
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(row)} aria-label={`Delete ${row.title}`}>
+                        <Trash2 className="size-3.5 text-rose-600" />
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
       {dialog ? (
@@ -236,7 +222,7 @@ export function WebknotValuesPanel() {
             <div role="dialog" aria-modal="true" className={MODAL_PANEL_CLASS}>
               <div className={MODAL_HEADER_CLASS}>
                 <h2 className="text-base font-semibold text-wt-text">
-                  {dialog.mode === "add" ? "Add Value" : "Edit Value"}
+                  {dialog.mode === "add" ? "Add a value" : "Edit value"}
                 </h2>
               </div>
               <div className={MODAL_BODY_CLASS}>
@@ -246,15 +232,23 @@ export function WebknotValuesPanel() {
                     value={form.title}
                     onChange={(v) => setForm((f) => ({ ...f, title: v }))}
                     required
-                    placeholder="e.g. Ownership"
+                    placeholder="e.g. Owns tasks end-to-end without pushing blame"
                   />
-                  <TextAreaField
-                    label="Evaluation Criteria"
-                    value={form.evaluationCriteria}
-                    onChange={(v) => setForm((f) => ({ ...f, evaluationCriteria: v }))}
-                    placeholder="What meeting this value looks like (optional)"
-                    rows={3}
-                  />
+                  <div>
+                    <InputField
+                      label="Theme"
+                      value={form.evaluationCriteria}
+                      onChange={(v) => setForm((f) => ({ ...f, evaluationCriteria: v }))}
+                      placeholder="e.g. Extreme Ownership"
+                      list="webknot-value-themes"
+                      description="Values with the same theme are rated together: one rating and one reason for the whole theme."
+                    />
+                    <datalist id="webknot-value-themes">
+                      {themes.filter((t) => t.title !== "Other").map((t) => (
+                        <option key={t.key} value={t.title} />
+                      ))}
+                    </datalist>
+                  </div>
                   <label className="flex items-center gap-2 text-sm text-wt-text">
                     <Checkbox
                       checked={form.active}
@@ -273,7 +267,7 @@ export function WebknotValuesPanel() {
                 <Button type="button" variant="outline" onClick={() => setDialog(null)} disabled={saving}>
                   Cancel
                 </Button>
-                <Button type="button" onClick={() => void submit()} disabled={saving}>
+                <Button type="button" variant="brand" onClick={() => void submit()} disabled={saving}>
                   {saving ? "Saving…" : dialog.mode === "add" ? "Add value" : "Save changes"}
                 </Button>
               </div>

@@ -39,6 +39,7 @@ import {
   formatTimezoneLabel,
 } from "@/utils/userPreferences";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const THEME_CARDS: Array<{
   value: ThemePreference;
@@ -101,11 +102,10 @@ function PreferenceToggle({
           <span className="mt-0.5 block text-xs leading-relaxed text-wt-text-muted">{description}</span>
         </span>
       </span>
-      <input
-        type="checkbox"
-        className="size-4 shrink-0 accent-[var(--wt-brand)]"
+      <Checkbox
+        className="shrink-0"
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onCheckedChange={(next) => onChange(next === true)}
       />
     </label>
   );
@@ -304,11 +304,10 @@ export function SettingsPageClient() {
                       Soften page and menu animations
                     </span>
                   </span>
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--wt-brand)]"
+                  <Checkbox
+                    className="shrink-0"
                     checked={reduceMotion}
-                    onChange={(e) => setReduceMotion(e.target.checked)}
+                    onCheckedChange={(next) => setReduceMotion(next === true)}
                   />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-wt-border bg-wt-surface-1 px-3 py-3 dark:bg-wt-surface-3">
@@ -318,11 +317,10 @@ export function SettingsPageClient() {
                       Show the seasonal touches (Diwali, Holi, Christmas, cricket season) when your company turns them on
                     </span>
                   </span>
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--wt-brand)]"
+                  <Checkbox
+                    className="shrink-0"
                     checked={festiveLook}
-                    onChange={(e) => setFestiveLook(e.target.checked)}
+                    onCheckedChange={(next) => setFestiveLook(next === true)}
                   />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-wt-border bg-wt-surface-1 px-3 py-3 dark:bg-wt-surface-3">
@@ -332,11 +330,10 @@ export function SettingsPageClient() {
                       A little companion that wanders the screen. Drag it, poke it, pet it — right-click for options. Applies to this browser.
                     </span>
                   </span>
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--wt-brand)]"
+                  <Checkbox
+                    className="shrink-0"
                     checked={petEnabled}
-                    onChange={(e) => setPetEnabled(e.target.checked)}
+                    onCheckedChange={(next) => setPetEnabled(next === true)}
                   />
                 </label>
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-wt-border bg-wt-surface-1 px-3 py-3 dark:bg-wt-surface-3">
@@ -344,13 +341,12 @@ export function SettingsPageClient() {
                     <span className="block text-sm font-medium text-wt-text">Sound on approvals</span>
                     <span className="block text-xs text-wt-text-muted">A short, soft tone when you approve, reject or undo a request</span>
                   </span>
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--wt-brand)]"
+                  <Checkbox
+                    className="shrink-0"
                     checked={soundEffects}
-                    onChange={(e) => {
-                      setSoundEffects(e.target.checked);
-                      if (e.target.checked) {
+                    onCheckedChange={(next) => {
+                      setSoundEffects(next === true);
+                      if (next === true) {
                         // Let them hear it right away, even before they save.
                         configureFeedback({ sound: true, haptic: false });
                         giveFeedback("approve");
@@ -364,11 +360,10 @@ export function SettingsPageClient() {
                     <span className="block text-sm font-medium text-wt-text">Vibration on approvals</span>
                     <span className="block text-xs text-wt-text-muted">A light buzz on phones and tablets that support it</span>
                   </span>
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-[var(--wt-brand)]"
+                  <Checkbox
+                    className="shrink-0"
                     checked={hapticFeedback}
-                    onChange={(e) => setHapticFeedback(e.target.checked)}
+                    onCheckedChange={(next) => setHapticFeedback(next === true)}
                   />
                 </label>
               </div>

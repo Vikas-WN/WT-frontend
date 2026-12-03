@@ -2,44 +2,49 @@
 
 import { Quote } from "lucide-react";
 
-import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/ratingTone";
-import { NextBandKpisDropdown } from "@/components/dashboard/pulse/employee/promotion/NextBandKpisDropdown";
+import { RatingSection, type RatingLine } from "@/components/dashboard/pulse/employee/RatingSection";
 import { StagePipeline } from "@/components/dashboard/pulse/shared/StagePipeline";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
 import { statusMeta } from "@/components/dashboard/pulse/shared/submissionStatus";
-import { pulseRatingLabel, pulseRatingShort } from "@/constants/pulseRatings";
+import { PULSE_SUMMARY_COPY as COPY } from "@/constants/pulseSummaryCopy";
+import { actorName } from "@/utils/pulse/actorName";
 import { groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
-import { cn } from "@/lib/utils";
 import type { MonthlySubmissionItem } from "@/types/kpi";
-
-/** A rating shown by name ("Meets", "Poor"…), never as the stored 1-5 digit. */
-function Rating({ value, muted }: { value: number | null | undefined; muted?: boolean }) {
-  if (value == null) {
-    return <span className="inline-flex min-w-16 justify-center rounded-lg border border-dashed border-wt-border px-2 py-1 text-xs text-wt-text-faint">–</span>;
-  }
-  return (
-    <span
-      title={pulseRatingLabel(value)}
-      className={cn(
-        "inline-flex min-w-16 justify-center rounded-lg border px-2 py-1 text-xs font-semibold",
-        muted ? "border-wt-border bg-wt-surface-2 text-wt-text" : LEVEL_TONE[value]?.selected
-      )}
-    >
-      {pulseRatingShort(value)}
-    </span>
-  );
-}
 
 /** Read-only view of one month's review: progress, scores, and the ratings
  *  side by side (yours | your manager's). Used once the review has left the
  *  employee, and for months whose window has closed. */
 export function SubmissionSummary({ submission }: { submission: MonthlySubmissionItem }) {
   const meta = statusMeta(submission.review_status);
-  const mine = new Map(submission.kpi_ratings.map((r) => [r.kpi_id, r.rating]));
-  const manager = submission.manager_evaluation?.kpi_ratings ?? {};
-  const managerValues = submission.manager_evaluation?.value_ratings ?? {};
   const approved = submission.review_status === "APPROVED";
   const params = hasKpiParameters(submission.kpi_details);
+  // The manager's ratings and reasons are for the employee only once the review has gone on to HR.
+  const showManager = approved || submission.review_status === "MANAGER_SUBMITTED";
+  const evaluation = submission.manager_evaluation;
+  const mine = new Map(submission.kpi_ratings.map((r) => [r.kpi_id, r]));
+
+  const kpiGroups = groupKpisByParameter(submission.kpi_details).map((group) => ({
+    key: group.parameter ?? "_none",
+    title: params ? (group.parameter ?? COPY.otherParameter) : COPY.columns.kpi,
+    lines: group.items.map((kpi): RatingLine => ({
+      id: String(kpi.id),
+      name: kpi.kpi_name,
+      mine: mine.get(kpi.id)?.rating,
+      myComment: mine.get(kpi.id)?.comment ?? "",
+      manager: evaluation?.kpi_ratings[String(kpi.id)],
+      managerComment: evaluation?.kpi_comments?.[String(kpi.id)] ?? "",
+    })),
+  }));
+  const valueLines = submission.value_ratings.map((v): RatingLine => ({
+    id: String(v.value_id),
+    name: submission.value_details.find((d) => d.id === v.value_id)?.name ?? `Value #${v.value_id}`,
+    mine: v.rating,
+    myComment: v.comment ?? "",
+    manager: evaluation?.value_ratings[String(v.value_id)],
+    managerComment: evaluation?.value_comments?.[String(v.value_id)] ?? "",
+  }));
+  const author = submission.manager_review ?? evaluation;
+  const overallComment = submission.manager_review?.comments || (showManager ? evaluation?.comments : "");
 
   return (
     <div className="space-y-4">
@@ -56,63 +61,27 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
             </p>
             <StagePipeline row={submission} showLabels className="pt-1" />
           </div>
-          {approved && submission.final_score != null ? (
-            <div className="flex items-center gap-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-3">
-              <div>
-                <p className="text-xs font-medium text-wt-text-muted">Final score</p>
-                <p className="text-3xl font-bold tabular-nums tracking-tight text-wt-text">{submission.final_score}</p>
-              </div>
-              {submission.promotion_eligible ? (
-                <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white">Promotion eligible</span>
-              ) : null}
-            </div>
-          ) : null}
+          {/* No monthly score here: employees only see a six-month result, once its cycle ends (My KPI Summary). */}
         </div>
       </section>
 
-      {submission.manager_review?.comments ? (
+      {overallComment ? (
         <figure className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
           <Quote className="size-5 text-[var(--wt-brand)]/60" aria-hidden />
-          <blockquote className="mt-2 text-sm leading-relaxed text-wt-text">{submission.manager_review.comments}</blockquote>
+          <blockquote className="mt-2 text-sm leading-relaxed text-wt-text">{overallComment}</blockquote>
           <figcaption className="mt-2 text-xs font-medium text-wt-text-muted">
-            Manager&apos;s comment{submission.manager_review.reviewed_by ? ` · ${submission.manager_review.reviewed_by}` : ""}
+            {COPY.managerComment}{author?.reviewed_by ? ` · ${actorName(author.reviewed_by_name, author.reviewed_by)}` : ""}
           </figcaption>
         </figure>
       ) : null}
 
       <section className="rounded-2xl border border-wt-border bg-wt-surface-1">
-        <header className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2 border-b border-wt-border px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-wt-text-muted">
-          <span>KPI</span>
-          <span className="text-center">You</span>
-          <span className="text-center">Manager</span>
-        </header>
-        {groupKpisByParameter(submission.kpi_details).map((group) => (
-          <div key={group.parameter ?? "_none"}>
-            {params ? <p className="bg-wt-surface-2/60 px-4 py-1.5 text-xs font-semibold text-wt-text-muted">{group.parameter ?? "Other"}</p> : null}
-            {group.items.map((kpi) => (
-              <div key={kpi.id} className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2 border-t border-wt-border px-4 py-2.5 first:border-t-0">
-                <span className="truncate text-sm text-wt-text">{kpi.kpi_name}</span>
-                <span className="flex justify-center"><Rating value={mine.get(kpi.id)} muted /></span>
-                <span className="flex justify-center"><Rating value={manager[String(kpi.id)]} /></span>
-              </div>
-            ))}
-          </div>
+        {kpiGroups.map((group) => (
+          <RatingSection key={group.key} title={group.title} lines={group.lines} showManager={showManager} />
         ))}
-        {submission.value_ratings.length > 0 ? (
-          <>
-            <p className="border-t border-wt-border bg-wt-surface-2/60 px-4 py-1.5 text-xs font-semibold text-wt-text-muted">Webknot values</p>
-            {submission.value_ratings.map((v) => (
-              <div key={v.value_id} className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-2 border-t border-wt-border px-4 py-2.5">
-                <span className="truncate text-sm text-wt-text">{submission.value_details.find((d) => d.id === v.value_id)?.name ?? `Value #${v.value_id}`}</span>
-                <span className="flex justify-center"><Rating value={v.rating} muted /></span>
-                <span className="flex justify-center"><Rating value={managerValues[String(v.value_id)]} /></span>
-              </div>
-            ))}
-          </>
-        ) : null}
+        {valueLines.length > 0 ? <RatingSection title={COPY.valuesHeading} lines={valueLines} showManager={showManager} /> : null}
+        {!showManager ? <p className="border-t border-wt-border px-4 py-2.5 text-xs text-wt-text-muted">{COPY.managerPending}</p> : null}
       </section>
-
-      <NextBandKpisDropdown />
     </div>
   );
 }
