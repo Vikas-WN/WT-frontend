@@ -109,7 +109,7 @@ export function LeaveRequestForm({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field className="sm:col-span-2">
             <FieldLabel>
-              Leave Type
+              Leave type
               <span className="text-destructive" aria-hidden>
                 *
               </span>
@@ -136,7 +136,7 @@ export function LeaveRequestForm({
           </Field>
 
           <DatePicker
-            label="First day"
+            label="From"
             required
             value={values.request_from_date}
             disabled={actionLoading}
@@ -151,7 +151,7 @@ export function LeaveRequestForm({
           />
 
           <DatePicker
-            label="Last day"
+            label="To"
             required
             value={values.is_half_day ? values.request_from_date : values.request_to_date}
             disabled={actionLoading || values.is_half_day}
@@ -237,7 +237,7 @@ export function LeaveRequestForm({
           <div className="space-y-4"><p className="text-sm font-semibold text-wt-text">Who needs to know</p><div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="flex flex-col gap-1.5 min-w-0">
               <LeaveManagerSelector
-                label="Primary Managers"
+                label="Primary managers"
                 required
                 selectedEmails={selectedManagerEmails}
                 onChange={(emails) => {

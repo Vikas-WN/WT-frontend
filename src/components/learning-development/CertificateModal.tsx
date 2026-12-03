@@ -9,6 +9,7 @@ import {
   MODAL_OVERLAY_CLASS,
   MODAL_PANEL_CLASS,
 } from "@/components/dashboard/ui/uiLayout";
+import { cn } from "@/lib/utils";
 import { hrmsService } from "@/services/hrms.service";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 import type { CertificateOut } from "@/types/learning";
@@ -48,7 +49,7 @@ export function CertificateModal({ trainingId, onClose }: { trainingId: string; 
 
   return (
     <div className={MODAL_OVERLAY_CLASS} role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" className={MODAL_PANEL_CLASS}>
+      <div role="dialog" aria-modal="true" className={cn(MODAL_PANEL_CLASS, "max-w-4xl")}>
         <div className="flex items-center justify-between border-b border-wt-border px-5 py-3 print:hidden">
           <h2 className="text-base font-semibold text-wt-text">Certificate</h2>
           <div className="flex items-center gap-2">

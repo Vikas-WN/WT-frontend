@@ -1,4 +1,5 @@
 import type { PulseProjectOption } from "@/hooks/pulse/usePulse";
+import { groupValuesIntoThemes, themeAnswer } from "@/utils/valueThemes";
 import { buildChecklist, summarizeChecklist, summarizeGroup, type ChecklistGroup } from "@/utils/pulseChecklist";
 import type {
   CertificationItem,
@@ -16,8 +17,8 @@ export type ReviewStepId = "work" | "kpis" | "values" | "submit";
 export const REVIEW_STEPS: readonly { id: ReviewStepId; title: string; hint: string }[] = [
   { id: "work", title: "Work & wins", hint: "Projects, certifications" },
   { id: "kpis", title: "KPIs", hint: "Rate each KPI" },
-  { id: "values", title: "Webknot values", hint: "Rate + an example" },
-  { id: "submit", title: "Review & submit", hint: "Check and send" },
+  { id: "values", title: "Webknot values", hint: "Rate each value" },
+  { id: "submit", title: "Read through & submit", hint: "Check it all, then send" },
 ];
 
 /** Everything the form validates against — fetched once, read-only here. */
@@ -28,6 +29,8 @@ export interface ReviewContext {
   projectRows: PulseProjectOption[];
   /** Admins to choose from — non-null only for HR team members, who must pick one. */
   reviewerOptions: EmployeeSummary[] | null;
+  /** KPI id → the level this person gave it last month, from a submitted review only. Absent when there is none. */
+  lastMonth?: ReadonlyMap<number, number>;
 }
 
 export type StepProgress = { done: number; total: number };
@@ -49,14 +52,14 @@ export function draftFromSubmission(row: MonthlySubmissionItem): MonthlySubmissi
     value_ratings: row.value_ratings,
     certifications: row.certifications,
     project_codes: row.project_codes,
+    recognitions: row.recognitions ?? [],
     recognitions_count: row.recognitions_count,
     reviewer_id: row.reviewer_id ?? null,
   };
 }
 
-/** The API rejects a rating below 1 — a KPI or value only gets a rating once its
- *  buttons are clicked, but typing its reason first creates a rating-0 entry
- *  locally. Drop those until rated, so autosave/submit don't 422. */
+/** The API rejects a rating below 1, so anything without a chosen level is not
+ *  sent. */
 export function toApiPayload(form: MonthlySubmissionDraftPayload): MonthlySubmissionDraftPayload {
   return {
     ...form,
@@ -73,7 +76,7 @@ export function isEditable(row: MonthlySubmissionItem): boolean {
 }
 
 /** Each wizard step's checklist groups, by index into REVIEW_STEPS. */
-const CHECKLIST_STEPS = { projects: 0, kpis: 1, values: 2, reviewer: 3 } as const;
+const CHECKLIST_STEPS = { projects: 0, certifications: 0, kpis: 1, values: 2, reviewer: 3 } as const;
 
 function stepProgress(groups: ChecklistGroup[], keys: string[]): StepProgress {
   return groups
@@ -89,21 +92,32 @@ function stepProgress(groups: ChecklistGroup[], keys: string[]): StepProgress {
 
 /** Matches the backend's rules, worked out live so the employee sees what is
  *  left instead of learning it from an error: 1–3 of the current projects
- *  (none when not on any), every KPI and value rated with a reason, a self
+ *  (none when not on any), every KPI and value rated (with a reason at every level
+ *  except Meets Expectations), a self
  *  review, and — DM / PM / AM / HR / Admin — a chosen HR or Admin reviewer. */
 export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: ReviewContext): ReviewProgress {
   // A draft can still hold a project the employee has since left — it isn't
   // listed, so it can't be unticked; only current projects count and are sent.
+  const themes = groupValuesIntoThemes(ctx.valueRows);
   const selectedProjects = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
   const checklist = buildChecklist(
     {
+      selfReview: true,
       kpis: ctx.kpiRows.map((k) => ({ id: k.id, name: k.kpi_name })),
       kpiRatings: Object.fromEntries(form.kpi_ratings.map((r) => [r.kpi_id, r.rating])),
       kpiComments: Object.fromEntries(form.kpi_ratings.map((r) => [r.kpi_id, r.comment])),
-      values: ctx.valueRows.map((v) => ({ id: v.id, name: v.title })),
-      valueRatings: Object.fromEntries(form.value_ratings.map((r) => [r.value_id, r.rating])),
-      valueComments: Object.fromEntries(form.value_ratings.map((r) => [r.value_id, r.comment])),
+      // Webknot values are answered one theme at a time, so a theme is one checklist item (its first value's id
+      // stands for it). themeAnswer reads the first value not yet explained, so the item is done only once every
+      // value in the theme has a rating and a long-enough reason.
+      values: themes.map((t) => ({ id: t.id, name: t.title })),
+      valueRatings: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, form.value_ratings).rating ?? 0])),
+      valueComments: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, form.value_ratings).comment])),
       projects: { required: ctx.projectRows.length > 0, selected: selectedProjects.length, max: MAX_PROJECTS },
+      certifications: form.certifications.map((c) => ({
+        id: c.certification_id,
+        name: ctx.certRows.find((r) => r.id === c.certification_id)?.name ?? `Certification #${c.certification_id}`,
+        proof: c.proof ?? "",
+      })),
       reviewer: {
         required: ctx.reviewerOptions !== null,
         chosen: ctx.reviewerOptions?.some((r) => r.id === form.reviewer_id) ?? false,
@@ -112,7 +126,8 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
     CHECKLIST_STEPS
   );
   const summary = summarizeChecklist(checklist);
-  const work = ctx.projectRows.length > 0 ? stepProgress(checklist, ["projects"]) : { done: 1, total: 1 };
+  const workGroups = stepProgress(checklist, ["projects", "certifications"]);
+  const work = workGroups.total > 0 ? workGroups : { done: 1, total: 1 };
   return {
     work,
     kpis: stepProgress(checklist, ["kpis"]),

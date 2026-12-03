@@ -1,115 +1,35 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Award, Download, Sigma, Users } from "lucide-react";
-import type { ComponentType } from "react";
+import { Filter, X } from "lucide-react";
 
-import { BellCurveChart } from "@/components/dashboard/pulse/insights/BellCurveChart";
+import { BandPerformance } from "@/components/dashboard/pulse/insights/BandPerformance";
 import { TrendChart, type TrendPoint } from "@/components/dashboard/pulse/insights/TrendChart";
+import {
+  Calibration,
+  CycleAtAGlance,
+  Departments,
+  INSIGHTS_CARD,
+  LevelPill,
+  PeopleToAct,
+  ScaleComparison,
+} from "@/components/dashboard/pulse/insights/InsightsParts";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
 import { DropdownSelect } from "@/components/dashboard/ui/DropdownSelect";
-import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { Button } from "@/components/ui/button";
 import { usePulseInsights } from "@/hooks/pulse/usePulse";
 import { cn } from "@/lib/utils";
-import { downloadCsvFile } from "@/utils/parseSpreadsheetFile";
-import type { InsightsCycleReport, InsightsEmployee } from "@/types/kpi";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
+import { ExportButtons } from "@/components/dashboard/pulse/admin/ExportButtons";
+import type { PulseReport } from "@/utils/pulse/pulseExport";
+import type { InsightsCycleReport, InsightsEmployee, InsightsFilters, InsightsManagerType } from "@/types/kpi";
+import { formatMonthLabel, shiftMonth } from "@/utils/pulseMonth";
+import { isMonthReport } from "@/utils/pulse/insightsReading";
 
-const CARD = "rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6";
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  decimals = 0,
-  hint,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  label: string;
-  value: number | null;
-  decimals?: number;
-  hint: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <p className="text-xs font-medium text-wt-text-muted">{label}</p>
-      </div>
-      <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight text-wt-text">
-        {value == null ? "—" : <AnimatedNumber value={value} decimals={decimals} />}
-      </p>
-      <p className="mt-0.5 text-xs text-wt-text-faint">{hint}</p>
-    </div>
-  );
-}
-
-function Comparison({ report }: { report: InsightsCycleReport }) {
-  const rows = [
-    { label: "Self rating", value: report.employee_average, bar: "bg-teal-500" },
-    { label: "Manager rating", value: report.manager_average, bar: "bg-amber-500" },
-    { label: "Final score", value: report.final_average, bar: "bg-[var(--wt-brand)]" },
-  ];
-  const gap = report.employee_average != null && report.manager_average != null ? report.manager_average - report.employee_average : null;
-  return (
-    <div className={CARD}>
-      <h3 className="text-base font-semibold text-wt-text">How people see themselves vs how they are rated</h3>
-      <p className="mt-0.5 text-xs text-wt-text-muted">Averages across everyone with a rating this cycle (out of 5).</p>
-      <div className="mt-4 space-y-3.5">
-        {rows.map((r) => (
-          <div key={r.label}>
-            <div className="mb-1 flex items-baseline justify-between text-sm">
-              <span className="text-wt-text-muted">{r.label}</span>
-              <span className="font-semibold tabular-nums text-wt-text">{r.value == null ? "—" : r.value.toFixed(2)}</span>
-            </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-wt-surface-3">
-              <div className={cn("h-full rounded-full transition-[width] duration-700", r.bar)} style={{ width: `${((r.value ?? 0) / 5) * 100}%` }} />
-            </div>
-          </div>
-        ))}
-      </div>
-      {gap != null ? (
-        <p className="mt-4 rounded-xl bg-wt-surface-2/70 px-3.5 py-2.5 text-xs text-wt-text-muted">
-          Managers rate on average <span className="font-semibold text-wt-text">{Math.abs(gap).toFixed(2)}</span>{" "}
-          {gap >= 0 ? "higher" : "lower"} than people rate themselves.
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function Departments({ report }: { report: InsightsCycleReport }) {
-  if (report.departments.length === 0) return null;
-  return (
-    <div className={CARD}>
-      <h3 className="text-base font-semibold text-wt-text">By department</h3>
-      <p className="mt-0.5 text-xs text-wt-text-muted">Average six-month result.</p>
-      <ul className="mt-4 space-y-3">
-        {report.departments.map((d) => (
-          <li key={d.department}>
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate text-wt-text">
-                {d.department} <span className="text-xs text-wt-text-faint">· {d.employees}</span>
-              </span>
-              <span className="font-semibold tabular-nums text-wt-text">{d.average == null ? "—" : d.average.toFixed(2)}</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-wt-surface-3">
-              <div className="h-full rounded-full bg-[var(--wt-brand)]/70" style={{ width: `${((d.average ?? 0) / 5) * 100}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function fmt(value: number | null | undefined): string {
-  return value == null ? "—" : value.toFixed(2);
-}
+const CARD = INSIGHTS_CARD;
 
 function EmployeesTable({ report }: { report: InsightsCycleReport }) {
   const [query, setQuery] = useState("");
@@ -118,47 +38,91 @@ function EmployeesTable({ report }: { report: InsightsCycleReport }) {
     return q ? report.employees.filter((e) => [e.name, e.emp_id, e.department].some((v) => String(v ?? "").toLowerCase().includes(q))) : report.employees;
   }, [report.employees, query]);
 
-  const exportCsv = () =>
-    downloadCsvFile(
-      `pulse-${report.cycle_key.toLowerCase()}-results.csv`,
-      ["Rank", "Employee", "Employee ID", "Department", "Months submitted", "Months finalised", "Self rating", "Manager rating", "Six-month result", "Percentile", "Promotion eligible"],
-      report.employees.map((e: InsightsEmployee, i: number) => ({
-        Rank: e.six_month_result == null ? "" : String(i + 1),
-        Employee: e.name,
-        "Employee ID": e.emp_id ?? "",
-        Department: e.department ?? "",
-        "Months submitted": String(e.months_submitted),
-        "Months finalised": String(e.months_finalised),
-        "Self rating": String(e.employee_average ?? ""),
-        "Manager rating": String(e.manager_average ?? ""),
-        "Six-month result": String(e.six_month_result ?? ""),
-        Percentile: String(e.percentile ?? ""),
-        "Promotion eligible": e.promotion_eligible ? "Yes" : "No",
-      }))
-    );
+  const resultPages = useClientPagination(rows, { pageSize: 25, pageSizeOptions: [25, 50, 100], resetKeys: [query, report.cycle_key] });
+
+  const month = isMonthReport(report);
+  const heading = month ? `${report.cycle_label} final scores` : "Six-month results";
+  const buildReport = (): PulseReport => ({
+    title: `Pulse ${month ? "final scores" : "six-month results"}`,
+    subtitle: report.cycle_label,
+    fileName: `pulse-${report.cycle_key}-results`,
+    sections: [
+      {
+        title: heading,
+        summary: [
+          ["Average", report.stats.mean?.toFixed(2) ?? "—"],
+          ["Median", report.stats.median?.toFixed(2) ?? "—"],
+          ["With a result", `${report.employees_with_result} of ${report.employees_total}`],
+          ["Promotion-eligible", String(report.promotion_eligible_count)],
+        ],
+        columns: [
+          { label: "Rank", width: 0.5, align: "right" },
+          { label: "Employee", width: 2 },
+          { label: "Employee ID" },
+          { label: "Department", width: 1.4 },
+          { label: "Band", width: 0.7 },
+          { label: "Months", align: "right" },
+          { label: "Self", align: "right" },
+          { label: "Manager", align: "right" },
+          { label: "Result", align: "right" },
+          { label: "Percentile", align: "right" },
+          { label: "Promotion" },
+        ],
+        rows: report.employees.map((e: InsightsEmployee, i: number) => [
+          e.six_month_result == null ? "" : String(i + 1),
+          e.name,
+          e.emp_id ?? "",
+          e.department ?? "",
+          e.band ?? "",
+          `${e.months_finalised}/${report.months.length}`,
+          e.employee_average?.toFixed(2) ?? "",
+          e.manager_average?.toFixed(2) ?? "",
+          e.six_month_result?.toFixed(2) ?? "",
+          e.percentile == null ? "" : String(e.percentile),
+          e.promotion_eligible ? "Eligible" : "",
+        ]),
+      },
+      {
+        title: "By department",
+        columns: [{ label: "Department", width: 2 }, { label: "People", align: "right" }, { label: "Average", align: "right" }],
+        rows: report.departments.map((d) => [d.department, String(d.employees), d.average?.toFixed(2) ?? ""]),
+      },
+      {
+        title: "Manager calibration",
+        columns: [
+          { label: "Manager", width: 2 },
+          { label: "Reviews", align: "right" },
+          { label: "Self average", align: "right" },
+          { label: "Manager average", align: "right" },
+          { label: "Gap", align: "right" },
+        ],
+        rows: (report.calibration ?? []).map((c) => [c.name, String(c.reviews), c.employee_average?.toFixed(2) ?? "", c.manager_average?.toFixed(2) ?? "", c.gap?.toFixed(2) ?? ""]),
+        empty: "No manager reviews this cycle yet.",
+      },
+    ],
+  });
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-wt-text">Six-month results</h3>
+          <h3 className="text-base font-semibold text-wt-text">{heading}</h3>
           <p className="mt-0.5 text-xs text-wt-text-muted">
-            Each person&apos;s result is the average of their monthly final scores in {report.cycle_label}. Percentile is the share of people at or below them.
+            {month ? "Each person's approved final score, the same figure Approvals shows." : `Each person's result is the average of their monthly final scores in ${report.cycle_label}.`} Percentile is the share of
+            people at or below them.
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className="w-full sm:w-64">
             <SearchInput id="pulse-insights-search" value={query} onChange={setQuery} placeholder="Search name, ID or department" aria-label="Search results" />
           </div>
-          <Button type="button" variant="outline" onClick={exportCsv} disabled={report.employees.length === 0}>
-            <Download className="mr-1.5 size-4" /> Export CSV
-          </Button>
+          <ExportButtons build={buildReport} disabled={report.employees.length === 0} />
         </div>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-wt-border bg-wt-surface-1">
-        <table className="w-full min-w-[44rem] text-sm">
+        <table className="wt-stack-table w-full text-sm lg:min-w-[44rem]">
           <thead>
-            <tr className="border-b border-wt-border bg-wt-surface-2/60 text-left text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">
+            <tr className="border-b border-wt-border text-left text-xs font-semibold text-wt-text-muted">
               <th className="px-4 py-2.5">#</th>
               <th className="px-4 py-2.5">Employee</th>
               <th className="px-4 py-2.5">Months</th>
@@ -169,36 +133,38 @@ function EmployeesTable({ report }: { report: InsightsCycleReport }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-wt-border">
-            {rows.map((e: InsightsEmployee, i) => (
+            {resultPages.pageItems.map((e: InsightsEmployee) => (
               <tr key={e.user_id} className="transition-colors hover:bg-wt-surface-2/50">
-                <td className="px-4 py-3 tabular-nums text-wt-text-faint">{e.six_month_result == null ? "—" : report.employees.indexOf(e) + 1}</td>
-                <td className="px-4 py-3">
+                <td data-label="Rank" className="px-4 py-3 tabular-nums text-wt-text-faint">{e.six_month_result == null ? "—" : report.employees.indexOf(e) + 1}</td>
+                <td data-wide className="px-4 py-3">
                   <p className="font-medium text-wt-text">{e.name}</p>
-                  <p className="text-xs text-wt-text-muted">{[e.emp_id, e.department].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-wt-text-muted">{[e.emp_id, e.band, e.department].filter(Boolean).join(" · ")}</p>
                 </td>
-                <td className="px-4 py-3 tabular-nums text-wt-text-muted">
+                <td data-label="Months" className="px-4 py-3 tabular-nums text-wt-text-muted">
                   {e.months_finalised}/{report.months.length}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums text-wt-text-muted">{fmt(e.employee_average)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-wt-text-muted">{fmt(e.manager_average)}</td>
-                <td className="px-4 py-3 text-right">
-                  <span
-                    className={cn(
-                      "inline-flex min-w-14 justify-center rounded-lg border px-2 py-1 font-bold tabular-nums",
-                      e.promotion_eligible ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "border-wt-border bg-wt-surface-2 text-wt-text"
-                    )}
-                    title={e.promotion_eligible ? "Promotion eligible" : undefined}
-                  >
-                    {fmt(e.six_month_result)}
+                <td data-label="Self" className="px-4 py-3 text-right">
+                  <LevelPill score={e.employee_average} short exact className="justify-end" />
+                </td>
+                <td data-label="Manager" className="px-4 py-3 text-right">
+                  <LevelPill score={e.manager_average} short exact className="justify-end" />
+                </td>
+                <td data-label="Result" className="px-4 py-3 text-right">
+                  <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                    <LevelPill score={e.six_month_result} exact />
+                    {e.promotion_eligible ? (
+                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                        Promotion
+                      </span>
+                    ) : null}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums text-wt-text-muted">{e.percentile == null ? "—" : `${e.percentile}%`}</td>
-                <td className="sr-only">{i}</td>
+                <td data-label="Percentile" className="px-4 py-3 text-right tabular-nums text-wt-text-muted">{e.percentile == null ? "—" : `${e.percentile}%`}</td>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-wt-text-muted">
+                <td data-wide colSpan={7} className="px-4 py-8 text-center text-sm text-wt-text-muted">
                   No one matches that search.
                 </td>
               </tr>
@@ -206,42 +172,156 @@ function EmployeesTable({ report }: { report: InsightsCycleReport }) {
           </tbody>
         </table>
       </div>
+      <ListPagination
+        page={resultPages.page}
+        totalPages={resultPages.totalPages}
+        totalItems={resultPages.totalItems}
+        rangeStart={resultPages.rangeStart}
+        rangeEnd={resultPages.rangeEnd}
+        pageSize={resultPages.pageSize}
+        pageSizeOptions={resultPages.pageSizeOptions}
+        onPageChange={resultPages.setPage}
+        onPageSizeChange={resultPages.setPageSize}
+      />
     </section>
   );
+}
+
+const ANY = "";
+/** The dropdown treats "" as "nothing chosen" and shows its placeholder, so "All …" gets its own option value. */
+const ALL = "all";
+const pick = (v: string) => (v === ALL ? ANY : v);
+
+type FilterState = { projectCode: string; managerId: string; managerType: "" | InsightsManagerType };
+const NO_FILTERS: FilterState = { projectCode: ANY, managerId: ANY, managerType: ANY };
+
+/** Narrow every chart and table to one project, one reviewing manager and/or one manager type. */
+function FilterBar({
+  options,
+  value,
+  onChange,
+}: {
+  options: InsightsFilters | undefined;
+  value: FilterState;
+  onChange: (next: FilterState) => void;
+}) {
+  const active = value.projectCode !== ANY || value.managerId !== ANY || value.managerType !== ANY;
+  if (!options && !active) return null;
+  const projects = options?.projects ?? [];
+  const managers = options?.managers ?? [];
+  const types = options?.manager_types ?? [];
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-wt-border bg-wt-surface-1 px-4 py-3">
+      <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-wt-text-muted">
+        <Filter className="size-3.5" aria-hidden /> Filter
+      </span>
+      <div className="w-full sm:w-56">
+        <DropdownSelect
+          value={value.projectCode || ALL}
+          onChange={(v) => onChange({ ...value, projectCode: pick(v) })}
+          options={[{ value: ALL, label: "All projects" }, ...projects.map((p) => ({ value: p.code, label: p.name }))]}
+          disabled={projects.length === 0}
+          aria-label="Project"
+          clearSelectionOnEmptyInput={false}
+        />
+      </div>
+      <div className="w-full sm:w-52">
+        <DropdownSelect
+          value={value.managerType || ALL}
+          onChange={(v) => onChange({ ...value, managerType: pick(v) as FilterState["managerType"] })}
+          options={[{ value: ALL, label: "All manager types" }, ...types.map((t) => ({ value: t.key, label: t.label }))]}
+          disabled={types.length === 0}
+          aria-label="Manager type"
+          clearSelectionOnEmptyInput={false}
+        />
+      </div>
+      <div className="w-full sm:w-56">
+        <DropdownSelect
+          value={value.managerId || ALL}
+          onChange={(v) => onChange({ ...value, managerId: pick(v) })}
+          options={[{ value: ALL, label: "All managers" }, ...managers.map((m) => ({ value: String(m.id), label: m.name }))]}
+          disabled={managers.length === 0}
+          aria-label="Manager"
+          clearSelectionOnEmptyInput={false}
+        />
+      </div>
+      {active ? (
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(NO_FILTERS)}>
+          <X className="mr-1 size-3.5" aria-hidden /> Clear filters
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** A short "WebTrak · Delivery Manager" line describing the filters in effect, or null when none are. */
+function filterSummary(options: InsightsFilters | undefined, value: FilterState): string | null {
+  const parts = [
+    value.projectCode ? options?.projects.find((p) => p.code === value.projectCode)?.name ?? value.projectCode : null,
+    value.managerType ? options?.manager_types.find((t) => t.key === value.managerType)?.label ?? value.managerType : null,
+    value.managerId ? options?.managers.find((m) => String(m.id) === value.managerId)?.name ?? null : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
 }
 
 /** Pulse insights for HR/Admin: pick a six-month cycle to see how results are distributed (bell curve), how each person
  *  did over the cycle, and how ratings moved across the last 12 months. */
 export function InsightsPanel() {
   const [cycleKey, setCycleKey] = useState("");
-  const query = usePulseInsights(cycleKey);
+  const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
+  // What the page reports: the latest month with final scores, one chosen month, or the six-month average.
+  const [period, setPeriod] = useState<string>("latest");
+  const filterParams = {
+    projectCode: filters.projectCode || undefined,
+    managerId: filters.managerId ? Number(filters.managerId) : undefined,
+    managerType: filters.managerType || undefined,
+  };
+  const query = usePulseInsights({ cycleKey, month: period === "cycle" ? undefined : period, ...filterParams });
   const data = query.data;
+  const shownMonth = data?.month ?? null;
+
+  // What to compare with, using the same filters: the month before when one month is shown, otherwise the cycle before
+  // (cycles come newest first).
+  const activeKey = cycleKey || data?.cycle_key || "";
+  const cycleIndex = (data?.cycles ?? []).findIndex((c) => c.key === activeKey);
+  const previousMonth = shownMonth ? shiftMonth(shownMonth, -1) : undefined;
+  const previousKey = previousMonth ?? (cycleIndex >= 0 ? data?.cycles[cycleIndex + 1]?.key : undefined);
+  const previousQuery = usePulseInsights({ cycleKey: previousKey ?? "", month: previousMonth, ...filterParams }, { enabled: Boolean(previousKey) });
+  const previousData = previousQuery.data;
+  const matches = previousMonth ? previousData?.month === previousMonth : previousData?.cycle_key === previousKey && !previousData?.month;
+  const previous = previousKey && matches ? (previousData?.cycle ?? null) : null;
 
   const trend: TrendPoint[] = useMemo(
     () => (data?.year ?? []).map((m) => ({ month: m.month, employee: m.employee_average, manager: m.manager_average, final: m.final_average })),
     [data?.year]
   );
+  const trendMonths = trend.filter((p) => p.final != null).map((p) => p.month);
 
   if (query.isLoading) return <SectionLoading label="" />;
   if (query.isError || !data) {
-    return <EmptyState title="Couldn't load the insights" description="Try again in a moment." />;
+    return <LoadFailed what="the insights" onRetry={() => void query.refetch()} />;
   }
   const report = data.cycle;
-  const activeKey = cycleKey || data.cycle_key;
+  const filtered = filterSummary(data.filters, filters);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-wt-text">Insights</h3>
+          <h3 className="text-base font-semibold text-wt-text">{shownMonth ? `How ${report.cycle_label} went` : `How the ${report.cycle_label} cycle is going`}</h3>
           <p className="mt-0.5 text-xs text-wt-text-muted">
-            Six-month cycles run May–Oct and Nov–Apr. A person&apos;s result is the average of their monthly final scores.
+            {shownMonth ? "Approved final scores for the month." : "A person's six-month result is the average of their monthly final scores."}
+            {previous ? ` Changes are against ${previous.cycle_label}.` : ""}
           </p>
         </div>
         <div className="w-full sm:w-64">
           <DropdownSelect
             value={activeKey}
-            onChange={(v) => setCycleKey(v)}
+            onChange={(v) => {
+              setCycleKey(v);
+              setPeriod("latest");
+              setFilters(NO_FILTERS); // projects and managers differ per cycle
+            }}
             options={data.cycles.map((c) => ({ value: c.key, label: c.label }))}
             placeholder="Choose a cycle"
             aria-label="Review cycle"
@@ -249,55 +329,60 @@ export function InsightsPanel() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={Users} label="People with a result" value={report.employees_with_result} hint={`of ${report.employees_total} in this cycle`} />
-        <Stat icon={Sigma} label="Average result" value={report.stats.mean} decimals={2} hint={report.stats.median != null ? `median ${report.stats.median.toFixed(2)}` : "no results yet"} />
-        <Stat icon={Sigma} label="Spread (std. dev.)" value={report.stats.stdev} decimals={2} hint={report.stats.minimum != null && report.stats.maximum != null ? `from ${report.stats.minimum.toFixed(2)} to ${report.stats.maximum.toFixed(2)}` : "no results yet"} />
-        <Stat icon={Award} label="Promotion eligible" value={report.promotion_eligible_count} hint={`result of ${report.promotion_min_score} or more`} />
+      {(data.scored_months?.length ?? 0) > 0 ? (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Period">
+          {[...(data.scored_months ?? []).map((m) => ({ value: m, label: formatMonthLabel(m) })), { value: "cycle", label: "Six-month average" }].map((option) => {
+            const active = option.value === (shownMonth ?? "cycle");
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPeriod(option.value)}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50",
+                  active
+                    ? "border-[var(--wt-brand)] bg-[var(--wt-brand)] text-[var(--wt-brand-text)]"
+                    : "border-wt-border bg-wt-surface-1 text-wt-text-muted hover:border-[var(--wt-brand)]/40"
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <FilterBar options={data.filters} value={filters} onChange={setFilters} />
+
+      <div className={cn("space-y-3 transition-opacity", query.isFetching && query.isPlaceholderData && "opacity-60")}>
+        <CycleAtAGlance report={report} previous={previous} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <BandPerformance report={report} previous={previous} filtered={filtered} />
+
+      <Departments report={report} previous={previous} />
+
+      {/* Two by two, each pair the same height; an odd last card takes the whole row. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <div className={CARD}>
-          <h3 className="text-base font-semibold text-wt-text">Rating distribution</h3>
-          <p className="mt-0.5 text-xs text-wt-text-muted">
-            {report.cycle_label} · {report.employees_with_result} {report.employees_with_result === 1 ? "person" : "people"}
-          </p>
-          <div className="mt-4">
-            {report.employees_with_result === 0 ? (
-              <EmptyState title="No final scores yet" description="The distribution appears once reviews in this cycle are finalised." />
-            ) : (
-              <BellCurveChart report={report} />
-            )}
-          </div>
-          {report.stats.count > 0 ? (
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-wt-border pt-4 text-center sm:grid-cols-4">
-              {[
-                ["Bottom 10%", report.stats.p10],
-                ["Lower quartile", report.stats.p25],
-                ["Upper quartile", report.stats.p75],
-                ["Top 10%", report.stats.p90],
-              ].map(([label, value]) => (
-                <div key={label as string}>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-wt-text-faint">{label as string}</dt>
-                  <dd className="mt-0.5 text-lg font-bold tabular-nums text-wt-text">{fmt(value as number | null)}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
+          <h3 className="text-base font-semibold text-wt-text">People to act on</h3>
+          <p className="mt-0.5 mb-4 text-xs text-wt-text-muted">Who to talk to, and why.</p>
+          <PeopleToAct report={report} />
         </div>
-        <div className="space-y-4">
-          <Comparison report={report} />
-          <Departments report={report} />
-        </div>
+        <Calibration report={report} />
+        <ScaleComparison report={report} />
       </div>
 
-      <div className={CARD}>
-        <h3 className="text-base font-semibold text-wt-text">The last 12 months</h3>
-        <p className="mt-0.5 text-xs text-wt-text-muted">Average self rating, manager rating and final score of everyone, month by month.</p>
-        <div className="mt-4">
-          <TrendChart points={trend} />
+      {trendMonths.length > 0 ? (
+        <div className={CARD}>
+          <h3 className="text-base font-semibold text-wt-text">Month by month</h3>
+          <p className="mt-0.5 text-xs text-wt-text-muted">Everyone&apos;s average self rating, manager rating and final score over the last 12 months.</p>
+          <div className="mt-4">
+            <TrendChart points={trend} />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <EmployeesTable report={report} />
     </div>

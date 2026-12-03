@@ -1,5 +1,5 @@
 /**
- * Last line of defence: error text that reaches a toast / splash must be plain
+ * Last line of defence: error text that reaches a toast must be plain
  * language. Database, driver, SQL, stack-trace or Python-exception text belongs
  * in the API response's `error` field (visible in DevTools), never in front of
  * the user — a raw `DBAPIError … INSERT INTO notifications …` toast leaked table

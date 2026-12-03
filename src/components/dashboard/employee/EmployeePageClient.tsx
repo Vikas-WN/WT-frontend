@@ -15,18 +15,19 @@ import {
   filterInvitedRowsByCreatedAtRange,
   filterInvitedRowsByName,
   formatInvitedEmployeeTableRows,
+  isResendableInvitedEmployeeRow,
   lastSevenDaysInvitedEmployeesDateRange,
 } from "@/utils/dashboard/invitedEmployees";
 import { compareApiDates, formatApiDateDisplay, parseApiDate } from "@/utils/apiDate";
 import { createEmptyOnboardForm } from "@/utils/onboardFormState";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { CARD_STACK_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { MailCheck, UserRoundPlus } from "lucide-react";
+import { OpsFigureStrip, OpsPanel, PeopleOpsHeader } from "@/components/dashboard/employee/PeopleOps";
 import { HrOnboardForm } from "@/components/employee-onboarding/HrOnboardForm";
 import { InvitedEmployeesTable } from "@/components/employee-onboarding/InvitedEmployeesTable";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { ApiDateField } from "@/components/dashboard/ui/forms";
-import { ManagementListCard } from "@/components/dashboard/ui/ManagementListCard";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { WtLoader } from "@/components/dashboard/ui/WtLoader";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
@@ -374,155 +375,195 @@ export function EmployeePageClient() {
   const hasActiveNameSearch = Boolean(debouncedInvitedNameSearch.trim());
   const hasInvitedSourceRows = inviteOnboardingRows.length > 0;
 
+  const awaitingCount = useMemo(
+    () => inviteOnboardingRows.filter(isResendableInvitedEmployeeRow).length,
+    [inviteOnboardingRows]
+  );
+
   return (
     <DashboardPageShell>
       <OnboardingGate>
-        <section className={CARD_STACK_CLASS}>
-          {hasHrAccess ? (
-            <div className={CARD_STACK_CLASS}>
-              <HrOnboardForm
-                formKey={onboardFormKey}
-                form={onboardForm}
-                setForm={setOnboardForm}
-                options={onboardOptions}
-                bands={onboardBands}
-                hasHrAccess={hasHrAccess}
-                actionLoading={formSubmitting}
-                optionsLoading={optionsLoading}
-                runAction={runFormAction}
-                onError={handleOnboardFormError}
-                onSubmitSuccess={async () => {
-                  resetOnboardForm();
-                  await refreshInvitedListAfterCreate();
-                }}
+        {hasHrAccess ? (
+          <div className="flex min-w-0 flex-col gap-6">
+            <PeopleOpsHeader
+              icon={UserRoundPlus}
+              eyebrow="People operations"
+              title="Onboarding"
+              persona="HR"
+              description="Create a new hire, send their invite, and follow everyone you invited until they finish self-service onboarding."
+              stage="onboard"
+            />
+
+            <HrOnboardForm
+              formKey={onboardFormKey}
+              form={onboardForm}
+              setForm={setOnboardForm}
+              options={onboardOptions}
+              bands={onboardBands}
+              hasHrAccess={hasHrAccess}
+              actionLoading={formSubmitting}
+              optionsLoading={optionsLoading}
+              runAction={runFormAction}
+              onError={handleOnboardFormError}
+              onSubmitSuccess={async () => {
+                resetOnboardForm();
+                await refreshInvitedListAfterCreate();
+              }}
+            />
+
+            <section aria-labelledby="invited-employees-heading" className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2
+                    id="invited-employees-heading"
+                    className="font-[family-name:var(--font-brand)] text-lg font-semibold tracking-tight text-wt-text"
+                  >
+                    Invited employees
+                  </h2>
+                  <p className="mt-0.5 text-sm text-wt-text-muted">
+                    Everyone invited between {invitedListFromDate || "—"} and {invitedListToDate || "—"}.
+                  </p>
+                </div>
+                <RefreshIconButton
+                  onClick={() => void refreshInvitedList()}
+                  loading={invitedListLoading}
+                  label="Refresh Employees"
+                />
+              </div>
+
+              <OpsFigureStrip
+                loading={invitedListLoading && !hasInvitedSourceRows}
+                items={[
+                  { label: "Invited", value: inviteOnboardingRows.length, hint: "In the selected range", tone: "brand" },
+                  {
+                    label: "Awaiting employee",
+                    value: awaitingCount,
+                    hint: awaitingCount ? "Invite can be resent" : "Nobody is waiting",
+                    tone: awaitingCount ? "warning" : "neutral",
+                  },
+                  {
+                    label: "Moved on",
+                    value: inviteOnboardingRows.length - awaitingCount,
+                    hint: "Past the invite stage",
+                    tone: "accent",
+                  },
+                ]}
               />
 
-              <ManagementListCard
-                title="Invited Employees"
-                description="Invited employees within the selected date range."
-                headerAction={
-                  <RefreshIconButton
-                    onClick={() => void refreshInvitedList()}
-                    loading={invitedListLoading}
-                    label="Refresh Employees"
-                  />
-                }
-                search={
-                  <SearchInput
-                    id="invited-employees-search"
-                    value={invitedNameSearch}
-                    onChange={setInvitedNameSearch}
-                    placeholder="Search by employee name"
-                    aria-label="Search invited employees by name"
-                  />
-                }
-                filters={
-                  <>
+              <OpsPanel bodyClassName="space-y-4 p-0">
+                <div className="flex flex-col gap-3 border-b border-wt-border px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="w-full lg:max-w-sm">
+                    <SearchInput
+                      id="invited-employees-search"
+                      value={invitedNameSearch}
+                      onChange={setInvitedNameSearch}
+                      placeholder="Search by employee name"
+                      aria-label="Search invited employees by name"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-2">
                     <ApiDateField
                       label="From Date"
                       value={invitedListFromDate}
                       onChange={setInvitedListFromDate}
-                      className="w-42 shrink-0"
+                      className="w-40 shrink-0 max-sm:w-[calc(50%-0.25rem)]"
                     />
                     <ApiDateField
                       label="To Date"
                       value={invitedListToDate}
                       onChange={setInvitedListToDate}
-                      className="w-42 shrink-0"
+                      className="w-40 shrink-0 max-sm:w-[calc(50%-0.25rem)]"
                     />
-                    <div className="flex flex-col gap-1.5">
-                      <div aria-hidden="true" className="h-5" />
-                      <Button
-                        variant="brand"
-                        type="button"
-                        className="h-10 shrink-0 px-3 text-sm"
-                        onMouseDown={(event) => {
-                          // Avoid sticky mouse focus so no focus outline/glow remains after click.
-                          if (event.button === 0) event.preventDefault();
-                        }}
-                        onClick={() => {
-                          void refreshInvitedList({
-                            from: invitedListFromDateRef.current,
-                            to: invitedListToDateRef.current,
-                          });
-                        }}
-                        disabled={invitedListLoading}
-                      >
-                        Apply Dates
-                      </Button>
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <div aria-hidden="true" className="h-5" />
-                      <Button
-                        variant="outline"
-                        type="button"
-                        className="h-10 shrink-0 border-wt-border bg-wt-surface-1 px-3 text-sm font-medium text-wt-text shadow-sm hover:bg-wt-surface-2"
-                        onMouseDown={(event) => {
-                          if (event.button === 0) event.preventDefault();
-                        }}
-                        onClick={() => {
-                          const { from, to } = lastSevenDaysInvitedEmployeesDateRange();
-                          setInvitedListFromDate(from);
-                          setInvitedListToDate(to);
-                          void refreshInvitedList({ from, to });
-                        }}
-                        disabled={invitedListLoading}
-                      >
-                        Last 7 Days
-                      </Button>
-                    </div>
-                  </>
-                }
-              >
-                {invitedApiServerRange ? (
-                  <p
-                    className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
-                    role="status"
-                  >
-                    The server returned data for {invitedApiServerRange.from} —{" "}
-                    {invitedApiServerRange.to} (fixed window). Rows shown are filtered to your
-                    selected range ({invitedListFromDate} — {invitedListToDate}). Older invites may
-                    be missing until the API honors{" "}
-                    <code className="text-[11px]">fromDate</code> /{" "}
-                    <code className="text-[11px]">toDate</code>.
-                  </p>
-                ) : null}
-                {invitedListLoading && !filteredInviteRows.length ? (
-                  <TableRowsSkeleton rows={8} columns={8} />
-                ) : !filteredInviteRows.length ? (
-                  <EmptyState
-                    title={
-                      hasActiveNameSearch && hasInvitedSourceRows
-                        ? "No invited employees match your search."
-                        : "No invited employees in this date range."
-                    }
-                    description={
-                      hasActiveNameSearch && hasInvitedSourceRows
-                        ? "Try a different name or clear the search."
-                        : "Try adjusting your date range or refresh the list."
-                    }
-                  />
-                ) : (
-                  <div className="relative">
-                    {invitedListLoading ? (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/60">
-                        <WtLoader size="md" label="Loading invited employees" />
-                      </div>
-                    ) : null}
-                    <InvitedEmployeesTable
-                      rows={filteredInviteRows}
-                      searchResetKey={debouncedInvitedNameSearch}
-                      resendingEmail={resendingInviteEmail}
-                      bulkResending={bulkResendingInvites}
-                      onResendInvite={resendOnboardInvite}
-                      onBulkResendInvite={resendOnboardInvitesBulk}
-                    />
+                    <Button
+                      variant="brand"
+                      type="button"
+                      className="h-10 shrink-0 px-3 text-sm"
+                      onMouseDown={(event) => {
+                        // Avoid sticky mouse focus so no focus outline/glow remains after click.
+                        if (event.button === 0) event.preventDefault();
+                      }}
+                      onClick={() => {
+                        void refreshInvitedList({
+                          from: invitedListFromDateRef.current,
+                          to: invitedListToDateRef.current,
+                        });
+                      }}
+                      disabled={invitedListLoading}
+                    >
+                      Apply Dates
+                    </Button>
+                    <Button
+                      variant="outline"
+                      type="button"
+                      className="h-10 shrink-0 border-wt-border bg-wt-surface-1 px-3 text-sm font-medium text-wt-text shadow-sm hover:bg-wt-surface-2"
+                      onMouseDown={(event) => {
+                        if (event.button === 0) event.preventDefault();
+                      }}
+                      onClick={() => {
+                        const { from, to } = lastSevenDaysInvitedEmployeesDateRange();
+                        setInvitedListFromDate(from);
+                        setInvitedListToDate(to);
+                        void refreshInvitedList({ from, to });
+                      }}
+                      disabled={invitedListLoading}
+                    >
+                      Last 7 Days
+                    </Button>
                   </div>
-                )}
-              </ManagementListCard>
-            </div>
-          ) : null}
-        </section>
+                </div>
+
+                <div className="space-y-4 px-5 pb-5">
+                  {invitedApiServerRange ? (
+                    <p
+                      className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
+                      role="status"
+                    >
+                      The server returned data for {invitedApiServerRange.from} —{" "}
+                      {invitedApiServerRange.to} (fixed window). Rows shown are filtered to your
+                      selected range ({invitedListFromDate} — {invitedListToDate}). Older invites may
+                      be missing until the API honors{" "}
+                      <code className="text-[11px]">fromDate</code> /{" "}
+                      <code className="text-[11px]">toDate</code>.
+                    </p>
+                  ) : null}
+                  {invitedListLoading && !filteredInviteRows.length ? (
+                    <TableRowsSkeleton rows={8} columns={8} />
+                  ) : !filteredInviteRows.length ? (
+                    <EmptyState
+                      icon={<MailCheck className="size-6" />}
+                      title={
+                        hasActiveNameSearch && hasInvitedSourceRows
+                          ? "No invited employees match your search."
+                          : "No invited employees in this date range."
+                      }
+                      description={
+                        hasActiveNameSearch && hasInvitedSourceRows
+                          ? "Try a different name or clear the search."
+                          : "Widen the date range, or create a new hire above to send the first invite."
+                      }
+                    />
+                  ) : (
+                    <div className="relative">
+                      {invitedListLoading ? (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-wt-surface-1/60">
+                          <WtLoader size="md" label="Loading invited employees" />
+                        </div>
+                      ) : null}
+                      <InvitedEmployeesTable
+                        rows={filteredInviteRows}
+                        searchResetKey={debouncedInvitedNameSearch}
+                        resendingEmail={resendingInviteEmail}
+                        bulkResending={bulkResendingInvites}
+                        onResendInvite={resendOnboardInvite}
+                        onBulkResendInvite={resendOnboardInvitesBulk}
+                      />
+                    </div>
+                  )}
+                </div>
+              </OpsPanel>
+            </section>
+          </div>
+        ) : null}
       </OnboardingGate>
     </DashboardPageShell>
   );

@@ -49,6 +49,7 @@ export interface SubmissionCycleItem {
   /** Computed server-side: inside the window and not manually closed. */
   is_open: boolean;
   updated_by: string | null;
+  updated_by_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -141,6 +142,13 @@ export interface CertificationClaim {
   proof: string;
 }
 
+/** A recognition the employee received (Spot Award, MVP, ...). The form only selects them and sends `note` empty;
+ *  older reviews may still carry a note. */
+export interface RecognitionClaim {
+  type: "SPOT_AWARD" | "MVP" | "SUPER_SQUAD" | "EMPLOYEE_OF_THE_YEAR";
+  note: string;
+}
+
 export interface MonthlySubmissionDraftPayload {
   month: string;
   submission_type: MonthlySubmissionType;
@@ -150,9 +158,13 @@ export interface MonthlySubmissionDraftPayload {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  /** Which recognitions were received; the backend derives recognitions_count from it. */
+  recognitions: RecognitionClaim[];
   recognitions_count: number;
   /** DM / PM / AM / HR / Admin only — the HR or Admin who reviews this submission. */
   reviewer_id?: number | null;
+  /** The `revision` this edit started from; the API refuses the save (412) if the draft has moved on since. */
+  expected_revision?: string | null;
 }
 
 export interface EmployeeSummary {
@@ -171,6 +183,7 @@ export interface ManagerEvaluation {
   comments: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
+  reviewed_by_name?: string | null;
 }
 
 export interface ReviewDecision {
@@ -178,6 +191,7 @@ export interface ReviewDecision {
   comments: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
+  reviewed_by_name?: string | null;
 }
 
 export interface AdminReviewDecision extends ReviewDecision {
@@ -197,6 +211,11 @@ export interface NamedRef {
   name: string;
 }
 
+/** A Webknot value on a submission, with its theme (e.g. "Extreme Ownership"). */
+export interface ValueDetail extends NamedRef {
+  evaluation_criteria?: string | null;
+}
+
 export interface MonthlySubmissionItem {
   id: number;
   employee: EmployeeSummary;
@@ -211,7 +230,10 @@ export interface MonthlySubmissionItem {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  recognitions?: RecognitionClaim[];
   recognitions_count: number;
+  /** Opaque version of the stored draft: send it back as `expected_revision` on the next save. */
+  revision?: string | null;
   /** DM / PM / AM / HR / Admin submissions: the HR or Admin chosen to review it. */
   reviewer_id: number | null;
   reviewer: EmployeeSummary | null;
@@ -221,7 +243,7 @@ export interface MonthlySubmissionItem {
   manager_draft: ManagerReviewDraft | null;
   /** Names for the ids above — every KPI applicable to the employee plus any rated. */
   kpi_details: SubmissionKpiDetail[];
-  value_details: NamedRef[];
+  value_details: ValueDetail[];
   certification_details: NamedRef[];
   manager_evaluation: ManagerEvaluation | null;
   manager_review: ReviewDecision | null;
@@ -244,6 +266,7 @@ export interface MonthlySubmissionItem {
 
 export interface AdminEditRecord {
   edited_by: string;
+  edited_by_name?: string | null;
   edited_at: string | null;
   reason: string;
   /** e.g. "self_review", "employee_kpi_ratings", "manager_value_ratings", "final_score". */
@@ -315,7 +338,8 @@ export interface ManagerReviewSubmitPayload {
 }
 
 export interface AdminReviewSubmitPayload {
-  action: "APPROVE" | "REJECT" | "REJECT_MANAGER";
+  /** HR approves, or sends it back to the manager with comments. Only the manager sends a review back to the employee. */
+  action: "APPROVE" | "REJECT_MANAGER";
   comments: string;
   tech_showcase?: string | null;
   /** APPROVE only — HR's explicit final score (1–6); omitted = computed. */
@@ -412,11 +436,20 @@ export interface InsightsStats {
   p90: number | null;
 }
 
+/** One band's results and their spread. */
+export interface InsightsBand {
+  band: string;
+  stats: InsightsStats;
+}
+
 export interface InsightsEmployee {
   user_id: number;
   name: string;
   emp_id: string | null;
   department: string | null;
+  band?: string | null;
+  /** The monthly final scores `six_month_result` is the average of. */
+  month_finals?: { month: string; score: number }[];
   months_submitted: number;
   months_finalised: number;
   employee_average: number | null;
@@ -424,6 +457,30 @@ export interface InsightsEmployee {
   six_month_result: number | null;
   percentile: number | null;
   promotion_eligible: boolean;
+}
+
+/** A reviewing manager's ratings next to their people's self ratings over a cycle (manager − self = gap). */
+export interface InsightsCalibration {
+  manager_id: number | null;
+  name: string;
+  reviews: number;
+  employee_average: number | null;
+  manager_average: number | null;
+  gap: number | null;
+}
+
+export type FollowUpStage = "NOT_STARTED" | "DRAFT" | "SENT_BACK" | "WITH_MANAGER" | "WITH_HR" | "DONE";
+
+/** Where everyone stands on a month's review (HR/Admin). */
+export interface PulseFollowUp {
+  month: string;
+  expected: number;
+  submitted: number;
+  approved: number;
+  counts: Record<FollowUpStage, number>;
+  /** `last_reminded_at` is when they were last nudged for this month (dd/mm/yyyy HH:MM:SS), or null. */
+  employees: { id: number; name: string; emp_id: string | null; stage: "NOT_STARTED" | "DRAFT" | "SENT_BACK"; last_reminded_at: string | null }[];
+  managers: { id: number; name: string; pending: number; oldest_days: number; last_reminded_at: string | null }[];
 }
 
 export interface InsightsCycleReport {
@@ -441,12 +498,42 @@ export interface InsightsCycleReport {
   histogram: { lower: number; upper: number; count: number }[];
   bell_curve: { x: number; density: number }[];
   departments: { department: string; employees: number; average: number | null }[];
+  bands?: InsightsBand[];
   employees: InsightsEmployee[];
+  calibration?: InsightsCalibration[];
+}
+
+/** Who a submission was reviewed by, as a filter: project manager, delivery manager, account manager, HR/Admin. */
+export type InsightsManagerType = "PM" | "DM" | "AM" | "HR_ADMIN";
+
+/** Narrow the insights to one project / reviewing manager / manager type (unset = everyone). */
+export interface InsightsFilterParams {
+  cycleKey?: string;
+  /** One month of the cycle ("YYYY-MM"), or "latest" for the last one with final scores; unset = the whole cycle. */
+  month?: string;
+  projectCode?: string;
+  managerId?: number;
+  managerType?: InsightsManagerType;
+}
+
+/** What the selected cycle can be filtered by, and which filters were applied. */
+export interface InsightsFilters {
+  projects: { code: string; name: string }[];
+  managers: { id: number; name: string }[];
+  manager_types: { key: InsightsManagerType; label: string }[];
+  project_code: string | null;
+  manager_id: number | null;
+  manager_type: InsightsManagerType | null;
 }
 
 export interface PulseInsights {
   cycle_key: string;
+  /** Set when the report covers one month. */
+  month?: string | null;
+  /** The cycle's months that have final scores. */
+  scored_months?: string[];
   cycles: { key: string; label: string }[];
+  filters?: InsightsFilters;
   year: InsightsMonthPoint[];
   cycle: InsightsCycleReport;
 }
@@ -469,6 +556,7 @@ export interface PulseScoreSettings extends PulseScoreSettingsWrite {
   max_score: number;
   is_default: boolean;
   updated_by: string | null;
+  updated_by_name?: string | null;
   updated_at: string | null;
 }
 
@@ -480,4 +568,34 @@ export interface AdminMonthlyOverview {
   manager_reviewed: number;
   approved: number;
   pending_manager_review: number;
+}
+
+export interface KpiPerson {
+  id: number;
+  name: string;
+  email: string;
+  emp_id: string | null;
+  department: string | null;
+  designation: string | null;
+}
+
+export interface PersonKpiOverview {
+  person: KpiPerson;
+  count: number;
+  weight_total: number | string;
+}
+
+/** One person's own KPIs, and the standard set they get when they have none. */
+export interface PersonKpiSet {
+  person: KpiPerson;
+  band_id: number | null;
+  personal: KpiDefinitionItem[];
+  standard: KpiDefinitionItem[];
+}
+
+export interface PersonKpiWritePayload {
+  kpi_name: string;
+  parameter?: string | null;
+  evaluation_criteria?: string | null;
+  weightage: number;
 }

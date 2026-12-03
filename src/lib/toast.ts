@@ -1,35 +1,46 @@
-import { toSafeErrorMessage } from "@/utils/safeErrorMessage";
+import type { CSSProperties } from "react";
 import { toast } from "sonner";
+
+import { toSafeErrorMessage } from "@/utils/safeErrorMessage";
+import { toastDuration, type ToastKind } from "@/utils/toastRepeats";
 
 export const TOAST_DURATION_MS = 3600;
 
-const sharedToastOptions = {
-  duration: TOAST_DURATION_MS,
-  closeButton: true,
-} as const;
+/** How many times each toast now on screen has been asked for. */
+const live = new Map<string, number>();
 
-/**
- * Sonner replaces (instead of stacking) toasts that share an id and restarts
- * their timer. Keying by kind+message means firing the same toast repeatedly
- * shows a single toast instead of a duplicate pile, while different messages
- * still stack normally.
- */
-function dedupeId(kind: "success" | "error" | "warning", message: string): string {
-  return `wt-${kind}:${message}`;
+function show(kind: ToastKind, message: string, explicitId?: string) {
+  // A caller that names its toast manages it itself (progress, a form's missing fields): it replaces, never counts.
+  const id = explicitId ?? `wt-${kind}-${message}`;
+  const count = explicitId ? 1 : (live.get(id) ?? 0) + 1;
+  if (!explicitId) live.set(id, count);
+  const duration = toastDuration(kind, message, count);
+  const forget = () => {
+    live.delete(id);
+  };
+  toast[kind](message, {
+    id,
+    duration,
+    // A repeat shows how many times, and its countdown ring starts again.
+    description: count > 1 ? `×${count}` : undefined,
+    className: `wt-toast--rev${count % 2}`,
+    style: { "--duration": `${duration}ms` } as CSSProperties,
+    onDismiss: forget,
+    onAutoClose: forget,
+  });
 }
 
 export function showSuccessToast(message: string, id?: string) {
-  toast.success(message, { ...sharedToastOptions, id: id ?? dedupeId("success", message) });
+  show("success", message, id);
 }
 
 export function showErrorToast(rawMessage: string, id?: string) {
   // Never show DB / SQL / exception text to users — see utils/safeErrorMessage.
-  const message = toSafeErrorMessage(rawMessage);
-  toast.error(message, { ...sharedToastOptions, id: id ?? dedupeId("error", message) });
+  show("error", toSafeErrorMessage(rawMessage), id);
 }
 
 export function showWarningToast(message: string, id?: string) {
-  toast.warning(message, { ...sharedToastOptions, id: id ?? dedupeId("warning", message) });
+  show("warning", message, id);
 }
 
 /**

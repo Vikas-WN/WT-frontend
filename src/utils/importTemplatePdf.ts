@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 
 import type { ImportColumn, ImportDefinition } from "@/constants/bulkImports";
+import { BRAND_COMPANY, loadBrandLogo } from "@/utils/brandLogo";
 
 const PAGE_W = 595;
 const PAGE_H = 842;
@@ -10,32 +11,8 @@ const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [100, 116, 139];
 const RULE: [number, number, number] = [226, 232, 240];
 const HEAD_BG: [number, number, number] = [238, 242, 255];
-/** The logo is only ever read from this bundled asset — never from user input — so a template can't carry a swapped logo. */
-const LOGO_URL = "/webtrak-logo.png";
-const COMPANY = "Webknot Technologies";
-
-async function loadLogo(): Promise<{ data: string; ratio: number } | null> {
-  try {
-    const response = await fetch(LOGO_URL);
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    const data = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
-    const ratio = await new Promise<number>((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(img.naturalWidth / img.naturalHeight || 1);
-      img.onerror = () => resolve(1);
-      img.src = data;
-    });
-    return { data, ratio };
-  } catch {
-    return null; // The wordmark text still renders; the download must not fail over an image.
-  }
-}
+const COMPANY = BRAND_COMPANY;
+const loadLogo = loadBrandLogo;
 
 function formatHint(column: ImportColumn): string {
   switch (column.type) {

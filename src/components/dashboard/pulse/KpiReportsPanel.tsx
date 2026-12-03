@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { BarChart3, ChevronDown, ChevronRight, Download, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BarChart3, ChevronDown, ChevronRight, Search } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AdminReviewModal, RatingsComparison } from "@/components/dashboard/pulse/SubmissionsReviewPanel";
-import { downloadCsvFile } from "@/utils/parseSpreadsheetFile";
+import { RatingsComparison } from "@/components/dashboard/pulse/admin/RatingsComparison";
+import { SubmissionReviewSheet } from "@/components/dashboard/pulse/admin/SubmissionReviewSheet";
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
+import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
+import { ExportButtons } from "@/components/dashboard/pulse/admin/ExportButtons";
+import { actorName } from "@/utils/pulse/actorName";
+import type { PulseReport } from "@/utils/pulse/pulseExport";
+import { pulseRatingLabel } from "@/constants/pulseRatings";
+import { LevelPill } from "@/components/dashboard/pulse/insights/InsightsParts";
+import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
+import { statusMeta } from "@/components/dashboard/pulse/shared/submissionStatus";
+import { formatMonthLabel } from "@/utils/pulseMonth";
 import { cn } from "@/lib/utils";
 import { hrmsService } from "@/services/hrms.service";
 import { SummarySection } from "@/components/dashboard/pulse/employee/MyKpiSummaryPanel";
@@ -24,30 +35,6 @@ import {
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
 import type { AllTimeKpiSummary, EmployeeSummary, MonthlySubmissionItem } from "@/types/kpi";
-
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
-
-/** Local copy of the small async-fetch hook used across dashboard pages —
- *  kept file-local rather than shared (see HomePageClient's own copy). */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
 
 /** Every employee with at least one KPI submission — built client-side from
  *  the full submissions list rather than a dedicated employee-search
@@ -64,9 +51,8 @@ function distinctEmployees(rows: MonthlySubmissionItem[]): EmployeeSummary[] {
  *  summary, per-KPI employee-vs-manager averages, and every cycle's full
  *  side-by-side breakdown — with the review one click away for edits. */
 export function KpiReportsPanel() {
-  const submissionsQuery = useLoad<MonthlySubmissionItem[]>(() =>
-    hrmsService.listAllMonthlySubmissions({})
-  );
+  const [listTick, setListTick] = useState(0);
+  const submissionsQuery = useLoad<MonthlySubmissionItem[]>(() => hrmsService.listAllMonthlySubmissions({}), [listTick]);
   const employees = useMemo(
     () => distinctEmployees(submissionsQuery.data ?? []),
     [submissionsQuery.data]
@@ -85,10 +71,11 @@ export function KpiReportsPanel() {
   }, [employees, search]);
 
   const [selected, setSelected] = useState<EmployeeSummary | null>(null);
+  const employeePages = usePaged(filtered, 14, [search]);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_1fr]">
-      <div className="space-y-3">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="space-y-3 rounded-2xl border border-wt-border bg-wt-surface-1 p-3 shadow-[var(--wt-shadow-sm)] lg:sticky lg:top-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-faint" />
           <Input
@@ -102,7 +89,7 @@ export function KpiReportsPanel() {
         {submissionsQuery.status === "loading" ? (
           <SectionLoading label="" />
         ) : submissionsQuery.status === "error" ? (
-          <EmptyState title="Couldn't load employees" className="py-8" />
+          <LoadFailed variant="inline" what="the employees" onRetry={() => setListTick((t) => t + 1)} />
         ) : filtered.length === 0 ? (
           <EmptyState
             title="No employees found"
@@ -110,8 +97,9 @@ export function KpiReportsPanel() {
             className="py-8"
           />
         ) : (
-          <ul className="max-h-[min(65vh,560px)] space-y-1 overflow-y-auto rounded-xl border border-wt-border p-1.5">
-            {filtered.map((emp) => (
+          <>
+          <ul className="space-y-1">
+            {employeePages.pageItems.map((emp) => (
               <li key={emp.id}>
                 <button
                   type="button"
@@ -133,6 +121,8 @@ export function KpiReportsPanel() {
               </li>
             ))}
           </ul>
+          <Pager {...employeePages} className="border-t border-wt-border pt-2.5" />
+          </>
         )}
       </div>
 
@@ -169,7 +159,14 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
         .sort((a, b) => b.month.localeCompare(a.month)),
     [historyQuery.data]
   );
-  const breakdown = useMemo(() => perItemBreakdown(history), [history]);
+  const breakdown = useMemo(
+    () =>
+      perItemBreakdown(history).sort((a, b) => {
+        const gap = (i: BreakdownItem) => (i.self != null && i.manager != null ? Math.abs(i.manager - i.self) : -1);
+        return gap(b) - gap(a);
+      }),
+    [history]
+  );
   const [expanded, setExpanded] = useState<number | null>(null);
   const [reviewing, setReviewing] = useState<MonthlySubmissionItem | null>(null);
 
@@ -180,21 +177,13 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
           <h3 className="text-sm font-semibold text-wt-text">{employee.name}</h3>
           <p className="text-xs text-wt-text-muted">{employee.emp_id ?? employee.email}</p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={history.length === 0}
-          onClick={() => downloadEmployeeReport(employee, history)}
-        >
-          <Download className="mr-1.5 size-3.5" /> Download CSV
-        </Button>
+        <ExportButtons build={() => employeeReport(employee, history)} disabled={history.length === 0} />
       </div>
 
       {summaryQuery.status === "loading" ? (
         <SectionLoading label="" />
       ) : summaryQuery.status === "error" || !summaryQuery.data ? (
-        <EmptyState title="Couldn't load summary" className="py-8" />
+        <LoadFailed what="the summary" onRetry={() => setReloadTick((t) => t + 1)} />
       ) : summaryQuery.data.total_submissions === 0 ? (
         <EmptyState title="No submissions yet" className="py-8" />
       ) : (
@@ -205,17 +194,17 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
         <div>
           <h4 className="text-sm font-semibold text-wt-text">Rating by KPI and value</h4>
           <p className="mt-0.5 text-xs text-wt-text-muted">
-            Averages across every submitted cycle. Gap = manager minus employee.
+            Each item&apos;s average across every submitted month, as the employee and the manager rated it. Biggest disagreements first.
           </p>
           <ScrollableTable maxHeightClass="max-h-[min(55vh,480px)]" className="mt-2">
             <WtTable>
               <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Item</TableHead>
-                  <TableHead className="text-center">Employee avg</TableHead>
-                  <TableHead className="text-center">Manager avg</TableHead>
-                  <TableHead className="text-center">Gap</TableHead>
-                  <TableHead className="text-center">Cycles</TableHead>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Manager</TableHead>
+                  <TableHead>Manager vs employee</TableHead>
+                  <TableHead className="text-center">Months</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -227,19 +216,27 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
                         <p className="text-wt-text">{item.label}</p>
                         <p className="text-xs text-wt-text-faint">{item.meta}</p>
                       </TableCell>
-                      <TableCell className="text-center text-wt-text">{fmt(item.self)}</TableCell>
-                      <TableCell className="text-center font-semibold text-wt-text">{fmt(item.manager)}</TableCell>
+                      <TableCell>
+                        <LevelPill score={item.self} short exact />
+                      </TableCell>
+                      <TableCell>
+                        <LevelPill score={item.manager} short exact />
+                      </TableCell>
                       <TableCell
                         className={cn(
-                          "text-center",
-                          gap == null || Math.abs(gap) < 0.5
+                          "text-xs",
+                          gap == null || Math.abs(gap) < 0.25
                             ? "text-wt-text-muted"
                             : gap > 0
                               ? "text-emerald-700 dark:text-emerald-400"
                               : "text-amber-700 dark:text-amber-400"
                         )}
                       >
-                        {gap == null ? "—" : `${gap > 0 ? "+" : ""}${gap.toFixed(2)}`}
+                        {gap == null
+                          ? "—"
+                          : Math.abs(gap) < 0.25
+                            ? "In line"
+                            : `${gap > 0 ? "Higher" : "Lower"} by ${Math.abs(gap) >= 0.75 ? "about a level" : Math.abs(gap) >= 0.5 ? "half a level" : "a little"} (${gap > 0 ? "+" : "−"}${Math.abs(gap).toFixed(2)})`}
                       </TableCell>
                       <TableCell className="text-center text-wt-text-muted">{item.count}</TableCell>
                     </TableRow>
@@ -257,7 +254,7 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
           {historyQuery.status === "loading" ? (
             <SectionLoading label="" />
           ) : historyQuery.status === "error" ? (
-            <EmptyState title="Couldn't load history" className="py-8" />
+            <LoadFailed what="the history" onRetry={() => setReloadTick((t) => t + 1)} />
           ) : history.length === 0 ? (
             <EmptyState title="No submissions yet" className="py-8" />
           ) : (
@@ -273,18 +270,22 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
                       className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-wt-text">{monthLabel(row.month)}</p>
+                        <p className="text-sm font-medium text-wt-text">{formatMonthLabel(row.month)}</p>
                         <p className="text-xs text-wt-text-muted">{row.cycle_label}</p>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <Badge variant="outline">{REVIEW_STATUS_LABELS[row.review_status ?? ""] ?? row.review_status}</Badge>
+                        <StatusPill status={row.review_status} />
                         {row.employee_rating_display ? (
                           <Badge variant="outline">Self: {row.employee_rating_display}</Badge>
                         ) : null}
                         {row.manager_rating_display ? (
                           <Badge variant="outline">Manager: {row.manager_rating_display}</Badge>
                         ) : null}
-                        {row.final_score != null ? <Badge>Final {row.final_score}</Badge> : null}
+                        {row.final_score != null ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-wt-text-muted">
+                            Final <LevelPill score={Number(row.final_score)} exact />
+                          </span>
+                        ) : null}
                         {row.admin_edits?.length ? <Badge variant="outline">Edited by HR</Badge> : null}
                         <ChevronDown
                           className={cn("size-4 text-wt-text-faint transition-transform", open && "rotate-180")}
@@ -294,9 +295,9 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
                     {open ? (
                       <div className="space-y-4 border-t border-wt-border px-4 py-4">
                         <RatingsComparison submission={row} />
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <ReportNote
-                            title={`Manager comments${row.manager_review?.reviewed_by ? ` · ${row.manager_review.reviewed_by}` : ""}`}
+                            title={`Manager comments${row.manager_review?.reviewed_by ? ` · ${actorName(row.manager_review.reviewed_by_name, row.manager_review.reviewed_by)}` : ""}`}
                             text={row.manager_evaluation?.comments || row.manager_review?.comments}
                           />
                         </div>
@@ -305,7 +306,7 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
                         ) : null}
                         <div className="flex justify-end">
                           <Button type="button" size="sm" variant="outline" onClick={() => setReviewing(row)}>
-                            Open Review
+                            Open review
                           </Button>
                         </div>
                       </div>
@@ -319,7 +320,7 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
       </div>
 
       {reviewing ? (
-        <AdminReviewModal
+        <SubmissionReviewSheet
           submission={reviewing}
           onClose={() => setReviewing(null)}
           onDone={() => {
@@ -330,24 +331,6 @@ function EmployeeReport({ employee }: { employee: EmployeeSummary }) {
       ) : null}
     </div>
   );
-}
-
-const REVIEW_STATUS_LABELS: Record<string, string> = {
-  SUBMITTED: "With manager",
-  NEEDS_REVIEW: "Rejected — with employee",
-  MANAGER_SUBMITTED: "Awaiting HR approval",
-  NEEDS_MANAGER_REVIEW: "Rejected — with managers",
-  APPROVED: "Approved",
-};
-
-function fmt(value: number | null): string {
-  return value == null ? "—" : value.toFixed(2);
-}
-
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  if (!y || !m) return month;
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
 function ReportNote({ title, text }: { title: string; text?: string | null }) {
@@ -409,50 +392,51 @@ function perItemBreakdown(rows: MonthlySubmissionItem[]): BreakdownItem[] {
     .map(([key, i]) => ({ key, label: i.label, meta: i.meta, self: avg(i.self), manager: avg(i.manager), count: i.cycles.size }));
 }
 
-/** One CSV row per (submission, KPI/value): both ratings side by side plus
- *  the submission's status and final score. */
-function downloadEmployeeReport(employee: EmployeeSummary, rows: MonthlySubmissionItem[]) {
-  const columns = [
-    "Employee", "Emp ID", "Month", "Cycle", "Status", "Type", "Item", "Parameter", "Weight %",
-    "Employee rating", "Manager rating", "Final score", "Manager comments", "HR edits",
-  ];
-  const out: Record<string, string>[] = [];
-  for (const row of rows) {
-    const base = {
-      Employee: employee.name,
-      "Emp ID": employee.emp_id ?? "",
-      Month: row.month,
-      Cycle: row.cycle_label,
-      Status: REVIEW_STATUS_LABELS[row.review_status ?? ""] ?? row.review_status ?? "",
-      "Final score": row.final_score != null ? String(row.final_score) : "",
-      "Manager comments": row.manager_evaluation?.comments ?? "",
-      "HR edits": String(row.admin_edits?.length ?? 0),
-    };
-    const selfKpi = new Map(row.kpi_ratings.map((r) => [r.kpi_id, r.rating]));
-    const selfValue = new Map(row.value_ratings.map((r) => [r.value_id, r.rating]));
-    for (const k of row.kpi_details) {
-      out.push({
-        ...base,
-        Type: "KPI",
-        Item: k.kpi_name,
-        Parameter: k.parameter ?? "",
-        "Weight %": String(k.weightage),
-        "Employee rating": String(selfKpi.get(k.id) ?? ""),
-        "Manager rating": String(row.manager_evaluation?.kpi_ratings[String(k.id)] ?? ""),
-      });
-    }
-    for (const v of row.value_details) {
-      out.push({
-        ...base,
-        Type: "Value",
-        Item: v.name,
-        Parameter: "",
-        "Weight %": "",
-        "Employee rating": String(selfValue.get(v.id) ?? ""),
-        "Manager rating": String(row.manager_evaluation?.value_ratings[String(v.id)] ?? ""),
-      });
-    }
-  }
-  const slug = (employee.emp_id || employee.name).replace(/[^\w-]+/g, "_");
-  downloadCsvFile(`kpi-report-${slug}.csv`, columns, out);
+/** An employee's KPI report: one section per month, each KPI and value with both ratings, plus the month's status
+ *  and final score. Branded PDF or Excel (see utils/pulse/pulseExport). */
+function employeeReport(employee: EmployeeSummary, rows: MonthlySubmissionItem[]): PulseReport {
+  const level = (n: number | undefined) => (n ? pulseRatingLabel(n) : "");
+  return {
+    title: `KPI report · ${employee.name}`,
+    subtitle: [employee.emp_id, `${rows.length} ${rows.length === 1 ? "month" : "months"}`].filter(Boolean).join(" · "),
+    fileName: `kpi-report-${employee.emp_id || employee.name}`,
+    sections: rows.map((row) => {
+      const selfKpi = new Map(row.kpi_ratings.map((r) => [r.kpi_id, r.rating]));
+      const selfValue = new Map(row.value_ratings.map((r) => [r.value_id, r.rating]));
+      return {
+        title: `${formatMonthLabel(row.month)}`,
+        summary: [
+          ["Status", row.review_status ? statusMeta(row.review_status).label : ""],
+          ["Final score", row.final_score != null ? String(row.final_score) : "—"],
+          ["HR corrections", String(row.admin_edits?.length ?? 0)],
+        ],
+        columns: [
+          { label: "Type", width: 0.6 },
+          { label: "Item", width: 2.4 },
+          { label: "Parameter / theme", width: 1.4 },
+          { label: "Weight %", width: 0.7, align: "right" },
+          { label: "Employee", width: 1.2 },
+          { label: "Manager", width: 1.2 },
+        ],
+        rows: [
+          ...row.kpi_details.map((k) => [
+            "KPI",
+            k.kpi_name,
+            k.parameter ?? "",
+            String(k.weightage),
+            level(selfKpi.get(k.id)),
+            level(row.manager_evaluation?.kpi_ratings[String(k.id)]),
+          ]),
+          ...row.value_details.map((v) => [
+            "Value",
+            v.name,
+            v.evaluation_criteria ?? "",
+            "",
+            level(selfValue.get(v.id)),
+            level(row.manager_evaluation?.value_ratings[String(v.id)]),
+          ]),
+        ],
+      };
+    }),
+  };
 }

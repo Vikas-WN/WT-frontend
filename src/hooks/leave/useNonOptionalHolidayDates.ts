@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { hrmsService } from "@/services/hrms.service";
-import { normalizeToApiDate } from "@/utils/apiDate";
+import { nonOptionalHolidayIsoDates } from "@/utils/holidayDates";
 
 /** Non-optional holiday ISO dates from the company holiday calendar (for leave day counts). */
 export function useNonOptionalHolidayDates() {
@@ -17,15 +17,7 @@ export function useNonOptionalHolidayDates() {
         const holidays = Array.isArray((detail as { holidays?: unknown })?.holidays)
           ? ((detail as { holidays: Array<Record<string, unknown>> }).holidays ?? [])
           : [];
-        const dates = new Set<string>();
-        for (const holiday of holidays) {
-          const optional = Boolean(holiday.is_optional ?? holiday.isOptional);
-          if (optional) continue;
-          const raw = String(holiday.holiday_date ?? holiday.holidayDate ?? "").trim();
-          const iso = normalizeToApiDate(raw) || raw.slice(0, 10);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) dates.add(iso);
-        }
-        return dates;
+        return nonOptionalHolidayIsoDates(holidays);
       } catch {
         return new Set<string>();
       }

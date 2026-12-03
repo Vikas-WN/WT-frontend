@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Award, TrendingUp } from "lucide-react";
 
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
 import { TrendChart, type TrendPoint } from "@/components/dashboard/pulse/insights/TrendChart";
 import { StagePipeline } from "@/components/dashboard/pulse/shared/StagePipeline";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
@@ -20,30 +22,6 @@ import {
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
 import type { AllTimeKpiSummary, MonthKpiPoint, MonthlySubmissionItem } from "@/types/kpi";
-
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
-
-/** Local copy of the small async-fetch hook used across dashboard pages —
- *  kept file-local rather than shared (see HomePageClient's own copy). */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
 
 function scoreCell(value: number | null): string {
   return value == null ? "—" : value.toFixed(2);
@@ -76,27 +54,36 @@ function last12Months(months: readonly MonthKpiPoint[]): TrendPoint[] {
 }
 
 /** Exported for reuse by KpiReportsPanel.tsx (admin browsing any employee's summary). */
-export function SummarySection({ summary }: { summary: AllTimeKpiSummary }) {
-  const trend = last12Months(summary.months ?? []);
+/**
+ * The all-time summary. `forEmployee` is the employee's own view: no scores at all (the API sends none), only rating
+ * names, how many months were reviewed, and each six-month result once its cycle has ended.
+ */
+export function SummarySection({ summary, forEmployee = false }: { summary: AllTimeKpiSummary; forEmployee?: boolean }) {
+  const trend = forEmployee ? [] : last12Months(summary.months ?? []);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Final score" value={scoreCell(summary.admin_rating_average)} sub="Average of approved reviews" emphasize />
+        {forEmployee ? null : <StatTile label="Final score" value={scoreCell(summary.admin_rating_average)} sub="Average of approved reviews" emphasize />}
         <StatTile label="Your rating" value={summary.employee_rating_display ?? "—"} />
         <StatTile label="Manager rating" value={summary.manager_rating_display ?? "—"} />
         <StatTile label="Reviewed" value={`${summary.reviewed_submissions} / ${summary.total_submissions}`} sub="submissions" />
-        <StatTile label="All-time KPI average" value={scoreCell(summary.all_time_kpi_average)} />
-        <StatTile
-          label="All-time manager KPI average"
-          value={scoreCell(summary.all_time_manager_kpi_average)}
-        />
+        {forEmployee ? null : (
+          <>
+            <StatTile label="All-time KPI average" value={scoreCell(summary.all_time_kpi_average)} />
+            <StatTile label="All-time manager KPI average" value={scoreCell(summary.all_time_manager_kpi_average)} />
+          </>
+        )}
       </div>
 
-      {summary.cycles.some((c) => c.six_month_result != null) ? (
+      {forEmployee || summary.cycles.some((c) => c.six_month_result != null) ? (
         <div>
           <h4 className="text-sm font-semibold text-wt-text">Six-month results</h4>
-          <p className="mt-0.5 text-xs text-wt-text-muted">Each result is the average of the monthly final scores inside that cycle.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <p className="mt-0.5 text-xs text-wt-text-muted">
+            {forEmployee
+              ? "Your score is shared once per six-month cycle (May–Oct, Nov–Apr), after the cycle ends. Monthly scores are not shown."
+              : "Each result is the average of the monthly final scores inside that cycle."}
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {summary.cycles.map((cycle) => (
               <div
                 key={cycle.cycle_key}
@@ -106,9 +93,13 @@ export function SummarySection({ summary }: { summary: AllTimeKpiSummary }) {
                 )}
               >
                 <p className="text-xs font-medium text-wt-text-muted">{cycle.cycle_label}</p>
-                <p className="mt-1.5 text-3xl font-bold tabular-nums tracking-tight text-wt-text">
-                  {cycle.six_month_result == null ? "—" : cycle.six_month_result.toFixed(2)}
-                </p>
+                {forEmployee && cycle.six_month_result == null ? (
+                  <p className="mt-2 text-sm font-medium text-wt-text">Shared after this cycle ends</p>
+                ) : (
+                  <p className="mt-1.5 text-3xl font-bold tabular-nums tracking-tight text-wt-text">
+                    {cycle.six_month_result == null ? "—" : cycle.six_month_result.toFixed(2)}
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-wt-text-muted">
                   {cycle.months_reviewed ?? 0} of 6 months reviewed
                   {cycle.promotion_eligible ? <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-300">Promotion eligible</span> : null}
@@ -129,7 +120,7 @@ export function SummarySection({ summary }: { summary: AllTimeKpiSummary }) {
         </div>
       ) : null}
 
-      {summary.cycles.length > 0 ? (
+      {summary.cycles.length > 0 && !forEmployee ? (
         <div>
           <h4 className="text-sm font-semibold text-wt-text">By cycle</h4>
           <div className="mt-2 overflow-x-auto rounded-2xl border border-wt-border bg-wt-surface-1">
@@ -185,21 +176,11 @@ export function HistorySection({ rows }: { rows: MonthlySubmissionItem[] }) {
               {row.cycle_label && row.cycle_label !== formatMonthLabel(row.month) ? <p className="mt-0.5 text-xs text-wt-text-muted">{row.cycle_label}</p> : null}
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <StatusPill status={row.review_status} />
-                {row.promotion_eligible ? (
-                  <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Promotion eligible</span>
-                ) : null}
                 {row.locked ? <span className="rounded-full border border-wt-border bg-wt-surface-2 px-2.5 py-1 text-xs font-medium text-wt-text-muted">Locked</span> : null}
               </div>
             </div>
             <div className="flex items-center gap-5">
               <StagePipeline row={row} showLabels className="hidden sm:flex" />
-              {row.final_score != null ? (
-                <div className="text-right">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-faint">Score</p>
-                  {/* admin_rating_display is the same score as a 2-dp string, not a label. */}
-                  <p className="text-2xl font-bold tabular-nums tracking-tight text-wt-text">{row.admin_rating_display ?? row.final_score}</p>
-                </div>
-              ) : null}
             </div>
           </div>
         </li>
@@ -210,8 +191,10 @@ export function HistorySection({ rows }: { rows: MonthlySubmissionItem[] }) {
 
 /** Employee-facing all-time KPI summary and submission history — read-only. */
 export function MyKpiSummaryPanel() {
-  const summary = useLoad<AllTimeKpiSummary>(() => hrmsService.getMyKpiSummary());
-  const history = useLoad<MonthlySubmissionItem[]>(() => hrmsService.getMyMonthlySubmissionHistory());
+  const [tick, setTick] = useState(0);
+  const retry = () => setTick((t) => t + 1);
+  const summary = useLoad<AllTimeKpiSummary>(() => hrmsService.getMyKpiSummary(), [tick]);
+  const history = useLoad<MonthlySubmissionItem[]>(() => hrmsService.getMyMonthlySubmissionHistory(), [tick]);
 
   return (
     <div className="space-y-6">
@@ -223,7 +206,7 @@ export function MyKpiSummaryPanel() {
         {summary.status === "loading" ? (
           <SectionLoading label="" />
         ) : summary.status === "error" || !summary.data ? (
-          <EmptyState title="Couldn't load your summary" description="Try again in a moment." />
+          <LoadFailed what="your summary" onRetry={retry} />
         ) : summary.data.total_submissions === 0 ? (
           <EmptyState
             title="No submissions yet"
@@ -231,7 +214,7 @@ export function MyKpiSummaryPanel() {
           />
         ) : (
           <div className="mt-3">
-            <SummarySection summary={summary.data} />
+            <SummarySection summary={summary.data} forEmployee />
           </div>
         )}
       </div>
@@ -245,7 +228,7 @@ export function MyKpiSummaryPanel() {
           {history.status === "loading" ? (
             <SectionLoading label="" />
           ) : history.status === "error" ? (
-            <EmptyState title="Couldn't load your history" description="Try again in a moment." />
+            <LoadFailed what="your history" onRetry={retry} />
           ) : (
             <HistorySection rows={history.data ?? []} />
           )}

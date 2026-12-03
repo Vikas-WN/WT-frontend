@@ -12,7 +12,7 @@ const SAVE_COPY: Record<SaveState, { label: string; tone: string }> = {
   error: { label: "Couldn't save, will retry on your next edit", tone: "text-rose-600 dark:text-rose-400" },
 };
 
-function SaveIndicator({ state }: { state: SaveState }) {
+export function SaveIndicator({ state }: { state: SaveState }) {
   const copy = SAVE_COPY[state];
   const Icon = state === "saving" ? Loader2 : state === "error" ? AlertCircle : CheckCircle2;
   return (

@@ -18,10 +18,12 @@ export function StepRail({
 }) {
   return (
     <nav aria-label="Review steps">
-      <ol className="flex items-center gap-1.5">
+      <ol className="flex flex-wrap items-center gap-1.5">
         {REVIEW_STEPS.map((step, i) => {
           const p = progress[step.id];
-          const complete = p.total > 0 ? p.done >= p.total : true;
+          // A step with nothing to count is done only once the whole review can be sent (Read through & submit has no
+          // items of its own unless a reviewer must be chosen, and used to show a tick at 0%).
+          const complete = p.total > 0 ? p.done >= p.total : step.id === "submit" ? progress.canSubmit : true;
           const isActive = step.id === active;
           return (
             <li key={step.id} className={cn("flex items-center gap-1.5", i < REVIEW_STEPS.length - 1 && "flex-1")}>

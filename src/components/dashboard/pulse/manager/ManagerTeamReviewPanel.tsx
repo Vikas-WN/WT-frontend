@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Lock } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
 
 import { ReviewWorkspace } from "@/components/dashboard/pulse/manager/team/ReviewWorkspace";
-import { TeamList } from "@/components/dashboard/pulse/manager/team/TeamList";
+import { TeamList, waitedDays } from "@/components/dashboard/pulse/manager/team/TeamList";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
 import { MonthSwitcher } from "@/components/dashboard/pulse/shared/MonthSwitcher";
 import { WindowPill } from "@/components/dashboard/pulse/shared/WindowPill";
 import { useSubmissionLink } from "@/components/dashboard/pulse/useSubmissionLink";
@@ -12,6 +13,7 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { useManagerTeam, usePulseWindow } from "@/hooks/pulse/usePulse";
 import { notifyError } from "@/lib/notify";
+import { byLongestWaiting } from "@/utils/pulse/managerCompare";
 import { currentMonthKey, formatMonthLabel } from "@/utils/pulseMonth";
 
 /** Team reviews, month by month: pick a month, choose a team member, rate
@@ -31,7 +33,9 @@ export function ManagerTeamReviewPanel() {
   const month = chosenMonth ?? linked?.month ?? newestPending ?? currentMonthKey();
 
   const windowQ = usePulseWindow(month, "team");
-  const monthRows = rows.filter((r) => r.month === month);
+  // Longest waiting first, the same order the list shows, so the review that opens by default is the one waiting longest.
+  const [now] = useState(() => Date.now());
+  const monthRows = useMemo(() => byLongestWaiting(rows.filter((r) => r.month === month), (r) => waitedDays(r, now)), [rows, month, now]);
   const [chosenId, setChosenId] = useState<number | null>(null);
   const selected = monthRows.find((r) => r.id === (chosenId ?? linked?.id ?? -1)) ?? monthRows[0] ?? null;
 
@@ -55,11 +59,21 @@ export function ManagerTeamReviewPanel() {
 
       {team.isLoading ? (
         <SectionLoading label="" />
+      ) : team.isError ? (
+        <LoadFailed what="your team's reviews" onRetry={() => void team.refetch()} />
       ) : monthRows.length === 0 ? (
-        <EmptyState
-          title={`Nothing waiting for ${formatMonthLabel(month)}`}
-          description={pendingMonths.size > 0 ? "Other months have reviews waiting — look for the dots in the month picker." : "No team submissions are waiting on your review."}
-        />
+        pendingMonths.size === 0 ? (
+          <EmptyState
+            icon={<CheckCircle2 className="size-6" aria-hidden />}
+            title="You're all caught up"
+            description="No team reviews are waiting on you. New ones show up here as people submit, and you'll get a notification."
+          />
+        ) : (
+          <EmptyState
+            title={`Nothing waiting for ${formatMonthLabel(month)}`}
+            description="Other months have reviews waiting. Look for the dots in the month picker."
+          />
+        )
       ) : (
         <>
           {windowQ.data && !windowQ.data.open ? (
@@ -67,7 +81,7 @@ export function ManagerTeamReviewPanel() {
               <Lock className="size-4 shrink-0" aria-hidden /> The manager window for {formatMonthLabel(month)} is closed — you can read these reviews but not submit until HR opens it.
             </p>
           ) : null}
-          <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <TeamList rows={monthRows} selectedId={selected?.id ?? null} onSelect={pick} />
             {selected ? (
               <ReviewWorkspace

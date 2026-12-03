@@ -22,7 +22,7 @@ export function BonusFields({
     <section className="rounded-xl border border-wt-border bg-wt-surface-2/40 p-4">
       <h4 className="text-sm font-semibold text-wt-text">{title}</h4>
       <p className="mb-3 mt-0.5 text-xs text-wt-text-muted">Lower rate up to the count, higher rate above it.</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <InputField label="Lower rate (%)" type="number" value={form[`${kind}_low_rate_percent`]} onChange={(v) => onChange(`${kind}_low_rate_percent`, v)} />
         <InputField label="Lower rate up to (count)" type="number" value={form[`${kind}_low_max`]} onChange={(v) => onChange(`${kind}_low_max`, v)} />
         <InputField label="Higher rate (%)" type="number" value={form[`${kind}_high_rate_percent`]} onChange={(v) => onChange(`${kind}_high_rate_percent`, v)} />

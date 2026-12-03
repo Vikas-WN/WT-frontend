@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Hash, Layers3, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from "lucide-react";
 
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { MetricCard } from "@/components/dashboard/ui/MetricCard";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
 import { SelectField, TextAreaField, InputField } from "@/components/dashboard/ui/forms";
@@ -19,36 +18,13 @@ import { WtFormDialog } from "@/components/allocation/WtFormDialog";
 import { KpiSetEditorDialog } from "@/components/dashboard/pulse/KpiSetEditorDialog";
 import { ApiError } from "@/api/error";
 import { hrmsService } from "@/services/hrms.service";
-import { useClientPagination } from "@/hooks/useClientPagination";
+import { cn } from "@/lib/utils";
+import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
 import type { BandListItem, DepartmentListItem } from "@/types/masters";
 import type { KpiDefinitionItem, KpiDefinitionWritePayload } from "@/types/kpi";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 import { formatWeight, groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
-
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
-
-/** Local copy of the small async-fetch hook used across dashboard pages —
- *  kept file-local rather than shared (see HomePageClient's own copy). */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
 
 type FormState = {
   bandId: string;
@@ -205,13 +181,11 @@ export function KpiDefinitionsPanel() {
     return { overweight: all.filter((c) => c.sum > 100) };
   }, [filtered]);
 
-  // Paged by KPI set (one designation in one band + department, ~20-25 KPIs
-  // each) so a set is never split across pages.
-  const groupPages = useClientPagination(grouped, {
-    pageSize: 5,
-    pageSizeOptions: [5, 10, 25],
-    resetKeys: [searchQuery, filterBandId, filterDepartment],
-  });
+  // The set open in the detail pane (one designation in one band + department); the first one by default.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selectedSet = grouped.find((g) => g.key === selectedKey) ?? grouped[0] ?? null;
+  const setPages = usePaged(grouped, 14, [searchQuery, filterBandId, filterDepartment]);
+  const overweightKeys = useMemo(() => new Set(weightReport.overweight.map((c) => c.key)), [weightReport]);
 
   const bandOptions = bands
     .filter((b) => b.name)
@@ -254,8 +228,12 @@ export function KpiDefinitionsPanel() {
     }
   };
 
-  const openAdd = () => {
-    setForm(emptyForm({ bandId: filterBandId, department: filterDepartment }));
+  const openAdd = (inSet?: { bandId: number; department: string; label: string }) => {
+    setForm(
+      inSet
+        ? { ...emptyForm({ bandId: String(inSet.bandId), department: inSet.department }), designation: inSet.label }
+        : emptyForm({ bandId: filterBandId, department: filterDepartment })
+    );
     setFormError(null);
     setDialog({ mode: "add" });
   };
@@ -352,73 +330,19 @@ export function KpiDefinitionsPanel() {
 
   const formBandId = form.bandId ? Number(form.bandId) : 0;
 
+  const setTotal = (goals: KpiDefinitionItem[]) =>
+    Math.round(goals.reduce((sum, row) => sum + (row.active ? Number(row.weightage) || 0 : 0), 0) * 10) / 10;
+  const bandName = (id: number) => bandNameById.get(id) ?? `Band ${id}`;
+
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <MetricCard label="Total KPIs" value={filtered.length} loading={status === "loading"} icon={Hash} />
-        <MetricCard
-          label="Designations"
-          value={grouped.length}
-          loading={status === "loading"}
-          icon={Layers3}
-        />
-        <MetricCard
-          label="Overweight combos"
-          value={weightReport.overweight.length}
-          loading={status === "loading"}
-          icon={AlertTriangle}
-        />
-      </div>
-
-      {weightReport.overweight.length > 0 ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-            <AlertTriangle className="size-4" /> Weightage exceeds 100%
-          </div>
-          <p className="mt-1 text-xs text-wt-text-muted">
-            A designation&apos;s KPIs for one band + department shouldn&apos;t add up past 100%.
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-wt-text">KPI definitions</h3>
+          <p className="mt-0.5 text-xs text-wt-text-muted">
+            {grouped.length} KPI sets · {filtered.length} KPIs. A set is the KPIs for one designation in one band and department; its
+            active KPIs should add up to 100%.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {weightReport.overweight.map((c) => (
-              <span
-                key={c.key}
-                className="rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive"
-              >
-                {c.designation} · {bandNameById.get(c.bandId) ?? `Band ${c.bandId}`} · {c.department} —{" "}
-                {c.sum}%
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-3 rounded-xl border border-wt-border bg-wt-surface-2/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:bg-wt-surface-2">
-        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search KPI, designation, department…"
-            className="sm:max-w-xs"
-            aria-label="Search KPIs"
-          />
-          <div className="flex flex-wrap gap-2">
-            <ToolbarFilterSelect
-              value={filterBandId}
-              onChange={setFilterBandId}
-              options={bandOptions}
-              placeholder="All bands"
-              aria-label="Filter by band"
-              compact
-            />
-            <ToolbarFilterSelect
-              value={filterDepartment}
-              onChange={setFilterDepartment}
-              options={departmentOptions}
-              placeholder="All departments"
-              aria-label="Filter by department"
-              compact
-            />
-          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <input
@@ -433,25 +357,38 @@ export function KpiDefinitionsPanel() {
               void handleImport(file);
             }}
           />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => importInputRef.current?.click()}
-            disabled={importing}
-          >
-            <Upload className="mr-1.5 size-4" /> {importing ? "Importing…" : "Import CSV"}
+          <Button type="button" variant="outline" size="sm" onClick={() => importInputRef.current?.click()} disabled={importing}>
+            <Upload className="size-4" /> {importing ? "Importing…" : "Import CSV"}
           </Button>
-          <Button type="button" onClick={openAdd}>
-            <Plus className="mr-1.5 size-4" /> Add KPI
+          <Button type="button" size="sm" onClick={() => openAdd()}>
+            <Plus className="size-4" /> Add KPI
           </Button>
         </div>
       </div>
+
+      {weightReport.overweight.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-2.5">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-sm font-semibold text-destructive">
+            <AlertTriangle className="size-4" /> Over 100%:
+          </span>
+          {weightReport.overweight.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setSelectedKey(c.key)}
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/15"
+            >
+              {c.designation} · {bandName(c.bandId)} · {c.department} — {c.sum}%
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {status === "loading" ? (
         <SectionLoading label="" />
       ) : status === "error" ? (
         <EmptyState
-          title="Couldn't Load KPIs"
+          title="Couldn't load the KPIs"
           className="py-12"
           action={
             <Button type="button" variant="outline" size="sm" onClick={refresh}>
@@ -459,127 +396,155 @@ export function KpiDefinitionsPanel() {
             </Button>
           }
         />
-      ) : grouped.length === 0 ? (
-        <EmptyState
-          title="No KPIs Yet"
-          description="Add the first KPI to get started."
-          className="py-12"
-        />
       ) : (
-        <div className="space-y-4">
-          {groupPages.pageItems.map((group) => {
-            const groupOverweight = weightReport.overweight.some((c) => c.key === group.key);
-            const groupTotal = group.goals.reduce(
-              (sum, row) => sum + (row.active ? Number(row.weightage) || 0 : 0),
-              0
-            );
-            const showParameters = hasKpiParameters(group.goals);
-            return (
-              <div key={group.key} className="overflow-hidden rounded-xl border border-wt-border">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-wt-border bg-wt-surface-2/50 px-4 py-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-wt-text">
-                      {group.label}
-                      <span className="ml-2 font-normal text-wt-text-muted">
-                        {bandNameById.get(group.bandId) ?? `Band ${group.bandId}`} · {group.department}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <aside className="flex min-h-0 flex-col gap-2.5 rounded-2xl border border-wt-border bg-wt-surface-1 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
+            <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search KPI, designation…" aria-label="Search KPIs" />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              <ToolbarFilterSelect value={filterBandId} onChange={setFilterBandId} options={bandOptions} placeholder="All bands" aria-label="Filter by band" compact />
+              <ToolbarFilterSelect
+                value={filterDepartment}
+                onChange={setFilterDepartment}
+                options={departmentOptions}
+                placeholder="All departments"
+                aria-label="Filter by department"
+                compact
+              />
+            </div>
+            <ul className="-mr-1 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+              {grouped.length === 0 ? <li className="px-2 py-8 text-center text-sm text-wt-text-muted">No KPI sets match.</li> : null}
+              {setPages.pageItems.map((group) => {
+                const active = group.key === selectedSet?.key;
+                const total = setTotal(group.goals);
+                const over = overweightKeys.has(group.key);
+                return (
+                  <li key={group.key}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedKey(group.key)}
+                      aria-current={active ? "true" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors",
+                        active ? "border-[var(--wt-brand)] bg-[var(--wt-brand-soft)]" : "border-transparent hover:bg-wt-surface-2"
+                      )}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-wt-text">{group.label}</span>
+                        <span className="block truncate text-[11px] text-wt-text-muted">
+                          {bandName(group.bandId)} · {group.department} · {group.goals.length} KPIs
+                        </span>
                       </span>
-                    </h3>
-                    <p className="mt-0.5 text-xs text-wt-text-muted">
-                      {group.goals.length} KPI{group.goals.length === 1 ? "" : "s"} · total {formatWeight(groupTotal)}
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
+                          over ? "bg-destructive/10 text-destructive" : total === 100 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                        )}
+                        title={over ? "Adds up to more than 100%" : total === 100 ? "Adds up to 100%" : "Doesn't add up to 100%"}
+                      >
+                        {total}%
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <Pager {...setPages} className="border-t border-wt-border pt-2.5" />
+          </aside>
+
+          {selectedSet ? (
+            <section className="min-w-0 space-y-3">
+              <header className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold text-wt-text">{selectedSet.label}</h3>
+                    <p className="text-xs text-wt-text-muted">
+                      {bandName(selectedSet.bandId)} · {selectedSet.department} · {selectedSet.goals.length} KPIs
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {groupOverweight ? <Badge variant="destructive">Over 100%</Badge> : null}
-                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingSet(group)}>
-                      <SlidersHorizontal className="mr-1.5 size-3.5" /> Edit Set
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => openAdd(selectedSet)}>
+                      <Plus className="size-3.5" /> Add KPI here
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingSet(selectedSet)}>
+                      <SlidersHorizontal className="size-3.5" /> Edit set
                     </Button>
                   </div>
                 </div>
-                {groupKpisByParameter(group.goals).map((param) => (
-                  <div key={param.parameter ?? "_none"} className="border-b border-wt-border last:border-b-0">
-                    {showParameters ? (
-                      <div className="flex items-baseline justify-between gap-3 border-b border-wt-border bg-wt-surface-2/30 px-4 py-2">
-                        <span className="text-xs font-semibold tracking-wide text-wt-text-muted uppercase">
-                          {param.parameter ?? "No parameter"}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="font-mono text-xs font-semibold text-wt-text">
-                            {formatWeight(param.weight)}
-                          </span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setEditingSet(group)}
-                            aria-label={`Edit parameter ${param.parameter ?? "(none)"} and its weights`}
-                          >
-                            <Pencil className="size-3" />
-                          </Button>
+                {(() => {
+                  const total = setTotal(selectedSet.goals);
+                  const over = total > 100;
+                  return (
+                    <div className="mt-3">
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="text-wt-text-muted">Weight of active KPIs</span>
+                        <span className={cn("font-mono font-semibold", over ? "text-destructive" : total === 100 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}>
+                          {total}% of 100%
                         </span>
                       </div>
-                    ) : null}
-                    <ul className="divide-y divide-wt-border">
-                      {param.items.map((row) => (
-                          <li
-                            key={row.id}
-                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                          >
-                            <div className="min-w-0">
-                              <p className="font-medium text-wt-text">{row.kpi_name}</p>
-                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs text-wt-text-muted">
-                                  Weight ·{" "}
-                                  <span className="font-mono font-semibold text-wt-text">
-                                    {formatWeight(row.weightage)}
-                                  </span>
-                                </span>
-                                {!row.active ? <Badge variant="secondary">Inactive</Badge> : null}
-                              </div>
-                              {row.evaluation_criteria ? (
-                                <p className="mt-1 max-w-xl truncate text-xs text-wt-text-faint">
-                                  {row.evaluation_criteria}
-                                </p>
-                              ) : null}
-                            </div>
-                            <div className="flex shrink-0 gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => openEdit(row)}
-                                aria-label={`Edit ${row.kpi_name}`}
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => setDeleteTarget(row)}
-                                aria-label={`Delete ${row.kpi_name}`}
-                              >
-                                <Trash2 className="size-3.5 text-rose-600" />
-                              </Button>
-                            </div>
-                          </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-          <ListPagination
-            page={groupPages.page}
-            totalPages={groupPages.totalPages}
-            totalItems={groupPages.totalItems}
-            rangeStart={groupPages.rangeStart}
-            rangeEnd={groupPages.rangeEnd}
-            pageSize={groupPages.pageSize}
-            pageSizeOptions={groupPages.pageSizeOptions}
-            onPageChange={groupPages.setPage}
-            onPageSizeChange={groupPages.setPageSize}
-          />
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-wt-surface-3">
+                        <div
+                          className={cn("h-full rounded-full transition-[width] duration-500", over ? "bg-destructive" : total === 100 ? "bg-emerald-500" : "bg-amber-500")}
+                          style={{ width: `${Math.min(100, total)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
+              </header>
+
+              {groupKpisByParameter(selectedSet.goals).map((param) => (
+                <div key={param.parameter ?? "_none"} className="overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
+                  {hasKpiParameters(selectedSet.goals) ? (
+                    <div className="flex items-center justify-between gap-3 border-b border-wt-border bg-wt-surface-2/50 px-4 py-2.5">
+                      <span className="text-sm font-semibold text-wt-text">{param.parameter ?? "No parameter"}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-semibold text-wt-text-muted">{formatWeight(param.weight)}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setEditingSet(selectedSet)}
+                          aria-label={`Edit parameter ${param.parameter ?? "(none)"} and its weights`}
+                        >
+                          <Pencil className="size-3" />
+                        </Button>
+                      </span>
+                    </div>
+                  ) : null}
+                  <ul className="divide-y divide-wt-border">
+                    {param.items.map((row) => (
+                      <li key={row.id} className="group/kpi flex items-start gap-3 px-4 py-3">
+                        <span className="mt-0.5 w-11 shrink-0 rounded-md bg-wt-surface-2 py-0.5 text-center font-mono text-[11px] font-semibold text-wt-text">
+                          {formatWeight(row.weightage)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-wt-text">
+                            {row.kpi_name}
+                            {!row.active ? (
+                              <Badge variant="secondary" className="ml-1.5 align-middle">
+                                Inactive
+                              </Badge>
+                            ) : null}
+                          </p>
+                          {row.evaluation_criteria ? <p className="mt-0.5 line-clamp-2 text-xs text-wt-text-muted">{row.evaluation_criteria}</p> : null}
+                        </div>
+                        <div className="flex shrink-0 gap-0.5 opacity-70 transition-opacity group-hover/kpi:opacity-100 md:opacity-0 md:focus-within:opacity-100">
+                          <Button type="button" variant="ghost" size="icon-sm" onClick={() => openEdit(row)} aria-label={`Edit ${row.kpi_name}`}>
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button type="button" variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(row)} aria-label={`Delete ${row.kpi_name}`}>
+                            <Trash2 className="size-3.5 text-rose-600" />
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          ) : (
+            <EmptyState title="No KPIs yet" description="Add the first KPI, or import a CSV, to get started." className="py-12" />
+          )}
         </div>
       )}
 

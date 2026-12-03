@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { UserPlus } from "lucide-react";
+import { OpsFormGroup, OpsPanel } from "@/components/dashboard/employee/PeopleOps";
+import { OnboardReadinessAside } from "@/components/employee-onboarding/OnboardReadinessAside";
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { hrmsService } from "@/services/hrms.service";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { DesignationCombobox } from "@/components/employee-onboarding/Designatio
 import { FieldLabel, InputField, DropdownSelectField, DatePickerField, AdaptiveSelectField } from "@/components/dashboard/ui/forms";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { CARD_FORM_GRID_CLASS, CARD_FORM_ACTIONS_CLASS, FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { FormGridSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { isValidPersonName } from "@/utils/dashboard/validation";
 import {
@@ -400,23 +400,21 @@ export function HrOnboardForm({
     });
   }
 
+  const departmentLabel = options.departments.find((option) => option.value === form.department)?.label;
+  const portalRoleLabel = portalRoleOptions.find((option) => option.value === form.portal_role)?.label;
+
   return (
-    <Card className="p-0">
-      <CardHeader>
-        <CardTitle>Information</CardTitle>
-        <CardDescription>
-          Complete the required work fields to create and invite the employee. Employee portal
-          roles complete personal details during self-service onboarding; Manager and other staff
-          roles skip that flow and are activated immediately.
-        </CardDescription>
-      </CardHeader>
-      <Separator />
-      <CardContent>
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <OpsPanel
+        icon={UserPlus}
+        title="New hire"
+        subtitle="Work details HR owns. Personal details come from the employee later."
+      >
         {optionsLoading ? (
           <FormGridSkeleton fields={12} />
         ) : (
-          <>
-            <div key={`${formKey}-work`} className={CARD_FORM_GRID_CLASS}>
+          <div key={`${formKey}-work`} className="space-y-6">
+            <OpsFormGroup step={1} title="Identity" description="How they sign in and appear across WebTrak.">
         <EmployeeIdField
           value={form.emp_id}
           onChange={(v) => setForm((p) => ({ ...p, emp_id: v }))}
@@ -434,8 +432,8 @@ export function HrOnboardForm({
           value={form.name}
           onChange={(v) => setForm((p) => ({ ...p, name: v }))}
         />
-        {/* Phone number is a personal detail — the employee provides it during
-            self-service onboarding / on their Profile page, not here. */}
+            </OpsFormGroup>
+            <OpsFormGroup step={2} title="Role & access" description="Employment type, portal permissions and where they sit.">
         <DropdownSelectField
           label="User Type"
           required
@@ -559,6 +557,8 @@ export function HrOnboardForm({
             }}
           />
         )}
+            </OpsFormGroup>
+            <OpsFormGroup step={3} title="Work arrangement" description="Where and how they work, and who they report to.">
         <DropdownSelectField
           label="Work Mode"
           required
@@ -594,6 +594,8 @@ export function HrOnboardForm({
           options={reportingManagerOptions}
           onChange={(v) => setForm((p) => ({ ...p, reporting_manager_id: v }))}
         />
+            </OpsFormGroup>
+            <OpsFormGroup step={4} title="Start date">
         {form.user_type === "INTERN" ? (
           <>
             <DatePickerField
@@ -617,22 +619,18 @@ export function HrOnboardForm({
             onChange={(v) => setForm((p) => ({ ...p, doj: v }))}
           />
         )}
-            </div>
-
-            <div className={CARD_FORM_ACTIONS_CLASS}>
-              <Button
-                variant="brand"
-                type="button"
-                className="px-3 py-2"
-                disabled={actionLoading}
-                onClick={submit}
-              >
-                Create And Invite Employee
-              </Button>
-            </div>
-          </>
+            </OpsFormGroup>
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </OpsPanel>
+      <OnboardReadinessAside
+        form={form}
+        departmentLabel={departmentLabel}
+        portalRoleLabel={portalRoleLabel}
+        disabled={actionLoading || optionsLoading}
+        submitting={actionLoading}
+        onSubmit={submit}
+      />
+    </div>
   );
 }

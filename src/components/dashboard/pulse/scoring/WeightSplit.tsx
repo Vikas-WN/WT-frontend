@@ -44,7 +44,7 @@ export function WeightSplit({
         aria-label="KPI weight"
         className="w-full accent-[var(--wt-brand)]"
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <InputField label="KPIs (%)" type="number" value={kpi} onChange={(v) => onChange(Number(v), "kpi")} />
         <InputField label="WebKnot values (%)" type="number" value={values} onChange={(v) => onChange(Number(v), "values")} error={error} />
       </div>

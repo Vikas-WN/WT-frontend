@@ -178,7 +178,7 @@ export function EmployeeLeaveRequestsPanel({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
                 {isLeave ? (
                   <SelectField
-                    label="Leave Type"
+                    label="Leave type"
                     required
                     value={leaveRequestForm.request_type}
                     options={leaveRequestTypeOptions}
@@ -250,7 +250,7 @@ export function EmployeeLeaveRequestsPanel({
 
               {showLeaveFields ? (
                 <LeaveManagerSelector
-                  label="Primary Managers"
+                  label="Primary managers"
                   required
                   selectedEmails={selectedLeaveManagerEmails}
                   onChange={onManagersChange}
@@ -331,7 +331,7 @@ export function EmployeeLeaveRequestsPanel({
               </dd>
             </div>
             <div>
-              <dt className="text-wt-text-muted">Leave Type</dt>
+              <dt className="text-wt-text-muted">Leave type</dt>
               <dd className="font-medium">
                 {formatUserRequestTypeLabel(viewingRequest.request_type ?? viewingRequest.requestType)}
               </dd>

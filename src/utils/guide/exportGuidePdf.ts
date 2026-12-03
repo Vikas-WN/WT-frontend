@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import type { GuideChapter, GuideHandbookKind } from "@/content/guide/guideContent";
 import { handbookMeta } from "@/content/guide/guideContent";
+import { GUIDE_SCREENSHOT_SIZE, guideScreenshotSrc, type GuideShot } from "@/content/guide/guideScreenshots";
 
 const MARGIN = 52;
 const LINE_HEIGHT = 14;
@@ -34,7 +35,21 @@ function ensureSpace(doc: jsPDF, y: number, needed: number): number {
   return y;
 }
 
-export function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbookKind): void {
+/** jsPDF can't embed WebP reliably, so the screenshot is redrawn as JPEG. */
+async function screenshotAsJpeg(shot: GuideShot): Promise<string> {
+  const image = new Image();
+  image.src = guideScreenshotSrc(shot.id, "light");
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is not available");
+  context.drawImage(image, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+export async function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbookKind): Promise<void> {
   const meta = handbookMeta(handbook);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const maxWidth = PAGE_WIDTH - MARGIN * 2;
@@ -79,7 +94,7 @@ export function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbook
   doc.addPage();
   y = MARGIN;
 
-  chapters.forEach((chapter, chapterIndex) => {
+  for (const [chapterIndex, chapter] of chapters.entries()) {
     if (chapterIndex > 0) {
       doc.addPage();
       y = MARGIN;
@@ -95,7 +110,7 @@ export function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbook
     y = addWrappedText(doc, chapter.summary, MARGIN, y, maxWidth, 10, { fontStyle: "italic" });
     y += 12;
 
-    chapter.steps.forEach((step, stepIndex) => {
+    for (const [stepIndex, step] of chapter.steps.entries()) {
       y = ensureSpace(doc, y, LINE_HEIGHT * 3);
       doc.setTextColor(15, 23, 42);
       doc.setFont("helvetica", "bold");
@@ -117,8 +132,16 @@ export function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbook
         doc.setTextColor(146, 64, 14);
         y = addWrappedText(doc, `Tip: ${step.tip}`, MARGIN + 12, y, maxWidth - 12, 9);
       }
+      if (step.shot) {
+        const height = (maxWidth * GUIDE_SCREENSHOT_SIZE.height) / GUIDE_SCREENSHOT_SIZE.width;
+        y = ensureSpace(doc, y, height + LINE_HEIGHT * 2);
+        doc.addImage(await screenshotAsJpeg(step.shot), "JPEG", MARGIN, y, maxWidth, height);
+        y += height + LINE_HEIGHT;
+        doc.setTextColor(100, 116, 139);
+        y = addWrappedText(doc, step.shot.caption, MARGIN, y, maxWidth, 9, { fontStyle: "italic" });
+      }
       y += 8;
-    });
+    }
 
     if (chapter.relatedHref) {
       y = ensureSpace(doc, y, LINE_HEIGHT * 2);
@@ -127,7 +150,7 @@ export function exportGuidePdf(chapters: GuideChapter[], handbook: GuideHandbook
       doc.text(`In WebTrak: ${chapter.relatedHref}`, MARGIN, y);
       y += LINE_HEIGHT;
     }
-  });
+  }
 
   doc.save(meta.filename);
 }

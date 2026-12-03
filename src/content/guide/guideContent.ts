@@ -1,4 +1,7 @@
+import { SHOW_PULSE_NAV } from "@/constants/featureFlags";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
+import type { GuideShot } from "@/content/guide/guideScreenshots";
+import { PULSE_CHAPTERS } from "@/content/guide/pulseChapters";
 
 export type GuideAudience = "shared" | "hr" | "manager";
 
@@ -9,6 +12,7 @@ export type GuideStep = {
   title: string;
   body: string;
   tip?: string;
+  shot?: GuideShot;
 };
 
 export type GuideChapter = {
@@ -19,6 +23,8 @@ export type GuideChapter = {
   steps: GuideStep[];
   relatedHref?: string;
   figureId?: string;
+  /** Chapters of one feature, listed together under their own heading. */
+  topic?: "pulse";
 };
 
 export const GUIDE_CHAPTERS: GuideChapter[] = [
@@ -486,6 +492,8 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       },
     ],
   },
+  // Hidden wherever Pulse itself is hidden (production).
+  ...(SHOW_PULSE_NAV ? PULSE_CHAPTERS : []),
 ];
 
 export type GuideExportAudience = GuideHandbookKind;
@@ -513,7 +521,7 @@ export function handbookMeta(kind: GuideHandbookKind): {
         title: "HR Handbook",
         pageTitle: "WebTrak HR Handbook",
         subtitle:
-          "Onboarding, directory, offboarding, allocation, reports, and HR team workflows.",
+          "Pulse reviews, onboarding, directory, offboarding, allocation, reports, and HR team workflows.",
         filename: "WebTrak-HR-Handbook.pdf",
         downloadLabel: "Download HR Handbook",
       };
@@ -522,7 +530,7 @@ export function handbookMeta(kind: GuideHandbookKind): {
         title: "Manager Handbook",
         pageTitle: "WebTrak Manager Handbook",
         subtitle:
-          "Team leave, comp off, time logs, allocation extensions, and people management.",
+          "Pulse reviews, team leave, comp off, time logs, allocation extensions, and people management.",
         filename: "WebTrak-Manager-Handbook.pdf",
         downloadLabel: "Download Manager Handbook",
       };
@@ -531,7 +539,7 @@ export function handbookMeta(kind: GuideHandbookKind): {
         title: "Employee Handbook",
         pageTitle: "WebTrak Employee Handbook",
         subtitle:
-          "Profile, leave, comp off, time logs, allocations, and everyday self-service tasks.",
+          "Pulse reviews, profile, leave, comp off, time logs, allocations, and everyday self-service tasks.",
         filename: "WebTrak-Employee-Handbook.pdf",
         downloadLabel: "Download Employee Handbook",
       };

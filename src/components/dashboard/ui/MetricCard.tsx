@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUILabel } from "@/utils/titleCase";
@@ -21,19 +21,27 @@ const TREND_TONE_CLASS = {
   neutral: "text-wt-text-muted",
 } as const;
 
+/**
+ * One headline fact. `value` is a number (formatted, large) or any node: a phrase ("Tightly grouped"), a status or
+ * rating pill. `hint` says what the number is measured against ("of 12 people", "needs 4.0 or more"). Keep a row to
+ * four of these at most (docs/UI_FOUNDATION.md).
+ */
 export function MetricCard({
   label,
   value,
-  loading,
+  loading = false,
   icon: Icon,
   trend,
+  hint,
 }: {
   label: string;
-  value: number;
-  loading: boolean;
+  value: number | ReactNode;
+  loading?: boolean;
   icon?: ComponentType<{ className?: string }>;
   /** Optional delta/trend chip shown under the value, e.g. "+3 this week". */
   trend?: MetricTrend;
+  /** Context under the value: "of 12 people", "needs 4.0 (Above Expectations)". */
+  hint?: ReactNode;
 }) {
   const TrendIcon = trend ? TREND_ICON[trend.direction] : null;
   return (
@@ -55,9 +63,14 @@ export function MetricCard({
         <Skeleton className="mt-3 h-9 w-24" />
       ) : (
         <>
-          <p className="mt-4 font-[family-name:var(--font-brand)] text-3xl font-semibold tracking-[-0.02em] text-wt-text tabular-nums">
-            {value.toLocaleString()}
-          </p>
+          {typeof value === "number" ? (
+            <p className="mt-4 font-[family-name:var(--font-brand)] text-3xl font-semibold tracking-[-0.02em] text-wt-text tabular-nums">
+              {value.toLocaleString()}
+            </p>
+          ) : (
+            <div className="mt-4 flex min-h-9 items-center text-base font-semibold text-wt-text">{value}</div>
+          )}
+          {hint ? <p className="mt-1 text-xs text-wt-text-faint">{hint}</p> : null}
           {trend ? (
             <p
               className={cn(

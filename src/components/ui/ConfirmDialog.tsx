@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDialog } from "@base-ui/react/alert-dialog";
+import type { ReactNode } from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,12 +14,14 @@ export type ConfirmDialogProps = {
   cancelLabel?: string;
   tone?: "default" | "danger";
   loading?: boolean;
+  /** Extra content under the description, e.g. a summary of what is about to be confirmed. */
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
 /** Accessible focus trapping, Escape handling and focus restoration come from Base UI. */
-export function ConfirmDialog({ open, title, description, confirmLabel = "Confirm", cancelLabel = "Cancel", tone = "default", loading = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, description, confirmLabel = "Confirm", cancelLabel = "Cancel", tone = "default", loading = false, children, onConfirm, onCancel }: ConfirmDialogProps) {
   const danger = tone === "danger";
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next && !loading) onCancel(); }}>
@@ -31,6 +34,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Confir
             </span>
             <AlertDialog.Title className="font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight">{title}</AlertDialog.Title>
             {description ? <AlertDialog.Description className="mt-3 text-sm leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{description}</AlertDialog.Description> : null}
+            {children}
           </div>
           <div className="flex flex-wrap justify-end gap-2 border-t border-wt-border bg-wt-surface-2 px-6 py-4 sm:px-7">
             <Button variant="outline" disabled={loading} onClick={onCancel}>{cancelLabel}</Button>

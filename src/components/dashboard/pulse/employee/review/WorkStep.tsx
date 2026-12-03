@@ -1,15 +1,16 @@
 "use client";
 
-import { Award, Check, FolderKanban, Sparkles } from "lucide-react";
+import { Award, Check, FolderKanban, Info, Sparkles } from "lucide-react";
 
+import { ContentCard } from "@/components/dashboard/ui/ContentCard";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { RecognitionPicker } from "@/components/dashboard/pulse/employee/review/RecognitionPicker";
+import { CertificationPicker } from "@/components/dashboard/pulse/employee/review/CertificationPicker";
 import { MAX_PROJECTS, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { cn } from "@/lib/utils";
-
-const CARD = "rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6";
 
 function Tile({
   selected,
@@ -54,8 +55,8 @@ function Tile({
   );
 }
 
-/** Step 1 — what the month was about: projects worked on, certifications
- *  earned and recognitions received. Both cards sit side by side. */
+/** Step 1 — what the month was about: the projects worked on, then certifications earned, then recognitions received.
+ *  One section under another, full width, so a short section (no projects) never sits beside a long one. */
 export function WorkStep({
   api,
   ctx,
@@ -67,32 +68,26 @@ export function WorkStep({
 }) {
   const { form, actions } = api;
   const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
+  const hasProjects = ctx.projectRows.length > 0;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section className={CARD}>
-        <header className="mb-4 flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
-            <FolderKanban className="size-4.5" aria-hidden />
-          </span>
-          <div>
-            <h3 className="text-base font-semibold text-wt-text">Projects you worked on</h3>
-            <p className="text-xs text-wt-text-muted">
-              Pick 1 to {MAX_PROJECTS} · {selected.length}/{MAX_PROJECTS} chosen
-            </p>
-            <p className="mt-0.5 text-xs text-wt-text-muted">
-              {ctx.reviewerOptions !== null
-                ? PULSE_COPY.reviewerIntro
-                : "Your review goes to the managers of the projects you pick, all at once."}
-            </p>
-          </div>
-        </header>
+    <div className="space-y-4">
+      <ContentCard
+        icon={FolderKanban}
+        title="Projects you worked on"
+        meta={hasProjects ? `${selected.length} of up to ${MAX_PROJECTS} chosen` : undefined}
+        description={
+          ctx.reviewerOptions !== null
+            ? PULSE_COPY.reviewerIntro
+            : `Pick 1 to ${MAX_PROJECTS}. Your review goes to the managers of the projects you pick, all at once.`
+        }
+      >
         {projectsLoading ? (
           <SectionLoading label="" />
-        ) : ctx.projectRows.length === 0 ? (
-          <EmptyState title="No active projects" description="You're not on a project right now — nothing to pick here." />
+        ) : !hasProjects ? (
+          <EmptyState variant="inline" icon={<Info aria-hidden />} title="No active projects." description="You're not on a project right now, so there's nothing to pick here." />
         ) : (
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {ctx.projectRows.map((p) => (
               <Tile
                 key={p.code}
@@ -105,57 +100,41 @@ export function WorkStep({
             ))}
           </div>
         )}
-      </section>
+      </ContentCard>
 
-      <section className={CARD}>
-        <header className="mb-4 flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
-            <Award className="size-4.5" aria-hidden />
-          </span>
-          <div>
-            <h3 className="text-base font-semibold text-wt-text">Certifications &amp; recognition</h3>
-            <p className="text-xs text-wt-text-muted">Optional — they add bonus points to your score.</p>
-          </div>
-        </header>
+      <ContentCard
+        icon={Award}
+        title="Certifications"
+        meta={form.certifications.length ? `${form.certifications.length} added` : "Optional"}
+        description="Each one adds bonus points to your score and needs proof (a link or a note) before you can submit."
+      >
         {ctx.certRows.length === 0 ? (
           <p className="text-sm text-wt-text-muted">No certifications in the catalog yet.</p>
         ) : (
-          <div className="space-y-2">
-            {ctx.certRows.map((c) => {
-              const claim = form.certifications.find((x) => x.certification_id === c.id);
-              return (
-                <div key={c.id} className="space-y-1.5">
-                  <Tile selected={Boolean(claim)} onClick={() => actions.toggleCertification(c.id)} title={c.name} />
-                  {claim ? (
-                    <input
-                      type="text"
-                      value={claim.proof}
-                      onChange={(e) => actions.setCertificationProof(c.id, e.target.value)}
-                      placeholder="Proof — a link or note (optional)"
-                      aria-label={`Proof for ${c.name}`}
-                      className="w-full rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2 text-sm text-wt-text placeholder:text-wt-text-faint focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25"
-                    />
-                  ) : null}
-                </div>
-              );
-            })}
+          <div className="max-w-3xl">
+            <CertificationPicker
+              catalog={ctx.certRows}
+              selected={form.certifications.map((c) => c.certification_id)}
+              proofOf={(id) => form.certifications.find((c) => c.certification_id === id)?.proof ?? ""}
+              onChange={actions.setCertifications}
+              onProof={actions.setCertificationProof}
+            />
           </div>
         )}
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-3">
-          <Sparkles className="size-4 text-amber-500" aria-hidden />
-          <label className="text-sm font-medium text-wt-text" htmlFor="recognitions-count">
-            Recognitions received
-          </label>
-          <input
-            id="recognitions-count"
-            type="number"
-            min={0}
-            value={form.recognitions_count}
-            onChange={(e) => actions.patch({ recognitions_count: Math.max(0, Number(e.target.value) || 0) })}
-            className="ml-auto w-20 rounded-lg border border-wt-border bg-wt-surface-1 px-2 py-1 text-right text-sm text-wt-text"
-          />
-        </div>
-      </section>
+      </ContentCard>
+
+      <ContentCard
+        icon={Sparkles}
+        iconClassName="bg-amber-500/10 text-amber-500"
+        title="Recognitions received"
+        meta={(form.recognitions ?? []).length ? `${(form.recognitions ?? []).length} picked` : "Optional"}
+        description="Pick every one you received this month. Each adds to your recognition bonus."
+      >
+        <RecognitionPicker
+          value={form.recognitions ?? []}
+          onChange={(recognitions) => actions.patch({ recognitions, recognitions_count: recognitions.length })}
+        />
+      </ContentCard>
     </div>
   );
 }

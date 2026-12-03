@@ -53,6 +53,18 @@ export function personRows(rows: SubmissionCycleItem[], month: string): Submissi
     .sort((a, b) => (a.user?.name ?? "").localeCompare(b.user?.name ?? ""));
 }
 
+/** What a shared window really is: while Everyone is open, an audience whose own row isn't open is open with it (on
+ *  Everyone's times). */
+export function effectiveRow(rows: SubmissionCycleItem[], month: string, scope: SubmissionCycleScope, nowMs: number): SubmissionCycleItem | null {
+  const own = sharedRow(rows, month, scope);
+  if (scope === "GLOBAL" || windowState(own, nowMs) === "open") return own;
+  const everyone = sharedRow(rows, month, "GLOBAL");
+  return everyone && windowState(everyone, nowMs) === "open" ? everyone : own;
+}
+
+/** Individual windows close by themselves after this long at most. */
+export const PERSON_WINDOW_HOURS = 24;
+
 /** Months that have any window — the dots on the month picker. */
 export function monthsWithWindows(rows: SubmissionCycleItem[]): Set<string> {
   return new Set(rows.map((r) => r.cycle_key));
