@@ -59,7 +59,6 @@ export function AllocateEmployeeDialog({
   projects,
   allocationRoles,
   allocationPercentOptions,
-  isStaffingProject,
   enabled,
   editingAllocationId = "",
   initialForm,
@@ -70,7 +69,6 @@ export function AllocateEmployeeDialog({
   projects: ProjectOption[];
   allocationRoles: string[];
   allocationPercentOptions: AllocationPercentRow[];
-  isStaffingProject: (projectCode: string) => boolean;
   enabled: boolean;
   editingAllocationId?: string;
   initialForm?: AllocationFormState;
@@ -138,17 +136,12 @@ export function AllocateEmployeeDialog({
     }
   }, [open, initialForm, allocationRoles]);
 
-  const staffing = isStaffingProject(form.project_code);
   const percentOptions = useMemo(
     () => allocationPercentOptionsForDesignation(resolvedRole, effectivePercentOptions),
     [resolvedRole, effectivePercentOptions]
   );
-  // Every type is offered, Staffing included. The server only accepts Staffing on Staffing projects, and a Staffing
-  // project holds only Staffing or Locked allocations, so the list narrows on those and the form says why.
-  const allocationTypeOptions = staffing
-    ? ALLOCATION_TYPE_SELECT_OPTIONS.filter((option) => option.value === "STAFFING" || option.value === "LOCKED")
-    : ALLOCATION_TYPE_SELECT_OPTIONS;
-  const effectiveAllocationType = staffing && form.allocation_type !== "LOCKED" ? "STAFFING" : form.allocation_type;
+  // Every allocation type is allowed on every project type, so nothing here depends on the project.
+  const effectiveAllocationType = form.allocation_type;
   const isNonBillable = effectiveAllocationType === "NONBILLABLE";
   const showLockedInDate = effectiveAllocationType === "LOCKED";
 
@@ -223,10 +216,6 @@ export function AllocateEmployeeDialog({
     }
     if (!effectiveAllocationType) {
       showErrorToast("Please select allocation type.");
-      return;
-    }
-    if (effectiveAllocationType === "STAFFING" && !staffing) {
-      showErrorToast("Staffing allocations are only for Staffing projects. Pick a Staffing project, or choose another allocation type.");
       return;
     }
     // NB (non-billable) has no status, so it is neither shown nor required then.
@@ -446,7 +435,6 @@ export function AllocateEmployeeDialog({
                 setForm((prev) => ({
                   ...prev,
                   project_code: projectCode,
-                  allocation_type: isStaffingProject(projectCode) ? "STAFFING" : prev.allocation_type,
                 }))
               }
             />
@@ -481,8 +469,7 @@ export function AllocateEmployeeDialog({
                   setForm((prev) => ({
                     ...prev,
                     project_code: projectCode,
-                    allocation_type: isStaffingProject(projectCode) ? "STAFFING" : prev.allocation_type,
-                  }))
+                    }))
                 }
               />
             </>
@@ -538,7 +525,7 @@ export function AllocateEmployeeDialog({
             placeholder="Select allocation type"
             required
             value={effectiveAllocationType}
-            options={allocationTypeOptions}
+            options={ALLOCATION_TYPE_SELECT_OPTIONS}
             onChange={(value) =>
               setForm((prev) => ({
                 ...prev,
@@ -562,11 +549,7 @@ export function AllocateEmployeeDialog({
                   billing_status: ALLOCATION_STATUS_OPTIONS.some((o) => o.value === value)
                     ? (value as AllocationBillingStatus)
                     : "",
-                  allocation_type: staffing
-                    ? prev.allocation_type === "LOCKED"
-                      ? "LOCKED"
-                      : "STAFFING"
-                    : allocationTypeForBillingStatus(value as AllocationBillingStatus, prev.allocation_type),
+                  allocation_type: allocationTypeForBillingStatus(value as AllocationBillingStatus, prev.allocation_type),
                 }))
               }
             />
