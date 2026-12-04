@@ -56,10 +56,8 @@ import {
 } from "@/constants/allocationApi";
 import {
   formatProjectTypeCode,
-  isStaffingProjectTypeCode,
   projectTypeCodeFromRow,
   projectTypeLabelByCode,
-  resolveProjectTypeForProjectCode,
 } from "@/utils/projectTypes";
 import {
   HARDCODED_DEPARTMENT_OPTIONS,
@@ -1351,25 +1349,6 @@ export function AllocationPageClient() {
     }
     return [...benchAgingRows, ...extras];
   }, [benchAgingRows, allocations]);
-  const selectedAllocationProjectType = useMemo(
-    () =>
-      resolveProjectTypeForProjectCode(allocationForm.project_code, {
-        projects: hrProjectRawRows,
-        allocationProjects,
-      }),
-    [allocationForm.project_code, hrProjectRawRows, allocationProjects]
-  );
-  const isStaffingProjectAllocation = isStaffingProjectTypeCode(selectedAllocationProjectType);
-  const isStaffingProjectByCode = useCallback(
-    (projectCode: string) =>
-      isStaffingProjectTypeCode(
-        resolveProjectTypeForProjectCode(projectCode, {
-          projects: hrProjectRawRows,
-          allocationProjects,
-        })
-      ),
-    [allocationProjects, hrProjectRawRows]
-  );
   useEffect(() => {
     if (!allocationEmployeePickerOpen) return;
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
@@ -3812,17 +3791,6 @@ export function AllocationPageClient() {
                                                                     start_date: startDate,
                                                                     end_date: endDate,
                                                                     allocation_type: (() => {
-                                                                      const pt =
-                                                                        resolveProjectTypeForProjectCode(
-                                                                          projectCode,
-                                                                          {
-                                                                            projects: hrProjectRawRows,
-                                                                            allocationProjects,
-                                                                          }
-                                                                        );
-                                                                      if (isStaffingProjectTypeCode(pt)) {
-                                                                        return "STAFFING";
-                                                                      }
                                                                       const upper =
                                                                         allocationType.toUpperCase();
                                                                       const allowed = [
@@ -4239,7 +4207,6 @@ export function AllocationPageClient() {
                                 projects={allocationProjects}
                                 allocationRoles={allocationRoles}
                                 allocationPercentOptions={allocationPercentOptions}
-                                isStaffingProject={isStaffingProjectByCode}
                                 enabled={hasAllocationAccess}
                               />
                             </ContentCard>
