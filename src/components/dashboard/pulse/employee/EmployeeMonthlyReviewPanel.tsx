@@ -139,8 +139,8 @@ export function EmployeeMonthlyReviewPanel() {
         <MonthSwitcher value={month} onChange={setChosen} marks={months.data} />
         <WindowPill status={windowQ.data} loading={windowQ.isLoading} openLabel="Accepting submissions" closedLabel="Window closed" />
       </div>
-      {/* On wide screens the form shows Path to Promotion as its own third column, so the banner steps aside. */}
-      <PathToPromotionCard className={formShown ? "xl:hidden" : undefined} />
+      {/* While the form is open it places Path to Promotion itself (only on the Work and KPI steps). */}
+      {formShown ? null : <PathToPromotionCard />}
       {body()}
     </div>
   );
