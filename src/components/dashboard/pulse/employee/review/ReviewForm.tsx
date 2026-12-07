@@ -126,8 +126,9 @@ export function ReviewForm({
   return (
     <div
       className={
+        // A third column only from 2xl: on a 1280–1535px laptop it left the form ~480px wide and cut off its labels.
         showPromotion
-          ? "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
+          ? "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
           : "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)]"
       }
     >
@@ -148,8 +149,8 @@ export function ReviewForm({
       <div className="min-w-0 space-y-4">
         {api.conflict ? <ConflictNotice onReload={onReload} /> : null}
         {needsRevision ? <RevisionNotice submission={initial} /> : null}
-        {/* Below xl there is no third column, so the same content shows as a banner above the form. */}
-        {showPromotion ? <PathToPromotionCard className="xl:hidden" /> : null}
+        {/* Below 2xl there is no third column, so the same content shows as a banner above the form. */}
+        {showPromotion ? <PathToPromotionCard className="2xl:hidden" /> : null}
 
         <div className="space-y-4 xl:hidden">
           <ReviewHero

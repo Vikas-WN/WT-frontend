@@ -87,13 +87,16 @@ export function ThemeCards<T>({
         </div>
       ) : null}
 
-      {/* Cards side by side from lg up (a lone last card takes the whole row), one column on phones and tablets. */}
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
-        {themes.map((theme) => (
-          <div key={keyOf(theme)} className="min-w-0 [&>*]:h-full">
-            {render(theme)}
-          </div>
-        ))}
+      {/* Cards side by side once this area is 48rem wide (a lone last card takes the whole row). Measured on the area,
+          not the window: beside the review sidebars a wide window still leaves it narrow. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 items-stretch gap-4 @3xl:grid-cols-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-2">
+          {themes.map((theme) => (
+            <div key={keyOf(theme)} className="min-w-0 [&>*]:h-full">
+              {render(theme)}
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">

@@ -26,7 +26,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-wt-text-muted">{label}</dt>
-      <dd className="truncate text-sm font-medium text-wt-text">{value}</dd>
+      <dd className="text-sm font-medium leading-snug text-wt-text [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }

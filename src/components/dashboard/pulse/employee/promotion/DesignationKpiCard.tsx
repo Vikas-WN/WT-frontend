@@ -21,7 +21,7 @@ function ParameterFold({ title, kpis }: { title: string; kpis: NextBandKpi[] }) 
         className="flex w-full items-center gap-2 bg-wt-surface-2/50 px-4 py-2.5 text-left text-sm font-semibold text-wt-text transition-colors hover:bg-wt-surface-2 sm:px-5"
       >
         <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-wt-text-muted transition-transform", !open && "-rotate-90")} />
-        <span className="min-w-0 flex-1 truncate">{title}</span>
+        <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{title}</span>
         <span className="shrink-0 text-xs font-normal text-wt-text-muted">{COPY.kpiCount(kpis.length)}</span>
       </button>
       <div className={cn("grid transition-[grid-template-rows] duration-200", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
@@ -47,7 +47,7 @@ export function DesignationKpiCard({ group }: { group: NextBandDesignationKpis }
   return (
     <section className="overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
       <header className="flex items-center justify-between gap-3 border-b border-wt-border/80 px-4 py-3 sm:px-5">
-        <h4 className="min-w-0 truncate text-sm font-semibold text-wt-text">{group.designation}</h4>
+        <h4 className="min-w-0 text-sm font-semibold leading-snug text-wt-text [overflow-wrap:anywhere]">{group.designation}</h4>
         <span className="shrink-0 rounded-full bg-wt-surface-3 px-2.5 py-1 text-xs font-medium text-wt-text-muted">
           {COPY.kpiCount(group.kpis.length)}
         </span>

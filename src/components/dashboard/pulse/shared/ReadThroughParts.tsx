@@ -28,7 +28,8 @@ export interface ReadKpiGroup {
 /** Whether a rating's reason is shown (and so expected) at this level. */
 export type ReasonShown = (rating: number | null, reason: string) => boolean;
 
-const ROW = "grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border px-4 py-3 text-sm sm:px-5 md:grid-cols-[minmax(9rem,1fr)_12rem_minmax(0,2fr)_3rem] md:items-start";
+// Columns follow the section's width (it is the @container), so the read-through stays readable inside a narrow column.
+const ROW = "grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border px-4 py-3 text-sm sm:px-5 @2xl:grid-cols-[minmax(9rem,1fr)_12rem_minmax(0,2fr)_3rem] @2xl:items-start";
 const LINK = "rounded px-1 text-sm font-medium text-[var(--wt-brand)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50";
 
 function Level({ rating }: { rating: number | null }) {
@@ -53,7 +54,7 @@ export function Line({ line, reasonShown, onEdit }: { line: ReadLine; reasonShow
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${line.title}`}
-        className={cn(LINK, "min-h-8 justify-self-start md:justify-self-end")}
+        className={cn(LINK, "min-h-8 justify-self-start @2xl:justify-self-end")}
       >
         Edit
       </button>
@@ -63,7 +64,7 @@ export function Line({ line, reasonShown, onEdit }: { line: ReadLine; reasonShow
 
 export function Section({ title, meta, onEdit, children }: { title: string; meta?: ReactNode; onEdit?: () => void; children: ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
+    <section className="@container overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
       <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
         <h3 className="text-[0.9375rem] font-semibold text-wt-text">
           {title} {meta ? <span className="font-normal text-wt-text-muted">· {meta}</span> : null}
