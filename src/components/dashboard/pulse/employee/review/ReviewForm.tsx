@@ -12,6 +12,7 @@ import { REVIEW_STEPS, type ReviewContext, type ReviewStepId } from "@/component
 import { useReviewForm } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { ReviewHero } from "@/components/dashboard/pulse/employee/review/ReviewHero";
 import { PathToPromotionAside } from "@/components/dashboard/pulse/employee/promotion/PathToPromotionAside";
+import { PathToPromotionCard } from "@/components/dashboard/pulse/employee/promotion/PathToPromotionCard";
 import { ReviewSidebar } from "@/components/dashboard/pulse/employee/review/ReviewSidebar";
 import { SubmissionChecklist } from "@/components/dashboard/pulse/SubmissionChecklist";
 import { PULSE_COPY } from "@/constants/pulseCopy";
@@ -118,9 +119,18 @@ export function ReviewForm({
   const targetFor = (id: ReviewStepId) => (target && target.step === id ? { key: target.key, nonce: target.nonce } : null);
   // KPIs and Webknot values carry their own Back / Next (item by item), so the shared bar is only for the other two.
   const stepHasOwnNav = step === "kpis" || step === "values";
+  // Path to Promotion is about the next band's KPIs, so it only sits beside the Work and KPI steps — not Webknot values
+  // or the read-through, where it is unrelated and squeezes the form into a narrow middle column.
+  const showPromotion = step === "work" || step === "kpis";
 
   return (
-    <div className="grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]">
+    <div
+      className={
+        showPromotion
+          ? "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
+          : "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)]"
+      }
+    >
       {/* Wide screens: the journey panel on the left replaces the header, stepper and "What's left" above the form. */}
       <div className="hidden xl:block">
         <ReviewSidebar
@@ -138,6 +148,8 @@ export function ReviewForm({
       <div className="min-w-0 space-y-4">
         {api.conflict ? <ConflictNotice onReload={onReload} /> : null}
         {needsRevision ? <RevisionNotice submission={initial} /> : null}
+        {/* Below xl there is no third column, so the same content shows as a banner above the form. */}
+        {showPromotion ? <PathToPromotionCard className="xl:hidden" /> : null}
 
         <div className="space-y-4 xl:hidden">
           <ReviewHero
@@ -197,7 +209,7 @@ export function ReviewForm({
           )}
         </div>
       </div>
-      <PathToPromotionAside />
+      {showPromotion ? <PathToPromotionAside /> : null}
     </div>
   );
 }

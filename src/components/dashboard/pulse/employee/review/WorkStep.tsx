@@ -87,17 +87,19 @@ export function WorkStep({
         ) : !hasProjects ? (
           <EmptyState variant="inline" icon={<Info aria-hidden />} title="No active projects." description="You're not on a project right now, so there's nothing to pick here." />
         ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {ctx.projectRows.map((p) => (
-              <Tile
-                key={p.code}
-                selected={selected.includes(p.code)}
-                disabled={!selected.includes(p.code) && selected.length >= MAX_PROJECTS}
-                onClick={() => actions.toggleProject(p.code)}
-                title={p.name}
-                meta={p.managers.length ? `Reviewed by ${p.managers.map((m) => m.name).join(", ")}` : PULSE_COPY.noProjectManager}
-              />
-            ))}
+          <div className="@container">
+            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
+              {ctx.projectRows.map((p) => (
+                <Tile
+                  key={p.code}
+                  selected={selected.includes(p.code)}
+                  disabled={!selected.includes(p.code) && selected.length >= MAX_PROJECTS}
+                  onClick={() => actions.toggleProject(p.code)}
+                  title={p.name}
+                  meta={p.managers.length ? `Reviewed by ${p.managers.map((m) => m.name).join(", ")}` : PULSE_COPY.noProjectManager}
+                />
+              ))}
+            </div>
           </div>
         )}
       </ContentCard>
