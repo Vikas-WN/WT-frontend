@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { formatMonthLabel } from "@/utils/pulseMonth";
 import { buildChecklist, MANAGER_KPI_COMMENT_REQUIRED_ABOVE, summarizeChecklist, type ChecklistGroup, type ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
+import { REVIEW_WORKSPACE_ID } from "@/constants/pulse";
 
 const MIN_SEND_BACK_COMMENT = 10;
 const SAVE_LABEL = { idle: "", saving: "Saving…", saved: "Saved", error: "Couldn't save — will retry on your next change" } as const;
@@ -157,7 +158,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   ];
 
   return (
-    <div className="flex min-h-0 flex-col gap-4">
+    <div id={REVIEW_WORKSPACE_ID} className="flex min-h-0 scroll-mt-20 flex-col gap-4">
       <header className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--wt-brand-soft)] text-sm font-semibold text-[var(--wt-brand)]" aria-hidden>{initials(submission.employee.name)}</span>
@@ -200,10 +201,11 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
         </details>
       )}
 
-      <div className="flex gap-1.5 border-b border-wt-border" role="tablist">
+      {/* Scrolls sideways on phones; the tabs keep their width so "Read through & submit" is never crushed off-screen. */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto border-b border-wt-border px-1 [scrollbar-width:none]" role="tablist">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => openTab(t.id)}
-            className={cn("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-medium transition-colors", tab === t.id ? "border-[var(--wt-brand)] text-[var(--wt-brand)]" : "border-transparent text-wt-text-muted hover:text-wt-text")}>
+            className={cn("-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2 text-sm font-medium transition-colors", tab === t.id ? "border-[var(--wt-brand)] text-[var(--wt-brand)]" : "border-transparent text-wt-text-muted hover:text-wt-text")}>
             {t.label}
             {t.badge ? <span className="rounded-full bg-wt-surface-3 px-1.5 text-[11px] tabular-nums text-wt-text-muted">{t.badge}</span> : null}
           </button>

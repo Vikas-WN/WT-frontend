@@ -38,3 +38,9 @@ export const WINDOW_SCOPE_HINTS: Record<SubmissionCycleScope, string> = {
   MANAGER: "Managers only: their own review and their team reviews. Closing it closes Everyone and leaves employees as they are.",
   PERSON: "Opens Pulse for one named employee for up to 24 hours, e.g. a late submission.",
 };
+
+/** Team reviews: the team list sits beside the review from Tailwind's xl (80rem) up; below it the review is underneath. */
+export const PULSE_SIDE_BY_SIDE_QUERY = "(min-width: 80rem)";
+
+/** The element picking a team member scrolls to when the review sits under the team list. */
+export const REVIEW_WORKSPACE_ID = "pulse-review-workspace";

@@ -95,47 +95,50 @@ export function SideBySideRow({
         {complete ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label="Complete" /> : null}
       </div>
       {children}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <EmployeeSide rating={selfRating} comment={selfComment} />
-        <div className="flex flex-col gap-2 rounded-xl bg-[var(--wt-brand-soft)] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">Your rating</p>
-            {direction ? <p className="text-xs text-amber-700 dark:text-amber-400">{direction}</p> : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="min-w-40 flex-1">
-              <RatingSelect value={managerRating} onChange={onRate} disabled={disabled} label={title} />
+      {/* Side by side once the row is 36rem wide; measured on the row, since the team list beside it eats the window. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+          <EmployeeSide rating={selfRating} comment={selfComment} />
+          <div className="flex flex-col gap-2 rounded-xl bg-[var(--wt-brand-soft)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">Your rating</p>
+              {direction ? <p className="text-xs text-amber-700 dark:text-amber-400">{direction}</p> : null}
             </div>
-            {employeeFirstName && !disabled && selfRating != null && selfRating >= 1 && managerRating !== selfRating ? (
-              <button
-                type="button"
-                onClick={() => onRate(selfRating)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--wt-brand)] bg-wt-surface-1 px-3 text-[13px] font-semibold text-[var(--wt-brand)] transition-colors hover:bg-[var(--wt-brand-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50"
-              >
-                <Check className="size-3.5" strokeWidth={3} aria-hidden /> Same as {employeeFirstName}
-              </button>
-            ) : null}
-          </div>
-          <textarea
-            value={managerComment}
-            onChange={(event) => onComment(event.target.value)}
-            disabled={disabled}
-            rows={3}
-            maxLength={1000}
-            placeholder={
-              commentRequiredAbove == null
-                ? PULSE_COPY.managerRowCommentPlaceholder
-                : required && managerRating != null
-                  ? "Your reason — required above Meets Expectations"
-                  : "Your reason (optional at Meets Expectations or below; required above)"
-            }
-            aria-label={`Your reason for ${title}`}
-            aria-required={required}
-            className="field-sizing-content min-h-40 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
-          />
-          <div className="flex items-start justify-between gap-3 text-xs">
-            <span className="text-amber-700 dark:text-amber-400" aria-live="polite">{hint}</span>
-            <ReasonCounter comment={managerComment} optional={!required} />
+            <div className="flex flex-wrap gap-2">
+              <div className="min-w-40 flex-1">
+                <RatingSelect value={managerRating} onChange={onRate} disabled={disabled} label={title} />
+              </div>
+              {employeeFirstName && !disabled && selfRating != null && selfRating >= 1 && managerRating !== selfRating ? (
+                <button
+                  type="button"
+                  onClick={() => onRate(selfRating)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--wt-brand)] bg-wt-surface-1 px-3 text-[13px] font-semibold text-[var(--wt-brand)] transition-colors hover:bg-[var(--wt-brand-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50"
+                >
+                  <Check className="size-3.5" strokeWidth={3} aria-hidden /> Same as {employeeFirstName}
+                </button>
+              ) : null}
+            </div>
+            <textarea
+              value={managerComment}
+              onChange={(event) => onComment(event.target.value)}
+              disabled={disabled}
+              rows={3}
+              maxLength={1000}
+              placeholder={
+                commentRequiredAbove == null
+                  ? PULSE_COPY.managerRowCommentPlaceholder
+                  : required && managerRating != null
+                    ? "Your reason — required above Meets Expectations"
+                    : "Your reason (optional at Meets Expectations or below; required above)"
+              }
+              aria-label={`Your reason for ${title}`}
+              aria-required={required}
+              className="field-sizing-content min-h-40 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
+            />
+            <div className="flex items-start justify-between gap-3 text-xs">
+              <span className="text-amber-700 dark:text-amber-400" aria-live="polite">{hint}</span>
+              <ReasonCounter comment={managerComment} optional={!required} />
+            </div>
           </div>
         </div>
       </div>
