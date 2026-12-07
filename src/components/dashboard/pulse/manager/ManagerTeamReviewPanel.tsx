@@ -11,6 +11,7 @@ import { WindowPill } from "@/components/dashboard/pulse/shared/WindowPill";
 import { useSubmissionLink } from "@/components/dashboard/pulse/useSubmissionLink";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { PULSE_SIDE_BY_SIDE_QUERY, REVIEW_WORKSPACE_ID } from "@/constants/pulse";
 import { useManagerTeam, usePulseWindow } from "@/hooks/pulse/usePulse";
 import { notifyError } from "@/lib/notify";
 import { byLongestWaiting } from "@/utils/pulse/managerCompare";
@@ -48,6 +49,10 @@ export function ManagerTeamReviewPanel() {
   const pick = (id: number) => {
     setChosenId(id);
     if (linkedId != null) clearLink();
+    // Below xl the review sits under the whole team list, so picking someone would otherwise look like nothing happened.
+    if (!window.matchMedia(PULSE_SIDE_BY_SIDE_QUERY).matches) {
+      window.requestAnimationFrame(() => document.getElementById(REVIEW_WORKSPACE_ID)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
   };
 
   return (
@@ -81,7 +86,7 @@ export function ManagerTeamReviewPanel() {
               <Lock className="size-4 shrink-0" aria-hidden /> The manager window for {formatMonthLabel(month)} is closed — you can read these reviews but not submit until HR opens it.
             </p>
           ) : null}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
             <TeamList rows={monthRows} selectedId={selected?.id ?? null} onSelect={pick} />
             {selected ? (
               <ReviewWorkspace

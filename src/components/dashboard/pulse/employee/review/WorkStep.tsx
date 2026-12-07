@@ -48,8 +48,8 @@ function Tile({
         {selected ? <Check className="size-3.5" aria-hidden /> : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-wt-text">{title}</span>
-        {meta ? <span className="mt-0.5 block truncate text-xs text-wt-text-faint">{meta}</span> : null}
+        <span className="line-clamp-2 text-sm font-medium leading-snug text-wt-text [overflow-wrap:anywhere]" title={title}>{title}</span>
+        {meta ? <span className="mt-0.5 line-clamp-2 text-xs text-wt-text-faint" title={meta}>{meta}</span> : null}
       </span>
     </button>
   );
@@ -88,7 +88,7 @@ export function WorkStep({
           <EmptyState variant="inline" icon={<Info aria-hidden />} title="No active projects." description="You're not on a project right now, so there's nothing to pick here." />
         ) : (
           <div className="@container">
-            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @5xl:grid-cols-3">
               {ctx.projectRows.map((p) => (
                 <Tile
                   key={p.code}

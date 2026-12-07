@@ -88,7 +88,7 @@ export function CertificationPicker({
             const missingProof = proofOf(Number(id)).trim().length === 0;
             return (
               <li key={id} className="flex flex-col gap-1.5 rounded-xl border border-wt-border bg-wt-surface-2/40 p-2.5 sm:flex-row sm:items-center">
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-wt-text sm:max-w-[40%]">{name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug text-wt-text sm:max-w-[40%]" title={name}>{name}</span>
                 <input
                   type="text"
                   value={proofOf(Number(id))}

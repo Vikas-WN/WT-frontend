@@ -27,7 +27,7 @@ export function WindowPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+        "inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl border px-3 py-1 text-xs font-semibold sm:rounded-full",
         status.open
           ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
           : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400"
@@ -41,9 +41,9 @@ export function WindowPill({
       ) : (
         <Icon className="size-3.5" aria-hidden />
       )}
-      {status.open ? openLabel : closedLabel}
-      {status.open && status.window_end_at ? <span className="font-normal opacity-80">· until {status.window_end_at.slice(0, 16)}</span> : null}
-      {via ? <span className="font-normal opacity-80">· {via.toLowerCase()}</span> : null}
+      <span className="whitespace-nowrap">{status.open ? openLabel : closedLabel}</span>
+      {status.open && status.window_end_at ? <span className="whitespace-nowrap font-normal opacity-80">· until {status.window_end_at.slice(0, 16)}</span> : null}
+      {via ? <span className="whitespace-nowrap font-normal opacity-80">· {via.toLowerCase()}</span> : null}
     </span>
   );
 }
