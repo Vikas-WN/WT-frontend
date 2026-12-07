@@ -31,8 +31,10 @@ export function RecognitionPicker({
     else onChange(RECOGNITION_TYPES.filter((r) => r.type === type || picked.has(r.type)).map((r) => picked.get(r.type) ?? { type: r.type, note: "" }));
   };
   return (
-    <div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Recognitions received">
+    // Columns follow the card's own width, not the window's: beside the review sidebars a wide window still leaves this
+    // card narrow, and four columns there clipped the labels.
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @4xl:grid-cols-4" role="group" aria-label="Recognitions received">
         {RECOGNITION_TYPES.map(({ type, label, hint }) => {
           const on = picked.has(type);
           const Icon = ICON[type];
