@@ -37,6 +37,7 @@ import type {
   MonthlySubmissionDraftPayload,
   MonthlySubmissionType,
   ManagerReviewSubmitPayload,
+  ReviewDiscussion,
   ManagerReviewDraftPatch,
   ManagerReviewDraftState,
   ProjectWithManagers,
@@ -2100,6 +2101,19 @@ export const hrmsService = {
     return apiClient.put<ManagerReviewDraftState>(endpoints.monthlySubmissions.managerReviewDraft(submissionId), {
       contentType: "application/json",
       body: JSON.stringify(patch),
+    });
+  },
+
+  /** GET — the managers' discussion of a review. Polled while a review is open. */
+  getReviewDiscussion(submissionId: number) {
+    return apiClient.get<ReviewDiscussion>(endpoints.monthlySubmissions.discussion(submissionId));
+  },
+
+  /** POST — add a message; the other assigned managers are notified in-app. */
+  postReviewDiscussionMessage(submissionId: number, body: string) {
+    return apiClient.post<ReviewDiscussion>(endpoints.monthlySubmissions.discussion(submissionId), {
+      contentType: "application/json",
+      body: JSON.stringify({ body }),
     });
   },
 

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { RecognitionPicker } from "@/components/dashboard/pulse/employee/review/RecognitionPicker";
 import { CertificationPicker } from "@/components/dashboard/pulse/employee/review/CertificationPicker";
-import { MAX_PROJECTS, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { MAX_PROJECTS, chosenManagerIds, managerChoices, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { cn } from "@/lib/utils";
@@ -69,6 +69,9 @@ export function WorkStep({
   const { form, actions } = api;
   const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
   const hasProjects = ctx.projectRows.length > 0;
+  // Managers' own reviews go to the HR/Admin they pick on the last step, so only employees choose managers here.
+  const choices = ctx.reviewerOptions === null ? managerChoices(form, ctx) : [];
+  const chosenManagers = chosenManagerIds(form, ctx);
 
   return (
     <div className="space-y-4">
@@ -79,7 +82,7 @@ export function WorkStep({
         description={
           ctx.reviewerOptions !== null
             ? PULSE_COPY.reviewerIntro
-            : `Pick 1 to ${MAX_PROJECTS}. Your review goes to the managers of the projects you pick, all at once.`
+            : PULSE_COPY.projectsIntro(MAX_PROJECTS)
         }
       >
         {projectsLoading ? (
@@ -96,12 +99,37 @@ export function WorkStep({
                   disabled={!selected.includes(p.code) && selected.length >= MAX_PROJECTS}
                   onClick={() => actions.toggleProject(p.code)}
                   title={p.name}
-                  meta={p.managers.length ? `Reviewed by ${p.managers.map((m) => m.name).join(", ")}` : PULSE_COPY.noProjectManager}
+                  meta={p.managers.length ? PULSE_COPY.projectManagersMeta(p.managers.map((m) => m.name).join(", ")) : PULSE_COPY.noProjectManager}
                 />
               ))}
             </div>
           </div>
         )}
+        {choices.length > 0 ? (
+          <section aria-labelledby="pulse-reviewers-title" className="mt-5 border-t border-wt-border pt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 id="pulse-reviewers-title" className="text-sm font-semibold text-wt-text">{PULSE_COPY.reviewersTitle}</h3>
+              <span className="text-xs tabular-nums text-wt-text-muted">{chosenManagers.length} of {choices.length} chosen</span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-wt-text-muted">{PULSE_COPY.reviewersHint}</p>
+            <div className="@container mt-3">
+              <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @5xl:grid-cols-3">
+                {choices.map(({ manager, projects }) => (
+                  <Tile
+                    key={manager.id}
+                    selected={chosenManagers.includes(manager.id)}
+                    onClick={() => actions.toggleManager(manager.id)}
+                    title={manager.name}
+                    meta={PULSE_COPY.reviewerManagesMeta(projects.join(", "))}
+                  />
+                ))}
+              </div>
+            </div>
+            {chosenManagers.length === 0 ? (
+              <p role="alert" className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">{PULSE_COPY.reviewersNone}</p>
+            ) : null}
+          </section>
+        ) : null}
       </ContentCard>
 
       <ContentCard

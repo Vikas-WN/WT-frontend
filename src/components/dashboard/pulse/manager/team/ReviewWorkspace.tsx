@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Undo2, Users } from "lucide-react";
 
+import { DiscussionTab } from "@/components/dashboard/pulse/manager/team/DiscussionTab";
 import { ManagerReadThrough } from "@/components/dashboard/pulse/manager/team/ManagerReadThrough";
 import { employeeFirstName, KpiTab, managerValueEntries, NotesTab, ratedValueThemes, ValuesTab, type ReviewTab } from "@/components/dashboard/pulse/manager/team/ReviewTabs";
 import { pulseRatingLabel } from "@/constants/pulseRatings";
@@ -17,6 +18,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { useAuth } from "@/context/AuthContext";
 import { useSubmitManagerReview } from "@/hooks/pulse/usePulse";
+import { useReviewDiscussion } from "@/hooks/pulse/useReviewDiscussion";
 import { notifyError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { formatMonthLabel } from "@/utils/pulseMonth";
@@ -82,6 +84,8 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const { user } = useAuth();
   const draft = useManagerReviewDraft(submission, user?.email);
   const review = useSubmitManagerReview();
+  // Shares the Discussion tab's query: the message count on the tab, without a second request.
+  const discussion = useReviewDiscussion(submission.id);
   const [tab, setTab] = useState<ReviewTab>("kpis");
   // Transient UI flag: whether the "make it final?" confirm is open.
   const [confirming, setConfirming] = useState(false);
@@ -154,6 +158,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
     { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${themes.length}` },
     // Only when there is something to read: certifications the employee claimed, or recognition they received.
     ...(submission.certifications.length > 0 || submission.recognitions_count > 0 ? [{ id: "notes" as const, label: "Certifications" }] : []),
+    { id: "discussion", label: PULSE_COPY.discussionTab, badge: discussion.data?.messages.length ? String(discussion.data.messages.length) : undefined },
     { id: "submit", label: "Read through & submit" },
   ];
 
@@ -232,6 +237,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
         />
       ) : null}
       {tab === "notes" ? <NotesTab submission={submission} /> : null}
+      {tab === "discussion" ? <DiscussionTab submissionId={submission.id} myEmail={user?.email} /> : null}
       {tab === "submit" ? <ManagerReadThrough submission={submission} draft={draft} onEdit={jumpTo} /> : null}
 
       {tab === "submit" ? (
