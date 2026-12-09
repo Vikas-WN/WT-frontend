@@ -1,7 +1,8 @@
 "use client";
 
 import { KpiReadSection, Section, ValueReadSection, type ReadKpiGroup, type ReasonShown } from "@/components/dashboard/pulse/shared/ReadThroughParts";
-import type { ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { chosenManagerIds, managerChoices, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { PULSE_COPY } from "@/constants/pulseCopy";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { recognitionLabel } from "@/constants/pulseRecognitions";
 import { selfCommentRequired } from "@/utils/pulseChecklist";
@@ -21,10 +22,12 @@ const SELF_REASON_SHOWN: ReasonShown = (rating, reason) => selfCommentRequired(r
 export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: ReviewContext; onEdit: (kind: EditTarget, key?: number) => void }) {
   const { form } = api;
   const chosenProjects = ctx.projectRows.filter((p) => form.project_codes.includes(p.code));
-  const reviewers = new Map<number, string>();
-  for (const project of chosenProjects) for (const m of project.managers) reviewers.set(m.id, m.name);
+  const chosenManagers = chosenManagerIds(form, ctx);
+  const managerNames = managerChoices(form, ctx)
+    .filter((c) => chosenManagers.includes(c.manager.id))
+    .map((c) => c.manager.name);
   const chosenReviewer = ctx.reviewerOptions?.find((r) => r.id === form.reviewer_id);
-  const goesTo = ctx.reviewerOptions !== null ? (chosenReviewer ? [chosenReviewer.name] : []) : [...reviewers.values()];
+  const goesTo = ctx.reviewerOptions !== null ? (chosenReviewer ? [chosenReviewer.name] : []) : managerNames;
 
   const kpiOf = (id: number) => form.kpi_ratings.find((r) => r.kpi_id === id);
   const kpiGroups = groupKpisByParameter(ctx.kpiRows);
@@ -62,7 +65,7 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
         {goesTo.length ? (
           <p className="border-t border-wt-border bg-wt-surface-2/60 px-4 py-2.5 text-xs text-wt-text-muted sm:px-5">
             Goes to <span className="font-medium text-wt-text">{goesTo.join(", ")}</span>
-            {ctx.reviewerOptions === null ? ", the managers of these projects, all at once." : ", the HR or Admin reviewer you chose."}
+            {ctx.reviewerOptions === null ? PULSE_COPY.goesToManagers(goesTo.length) : ", the HR or Admin reviewer you chose."}
           </p>
         ) : null}
       </Section>

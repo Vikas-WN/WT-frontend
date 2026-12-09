@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   MAX_PROJECTS,
+  chosenManagerIds,
   computeProgress,
   draftFromSubmission,
   toApiPayload,
@@ -113,11 +114,28 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
         // Prune projects the employee is no longer on, so they don't eat into
         // the cap invisibly.
         const current = f.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
-        if (current.includes(code)) return { ...f, project_codes: current.filter((c) => c !== code) };
+        if (current.includes(code)) {
+          // Managers who only ran the dropped project are dropped with it (chosenManagerIds keeps the rest).
+          const next = { ...f, project_codes: current.filter((c) => c !== code) };
+          return { ...next, selected_manager_ids: chosenManagerIds({ ...next, selected_manager_ids: f.selected_manager_ids }, ctx) };
+        }
         if (current.length >= MAX_PROJECTS) return f;
-        return { ...f, project_codes: [...current, code] };
+        // A new project's managers start ticked; the employee unticks anyone they don't want.
+        const before = chosenManagerIds(f, ctx);
+        const added = ctx.projectRows.find((p) => p.code === code)?.managers.map((m) => m.id) ?? [];
+        return { ...f, project_codes: [...current, code], selected_manager_ids: [...new Set([...before, ...added])] };
       }),
-    [ctx.projectRows]
+    [ctx]
+  );
+
+  const toggleManager = useCallback(
+    (managerId: number) =>
+      setForm((f) => {
+        const current = chosenManagerIds(f, ctx);
+        const next = current.includes(managerId) ? current.filter((id) => id !== managerId) : [...current, managerId];
+        return { ...f, selected_manager_ids: next };
+      }),
+    [ctx]
   );
 
   // A KPI's rating and its reason are one entry: changing one keeps the other, so
@@ -202,8 +220,11 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
       return;
     }
     const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
+    // Only managers still on a chosen project; none at all (bench, or nobody on record) lets the API fall back to the
+    // reporting manager / HR, and a manager's own review goes to the HR/Admin they chose instead.
+    const managers = ctx.reviewerOptions === null ? chosenManagerIds(form, ctx) : [];
     submit.mutate(
-      { ...toApiPayload(form), project_codes: selected },
+      { ...toApiPayload(form), project_codes: selected, selected_manager_ids: managers.length ? managers : null },
       {
         onSuccess: () => {
           closed.current = true;
@@ -219,7 +240,7 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     saveState,
     conflict,
     submitting: submit.isPending,
-    actions: { toggleProject, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
+    actions: { toggleProject, toggleManager, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
   };
 }
 

@@ -52,6 +52,7 @@ export function draftFromSubmission(row: MonthlySubmissionItem): MonthlySubmissi
     value_ratings: row.value_ratings,
     certifications: row.certifications,
     project_codes: row.project_codes,
+    selected_manager_ids: row.selected_manager_ids ?? null,
     recognitions: row.recognitions ?? [],
     recognitions_count: row.recognitions_count,
     reviewer_id: row.reviewer_id ?? null,
@@ -68,6 +69,34 @@ export function toApiPayload(form: MonthlySubmissionDraftPayload): MonthlySubmis
   };
 }
 
+/** A manager the employee can choose: one of the chosen projects' managers, with the projects they manage. */
+export interface ManagerChoice {
+  manager: EmployeeSummary;
+  projects: string[];
+}
+
+/** The managers of the chosen (current) projects, each once, by name. */
+export function managerChoices(form: MonthlySubmissionDraftPayload, ctx: ReviewContext): ManagerChoice[] {
+  const byId = new Map<number, ManagerChoice>();
+  for (const project of ctx.projectRows) {
+    if (!form.project_codes.includes(project.code)) continue;
+    for (const manager of project.managers) {
+      const choice = byId.get(manager.id) ?? { manager, projects: [] };
+      choice.projects.push(project.name);
+      byId.set(manager.id, choice);
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.manager.name.localeCompare(b.manager.name));
+}
+
+/** Who the review goes to: the ticked managers still on a chosen project — every one of them when the draft never
+ *  recorded a choice (it predates choosing). */
+export function chosenManagerIds(form: MonthlySubmissionDraftPayload, ctx: ReviewContext): number[] {
+  const available = managerChoices(form, ctx).map((c) => c.manager.id);
+  if (form.selected_manager_ids == null) return available;
+  return available.filter((id) => form.selected_manager_ids?.includes(id));
+}
+
 /** Mirrors the backend: the employee can only edit while the submission is
  *  with them — a fresh draft, or one sent back for changes. */
 export function isEditable(row: MonthlySubmissionItem): boolean {
@@ -76,7 +105,7 @@ export function isEditable(row: MonthlySubmissionItem): boolean {
 }
 
 /** Each wizard step's checklist groups, by index into REVIEW_STEPS. */
-const CHECKLIST_STEPS = { projects: 0, certifications: 0, kpis: 1, values: 2, reviewer: 3 } as const;
+const CHECKLIST_STEPS = { projects: 0, managers: 0, certifications: 0, kpis: 1, values: 2, reviewer: 3 } as const;
 
 function stepProgress(groups: ChecklistGroup[], keys: string[]): StepProgress {
   return groups
@@ -113,6 +142,11 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
       valueRatings: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, form.value_ratings).rating ?? 0])),
       valueComments: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, form.value_ratings).comment])),
       projects: { required: ctx.projectRows.length > 0, selected: selectedProjects.length, max: MAX_PROJECTS },
+      // Managers' own reviews go to the HR/Admin they pick instead, so only employees choose managers.
+      managers: {
+        required: ctx.reviewerOptions === null && managerChoices(form, ctx).length > 0,
+        selected: chosenManagerIds(form, ctx).length,
+      },
       certifications: form.certifications.map((c) => ({
         id: c.certification_id,
         name: ctx.certRows.find((r) => r.id === c.certification_id)?.name ?? `Certification #${c.certification_id}`,
@@ -126,7 +160,7 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
     CHECKLIST_STEPS
   );
   const summary = summarizeChecklist(checklist);
-  const workGroups = stepProgress(checklist, ["projects", "certifications"]);
+  const workGroups = stepProgress(checklist, ["projects", "managers", "certifications"]);
   const work = workGroups.total > 0 ? workGroups : { done: 1, total: 1 };
   return {
     work,

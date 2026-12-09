@@ -11,7 +11,7 @@ import { groupValuesIntoThemes, themeAnswer, type ValueEntry, type ValueTheme } 
 import { isExplained, MANAGER_KPI_COMMENT_REQUIRED_ABOVE } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem, SubmissionKpiDetail as KpiDetail } from "@/types/kpi";
 
-export type ReviewTab = "kpis" | "values" | "notes" | "submit";
+export type ReviewTab = "kpis" | "values" | "notes" | "discussion" | "submit";
 type Nav = { label: string; onClick: () => void };
 type Target = { key: number; nonce: number } | null;
 

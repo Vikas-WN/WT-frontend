@@ -158,6 +158,8 @@ export interface MonthlySubmissionDraftPayload {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  /** Which of the chosen projects' managers review this; null = every one of them (older drafts). */
+  selected_manager_ids?: number[] | null;
   /** Which recognitions were received; the backend derives recognitions_count from it. */
   recognitions: RecognitionClaim[];
   recognitions_count: number;
@@ -230,6 +232,8 @@ export interface MonthlySubmissionItem {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  /** Which of the chosen projects' managers the employee asked to review them; null = every one of them. */
+  selected_manager_ids?: number[] | null;
   recognitions?: RecognitionClaim[];
   recognitions_count: number;
   /** Opaque version of the stored draft: send it back as `expected_revision` on the next save. */
@@ -598,4 +602,20 @@ export interface PersonKpiWritePayload {
   parameter?: string | null;
   evaluation_criteria?: string | null;
   weightage: number;
+}
+
+/** One message in the managers' discussion of a review (never shown to the employee). */
+export interface ReviewDiscussionMessage {
+  id: number;
+  author: EmployeeSummary;
+  body: string;
+  /** dd/mm/yyyy HH:MM:SS */
+  created_at: string;
+}
+
+/** The managers' discussion of one submission; `open` is false once one of them has submitted it or sent it back. */
+export interface ReviewDiscussion {
+  submission_id: number;
+  open: boolean;
+  messages: ReviewDiscussionMessage[];
 }
