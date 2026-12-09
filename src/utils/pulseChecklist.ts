@@ -40,6 +40,8 @@ export interface ChecklistInput {
   valueComments: Readonly<Record<number, string>>;
   /** Employee self-review only: the parts that aren't KPIs or values. */
   projects?: { required: boolean; selected: number; max: number };
+  /** Employee self-review only: which of the chosen projects' managers review it (at least one). */
+  managers?: { required: boolean; selected: number };
   /** Employee self-review only: each claimed certification needs proof (a link or note) to submit. */
   certifications?: readonly { id: number; name: string; proof: string }[];
   reviewer?: { required: boolean; chosen: boolean };
@@ -47,6 +49,7 @@ export interface ChecklistInput {
 
 export interface ChecklistSteps {
   projects: number;
+  managers: number;
   certifications: number;
   kpis: number;
   values: number;
@@ -148,6 +151,16 @@ export function buildChecklist(input: ChecklistInput, steps?: Partial<ChecklistS
           missing: ok ? "" : selected === 0 ? "pick at least one" : `pick no more than ${max}`,
         },
       ],
+    });
+  }
+
+  if (input.managers?.required) {
+    const ok = input.managers.selected >= 1;
+    groups.push({
+      key: "managers",
+      title: "Reviewers",
+      step: steps?.managers,
+      items: [{ key: "managers", label: "Choose who reviews you", done: ok, missing: ok ? "" : "pick at least one manager" }],
     });
   }
 

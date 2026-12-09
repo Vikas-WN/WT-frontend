@@ -14,6 +14,7 @@ export const PULSE_QUERY_KEYS = {
   projects: ["pulse", "projects"] as const,
   adminReviewers: ["pulse", "admin-reviewers"] as const,
   managerTeam: ["pulse", "manager-team"] as const,
+  discussion: (submissionId: number) => ["pulse", "discussion", submissionId] as const,
   cycles: ["pulse", "cycles"] as const,
   insights: (params: InsightsFilterParams) =>
     ["pulse", "insights", params.cycleKey ?? "", params.month ?? "", params.projectCode ?? "", params.managerId ?? null, params.managerType ?? ""] as const,
@@ -44,3 +45,9 @@ export const PULSE_SIDE_BY_SIDE_QUERY = "(min-width: 80rem)";
 
 /** The element picking a team member scrolls to when the review sits under the team list. */
 export const REVIEW_WORKSPACE_ID = "pulse-review-workspace";
+
+/** How often an open review's discussion is re-read, so the other managers' messages appear without a reload. */
+export const PULSE_DISCUSSION_POLL_MS = 10_000;
+
+/** Longest discussion message (matches the API's REVIEW_DISCUSSION_MESSAGE_MAX). */
+export const PULSE_DISCUSSION_MESSAGE_MAX = 2000;

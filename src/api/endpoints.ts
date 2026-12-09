@@ -380,6 +380,8 @@ export const endpoints = {
       `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/manager-review`,
     managerReviewDraft: (submissionId: string | number) =>
       `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/manager-review/draft`,
+    discussion: (submissionId: string | number) =>
+      `${api}/monthly-submissions/${encodeURIComponent(String(submissionId))}/discussion`,
     list: `${api}/monthly-submissions`,
     adminOverview: `${api}/monthly-submissions/admin-overview`,
     insights: `${api}/monthly-submissions/insights`,
