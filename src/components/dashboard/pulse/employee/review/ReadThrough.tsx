@@ -1,7 +1,7 @@
 "use client";
 
 import { KpiReadSection, Section, ValueReadSection, type ReadKpiGroup, type ReasonShown } from "@/components/dashboard/pulse/shared/ReadThroughParts";
-import { chosenManagerIds, managerChoices, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { chosenManagerIdsFromOptions, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { recognitionLabel } from "@/constants/pulseRecognitions";
@@ -22,10 +22,8 @@ const SELF_REASON_SHOWN: ReasonShown = (rating, reason) => selfCommentRequired(r
 export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: ReviewContext; onEdit: (kind: EditTarget, key?: number) => void }) {
   const { form } = api;
   const chosenProjects = ctx.projectRows.filter((p) => form.project_codes.includes(p.code));
-  const chosenManagers = chosenManagerIds(form, ctx);
-  const managerNames = managerChoices(form, ctx)
-    .filter((c) => chosenManagers.includes(c.manager.id))
-    .map((c) => c.manager.name);
+  const chosenManagers = chosenManagerIdsFromOptions(form, ctx);
+  const managerNames = (ctx.managerOptions ?? []).filter((m) => chosenManagers.includes(m.id)).map((m) => m.name);
   const chosenReviewer = ctx.reviewerOptions?.find((r) => r.id === form.reviewer_id);
   const goesTo = ctx.reviewerOptions !== null ? (chosenReviewer ? [chosenReviewer.name] : []) : managerNames;
 

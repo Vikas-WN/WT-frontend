@@ -26,6 +26,15 @@ export const PULSE_COPY = {
   noProjectManager: "No project manager on record",
   projectsIntro: (max: number) =>
     `Pick 1 to ${max}, then choose which of their managers review you. They're told together, talk it over, and one of them sends the final review.`,
+  projectsIntroAllProjects: (max: number) =>
+    `Search every active project and pick 1 to ${max}. Then choose the managers who review you — they're told together, talk it over, and one of them sends the final review.`,
+  projectsFieldLabel: "Projects you worked on",
+  projectsPlaceholder: "Search projects by name or code",
+  projectsNoMatch: "No active project matches.",
+  reviewersChooseHint: "Projects don't come with fixed managers — choose who saw your work this month. Pick at least one.",
+  reviewersPlaceholder: "Search managers by name",
+  reviewersNoMatch: "No manager matches.",
+  reviewersChosen: (count: number) => (count === 1 ? "1 chosen" : `${count} chosen`),
   projectManagersMeta: (names: string) => `Managers: ${names}`,
   reviewersTitle: "Who reviews you",
   reviewersHint: "Everyone is ticked to start. Untick anyone who didn't see your work this month. Pick at least one.",

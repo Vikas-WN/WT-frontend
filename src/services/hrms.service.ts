@@ -41,6 +41,7 @@ import type {
   ManagerReviewDraftPatch,
   ManagerReviewDraftState,
   ProjectWithManagers,
+  PulseProjectChoice,
   AdminEditPayload,
   AdminReviewSubmitPayload,
   ScoreBreakdown,
@@ -1008,6 +1009,16 @@ export const hrmsService = {
   /** GET /monthly-submissions/my-projects — my active projects, each with the managers who'll review it. */
   getMyPulseProjects() {
     return apiClient.get<ProjectWithManagers[]>(endpoints.monthlySubmissions.myProjects);
+  },
+
+  /** Every active project an employee can say they worked on. */
+  getAllPulseProjects() {
+    return apiClient.get<PulseProjectChoice[]>(endpoints.monthlySubmissions.allProjects);
+  },
+
+  /** The managers I can choose to review my self-review. */
+  getPulseManagerOptions() {
+    return apiClient.get<EmployeeSummary[]>(endpoints.monthlySubmissions.managerOptions);
   },
 
   getAssignedProjects() {

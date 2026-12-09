@@ -366,6 +366,10 @@ export const endpoints = {
     webknotValues: `${api}/monthly-submissions/webknot-values`,
     reviewers: `${api}/monthly-submissions/reviewers`,
     myProjects: `${api}/monthly-submissions/my-projects`,
+    /** Every active project (system ones excluded) — what an employee picks from. */
+    allProjects: `${api}/monthly-submissions/projects`,
+    /** Every active Manager / DM / AM except me — who I can choose to review me. */
+    managerOptions: `${api}/monthly-submissions/manager-options`,
     myWindow: `${api}/monthly-submissions/my-window`,
     windowCandidates: `${api}/monthly-submissions/window-candidates`,
     draft: `${api}/monthly-submissions/draft`,
