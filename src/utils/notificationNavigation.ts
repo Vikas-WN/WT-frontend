@@ -275,6 +275,7 @@ export function notificationCategoryLabel(
     case "MONTHLY_REVIEW_NEEDS_MANAGER_REVIEW":
     case "MONTHLY_REVIEW_APPROVED":
     case "MONTHLY_REVIEW_UPDATED":
+    case "MONTHLY_REVIEW_DISCUSSION":
       return "Pulse";
     default:
       return "—";
@@ -494,6 +495,8 @@ export function resolveNotificationHref(
     // Open the Pulse tab where the recipient acts on it (see PulseTabLink).
     case "MONTHLY_REVIEW_SUBMITTED":
     case "MONTHLY_REVIEW_NEEDS_MANAGER_REVIEW":
+    // A colleague wrote in a review discussion: open the team reviews, where that review is.
+    case "MONTHLY_REVIEW_DISCUSSION":
       return `${DASHBOARD_ROUTES.pulse}?tab=team-reviews`;
     case "MONTHLY_REVIEW_MANAGER_SUBMITTED":
       return `${DASHBOARD_ROUTES.pulse}?tab=submissions`;
