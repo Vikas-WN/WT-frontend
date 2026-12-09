@@ -50,6 +50,7 @@ import type {
   PulseFollowUp,
   InsightsFilterParams,
 } from "@/types/kpi";
+import type { TalentPoolRepairResult } from "@/types/talentPool";
 import type { SeasonalThemeSettings } from "@/types/seasonal";
 import type { SkillsSearchResult } from "@/types/skillsMatrix";
 import type { MyLearningSummary, TeamTrainingCompletionRow, CertificateOut } from "@/types/learning";
@@ -782,6 +783,13 @@ export const hrmsService = {
   },
 
   /** GET /allocation/talent-pool — active BENCH roster (ROLE_HR). */
+  /** POST — find people in the talent pool and on a project over 100%; with dryRun=false, fix them. */
+  repairTalentPoolDoubleAllocation(dryRun: boolean) {
+    return apiClient.post<ApiEnvelope<TalentPoolRepairResult>>(endpoints.allocation.talentPoolRepair, {
+      query: { dry_run: String(dryRun) },
+    });
+  },
+
   getTalentPool(params: { page?: number; size?: number; search?: string } = {}) {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,
