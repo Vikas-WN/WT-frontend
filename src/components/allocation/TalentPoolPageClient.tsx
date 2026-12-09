@@ -20,6 +20,7 @@ import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { useTalentPoolTables } from "@/hooks/allocation/useTalentPool";
+import { TalentPoolRepairAction } from "@/components/allocation/TalentPoolRepairAction";
 import {
   buildAllocateHref,
   formatTalentPoolPreviousProject,
@@ -41,6 +42,7 @@ export function TalentPoolPageClient() {
     setSearch,
     loading,
     error,
+    loadDashboard,
     loadOnBenchPage,
     loadUnallocatedPage,
     setOnBenchPageSize,
@@ -84,6 +86,7 @@ export function TalentPoolPageClient() {
               placeholder="Search"
               aria-label="Search"
             />
+            <TalentPoolRepairAction onFixed={() => void loadDashboard()} />
           </div>
         </div>
 

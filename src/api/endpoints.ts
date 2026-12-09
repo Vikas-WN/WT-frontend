@@ -71,6 +71,8 @@ export const endpoints = {
     talentPool: `${api}/allocation/talent-pool`,
     talentPoolUnallocated: `${api}/allocation/talent-pool/unallocated`,
     talentPoolDashboard: `${api}/allocation/talent-pool/dashboard`,
+    /** POST ?dry_run= — people at 100% talent pool + a project, and (dry_run=false) rebuild their talent pool share. */
+    talentPoolRepair: `${api}/allocation/talent-pool/repair-double-allocation`,
     benchUsers: `${api}/allocation/bench-users`,
     extensionRequest: `${api}/allocation-extension-request`,
     extensionContext: `${api}/allocation-extension-request/context`,
@@ -364,6 +366,10 @@ export const endpoints = {
     webknotValues: `${api}/monthly-submissions/webknot-values`,
     reviewers: `${api}/monthly-submissions/reviewers`,
     myProjects: `${api}/monthly-submissions/my-projects`,
+    /** Every active project (system ones excluded) — what an employee picks from. */
+    allProjects: `${api}/monthly-submissions/projects`,
+    /** Every active Manager / DM / AM except me — who I can choose to review me. */
+    managerOptions: `${api}/monthly-submissions/manager-options`,
     myWindow: `${api}/monthly-submissions/my-window`,
     windowCandidates: `${api}/monthly-submissions/window-candidates`,
     draft: `${api}/monthly-submissions/draft`,

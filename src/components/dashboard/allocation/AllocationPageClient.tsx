@@ -117,6 +117,7 @@ import {
   createEmptyProjectForm,
   type ProjectFormState,
 } from "@/utils/allocationFormState";
+import { talentPoolAllocatePrefill } from "@/utils/allocationDefaults";
 import {
   allocationRowId,
   isEditableAllocationRow,
@@ -2472,12 +2473,7 @@ export function AllocationPageClient() {
     }
     if (talentPoolPrefillHandled.current === email) return;
     talentPoolPrefillHandled.current = email;
-    setAllocationForm((prev) => ({
-      ...prev,
-      employee_email: email,
-      allocation_type: "DEPLOYABLE",
-      billing_status: "TALENT_POOL",
-    }));
+    setAllocationForm((prev) => ({ ...prev, ...talentPoolAllocatePrefill(email) }));
     setEditingAllocationId("");
     setAllocationHrSubTab("allocate");
     setAllocateDialogOpen(true);

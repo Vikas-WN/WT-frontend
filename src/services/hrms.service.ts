@@ -41,6 +41,7 @@ import type {
   ManagerReviewDraftPatch,
   ManagerReviewDraftState,
   ProjectWithManagers,
+  PulseProjectChoice,
   AdminEditPayload,
   AdminReviewSubmitPayload,
   ScoreBreakdown,
@@ -50,6 +51,7 @@ import type {
   PulseFollowUp,
   InsightsFilterParams,
 } from "@/types/kpi";
+import type { TalentPoolRepairResult } from "@/types/talentPool";
 import type { SeasonalThemeSettings } from "@/types/seasonal";
 import type { SkillsSearchResult } from "@/types/skillsMatrix";
 import type { MyLearningSummary, TeamTrainingCompletionRow, CertificateOut } from "@/types/learning";
@@ -782,6 +784,13 @@ export const hrmsService = {
   },
 
   /** GET /allocation/talent-pool — active BENCH roster (ROLE_HR). */
+  /** POST — find people in the talent pool and on a project over 100%; with dryRun=false, fix them. */
+  repairTalentPoolDoubleAllocation(dryRun: boolean) {
+    return apiClient.post<ApiEnvelope<TalentPoolRepairResult>>(endpoints.allocation.talentPoolRepair, {
+      query: { dry_run: String(dryRun) },
+    });
+  },
+
   getTalentPool(params: { page?: number; size?: number; search?: string } = {}) {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,
@@ -1000,6 +1009,16 @@ export const hrmsService = {
   /** GET /monthly-submissions/my-projects — my active projects, each with the managers who'll review it. */
   getMyPulseProjects() {
     return apiClient.get<ProjectWithManagers[]>(endpoints.monthlySubmissions.myProjects);
+  },
+
+  /** Every active project an employee can say they worked on. */
+  getAllPulseProjects() {
+    return apiClient.get<PulseProjectChoice[]>(endpoints.monthlySubmissions.allProjects);
+  },
+
+  /** The managers I can choose to review my self-review. */
+  getPulseManagerOptions() {
+    return apiClient.get<EmployeeSummary[]>(endpoints.monthlySubmissions.managerOptions);
   },
 
   getAssignedProjects() {

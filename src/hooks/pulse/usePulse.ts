@@ -111,6 +111,29 @@ export function useMyPulseProjects() {
   });
 }
 
+/** Every active project, for the employee to pick the ones they worked on (no managers attached: projects have no
+ *  fixed set of managers). Shaped like PulseProjectOption so the form treats both alike. */
+export function useAllPulseProjects() {
+  return useQuery({
+    queryKey: PULSE_QUERY_KEYS.allProjects,
+    queryFn: async (): Promise<PulseProjectOption[]> => {
+      const rows = await hrmsService.getAllPulseProjects();
+      return rows.map((row) => ({ code: row.project_code, name: row.project_name, managers: [] }));
+    },
+    staleTime: REFERENCE_STALE_MS,
+  });
+}
+
+/** The managers an employee can choose to review them. */
+export function usePulseManagerOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: PULSE_QUERY_KEYS.managerOptions,
+    enabled,
+    queryFn: () => hrmsService.getPulseManagerOptions(),
+    staleTime: REFERENCE_STALE_MS,
+  });
+}
+
 /** DM / PM / AM / HR / Admin pick an HR or Admin reviewer. */
 export function useAdminReviewers(enabled: boolean) {
   return useQuery({

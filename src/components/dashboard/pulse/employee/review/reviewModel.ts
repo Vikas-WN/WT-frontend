@@ -29,6 +29,9 @@ export interface ReviewContext {
   projectRows: PulseProjectOption[];
   /** Admins to choose from — non-null only for HR team members, who must pick one. */
   reviewerOptions: EmployeeSummary[] | null;
+  /** Managers the employee can choose to review them (every active Manager / DM / AM). Null when they don't choose
+   *  managers (a manager's own review goes to an HR/Admin reviewer) or the list isn't loaded. */
+  managerOptions?: EmployeeSummary[] | null;
   /** KPI id → the level this person gave it last month, from a submitted review only. Absent when there is none. */
   lastMonth?: ReadonlyMap<number, number>;
 }
@@ -97,6 +100,13 @@ export function chosenManagerIds(form: MonthlySubmissionDraftPayload, ctx: Revie
   return available.filter((id) => form.selected_manager_ids?.includes(id));
 }
 
+/** The managers the employee chose, among those they can choose (projects have no fixed managers, so this is not
+ *  tied to the projects picked). Nothing chosen yet means none. */
+export function chosenManagerIdsFromOptions(form: MonthlySubmissionDraftPayload, ctx: ReviewContext): number[] {
+  const options = new Set((ctx.managerOptions ?? []).map((m) => m.id));
+  return [...new Set(form.selected_manager_ids ?? [])].filter((id) => options.has(id));
+}
+
 /** Mirrors the backend: the employee can only edit while the submission is
  *  with them — a fresh draft, or one sent back for changes. */
 export function isEditable(row: MonthlySubmissionItem): boolean {
@@ -144,8 +154,8 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
       projects: { required: ctx.projectRows.length > 0, selected: selectedProjects.length, max: MAX_PROJECTS },
       // Managers' own reviews go to the HR/Admin they pick instead, so only employees choose managers.
       managers: {
-        required: ctx.reviewerOptions === null && managerChoices(form, ctx).length > 0,
-        selected: chosenManagerIds(form, ctx).length,
+        required: ctx.reviewerOptions === null && (ctx.managerOptions?.length ?? 0) > 0,
+        selected: chosenManagerIdsFromOptions(form, ctx).length,
       },
       certifications: form.certifications.map((c) => ({
         id: c.certification_id,

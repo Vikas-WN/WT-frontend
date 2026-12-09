@@ -13,6 +13,8 @@ export const PULSE_QUERY_KEYS = {
   certifications: ["pulse", "certifications"] as const,
   projects: ["pulse", "projects"] as const,
   adminReviewers: ["pulse", "admin-reviewers"] as const,
+  allProjects: ["pulse", "all-projects"] as const,
+  managerOptions: ["pulse", "manager-options"] as const,
   managerTeam: ["pulse", "manager-team"] as const,
   discussion: (submissionId: number) => ["pulse", "discussion", submissionId] as const,
   cycles: ["pulse", "cycles"] as const,
