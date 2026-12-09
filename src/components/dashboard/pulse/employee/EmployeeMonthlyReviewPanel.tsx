@@ -17,7 +17,8 @@ import {
   useActiveValues,
   useAdminReviewers,
   useApplicableKpis,
-  useMyPulseProjects,
+  useAllPulseProjects,
+  usePulseManagerOptions,
   useMonthDraft,
   useMySubmissionMonths,
   useMyMonthSubmission,
@@ -90,8 +91,10 @@ export function EmployeeMonthlyReviewPanel() {
   const kpis = useApplicableKpis();
   const values = useActiveValues();
   const certs = useActiveCertifications();
-  const projects = useMyPulseProjects();
+  // Every active project, and every manager to choose from: projects have no fixed set of managers.
+  const projects = useAllPulseProjects();
   const reviewers = useAdminReviewers(needsReviewer);
+  const managerOptions = usePulseManagerOptions(!needsReviewer);
 
   const loading = windowQ.isLoading || existing.isLoading || (draft.isLoading && draft.fetchStatus !== "idle");
 
@@ -123,9 +126,10 @@ export function EmployeeMonthlyReviewPanel() {
           certRows: certs.data ?? [],
           projectRows: projects.data ?? [],
           reviewerOptions: needsReviewer ? (reviewers.data ?? []) : null,
+          managerOptions: needsReviewer ? null : (managerOptions.data ?? null),
           lastMonth,
         }}
-        projectsLoading={projects.isLoading}
+        projectsLoading={projects.isLoading || managerOptions.isLoading}
         needsRevision={draft.data.review_status === "NEEDS_REVIEW"}
         onSubmitted={() => void existing.refetch()}
         onReload={() => void draft.refetch().then(() => setReloads((n) => n + 1))}

@@ -328,6 +328,12 @@ export interface ManagerReviewDraftPatch {
 }
 
 /** One of the employee's active projects and the managers who will review it. */
+/** A project an employee can pick (projects have no fixed set of reviewing managers). */
+export interface PulseProjectChoice {
+  project_code: string;
+  project_name: string;
+}
+
 export interface ProjectWithManagers {
   project_code: string;
   project_name: string;

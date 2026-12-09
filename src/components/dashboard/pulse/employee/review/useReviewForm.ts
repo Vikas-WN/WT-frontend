@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MAX_PROJECTS,
   chosenManagerIds,
+  chosenManagerIdsFromOptions,
   computeProgress,
   draftFromSubmission,
   toApiPayload,
@@ -128,6 +129,22 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     [ctx]
   );
 
+  // The projects picked from the full list (up to MAX_PROJECTS). Managers are chosen separately.
+  const setProjects = useCallback(
+    (codes: string[]) =>
+      setForm((f) => ({
+        ...f,
+        project_codes: [...new Set(codes)].filter((c) => ctx.projectRows.some((p) => p.code === c)).slice(0, MAX_PROJECTS),
+      })),
+    [ctx.projectRows]
+  );
+
+  // The managers chosen to review this self-review.
+  const setManagers = useCallback(
+    (ids: number[]) => setForm((f) => ({ ...f, selected_manager_ids: [...new Set(ids)] })),
+    []
+  );
+
   const toggleManager = useCallback(
     (managerId: number) =>
       setForm((f) => {
@@ -222,7 +239,7 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
     // Only managers still on a chosen project; none at all (bench, or nobody on record) lets the API fall back to the
     // reporting manager / HR, and a manager's own review goes to the HR/Admin they chose instead.
-    const managers = ctx.reviewerOptions === null ? chosenManagerIds(form, ctx) : [];
+    const managers = ctx.reviewerOptions === null ? chosenManagerIdsFromOptions(form, ctx) : [];
     submit.mutate(
       { ...toApiPayload(form), project_codes: selected, selected_manager_ids: managers.length ? managers : null },
       {
@@ -240,7 +257,7 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     saveState,
     conflict,
     submitting: submit.isPending,
-    actions: { toggleProject, toggleManager, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
+    actions: { toggleProject, toggleManager, setProjects, setManagers, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
   };
 }
 

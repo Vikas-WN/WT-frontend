@@ -7,12 +7,14 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { RecognitionPicker } from "@/components/dashboard/pulse/employee/review/RecognitionPicker";
 import { CertificationPicker } from "@/components/dashboard/pulse/employee/review/CertificationPicker";
-import { MAX_PROJECTS, chosenManagerIds, managerChoices, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { MAX_PROJECTS, chosenManagerIdsFromOptions, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { PulseSearchMultiSelect } from "@/components/dashboard/pulse/shared/PulseSearchMultiSelect";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { cn } from "@/lib/utils";
 
-function Tile({
+/** A pickable card (checkbox + title + meta). Projects and managers now use PulseSearchMultiSelect; kept for reuse. */
+export function Tile({
   selected,
   disabled,
   onClick,
@@ -70,8 +72,8 @@ export function WorkStep({
   const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
   const hasProjects = ctx.projectRows.length > 0;
   // Managers' own reviews go to the HR/Admin they pick on the last step, so only employees choose managers here.
-  const choices = ctx.reviewerOptions === null ? managerChoices(form, ctx) : [];
-  const chosenManagers = chosenManagerIds(form, ctx);
+  const managerOptions = ctx.reviewerOptions === null ? (ctx.managerOptions ?? []) : [];
+  const chosenManagers = chosenManagerIdsFromOptions(form, ctx);
 
   return (
     <div className="space-y-4">
@@ -79,52 +81,38 @@ export function WorkStep({
         icon={FolderKanban}
         title="Projects you worked on"
         meta={hasProjects ? `${selected.length} of up to ${MAX_PROJECTS} chosen` : undefined}
-        description={
-          ctx.reviewerOptions !== null
-            ? PULSE_COPY.reviewerIntro
-            : PULSE_COPY.projectsIntro(MAX_PROJECTS)
-        }
+        description={ctx.reviewerOptions !== null ? PULSE_COPY.reviewerIntro : PULSE_COPY.projectsIntroAllProjects(MAX_PROJECTS)}
       >
         {projectsLoading ? (
           <SectionLoading label="" />
         ) : !hasProjects ? (
-          <EmptyState variant="inline" icon={<Info aria-hidden />} title="No active projects." description="You're not on a project right now, so there's nothing to pick here." />
+          <EmptyState variant="inline" icon={<Info aria-hidden />} title="No active projects." description="There are no active projects to pick from yet." />
         ) : (
-          <div className="@container">
-            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @5xl:grid-cols-3">
-              {ctx.projectRows.map((p) => (
-                <Tile
-                  key={p.code}
-                  selected={selected.includes(p.code)}
-                  disabled={!selected.includes(p.code) && selected.length >= MAX_PROJECTS}
-                  onClick={() => actions.toggleProject(p.code)}
-                  title={p.name}
-                  meta={p.managers.length ? PULSE_COPY.projectManagersMeta(p.managers.map((m) => m.name).join(", ")) : PULSE_COPY.noProjectManager}
-                />
-              ))}
-            </div>
-          </div>
+          <PulseSearchMultiSelect
+            options={ctx.projectRows.map((p) => ({ value: p.code, label: p.name, hint: p.code }))}
+            value={selected}
+            onChange={actions.setProjects}
+            max={MAX_PROJECTS}
+            label={PULSE_COPY.projectsFieldLabel}
+            placeholder={PULSE_COPY.projectsPlaceholder}
+            emptyText={PULSE_COPY.projectsNoMatch}
+          />
         )}
-        {choices.length > 0 ? (
+        {!projectsLoading && managerOptions.length > 0 ? (
           <section aria-labelledby="pulse-reviewers-title" className="mt-5 border-t border-wt-border pt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 id="pulse-reviewers-title" className="text-sm font-semibold text-wt-text">{PULSE_COPY.reviewersTitle}</h3>
-              <span className="text-xs tabular-nums text-wt-text-muted">{chosenManagers.length} of {choices.length} chosen</span>
+              <span className="text-xs tabular-nums text-wt-text-muted">{PULSE_COPY.reviewersChosen(chosenManagers.length)}</span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-wt-text-muted">{PULSE_COPY.reviewersHint}</p>
-            <div className="@container mt-3">
-              <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @5xl:grid-cols-3">
-                {choices.map(({ manager, projects }) => (
-                  <Tile
-                    key={manager.id}
-                    selected={chosenManagers.includes(manager.id)}
-                    onClick={() => actions.toggleManager(manager.id)}
-                    title={manager.name}
-                    meta={PULSE_COPY.reviewerManagesMeta(projects.join(", "))}
-                  />
-                ))}
-              </div>
-            </div>
+            <p className="mb-3 mt-1 text-xs leading-relaxed text-wt-text-muted">{PULSE_COPY.reviewersChooseHint}</p>
+            <PulseSearchMultiSelect
+              options={managerOptions.map((m) => ({ value: String(m.id), label: m.name, hint: m.emp_id ?? m.email }))}
+              value={chosenManagers.map(String)}
+              onChange={(ids) => actions.setManagers(ids.map(Number))}
+              label={PULSE_COPY.reviewersTitle}
+              placeholder={PULSE_COPY.reviewersPlaceholder}
+              emptyText={PULSE_COPY.reviewersNoMatch}
+            />
             {chosenManagers.length === 0 ? (
               <p role="alert" className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">{PULSE_COPY.reviewersNone}</p>
             ) : null}
