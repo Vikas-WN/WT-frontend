@@ -1,5 +1,6 @@
 import { toRows } from "@/utils/apiRows";
 import { formatApiDate, normalizeToApiDate, parseApiDate } from "@/utils/apiDate";
+import { isTalentPoolWindowInEffect } from "@/utils/talentPoolWindow";
 
 const DEALLOCATED_STATUS_EXACT = new Set([
   "DEALLOCATED",
@@ -243,6 +244,24 @@ export function isListedAllocationRow(
   const history = isHistoryAllocationRow(row, today);
   if (isSystemProjectAllocationRow(row)) return view === "current" && isTalentPoolBenchRow(row) && !history;
   return view === "history" ? history : !history;
+}
+
+/**
+ * Rows for the HR allocation lists, with talent-pool rows only while they're in effect today. Same as
+ * `isListedAllocationRow` (kept) except a talent-pool row that starts in the future — the free time after a project
+ * ends — is no longer shown under Current, so someone just allocated from the talent pool doesn't still appear in it.
+ */
+export function isListedAllocationRowInEffect(
+  row: Record<string, unknown>,
+  view: AllocationListView = "current",
+  today: Date = new Date()
+): boolean {
+  if (view === "current" && isTalentPoolBenchRow(row)) {
+    const start = parseApiDate(String(row.start_date ?? row.startDate ?? ""));
+    const end = parseApiDate(String(row.end_date ?? row.endDate ?? ""));
+    if (!isTalentPoolWindowInEffect(start, end, today)) return false;
+  }
+  return isListedAllocationRow(row, view, today);
 }
 
 /** Talent-pool rows read "Talent pool" instead of the internal BENCH project name. */
