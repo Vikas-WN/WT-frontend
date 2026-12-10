@@ -38,6 +38,7 @@ import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { ClientDetailDialog } from "@/components/dashboard/clients/ClientDetailDialog";
 import { useClientsPage } from "@/hooks/clients/useClients";
+import { WkBusinessSyncStatusBar } from "@/components/dashboard/wk-business/WkBusinessSyncStatusBar";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { ClientRecord } from "@/types/client";
 
@@ -188,13 +189,16 @@ export function ClientsPageClient() {
       <ManagementListCard
         density="compact"
         aboveCard={
-          !isLoading && !isError && summary ? (
-            <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard label="Clients" value={summary.total} note={summary.inactive === 0 ? "All active" : `${summary.active} active`} tone={summary.inactive === 0 ? "good" : "neutral"} />
-              <StatCard label="With linked projects" value={summary.withProjects} note={`${summary.total ? Math.round((summary.withProjects / summary.total) * 100) : 0}% of clients`} />
-              <StatCard label="Inactive" value={summary.inactive} note={summary.inactive === 0 ? "None" : "Review"} tone={summary.inactive === 0 ? "neutral" : "warn"} />
-            </div>
-          ) : null
+          <div className="space-y-4">
+            <WkBusinessSyncStatusBar canSync={canView} onSynced={() => void refetch()} />
+            {!isLoading && !isError && summary ? (
+              <div className="grid gap-4 sm:grid-cols-3">
+                <StatCard label="Clients" value={summary.total} note={summary.inactive === 0 ? "All active" : `${summary.active} active`} tone={summary.inactive === 0 ? "good" : "neutral"} />
+                <StatCard label="With linked projects" value={summary.withProjects} note={`${summary.total ? Math.round((summary.withProjects / summary.total) * 100) : 0}% of clients`} />
+                <StatCard label="Inactive" value={summary.inactive} note={summary.inactive === 0 ? "None" : "Review"} tone={summary.inactive === 0 ? "neutral" : "warn"} />
+              </div>
+            ) : null}
+          </div>
         }
         title="Clients"
         description="Client accounts, who owns them, and which projects they're linked to."

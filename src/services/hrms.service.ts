@@ -52,6 +52,7 @@ import type {
   InsightsFilterParams,
 } from "@/types/kpi";
 import type { TalentPoolRepairResult } from "@/types/talentPool";
+import type { WkBusinessSyncStatus } from "@/types/wkBusinessSync";
 import type { SeasonalThemeSettings } from "@/types/seasonal";
 import type { SkillsSearchResult } from "@/types/skillsMatrix";
 import type { MyLearningSummary, TeamTrainingCompletionRow, CertificateOut } from "@/types/learning";
@@ -784,6 +785,16 @@ export const hrmsService = {
   },
 
   /** GET /allocation/talent-pool — active BENCH roster (ROLE_HR). */
+  /** GET — when clients and projects were last pulled from WK Business, and whether it worked. */
+  getWkBusinessSyncStatus() {
+    return apiClient.get<ApiEnvelope<WkBusinessSyncStatus>>(endpoints.project.wkSync);
+  },
+
+  /** POST — pull every client and project from WK Business now. */
+  runWkBusinessSync() {
+    return apiClient.post<ApiEnvelope<WkBusinessSyncStatus>>(endpoints.project.wkSync, { timeoutMs: 120_000 });
+  },
+
   /** POST — find people in the talent pool and on a project over 100%; with dryRun=false, fix them. */
   repairTalentPoolDoubleAllocation(dryRun: boolean) {
     return apiClient.post<ApiEnvelope<TalentPoolRepairResult>>(endpoints.allocation.talentPoolRepair, {
