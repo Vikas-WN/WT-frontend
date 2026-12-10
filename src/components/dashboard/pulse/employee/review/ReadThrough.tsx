@@ -1,7 +1,7 @@
 "use client";
 
 import { KpiReadSection, Section, ValueReadSection, type ReadKpiGroup, type ReasonShown } from "@/components/dashboard/pulse/shared/ReadThroughParts";
-import { chosenManagerIdsFromOptions, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { chosenManagerIdsFromOptions, parameterCommentOf, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { recognitionLabel } from "@/constants/pulseRecognitions";
@@ -34,6 +34,7 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
     parameter: group.parameter,
     weight: group.weight,
     lines: group.items.map((kpi) => ({ id: kpi.id, title: kpi.kpi_name, rating: kpiOf(kpi.id)?.rating ?? null, reason: kpiOf(kpi.id)?.comment ?? "" })),
+    overall: group.parameter ? parameterCommentOf(form, group.parameter) : undefined,
   }));
   const themes = groupValuesIntoThemes(ctx.valueRows);
   const themeAnswers = themes.map((t) => themeAnswer(t, form.value_ratings));

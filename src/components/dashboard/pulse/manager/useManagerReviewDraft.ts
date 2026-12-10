@@ -36,6 +36,8 @@ export interface ManagerReviewDraftApi {
   /** Why this rating — can be written before the rating is chosen. */
   commentKpi: (kpiId: number, comment: string) => void;
   commentValue: (valueId: number, comment: string) => void;
+  /** The overall comment on one KPI parameter. */
+  commentParameter: (parameter: string, comment: string) => void;
   setComments: (comments: string) => void;
   /** Sends any unsaved change now. Call before submitting so the draft is current. */
   flush: () => Promise<void>;
@@ -170,6 +172,14 @@ export function useManagerReviewDraft(
       }),
     [edit]
   );
+  const commentParameter = useCallback(
+    (parameter: string, comment: string) =>
+      edit(`pc:${parameter}`, {
+        ...fieldsRef.current,
+        parameterComments: { ...fieldsRef.current.parameterComments, [parameter]: comment },
+      }),
+    [edit]
+  );
   const setComments = useCallback(
     (comments: string) => edit("comments", { ...fieldsRef.current, comments }),
     [edit]
@@ -203,5 +213,5 @@ export function useManagerReviewDraft(
       ? { by: status.decided_by, reviewStatus: status.review_status }
       : null;
 
-  return { fields, rateKpi, rateValue, commentKpi, commentValue, setComments, flush, decided, coEditor, saveState };
+  return { fields, rateKpi, rateValue, commentKpi, commentValue, commentParameter, setComments, flush, decided, coEditor, saveState };
 }

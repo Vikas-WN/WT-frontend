@@ -22,6 +22,7 @@ import { useReviewDiscussion } from "@/hooks/pulse/useReviewDiscussion";
 import { notifyError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { formatMonthLabel } from "@/utils/pulseMonth";
+import { kpiParameterNames } from "@/utils/kpiParameters";
 import { buildChecklist, MANAGER_KPI_COMMENT_REQUIRED_ABOVE, summarizeChecklist, type ChecklistGroup, type ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 import { REVIEW_WORKSPACE_ID } from "@/constants/pulse";
@@ -108,6 +109,8 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
     values: themes.map((t) => ({ id: t.id, name: t.title })),
     valueRatings: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, managerValueEntries(draft, t)).rating ?? 0])),
     valueComments: Object.fromEntries(themes.map((t) => [t.id, themeAnswer(t, managerValueEntries(draft, t)).comment])),
+    // The manager's own overall comment on every KPI parameter the employee has KPIs in.
+    parameters: kpiParameterNames(submission.kpi_details).map((name) => ({ name, comment: fields.parameterComments[name] ?? "" })),
   });
   const summary = summarizeChecklist(checklist);
   // Shown in the "submit to HR?" confirm: where the manager's levels differ from the employee's.
@@ -125,6 +128,15 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const goToItem = (_group: ChecklistGroup, item: ChecklistItem) => {
     const [kind, id] = item.key.split(":");
     if (kind === "kpi" || kind === "value") jumpTo(kind, Number(id));
+    if (kind === "parameter") {
+      // Open that parameter's screen (via its first KPI); its overall comment is at the end.
+      const name = item.key.slice(item.key.indexOf(":") + 1);
+      const first = submission.kpi_details.find((k) => (k.parameter ?? "").trim() === name);
+      if (first) {
+        setTab("kpis");
+        setTarget({ key: first.id, nonce: (target?.nonce ?? 0) + 1 });
+      }
+    }
   };
   const openTab = (next: ReviewTab) => {
     setTarget(null);
@@ -146,6 +158,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
           action,
           kpi_ratings: action === "SUBMIT" ? Object.entries(fields.kpi).map(([id, rating]) => ({ kpi_id: Number(id), rating, comment: fields.kpiComments[Number(id)] ?? "" })) : [],
           value_ratings: action === "SUBMIT" ? Object.entries(fields.values).map(([id, rating]) => ({ value_id: Number(id), rating, comment: fields.valueComments[Number(id)] ?? "" })) : [],
+          parameter_comments: action === "SUBMIT" ? Object.entries(fields.parameterComments).map(([parameter, comment]) => ({ parameter, comment })) : [],
           comments: fields.comments,
         },
       },
@@ -154,7 +167,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   };
   const busy = review.isPending ? review.variables?.payload.action : null;
   const tabs: { id: ReviewTab; label: string; badge?: string }[] = [
-    { id: "kpis", label: "KPIs", badge: `${checklist.find((g) => g.key === "kpis")?.items.filter((i) => i.done).length ?? 0}/${submission.kpi_details.length}` },
+    { id: "kpis", label: "KPIs", badge: `${checklist.filter((g) => g.key === "kpis" || g.key === "parameters").flatMap((g) => g.items).filter((i) => i.done).length}/${checklist.filter((g) => g.key === "kpis" || g.key === "parameters").flatMap((g) => g.items).length}` },
     { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${themes.length}` },
     // Only when there is something to read: certifications the employee claimed, or recognition they received.
     ...(submission.certifications.length > 0 || submission.recognitions_count > 0 ? [{ id: "notes" as const, label: "Certifications" }] : []),

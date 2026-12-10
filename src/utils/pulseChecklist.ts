@@ -40,6 +40,8 @@ export interface ChecklistInput {
   valueComments: Readonly<Record<number, string>>;
   /** Employee self-review only: the parts that aren't KPIs or values. */
   projects?: { required: boolean; selected: number; max: number };
+  /** One overall comment per KPI parameter (employee and manager): each needs MIN_PARAMETER_COMMENT characters. */
+  parameters?: readonly { name: string; comment: string }[];
   /** Employee self-review only: which of the chosen projects' managers review it (at least one). */
   managers?: { required: boolean; selected: number };
   /** Employee self-review only: each claimed certification needs proof (a link or note) to submit. */
@@ -48,6 +50,7 @@ export interface ChecklistInput {
 }
 
 export interface ChecklistSteps {
+  parameters: number;
   projects: number;
   managers: number;
   certifications: number;
@@ -58,6 +61,14 @@ export interface ChecklistSteps {
 
 /** A rating's reason must be at least this long to submit (matches the backend's MIN_ITEM_COMMENT_LENGTH). */
 export const MIN_ITEM_COMMENT = 50;
+
+/** An overall parameter comment must be at least this long to submit (matches MIN_PARAMETER_COMMENT_LENGTH). */
+export const MIN_PARAMETER_COMMENT = 20;
+
+/** Whether an overall parameter comment is long enough to submit. */
+export function isParameterCommentDone(comment: string | undefined): boolean {
+  return reasonLength(comment) >= MIN_PARAMETER_COMMENT;
+}
 
 /** Characters that count towards the minimum: surrounding spaces don't. */
 export function reasonLength(value: string | undefined): number {
@@ -189,6 +200,23 @@ export function buildChecklist(input: ChecklistInput, steps?: Partial<ChecklistS
         input.kpiCommentRequiredAbove,
         input.selfReview
       ),
+    });
+  }
+  if (input.parameters && input.parameters.length > 0) {
+    groups.push({
+      key: "parameters",
+      title: "Overall comments",
+      step: steps?.parameters ?? steps?.kpis,
+      items: input.parameters.map((p) => {
+        const done = isParameterCommentDone(p.comment);
+        const typed = reasonLength(p.comment);
+        return {
+          key: `parameter:${p.name}`,
+          label: p.name,
+          done,
+          missing: done ? "" : typed === 0 ? "needs an overall comment" : `${MIN_PARAMETER_COMMENT - typed} more characters`,
+        };
+      }),
     });
   }
   if (input.values.length > 0) {

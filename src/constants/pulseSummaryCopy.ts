@@ -7,6 +7,8 @@ export const PULSE_SUMMARY_COPY = {
   expand: "Expand",
   yourComment: "Your comment",
   managerComment: "Manager's comment",
+  myOverallComment: "Your overall comment",
+  managerOverallComment: "Manager's overall comment",
   managerPendingShort: "Not shared yet.",
   managerPending: "Visible once your manager sends the review to HR.",
   noReason: "No comment was added.",

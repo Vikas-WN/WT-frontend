@@ -1,6 +1,7 @@
 import type { PulseProjectOption } from "@/hooks/pulse/usePulse";
 import { groupValuesIntoThemes, themeAnswer } from "@/utils/valueThemes";
 import { buildChecklist, summarizeChecklist, summarizeGroup, type ChecklistGroup } from "@/utils/pulseChecklist";
+import { kpiParameterNames } from "@/utils/kpiParameters";
 import type {
   CertificationItem,
   EmployeeSummary,
@@ -55,6 +56,7 @@ export function draftFromSubmission(row: MonthlySubmissionItem): MonthlySubmissi
     value_ratings: row.value_ratings,
     certifications: row.certifications,
     project_codes: row.project_codes,
+    parameter_comments: Object.entries(row.parameter_comments ?? {}).map(([parameter, comment]) => ({ parameter, comment })),
     selected_manager_ids: row.selected_manager_ids ?? null,
     recognitions: row.recognitions ?? [],
     recognitions_count: row.recognitions_count,
@@ -115,7 +117,12 @@ export function isEditable(row: MonthlySubmissionItem): boolean {
 }
 
 /** Each wizard step's checklist groups, by index into REVIEW_STEPS. */
-const CHECKLIST_STEPS = { projects: 0, managers: 0, certifications: 0, kpis: 1, values: 2, reviewer: 3 } as const;
+const CHECKLIST_STEPS = { projects: 0, managers: 0, certifications: 0, kpis: 1, parameters: 1, values: 2, reviewer: 3 } as const;
+
+/** The employee's overall comment on one KPI parameter ("" when none yet). */
+export function parameterCommentOf(form: MonthlySubmissionDraftPayload, parameter: string): string {
+  return form.parameter_comments?.find((p) => p.parameter === parameter)?.comment ?? "";
+}
 
 function stepProgress(groups: ChecklistGroup[], keys: string[]): StepProgress {
   return groups
@@ -145,6 +152,7 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
       kpis: ctx.kpiRows.map((k) => ({ id: k.id, name: k.kpi_name })),
       kpiRatings: Object.fromEntries(form.kpi_ratings.map((r) => [r.kpi_id, r.rating])),
       kpiComments: Object.fromEntries(form.kpi_ratings.map((r) => [r.kpi_id, r.comment])),
+      parameters: kpiParameterNames(ctx.kpiRows).map((name) => ({ name, comment: parameterCommentOf(form, name) })),
       // Webknot values are answered one theme at a time, so a theme is one checklist item (its first value's id
       // stands for it). themeAnswer reads the first value not yet explained, so the item is done only once every
       // value in the theme has a rating and a long-enough reason.
@@ -174,7 +182,7 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
   const work = workGroups.total > 0 ? workGroups : { done: 1, total: 1 };
   return {
     work,
-    kpis: stepProgress(checklist, ["kpis"]),
+    kpis: stepProgress(checklist, ["kpis", "parameters"]),
     values: stepProgress(checklist, ["values"]),
     submit: stepProgress(checklist, ["reviewer"]),
     overall: { done: summary.done, total: summary.total },

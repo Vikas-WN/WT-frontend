@@ -158,6 +158,8 @@ export interface MonthlySubmissionDraftPayload {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  /** One overall comment per KPI parameter (required on submit). */
+  parameter_comments?: ParameterCommentInput[];
   /** Which of the chosen projects' managers review this; null = every one of them (older drafts). */
   selected_manager_ids?: number[] | null;
   /** Which recognitions were received; the backend derives recognitions_count from it. */
@@ -182,6 +184,8 @@ export interface ManagerEvaluation {
   /** Why each rating was given, keyed like the ratings. */
   kpi_comments: Record<string, string>;
   value_comments: Record<string, string>;
+  /** The manager's overall comment per KPI parameter, keyed by parameter name. */
+  parameter_comments?: Record<string, string>;
   comments: string;
   reviewed_at: string | null;
   reviewed_by: string | null;
@@ -232,6 +236,8 @@ export interface MonthlySubmissionItem {
   value_ratings: ValueRating[];
   certifications: CertificationClaim[];
   project_codes: string[];
+  /** The employee's overall comment per KPI parameter, keyed by parameter name. */
+  parameter_comments?: Record<string, string>;
   /** Which of the chosen projects' managers the employee asked to review them; null = every one of them. */
   selected_manager_ids?: number[] | null;
   recognitions?: RecognitionClaim[];
@@ -296,6 +302,7 @@ export interface ManagerReviewDraft {
   value_ratings: Record<string, number>;
   kpi_comments: Record<string, string>;
   value_comments: Record<string, string>;
+  parameter_comments?: Record<string, string>;
   comments: string;
   /** Bumps on every save, so a poller can tell whether it already has the latest. */
   version: number;
@@ -324,7 +331,14 @@ export interface ManagerReviewDraftPatch {
   /** A comment can be saved before its rating is chosen. */
   kpi_comments?: ItemComment[];
   value_comments?: ItemComment[];
+  parameter_comments?: ParameterCommentInput[];
   comments?: string;
+}
+
+/** The overall comment on one KPI parameter (e.g. "Delivery"), keyed by the parameter's name. */
+export interface ParameterCommentInput {
+  parameter: string;
+  comment: string;
 }
 
 /** One of the employee's active projects and the managers who will review it. */
@@ -344,6 +358,8 @@ export interface ManagerReviewSubmitPayload {
   action: "SUBMIT" | "REJECT";
   kpi_ratings: KpiRating[];
   value_ratings: ValueRating[];
+  /** One overall comment per KPI parameter (required on SUBMIT). */
+  parameter_comments?: ParameterCommentInput[];
   comments: string;
 }
 

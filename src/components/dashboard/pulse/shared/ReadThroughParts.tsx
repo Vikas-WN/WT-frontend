@@ -23,6 +23,24 @@ export interface ReadKpiGroup {
   parameter: string | null;
   weight: number;
   lines: ReadLine[];
+  /** The overall comment on this parameter (undefined when there is no parameter to comment on). */
+  overall?: string;
+}
+
+/** The overall parameter comment above that parameter's KPI lines; amber when it's still missing. */
+function OverallLine({ text, onEdit }: { text: string; onEdit: () => void }) {
+  const written = text.trim().length > 0;
+  return (
+    <div className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border bg-[var(--wt-brand-soft)]/40 px-4 py-3 text-sm sm:px-5 @2xl:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)_3rem] @2xl:items-start">
+      <p className="font-semibold text-wt-text">Overall comment</p>
+      <p className={cn("line-clamp-3 leading-relaxed [overflow-wrap:anywhere]", written ? "text-wt-text-muted" : "font-medium text-amber-700 dark:text-amber-400")}>
+        {written ? text.trim() : "Not written yet"}
+      </p>
+      <button type="button" onClick={onEdit} className={cn(LINK, "min-h-8 justify-self-start @2xl:justify-self-end")}>
+        Edit
+      </button>
+    </div>
+  );
 }
 
 /** Whether a rating's reason is shown (and so expected) at this level. */
@@ -119,6 +137,9 @@ export function KpiReadSection({
               <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
             </span>
           </summary>
+          {group.overall !== undefined && group.lines[0] ? (
+            <OverallLine text={group.overall} onEdit={() => onEdit(group.lines[0].id)} />
+          ) : null}
           {group.lines.map((line) => (
             <Line key={line.id} line={line} reasonShown={reasonShown} onEdit={() => onEdit(line.id)} />
           ))}
