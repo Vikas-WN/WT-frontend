@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
 import { ALLOCATION_HISTORY_COPY, ALLOCATION_VIEW_OPTIONS } from "@/constants/allocationHistory";
-import { isListedAllocationRow, withTalentPoolLabel, type AllocationListView } from "@/utils/allocationList";
+import { isListedAllocationRowInEffect, withTalentPoolLabel, type AllocationListView } from "@/utils/allocationList";
 
 import { DataTable } from "@/components/dashboard/ui/DataTable";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
@@ -30,7 +30,7 @@ export function PeopleAllocationsPanel({
   // Current allocations (incl. the talent pool) vs. history: ended, deallocated, and people who have left.
   const [listView, setListView] = useState<AllocationListView>("current");
   const listed = useMemo(
-    () => allocations.filter((row) => isListedAllocationRow(row, listView)).map(withTalentPoolLabel),
+    () => allocations.filter((row) => isListedAllocationRowInEffect(row, listView)).map(withTalentPoolLabel),
     [allocations, listView]
   );
   const view = usePeopleAllocations(listed, projects);

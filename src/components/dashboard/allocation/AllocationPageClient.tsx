@@ -132,7 +132,7 @@ import {
   filterAllocationListBySearch,
   groupAllocationsByProject,
   isSystemProjectAllocationRow,
-  isListedAllocationRow,
+  isListedAllocationRowInEffect,
   type AllocationListView,
   isTalentPoolBenchRow,
   withTalentPoolLabel,
@@ -2525,7 +2525,7 @@ export function AllocationPageClient() {
     () =>
       // Client-project allocations plus people's current talent-pool rows (labelled "Talent pool").
       filterAllocationListBySearch(
-        allocations.filter((row) => isListedAllocationRow(row, allocationListView)).map(withTalentPoolLabel),
+        allocations.filter((row) => isListedAllocationRowInEffect(row, allocationListView)).map(withTalentPoolLabel),
         allocationListSearch
       ),
     [allocations, allocationListSearch, allocationListView]
