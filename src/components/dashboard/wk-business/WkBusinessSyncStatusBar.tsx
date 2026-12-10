@@ -17,7 +17,7 @@ export function WkBusinessSyncStatusBar({ canSync, onSynced }: { canSync: boolea
   if (!s) return null;
 
   const when = formatApiDateTimeDisplay(s.finished_at ?? s.started_at);
-  const failed = !s.configured || s.ok === false;
+  const failed = !s.configured || s.ok === false || Boolean(s.warning);
   const text = !s.configured
     ? COPY.notConfigured
     : s.ok === null
@@ -40,6 +40,7 @@ export function WkBusinessSyncStatusBar({ canSync, onSynced }: { canSync: boolea
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {text}
           {s.ok === false && s.error ? <span className="block text-xs">{s.error}</span> : null}
+          {s.ok !== false && s.warning ? <span className="block text-xs">{s.warning}</span> : null}
         </span>
       </p>
       {canSync && s.configured ? (
