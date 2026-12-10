@@ -32,12 +32,19 @@ export function PathToPromotionPanel() {
   }
 
   if (data.next_band_designations.length === 0) {
+    // Nothing to measure against yet (top band, or no KPIs defined for the next one): still show where the person
+    // stands, so Path to Promotion is never just an empty box.
     return (
-      <EmptyState
-        title={COPY.emptyTitle}
-        description={data.message ?? COPY.emptyFallback}
-        icon={<TrendingUp className="size-6" />}
-      />
+      <div className="space-y-4">
+        <BandJourney data={data} />
+        <div className="flex items-start gap-3 rounded-2xl border border-dashed border-wt-border p-4">
+          <TrendingUp className="mt-0.5 size-4 shrink-0 text-wt-text-faint" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-wt-text">{COPY.emptyTitle}</p>
+            <p className="mt-1 text-xs leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{data.message ?? COPY.emptyFallback}</p>
+          </div>
+        </div>
+      </div>
     );
   }
 

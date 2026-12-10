@@ -208,6 +208,12 @@
 /* ------------------------------------------------------------------ */
 /* Tailwind theme integration                                            */
 /* ------------------------------------------------------------------ */
+/* Extra breakpoint between lg (64rem) and xl (80rem): laptops from 1200px, incl. Windows at 125% scaling (~1229px).
+   A named one so it sorts correctly against lg/xl (an arbitrary min-[1200px] lost to lg in the generated CSS). */
+@theme {
+  --breakpoint-laptop: 75rem;
+}
+
 @theme inline {
   --color-wt-bg: var(--wt-bg);
   --color-wt-page-bg: var(--wt-page-bg);
