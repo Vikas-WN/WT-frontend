@@ -2461,6 +2461,56 @@ export function AllocationPageClient() {
     loadAllocationForecasting,
   ]);
 
+  // Row actions shared by the Allocation List and the People allocations table, so both behave the same.
+  /** Open the allocate dialog to edit one allocation row. */
+  function editAllocationRow(row: Record<string, unknown>) {
+    const allocationId = String(row.id ?? row.allocation_id ?? row.allocationId ?? "").trim();
+    const allocatedPercentCode = resolveAllocatedPercentFromRow(row);
+    const allocationType = String(row.allocation_type ?? row.allocationType ?? "DEPLOYABLE").trim().toUpperCase();
+    const billingStatus = String(row.billing_status ?? row.billingStatus ?? "BILLED").trim().toUpperCase();
+    const allowedTypes = ["DEPLOYABLE", "STAFFING", "LOCKED", "NONBILLABLE", "NONDEPLOYABLE", "OFFBOARDED"];
+    const allowedBilling = ["BILLED", "BUFFER", "INVESTMENT", "TALENT_POOL"] as const;
+    setAllocationForm((prev) => ({
+      ...prev,
+      allocation_id: allocationId,
+      employee_email: String(row.employee_email ?? row.employeeEmail ?? row.email ?? "").trim(),
+      project_code: String(row.project_code ?? row.projectCode ?? "").trim(),
+      role: String(row.role ?? "").trim(),
+      allocated_percent: allocatedPercentCode != null ? String(allocatedPercentCode) : "",
+      start_date: String(row.start_date ?? row.startDate ?? "").trim(),
+      end_date: String(row.end_date ?? row.endDate ?? "").trim(),
+      allocation_type: allowedTypes.includes(allocationType) ? allocationType : "DEPLOYABLE",
+      billing_status: (allowedBilling as readonly string[]).includes(billingStatus)
+        ? (billingStatus as (typeof allowedBilling)[number])
+        : "BILLED",
+      locked_in_date: String(row.locked_in_date ?? row.lockedInDate ?? ""),
+    }));
+    setEditingAllocationId(allocationId);
+    setAllocationHrSubTab("allocate");
+    setAllocateDialogOpen(true);
+  }
+
+  /** End one allocation (the talent-pool share is rebuilt by the API). */
+  function deallocateAllocationRow(row: Record<string, unknown>) {
+    const allocationId = String(row.id ?? row.allocation_id ?? row.allocationId ?? "").trim();
+    if (!allocationId) return;
+    runAction("Deallocate", async () => {
+      await hrmsService.deleteAllocation(allocationId);
+      setAllocations((prev) => prev.filter((r) => allocationRowId(r) !== allocationId));
+      setSelectedEmployeeAllocations((prev) =>
+        prev ? { ...prev, allocations: prev.allocations.filter((r) => allocationRowId(r) !== allocationId) } : null
+      );
+      invalidateAllocationDependentQueries(queryClient);
+      await loadAllocationsForHr();
+    });
+  }
+
+  /** Allocate someone from the talent pool: open the allocate form for them (billing left for HR to choose). */
+  function allocateFromTalentPoolRow(row: Record<string, unknown>) {
+    const email = String(row.employee_email ?? row.employeeEmail ?? row.email ?? "").trim();
+    if (email) router.push(`${DASHBOARD_ROUTES.allocation}?employeeEmail=${encodeURIComponent(email)}`);
+  }
+
   useEffect(() => {
     if (!hasHrAccess) return;
     const email =
@@ -3505,6 +3555,10 @@ export function AllocationPageClient() {
                                   projects={hrProjectRawRows as Array<Record<string, unknown>>}
                                   loading={allocationsLoading}
                                   error={allocationsLoadError}
+                                  busy={actionLoading}
+                                  onEdit={editAllocationRow}
+                                  onDeallocate={deallocateAllocationRow}
+                                  onAllocate={allocateFromTalentPoolRow}
                                 />
                               ) : null}
 
@@ -3644,37 +3698,11 @@ export function AllocationPageClient() {
                                                       const allocationId = String(
                                                         row.id ?? row.allocation_id ?? row.allocationId ?? ""
                                                       ).trim();
-                                                      const projectCode =
-                                                        group.projectCode ||
-                                                        String(
-                                                          row.project_code ?? row.projectCode ?? ""
-                                                        ).trim();
                                                       const employeeEmail = String(
                                                         row.employee_email ??
                                                           row.employeeEmail ??
                                                           row.email ??
                                                           ""
-                                                      ).trim();
-                                                      const role = String(row.role ?? "").trim();
-                                                      const allocatedPercentCode =
-                                                        resolveAllocatedPercentFromRow(
-                                                          row as Record<string, unknown>
-                                                        );
-                                                      const startDate = String(
-                                                        row.start_date ?? row.startDate ?? ""
-                                                      ).trim();
-                                                      const endDate = String(
-                                                        row.end_date ?? row.endDate ?? ""
-                                                      ).trim();
-                                                      const allocationType = String(
-                                                        row.allocation_type ??
-                                                          row.allocationType ??
-                                                          "DEPLOYABLE"
-                                                      ).trim();
-                                                      const billingStatus = String(
-                                                        row.billing_status ??
-                                                          row.billingStatus ??
-                                                          "BILLED"
                                                       ).trim();
                                                       const superseded = isSupersededAllocationRow(row);
                                                       const editable = isEditableAllocationRow(row);
@@ -3751,9 +3779,7 @@ export function AllocationPageClient() {
                                                                 disabled={!employeeEmail}
                                                                 onClick={(e) => {
                                                                   e.stopPropagation();
-                                                                  router.push(
-                                                                    `${DASHBOARD_ROUTES.allocation}?employeeEmail=${encodeURIComponent(employeeEmail)}`
-                                                                  );
+                                                                  allocateFromTalentPoolRow(row as Record<string, unknown>);
                                                                 }}
                                                               >
                                                                 Allocate
@@ -3774,61 +3800,7 @@ export function AllocationPageClient() {
                                                                 disabled={actionLoading || !editable}
                                                                 onClick={(e) => {
                                                                   e.stopPropagation();
-                                                                  setAllocationForm((prev) => ({
-                                                                    ...prev,
-                                                                    allocation_id: allocationId,
-                                                                    employee_email: employeeEmail,
-                                                                    project_code: projectCode,
-                                                                    role,
-                                                                    allocated_percent:
-                                                                      allocatedPercentCode != null
-                                                                        ? String(allocatedPercentCode)
-                                                                        : "",
-                                                                    start_date: startDate,
-                                                                    end_date: endDate,
-                                                                    allocation_type: (() => {
-                                                                      const upper =
-                                                                        allocationType.toUpperCase();
-                                                                      const allowed = [
-                                                                        "DEPLOYABLE",
-                                                                        "STAFFING",
-                                                                        "LOCKED",
-                                                                        "NONBILLABLE",
-                                                                        "NONDEPLOYABLE",
-                                                                        "OFFBOARDED",
-                                                                      ];
-                                                                      return allowed.includes(upper)
-                                                                        ? upper
-                                                                        : "DEPLOYABLE";
-                                                                    })(),
-                                                                    billing_status: (() => {
-                                                                      const upper =
-                                                                        billingStatus.toUpperCase();
-                                                                      if (
-                                                                        [
-                                                                          "BILLED",
-                                                                          "BUFFER",
-                                                                          "INVESTMENT",
-                                                                          "TALENT_POOL",
-                                                                        ].includes(upper)
-                                                                      ) {
-                                                                        return upper as
-                                                                          | "BILLED"
-                                                                          | "BUFFER"
-                                                                          | "INVESTMENT"
-                                                                          | "TALENT_POOL";
-                                                                      }
-                                                                      return "BILLED";
-                                                                    })(),
-                                                                    locked_in_date: String(
-                                                                      row.locked_in_date ??
-                                                                        row.lockedInDate ??
-                                                                        ""
-                                                                    ),
-                                                                  }));
-                                                                  setEditingAllocationId(allocationId);
-                                                                  setAllocationHrSubTab("allocate");
-                                                                  setAllocateDialogOpen(true);
+                                                                  editAllocationRow(row as Record<string, unknown>);
                                                                 }}
                                                               >
                                                                 <IconPencil />
@@ -3851,38 +3823,7 @@ export function AllocationPageClient() {
                                                                 }
                                                                 onClick={(e) => {
                                                                   e.stopPropagation();
-                                                                  runAction("Deallocate", async () => {
-                                                                    await hrmsService.deleteAllocation(
-                                                                      allocationId
-                                                                    );
-                                                                    setAllocations((prev) =>
-                                                                      prev.filter(
-                                                                        (r) =>
-                                                                          allocationRowId(r) !==
-                                                                          allocationId
-                                                                      )
-                                                                    );
-                                                                    setSelectedEmployeeAllocations(
-                                                                      (prev) =>
-                                                                        prev
-                                                                          ? {
-                                                                              ...prev,
-                                                                              allocations:
-                                                                                prev.allocations.filter(
-                                                                                  (r) =>
-                                                                                    allocationRowId(
-                                                                                      r
-                                                                                    ) !==
-                                                                                    allocationId
-                                                                                ),
-                                                                            }
-                                                                          : null
-                                                                    );
-                                                                    invalidateAllocationDependentQueries(
-                                                                      queryClient
-                                                                    );
-                                                                    await loadAllocationsForHr();
-                                                                  });
+                                                                  deallocateAllocationRow(row as Record<string, unknown>);
                                                                 }}
                                                               >
                                                                 <IconTrash />
