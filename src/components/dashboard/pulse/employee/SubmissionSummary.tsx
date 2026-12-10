@@ -37,8 +37,9 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
   const meta = statusMeta(submission.review_status);
   const approved = submission.review_status === "APPROVED";
   const params = hasKpiParameters(submission.kpi_details);
-  // The manager's ratings and reasons are for the employee only once the review has gone on to HR.
-  const showManager = approved || submission.review_status === "MANAGER_SUBMITTED";
+  // The manager's ratings, reasons and comments reach the employee only once HR has approved the review (the API also
+  // withholds them before that).
+  const showManager = approved;
   const evaluation = submission.manager_evaluation;
   const mine = new Map(submission.kpi_ratings.map((r) => [r.kpi_id, r]));
 
