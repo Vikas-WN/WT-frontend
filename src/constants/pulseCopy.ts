@@ -42,6 +42,13 @@ export const PULSE_COPY = {
   reviewersNone: "Pick at least one manager to review you.",
   goesToManagers: (count: number) =>
     count > 1 ? ", together. They talk it over and one of them sends the final review." : ", who sends the final review.",
+  parameterCommentTitle: (parameter: string) => `Overall comment · ${parameter}`,
+  parameterCommentHint: "Sum up this parameter for the month in a sentence or two — on top of each KPI's reason.",
+  parameterCommentPlaceholder: (parameter: string) => `Your overall view of ${parameter} this month (at least 20 characters)`,
+  parameterCommentEmployeeLabel: (firstName: string) => `${firstName}'s overall comment`,
+  parameterCommentEmployeeNone: "No overall comment.",
+  parameterCommentDone: "Done",
+  parameterCommentMore: (n: number) => `${n} more characters`,
   discussionTab: "Discussion",
   discussionPrivacy: "Only the managers reviewing this and HR can see the discussion — never the employee.",
   discussionEmpty: "No messages yet. Say where you agree or differ before one of you sends the final review.",

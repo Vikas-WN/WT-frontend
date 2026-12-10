@@ -28,6 +28,7 @@ export function ManagerReadThrough({
     parameter: group.parameter,
     weight: group.weight,
     lines: group.items.map((kpi) => ({ id: kpi.id, title: kpi.kpi_name, rating: fields.kpi[kpi.id] ?? null, reason: fields.kpiComments[kpi.id] ?? "" })),
+    overall: group.parameter ? (fields.parameterComments[group.parameter] ?? "") : undefined,
   }));
   const themes = ratedValueThemes(submission);
   return (

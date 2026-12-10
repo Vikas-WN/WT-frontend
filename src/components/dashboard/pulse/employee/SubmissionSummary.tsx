@@ -14,6 +14,25 @@ import type { MonthlySubmissionItem } from "@/types/kpi";
 /** Read-only view of one month's review: progress, scores, and the ratings
  *  side by side (yours | your manager's). Used once the review has left the
  *  employee, and for months whose window has closed. */
+/** Under a parameter's ratings: the employee's overall comment on it and, once shown, the manager's. */
+function ParameterOverall({ mine, manager }: { mine: string; manager: string | null }) {
+  if (!mine.trim() && !manager?.trim()) return null;
+  return (
+    <div className="grid gap-3 border-t border-wt-border bg-wt-surface-2/40 px-4 py-3 text-sm sm:grid-cols-2">
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">{COPY.myOverallComment}</p>
+        <p className="mt-1 whitespace-pre-wrap leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{mine.trim() || "—"}</p>
+      </div>
+      {manager !== null ? (
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">{COPY.managerOverallComment}</p>
+          <p className="mt-1 whitespace-pre-wrap leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{manager.trim() || "—"}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SubmissionSummary({ submission }: { submission: MonthlySubmissionItem }) {
   const meta = statusMeta(submission.review_status);
   const approved = submission.review_status === "APPROVED";
@@ -25,6 +44,7 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
 
   const kpiGroups = groupKpisByParameter(submission.kpi_details).map((group) => ({
     key: group.parameter ?? "_none",
+    parameter: group.parameter,
     title: params ? (group.parameter ?? COPY.otherParameter) : COPY.columns.kpi,
     lines: group.items.map((kpi): RatingLine => ({
       id: String(kpi.id),
@@ -77,7 +97,15 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
 
       <section className="rounded-2xl border border-wt-border bg-wt-surface-1">
         {kpiGroups.map((group) => (
-          <RatingSection key={group.key} title={group.title} lines={group.lines} showManager={showManager} />
+          <div key={group.key}>
+            <RatingSection title={group.title} lines={group.lines} showManager={showManager} />
+            {params && group.parameter ? (
+              <ParameterOverall
+                mine={submission.parameter_comments?.[group.parameter] ?? ""}
+                manager={showManager ? (evaluation?.parameter_comments?.[group.parameter] ?? "") : null}
+              />
+            ) : null}
+          </div>
         ))}
         {valueLines.length > 0 ? <RatingSection title={COPY.valuesHeading} lines={valueLines} showManager={showManager} /> : null}
         {!showManager ? <p className="border-t border-wt-border px-4 py-2.5 text-xs text-wt-text-muted">{COPY.managerPending}</p> : null}

@@ -139,6 +139,16 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     [ctx.projectRows]
   );
 
+  // The overall comment on one KPI parameter; an empty one is kept (the API ignores it and the checklist asks for it).
+  const setParameterComment = useCallback(
+    (parameter: string, comment: string) =>
+      setForm((f) => ({
+        ...f,
+        parameter_comments: [...(f.parameter_comments ?? []).filter((p) => p.parameter !== parameter), { parameter, comment }],
+      })),
+    []
+  );
+
   // The managers chosen to review this self-review.
   const setManagers = useCallback(
     (ids: number[]) => setForm((f) => ({ ...f, selected_manager_ids: [...new Set(ids)] })),
@@ -257,7 +267,7 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     saveState,
     conflict,
     submitting: submit.isPending,
-    actions: { toggleProject, toggleManager, setProjects, setManagers, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
+    actions: { toggleProject, toggleManager, setProjects, setManagers, setParameterComment, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
   };
 }
 

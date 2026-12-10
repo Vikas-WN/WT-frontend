@@ -36,3 +36,14 @@ export function formatWeight(value: number | string): string {
   const n = Math.round((Number(value) || 0) * 100) / 100;
   return `${n}%`;
 }
+
+/** The KPI parameters these KPIs roll up to, each once, in first-seen order — the ones that need an overall comment.
+ *  KPIs without a parameter add none (matches the API's `_kpi_parameters`). */
+export function kpiParameterNames(rows: ReadonlyArray<{ parameter?: string | null }>): string[] {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const name = String(row.parameter ?? "").trim();
+    if (name) seen.add(name);
+  }
+  return [...seen];
+}

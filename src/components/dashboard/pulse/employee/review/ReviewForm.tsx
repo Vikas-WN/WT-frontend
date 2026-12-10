@@ -92,6 +92,14 @@ export function ReviewForm({
   const jumpTo = (group: ChecklistGroup, item: ChecklistItem) => {
     const [kind, rawId] = item.key.split(":");
     const stepId = REVIEW_STEPS[group.step ?? 0]?.id ?? "work";
+    // An overall parameter comment opens that parameter's screen (via its first KPI) — the comment is at its end.
+    if (kind === "parameter") {
+      const name = item.key.slice(item.key.indexOf(":") + 1);
+      const first = ctx.kpiRows.find((k) => (k.parameter ?? "").trim() === name);
+      setTarget(first ? { step: "kpis", key: first.id, nonce: (target?.nonce ?? 0) + 1 } : null);
+      setStep("kpis");
+      return;
+    }
     const id = Number(rawId);
     setTarget(
       kind === "kpi" || kind === "value"

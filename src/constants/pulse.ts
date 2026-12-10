@@ -53,3 +53,6 @@ export const PULSE_DISCUSSION_POLL_MS = 10_000;
 
 /** Longest discussion message (matches the API's REVIEW_DISCUSSION_MESSAGE_MAX). */
 export const PULSE_DISCUSSION_MESSAGE_MAX = 2000;
+
+/** Longest comment the API accepts on a KPI, value or parameter (MAX_ITEM_COMMENT_LENGTH). */
+export const MAX_ITEM_COMMENT_LENGTH_UI = 1000;
