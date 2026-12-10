@@ -38,7 +38,8 @@ export function BandJourney({ data }: { data: NextBandKpisData }) {
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <BandCard label={COPY.currentLabel} band={orNotSet(data.current_band)} />
         <ArrowRight aria-hidden className="size-5 shrink-0 self-center text-wt-text-muted max-sm:rotate-90" />
-        <BandCard label={COPY.nextLabel} band={orNotSet(data.next_band)} highlight />
+        {/* No higher band (top of the ladder, or none defined yet): a dash, the reason is shown below the card. */}
+        <BandCard label={COPY.nextLabel} band={data.next_band?.trim() || "—"} highlight />
       </div>
       <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:grid-cols-2 sm:p-5">
         <Fact label={COPY.departmentLabel} value={orNotSet(data.department)} />
