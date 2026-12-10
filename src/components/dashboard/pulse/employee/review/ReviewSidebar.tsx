@@ -58,7 +58,7 @@ export function ReviewSidebar({
         </ScoreRing>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">Self review</p>
-          <h2 className="truncate text-base font-semibold text-wt-text">{formatMonthLabel(month)}</h2>
+          <h2 className="text-base font-semibold leading-tight text-wt-text">{formatMonthLabel(month)}</h2>
           <SaveIndicator state={saveState} />
         </div>
       </div>
@@ -71,7 +71,7 @@ export function ReviewSidebar({
         >
           <span className="text-[11px] font-semibold uppercase tracking-wide opacity-85">Continue where you left off</span>
           <span className="flex w-full items-center justify-between gap-2 text-sm font-semibold">
-            <span className="truncate">{nextName}</span>
+            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{nextName}</span>
             <ArrowRight className="size-4 shrink-0" aria-hidden />
           </span>
           {nextWhat ? <span className="text-xs opacity-90">{needsPhrase(nextWhat)}</span> : null}
@@ -105,7 +105,7 @@ export function ReviewSidebar({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn("block text-sm font-medium", isActive ? "text-wt-text" : "text-wt-text-muted")}>{step.title}</span>
-                    <span className="block truncate text-[11px] text-wt-text-faint">{step.hint}</span>
+                    <span className="line-clamp-2 block text-[11px] leading-snug text-wt-text-faint">{step.hint}</span>
                   </span>
                   {p.total > 1 ? <span className="text-[11px] tabular-nums text-wt-text-muted">{p.done}/{p.total}</span> : null}
                 </button>
