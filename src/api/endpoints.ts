@@ -83,6 +83,8 @@ export const endpoints = {
   project: {
     createOne: `${api}/project`,
     types: `${api}/project/types`,
+    /** GET last WK Business sync of clients + projects; POST runs one now (HR/Admin). */
+    wkSync: `${api}/project/wk-sync`,
     createBulk: `${api}/projects`,
     list: `${api}/projects`,
     listAll: `${api}/projects/all`,
