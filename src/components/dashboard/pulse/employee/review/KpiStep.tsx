@@ -2,9 +2,10 @@
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ExplainedRatingRow, explainedRowDomId } from "@/components/dashboard/pulse/ExplainedRatingRow";
-import type { ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { parameterCommentOf, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { ParameterScreens, type ParameterGroup } from "@/components/dashboard/pulse/shared/ParameterScreens";
+import { ParameterCommentField } from "@/components/dashboard/pulse/shared/ParameterCommentField";
 import { formatWeight, groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
 import { isSelfExplained } from "@/utils/pulseChecklist";
 import type { KpiDefinitionItem } from "@/types/kpi";
@@ -60,8 +61,8 @@ export function KpiStep({
       label="KPI"
       beforeFirst={{ label: "Work & wins", onClick: onBack }}
       afterLast={{ label: "Webknot values", onClick: onNext }}
-      render={(group) =>
-        group.units.map((kpi) => {
+      render={(group) => [
+        ...group.units.map((kpi) => {
           const entry = entryOf(kpi.id);
           return (
             <ExplainedRatingRow
@@ -77,8 +78,17 @@ export function KpiStep({
               onComment={(comment) => api.actions.setKpi(kpi.id, { comment })}
             />
           );
-        })
-      }
+        }),
+        // One overall comment per parameter, after its KPIs (KPIs without a parameter have none).
+        withParameters && group.units[0]?.parameter ? (
+          <ParameterCommentField
+            key={`parameter:${group.title}`}
+            parameter={group.title}
+            value={parameterCommentOf(api.form, group.title)}
+            onChange={(comment) => api.actions.setParameterComment(group.title, comment)}
+          />
+        ) : null,
+      ]}
     />
   );
 }

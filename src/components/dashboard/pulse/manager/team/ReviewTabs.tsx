@@ -6,6 +6,7 @@ import { SideBySideRow } from "@/components/dashboard/pulse/manager/SideBySideRo
 import type { ManagerReviewDraftApi } from "@/components/dashboard/pulse/manager/useManagerReviewDraft";
 import { ThemeCards } from "@/components/dashboard/pulse/shared/ThemeCards";
 import { ParameterScreens, type ParameterGroup } from "@/components/dashboard/pulse/shared/ParameterScreens";
+import { ParameterCommentField } from "@/components/dashboard/pulse/shared/ParameterCommentField";
 import { formatWeight, groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
 import { groupValuesIntoThemes, themeAnswer, type ValueEntry, type ValueTheme } from "@/utils/valueThemes";
 import { isExplained, MANAGER_KPI_COMMENT_REQUIRED_ABOVE } from "@/utils/pulseChecklist";
@@ -70,8 +71,8 @@ export function KpiTab({
       isDone={(kpi) => isExplained(draft.fields.kpi[kpi.id], draft.fields.kpiComments[kpi.id], MANAGER_KPI_COMMENT_REQUIRED_ABOVE)}
       label="KPI"
       afterLast={afterLast}
-      render={(group) =>
-        group.units.map((kpi) => (
+      render={(group) => [
+        ...group.units.map((kpi) => (
           <SideBySideRow
             key={kpi.id}
             domId={explainedRowDomId("kpi", kpi.id)}
@@ -88,8 +89,20 @@ export function KpiTab({
             commentRequiredAbove={MANAGER_KPI_COMMENT_REQUIRED_ABOVE}
             employeeFirstName={employeeFirstName(submission)}
           />
-        ))
-      }
+        )),
+        // The employee's overall comment on this parameter beside the manager's own (shared with the co-managers).
+        withParameters && group.units[0]?.parameter ? (
+          <ParameterCommentField
+            key={`parameter:${group.title}`}
+            parameter={group.title}
+            value={draft.fields.parameterComments[group.title] ?? ""}
+            onChange={(comment) => draft.commentParameter(group.title, comment)}
+            disabled={readOnly}
+            employeeComment={submission.parameter_comments?.[group.title] ?? ""}
+            employeeFirstName={employeeFirstName(submission)}
+          />
+        ) : null,
+      ]}
     />
   );
 }

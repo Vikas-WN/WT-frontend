@@ -11,11 +11,13 @@ export interface ReviewFields {
   /** Why each rating was given — a comment can be written before the rating is chosen. */
   kpiComments: Record<number, string>;
   valueComments: Record<number, string>;
+  /** The overall comment on each KPI parameter, keyed by parameter name. */
+  parameterComments: Record<string, string>;
   comments: string;
 }
 
 /** Fields this manager has changed locally and the server has not acknowledged yet. */
-export type DirtyKey = `k:${number}` | `v:${number}` | `kc:${number}` | `vc:${number}` | "comments";
+export type DirtyKey = `k:${number}` | `v:${number}` | `kc:${number}` | `vc:${number}` | `pc:${string}` | "comments";
 
 /** Structural subset of the API's `ManagerReviewDraft`. */
 export interface RemoteDraftLike {
@@ -23,6 +25,7 @@ export interface RemoteDraftLike {
   value_ratings: Record<string, number>;
   kpi_comments?: Record<string, string>;
   value_comments?: Record<string, string>;
+  parameter_comments?: Record<string, string>;
   comments: string;
   version: number;
 }
@@ -32,10 +35,11 @@ export interface DraftPatch {
   value_ratings: Array<{ value_id: number; rating: number; comment: string }>;
   kpi_comments: Array<{ id: number; comment: string }>;
   value_comments: Array<{ id: number; comment: string }>;
+  parameter_comments: Array<{ parameter: string; comment: string }>;
   comments?: string;
 }
 
-export const EMPTY_FIELDS: ReviewFields = { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, comments: "" };
+export const EMPTY_FIELDS: ReviewFields = { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, parameterComments: {}, comments: "" };
 
 function toNumberKeyed(record: Record<string, number>): Record<number, number> {
   const out: Record<number, number> = {};
@@ -56,12 +60,13 @@ function toTextKeyed(record: Record<string, string> | undefined): Record<number,
 }
 
 export function fieldsFromDraft(draft: RemoteDraftLike | null | undefined): ReviewFields {
-  if (!draft) return { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, comments: "" };
+  if (!draft) return { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, parameterComments: {}, comments: "" };
   return {
     kpi: toNumberKeyed(draft.kpi_ratings),
     values: toNumberKeyed(draft.value_ratings),
     kpiComments: toTextKeyed(draft.kpi_comments),
     valueComments: toTextKeyed(draft.value_comments),
+    parameterComments: { ...(draft.parameter_comments ?? {}) },
     comments: draft.comments ?? "",
   };
 }
@@ -95,16 +100,23 @@ export function mergeRemoteDraft(
   for (const [key, text] of Object.entries(incoming.valueComments)) {
     if (!dirty.has(`vc:${key}` as DirtyKey)) valueComments[Number(key)] = text;
   }
+  const parameterComments = { ...local.parameterComments };
+  for (const [name, text] of Object.entries(incoming.parameterComments)) {
+    if (!dirty.has(`pc:${name}`)) parameterComments[name] = text;
+  }
   const comments = dirty.has("comments") ? local.comments : remote.version > 0 ? incoming.comments : local.comments;
-  return { kpi, values, kpiComments, valueComments, comments };
+  return { kpi, values, kpiComments, valueComments, parameterComments, comments };
 }
 
 /** The request body for exactly the dirty fields — nothing else is overwritten. */
 export function buildPatch(fields: ReviewFields, dirty: ReadonlySet<DirtyKey>): DraftPatch {
-  const patch: DraftPatch = { kpi_ratings: [], value_ratings: [], kpi_comments: [], value_comments: [] };
+  const patch: DraftPatch = { kpi_ratings: [], value_ratings: [], kpi_comments: [], value_comments: [], parameter_comments: [] };
   for (const key of dirty) {
     const id = Number(key.slice(key.indexOf(":") + 1));
-    if (key === "comments") {
+    if (key.startsWith("pc:")) {
+      const name = key.slice(3);
+      patch.parameter_comments.push({ parameter: name, comment: fields.parameterComments[name] ?? "" });
+    } else if (key === "comments") {
       patch.comments = fields.comments;
     } else if (key.startsWith("kc:")) {
       patch.kpi_comments.push({ id, comment: fields.kpiComments[id] ?? "" });
@@ -125,6 +137,7 @@ export function isEmptyPatch(patch: DraftPatch): boolean {
     patch.value_ratings.length === 0 &&
     patch.kpi_comments.length === 0 &&
     patch.value_comments.length === 0 &&
+    patch.parameter_comments.length === 0 &&
     patch.comments === undefined
   );
 }
@@ -142,8 +155,9 @@ export function settleDirty(
   const stillDirty = new Set<DirtyKey>();
   for (const key of dirty) {
     const id = Number(key.slice(key.indexOf(":") + 1));
-    const changedSince =
-      key === "comments"
+    const changedSince = key.startsWith("pc:")
+      ? current.parameterComments[key.slice(3)] !== sent.parameterComments[key.slice(3)]
+      : key === "comments"
         ? current.comments !== sent.comments
         : key.startsWith("kc:")
           ? current.kpiComments[id] !== sent.kpiComments[id]
@@ -164,6 +178,7 @@ export function snapshotFields(fields: ReviewFields): ReviewFields {
     values: { ...fields.values },
     kpiComments: { ...fields.kpiComments },
     valueComments: { ...fields.valueComments },
+    parameterComments: { ...fields.parameterComments },
     comments: fields.comments,
   };
 }

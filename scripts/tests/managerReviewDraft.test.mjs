@@ -13,7 +13,7 @@ const none = new Set();
 test("another manager's ratings appear for fields I have not touched", () => {
   const local = { kpi: { 1: 3 }, values: {}, kpiComments: {}, valueComments: {}, comments: "" };
   const out = mergeRemoteDraft(local, remote({ "1": 4, "2": 5 }, { "7": 3 }, "Agreed offline", 2), none);
-  assert.deepEqual(out, { kpi: { 1: 4, 2: 5 }, values: { 7: 3 }, kpiComments: {}, valueComments: {}, comments: "Agreed offline" });
+  assert.deepEqual(out, { kpi: { 1: 4, 2: 5 }, values: { 7: 3 }, kpiComments: {}, valueComments: {}, parameterComments: {}, comments: "Agreed offline" });
 });
 
 test("a field I am changing right now is not overwritten by the poll", () => {
@@ -40,7 +40,7 @@ test("no remote draft yet leaves local untouched; an unversioned draft does not 
 test("the patch carries only what changed, so co-managers' other ratings are not sent", () => {
   const fields = { kpi: { 1: 4, 2: 5, 3: 2 }, values: { 7: 3 }, kpiComments: { 2: "why" }, valueComments: {}, comments: "c" };
   const patch = buildPatch(fields, new Set(["k:2", "v:7"]));
-  assert.deepEqual(patch, { kpi_ratings: [{ kpi_id: 2, rating: 5 }], value_ratings: [{ value_id: 7, rating: 3, comment: "" }], kpi_comments: [], value_comments: [] });
+  assert.deepEqual(patch, { kpi_ratings: [{ kpi_id: 2, rating: 5 }], value_ratings: [{ value_id: 7, rating: 3, comment: "" }], kpi_comments: [], value_comments: [], parameter_comments: [] });
   assert.equal(isEmptyPatch(patch), false);
   assert.equal(isEmptyPatch(buildPatch(fields, none)), true);
   assert.equal(buildPatch(fields, new Set(["comments"])).comments, "c");
@@ -99,4 +99,25 @@ test("an old draft with no comment fields still loads", () => {
   const f = fieldsFromDraft({ kpi_ratings: { "1": 4 }, value_ratings: {}, comments: "c", version: 1 });
   assert.deepEqual(f.kpiComments, {});
   assert.deepEqual(f.valueComments, {});
+});
+
+test("a co-manager's parameter comment arrives, but not over the one I am typing", () => {
+  const local = { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, parameterComments: { Delivery: "my draft" }, comments: "" };
+  const incoming = { ...remote({}), parameter_comments: { Delivery: "theirs", Engineering: "their view" } };
+  const out = mergeRemoteDraft(local, incoming, new Set(["pc:Delivery"]));
+  assert.deepEqual(out.parameterComments, { Delivery: "my draft", Engineering: "their view" });
+});
+
+test("only the parameter comments I changed are sent, by parameter name", () => {
+  const fields = { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, parameterComments: { "Technical Excellence": "Strong month", Delivery: "x" }, comments: "" };
+  const patch = buildPatch(fields, new Set(["pc:Technical Excellence"]));
+  assert.deepEqual(patch.parameter_comments, [{ parameter: "Technical Excellence", comment: "Strong month" }]);
+  assert.equal(isEmptyPatch(patch), false);
+});
+
+test("a parameter comment edited again while saving stays unsent", () => {
+  const sent = { kpi: {}, values: {}, kpiComments: {}, valueComments: {}, parameterComments: { Delivery: "v1" }, comments: "" };
+  const now = { ...sent, parameterComments: { Delivery: "v2" } };
+  assert.deepEqual([...settleDirty(new Set(["pc:Delivery"]), sent, now)], ["pc:Delivery"]);
+  assert.deepEqual([...settleDirty(new Set(["pc:Delivery"]), sent, sent)], []);
 });
