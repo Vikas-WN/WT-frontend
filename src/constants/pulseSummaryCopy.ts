@@ -10,7 +10,7 @@ export const PULSE_SUMMARY_COPY = {
   myOverallComment: "Your overall comment",
   managerOverallComment: "Manager's overall comment",
   managerPendingShort: "Not shared yet.",
-  managerPending: "Visible once your manager sends the review to HR.",
+  managerPending: "Your manager's ratings and comments appear here once HR approves the review.",
   noReason: "No comment was added.",
   rated: (count: number, total: number) => `${count} of ${total} rated`,
 } as const;
