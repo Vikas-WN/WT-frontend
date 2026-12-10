@@ -5,12 +5,12 @@ import { TrendingUp } from "lucide-react";
 import { PathToPromotionPanel } from "@/components/dashboard/pulse/employee/promotion/PathToPromotionPanel";
 import { NEXT_BAND_KPIS_COPY as COPY } from "@/constants/nextBandKpis";
 
-/** The third column of My review on 2xl screens: the next band's KPIs stay beside the form, scrolling on their own. */
+/** The right-hand column of My review on every desktop width (lg and up): the next band's KPIs stay beside the form, scrolling on their own. */
 export function PathToPromotionAside() {
   return (
     <aside
       aria-label={COPY.title}
-      className="sticky top-4 hidden max-h-[calc(100dvh-6rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 2xl:flex"
+      className="sticky top-4 hidden max-h-[calc(100dvh-6rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 lg:flex"
     >
       <header className="flex items-center gap-3 border-b border-wt-border px-4 py-3">
         <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--wt-brand)] text-[var(--wt-brand-text)]">
