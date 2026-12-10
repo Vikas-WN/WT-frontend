@@ -5,6 +5,15 @@ export { ALL_FILTER, NO_STATUS_FILTER };
 
 /** Wording for the People allocations list (one row per employee allocation, with filters). */
 export const PEOPLE_ALLOCATIONS_COPY = {
+  actions: "Actions",
+  edit: (name: string) => `Edit ${name}'s allocation`,
+  deallocate: (name: string) => `Deallocate ${name}`,
+  allocate: "Allocate",
+  superseded: "Superseded by a newer row; edit that one",
+  confirmDeallocateTitle: (name: string, project: string) => `Deallocate ${name} from ${project}?`,
+  confirmDeallocateBody:
+    "The allocation ends today and the person's talent-pool share is rebuilt to fill the freed time. You can allocate them again any time.",
+  confirmDeallocate: "Deallocate",
   tab: "People allocations",
   title: "People allocations",
   description: "Every employee allocation in one list. Narrow it by end date, status, allocation type, project or client.",
