@@ -17,6 +17,7 @@ import { ReviewSidebar } from "@/components/dashboard/pulse/employee/review/Revi
 import { SubmissionChecklist } from "@/components/dashboard/pulse/SubmissionChecklist";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { ChecklistGroup, ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 
@@ -134,14 +135,16 @@ export function ReviewForm({
   return (
     <div
       className={
-        // A third column only from 2xl: on a 1280–1535px laptop it left the form ~480px wide and cut off its labels.
+        // Path to Promotion is a right-hand column on every desktop width (product decision, 2026-12-10). Three columns
+        // (journey | form | promotion) only from 2xl; between lg and 2xl the journey panel gives way to the progress
+        // header and step bar above the form, so the form keeps a usable width beside the promotion column.
         showPromotion
-          ? "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
+          ? "grid grid-cols-1 min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
           : "grid grid-cols-1 min-w-0 items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)]"
       }
     >
       {/* Wide screens: the journey panel on the left replaces the header, stepper and "What's left" above the form. */}
-      <div className="hidden xl:block">
+      <div className={showPromotion ? "hidden 2xl:block" : "hidden xl:block"}>
         <ReviewSidebar
           month={initial.month}
           active={step}
@@ -157,10 +160,10 @@ export function ReviewForm({
       <div className="min-w-0 space-y-4">
         {api.conflict ? <ConflictNotice onReload={onReload} /> : null}
         {needsRevision ? <RevisionNotice submission={initial} /> : null}
-        {/* Below 2xl there is no third column, so the same content shows as a banner above the form. */}
-        {showPromotion ? <PathToPromotionCard className="2xl:hidden" /> : null}
+        {/* Phones and tablets (below lg) have no room for the promotion column: the same content as a banner. */}
+        {showPromotion ? <PathToPromotionCard className="lg:hidden" /> : null}
 
-        <div className="space-y-4 xl:hidden">
+        <div className={cn("space-y-4", showPromotion ? "2xl:hidden" : "xl:hidden")}>
           <ReviewHero
             month={initial.month}
             done={progress.overall.done}
@@ -174,7 +177,7 @@ export function ReviewForm({
         </div>
 
         {step !== "submit" && !progress.canSubmit ? (
-          <details className="group rounded-xl border border-wt-border bg-wt-surface-1 xl:hidden">
+          <details className={cn("group rounded-xl border border-wt-border bg-wt-surface-1", showPromotion ? "2xl:hidden" : "xl:hidden")}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-wt-text [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 truncate">
                 {PULSE_COPY.checklistTitle} <span className="font-normal text-wt-text-muted">· {progress.missing.length} to go</span>
