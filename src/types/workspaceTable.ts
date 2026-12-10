@@ -17,5 +17,9 @@ export type WorkspaceTableProps = {
   resetPaginationKeys?: readonly unknown[];
   maxHeightClass?: string;
   scrollChain?: boolean;
+  /** Options for one row (buttons). Adds an "Actions" column pinned to the right on desktop, and a footer on each
+   *  record on phones, so they stay reachable when the table scrolls sideways. Omit for a read-only table. */
+  rowActions?: (row: WorkspaceRecord) => ReactNode;
+  rowActionsLabel?: string;
 };
-export type RecordListProps = { columns: string[]; rows: WorkspaceRecord[] };
+export type RecordListProps = { columns: string[]; rows: WorkspaceRecord[]; rowActions?: (row: WorkspaceRecord) => ReactNode };
