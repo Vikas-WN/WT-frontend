@@ -10,5 +10,10 @@ export interface WkBusinessSyncStatus {
   clients_fetched: number;
   projects_fetched: number;
   projects_changed: number;
+  clients_changed?: number;
+  clients_deactivated?: number;
+  projects_deactivated?: number;
   error: string | null;
+  /** Didn't fail the run, e.g. removals skipped because WK returned too few rows. */
+  warning?: string | null;
 }
