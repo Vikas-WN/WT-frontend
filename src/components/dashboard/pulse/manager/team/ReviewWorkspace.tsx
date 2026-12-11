@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckCircle2, Undo2, Users } from "lucide-react";
 
 import { DiscussionTab } from "@/components/dashboard/pulse/manager/team/DiscussionTab";
@@ -92,6 +92,12 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
   const [confirming, setConfirming] = useState(false);
   // A request from "What's left" to open one KPI or value theme on its parameter's screen.
   const [target, setTarget] = useState<{ key: number; nonce: number } | null>(null);
+  // Which decision is being sent, from the click until the request settles — covering the draft flush before
+  // review.mutate, when review.isPending is still false. The ref blocks a second click before the re-render lands.
+  const [sending, setSending] = useState<"SUBMIT" | "REJECT" | null>(null);
+  const sendingRef = useRef(false);
+  // What the manager is typing in the Discussion tab; kept here so switching tabs doesn't lose it.
+  const [discussionDraft, setDiscussionDraft] = useState("");
   const { fields, decided } = draft;
   const readOnly = decided !== null || !canAct;
   const themes = ratedValueThemes(submission);
@@ -150,7 +156,19 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
     setConfirming(false);
     if (action === "REJECT" && fields.comments.trim().length < MIN_SEND_BACK_COMMENT) return notifyError("Add at least 10 characters of feedback before sending this back.");
     if (action === "SUBMIT" && !summary.complete) return notifyError(`${summary.remaining} item(s) still need a rating and a reason — see What's left.`);
-    await draft.flush(); // the shared draft is current before it becomes final
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(action);
+    const settle = () => {
+      sendingRef.current = false;
+      setSending(null);
+    };
+    try {
+      await draft.flush(); // the shared draft is current before it becomes final
+    } catch {
+      settle();
+      return notifyError("Couldn't save your latest changes. Please try again.");
+    }
     review.mutate(
       {
         id: submission.id,
@@ -162,10 +180,10 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
           comments: fields.comments,
         },
       },
-      { onSuccess: onDone }
+      { onSuccess: onDone, onSettled: settle }
     );
   };
-  const busy = review.isPending ? review.variables?.payload.action : null;
+  const busy = sending ?? (review.isPending ? review.variables?.payload.action : null);
   const tabs: { id: ReviewTab; label: string; badge?: string }[] = [
     { id: "kpis", label: "KPIs", badge: `${checklist.filter((g) => g.key === "kpis" || g.key === "parameters").flatMap((g) => g.items).filter((i) => i.done).length}/${checklist.filter((g) => g.key === "kpis" || g.key === "parameters").flatMap((g) => g.items).length}` },
     { id: "values", label: "Values", badge: `${checklist.find((g) => g.key === "values")?.items.filter((i) => i.done).length ?? 0}/${themes.length}` },
@@ -250,7 +268,7 @@ export function ReviewWorkspace({ submission, canAct, onDone }: { submission: Mo
         />
       ) : null}
       {tab === "notes" ? <NotesTab submission={submission} /> : null}
-      {tab === "discussion" ? <DiscussionTab submissionId={submission.id} myEmail={user?.email} /> : null}
+      {tab === "discussion" ? <DiscussionTab submissionId={submission.id} myEmail={user?.email} text={discussionDraft} onTextChange={setDiscussionDraft} /> : null}
       {tab === "submit" ? <ManagerReadThrough submission={submission} draft={draft} onEdit={jumpTo} /> : null}
 
       {tab === "submit" ? (

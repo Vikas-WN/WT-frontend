@@ -24,7 +24,11 @@ export function usePostReviewDiscussionMessage(submissionId: number) {
   return useMutation({
     mutationFn: (body: string) => hrmsService.postReviewDiscussionMessage(submissionId, body),
     // The response is the whole thread, so show it straight away instead of waiting for the next poll.
-    onSuccess: (thread) => queryClient.setQueryData(PULSE_QUERY_KEYS.discussion(submissionId), thread),
+    // A poll already in flight read the thread before this message; cancel it so it can't replace the newer thread.
+    onSuccess: async (thread) => {
+      await queryClient.cancelQueries({ queryKey: PULSE_QUERY_KEYS.discussion(submissionId) });
+      queryClient.setQueryData(PULSE_QUERY_KEYS.discussion(submissionId), thread);
+    },
     onError: (error) => {
       notifyError(toUserFriendlyApiErrorMessage(error, error instanceof ApiError ? error.message : "Couldn't send your message."));
       // A 409 means a colleague just decided the review: refresh so the thread shows as closed.

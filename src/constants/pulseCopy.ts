@@ -40,6 +40,8 @@ export const PULSE_COPY = {
   reviewersHint: "Everyone is ticked to start. Untick anyone who didn't see your work this month. Pick at least one.",
   reviewerManagesMeta: (projects: string) => `Manages ${projects}`,
   reviewersNone: "Pick at least one manager to review you.",
+  /** LoadFailed's "Couldn't load …" when the managers to choose from didn't load. */
+  reviewersLoadFailed: "the managers you can choose",
   goesToManagers: (count: number) =>
     count > 1 ? ", together. They talk it over and one of them sends the final review." : ", who sends the final review.",
   parameterCommentTitle: (parameter: string) => `Overall comment · ${parameter}`,

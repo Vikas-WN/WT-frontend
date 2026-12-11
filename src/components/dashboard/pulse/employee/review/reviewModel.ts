@@ -33,6 +33,11 @@ export interface ReviewContext {
   /** Managers the employee can choose to review them (every active Manager / DM / AM). Null when they don't choose
    *  managers (a manager's own review goes to an HR/Admin reviewer) or the list isn't loaded. */
   managerOptions?: EmployeeSummary[] | null;
+  /** The manager list failed to load (no data to show). Choosing managers stays required, so Submit stays blocked
+   *  instead of the review going out to nobody chosen. */
+  managerOptionsFailed?: boolean;
+  /** Fetch the manager list again after it failed. */
+  onRetryManagerOptions?: () => void;
   /** KPI id → the level this person gave it last month, from a submitted review only. Absent when there is none. */
   lastMonth?: ReadonlyMap<number, number>;
 }
@@ -162,7 +167,7 @@ export function computeProgress(form: MonthlySubmissionDraftPayload, ctx: Review
       projects: { required: ctx.projectRows.length > 0, selected: selectedProjects.length, max: MAX_PROJECTS },
       // Managers' own reviews go to the HR/Admin they pick instead, so only employees choose managers.
       managers: {
-        required: ctx.reviewerOptions === null && (ctx.managerOptions?.length ?? 0) > 0,
+        required: ctx.reviewerOptions === null && (Boolean(ctx.managerOptionsFailed) || (ctx.managerOptions?.length ?? 0) > 0),
         selected: chosenManagerIdsFromOptions(form, ctx).length,
       },
       certifications: form.certifications.map((c) => ({

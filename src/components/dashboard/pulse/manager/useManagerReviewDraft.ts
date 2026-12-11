@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { hrmsService } from "@/services/hrms.service";
 import type { EmployeeSummary, ManagerReviewDraftState, MonthlySubmissionItem } from "@/types/kpi";
+import { parseBusinessDateTime } from "@/utils/pulse/reminders";
 import {
   buildPatch,
   fieldsFromDraft,
@@ -70,6 +71,9 @@ export function useManagerReviewDraft(
   const dirtyRef = useRef(new Set<DirtyKey>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightRef = useRef<Promise<void> | null>(null);
+  // Bumped after every save lands. A poll that started before it read the draft from before the save, so its result
+  // is dropped instead of reverting fields the save just settled.
+  const saveSeqRef = useRef(0);
 
   const applyFields = useCallback((next: ReviewFields) => {
     fieldsRef.current = next;
@@ -85,7 +89,9 @@ export function useManagerReviewDraft(
       if (state.draft) applyFields(mergeRemoteDraft(fieldsRef.current, state.draft, dirtyRef.current));
       const author = state.draft?.updated_by ?? null;
       const mine = author != null && author.email.toLowerCase() === (myEmail ?? "").toLowerCase();
-      const recent = state.draft?.updated_at ? Date.now() - Date.parse(state.draft.updated_at) < CO_EDITOR_ACTIVE_MS : false;
+      // updated_at is the API's "dd/mm/yyyy HH:MM:SS" (business time) — Date.parse can't read it.
+      const updatedAt = parseBusinessDateTime(state.draft?.updated_at);
+      const recent = updatedAt != null && Date.now() - updatedAt < CO_EDITOR_ACTIVE_MS;
       setCoEditor(author && !mine && recent ? author : null);
     },
     [applyFields, myEmail]
@@ -110,6 +116,9 @@ export function useManagerReviewDraft(
     const run = (async () => {
       try {
         const state = await saveMutation.mutateAsync(patch);
+        // A poll already in flight read the draft before this save; stop it before the fields are settled.
+        await queryClient.cancelQueries({ queryKey });
+        saveSeqRef.current += 1;
         // A field changed again during the request stays dirty, so the next poll
         // can't put the value we just saved back over the newer one.
         dirtyRef.current = settleDirty(dirtyRef.current, sent, fieldsRef.current);
@@ -187,7 +196,13 @@ export function useManagerReviewDraft(
 
   const serverState = useQuery({
     queryKey,
-    queryFn: () => hrmsService.getManagerReviewDraft(submission.id),
+    queryFn: async () => {
+      const seq = saveSeqRef.current;
+      const state = await hrmsService.getManagerReviewDraft(submission.id);
+      // A save landed while this was in flight (and wasn't cancelled in time): keep the saved state instead.
+      if (seq !== saveSeqRef.current) return queryClient.getQueryData<ManagerReviewDraftState>(queryKey) ?? state;
+      return state;
+    },
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: false,
     staleTime: 0,
