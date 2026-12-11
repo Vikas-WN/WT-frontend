@@ -51,6 +51,10 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [conflict, setConflict] = useState(false);
   const conflicted = useRef(false);
+  // True from the Submit click until the submit settles — including the wait for an in-flight draft save, when
+  // submit.isPending is still false. The ref stops a second click before the re-render lands.
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   const sendDraft = useCallback((payload: MonthlySubmissionDraftPayload, serialized: string, leaving = false) => {
     const run = async () => {
@@ -240,12 +244,29 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     []
   );
 
-  const send = () => {
-    if (!progress.canSubmit) return;
+  // After a failed submit the form is editable again: save whatever the paused autosave skipped.
+  const resumeAutosave = useCallback(() => {
+    const serialized = JSON.stringify(toApiPayload(formRef.current));
+    if (closed.current || conflicted.current || serialized === lastSaved.current) return;
+    lastSaved.current = serialized;
+    setSaveState("saving");
+    sendDraft(toApiPayload(formRef.current), serialized);
+  }, [sendDraft]);
+
+  const send = async () => {
+    if (!progress.canSubmit || sendingRef.current) return;
     if (conflicted.current) {
       notifyError("This review was changed somewhere else. Reload the latest version first, so nothing is overwritten.");
       return;
     }
+    sendingRef.current = true;
+    setSending(true);
+    // Stop autosave (pending debounced saves see `closed` and skip) and let a save already on the wire finish first,
+    // so no draft save can land after the submit and flip the indicator to "error".
+    closed.current = true;
+    await queue.current;
+    // Queued saves that were skipped left the indicator on "saving"; the submit carries the whole form anyway.
+    setSaveState((state) => (state === "saving" ? "saved" : state));
     const selected = form.project_codes.filter((c) => ctx.projectRows.some((p) => p.code === c));
     // Only managers still on a chosen project; none at all (bench, or nobody on record) lets the API fall back to the
     // reporting manager / HR, and a manager's own review goes to the HR/Admin they chose instead.
@@ -257,6 +278,14 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
           closed.current = true;
           onSubmitted();
         },
+        onError: () => {
+          closed.current = false;
+          resumeAutosave();
+        },
+        onSettled: () => {
+          sendingRef.current = false;
+          setSending(false);
+        },
       }
     );
   };
@@ -266,7 +295,7 @@ export function useReviewForm(initial: MonthlySubmissionItem, ctx: ReviewContext
     progress,
     saveState,
     conflict,
-    submitting: submit.isPending,
+    submitting: submit.isPending || sending,
     actions: { toggleProject, toggleManager, setProjects, setManagers, setParameterComment, setKpi, setValue, setValueTheme, setCertifications, setCertificationProof, patch, send },
   };
 }

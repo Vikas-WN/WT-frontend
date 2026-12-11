@@ -8,6 +8,7 @@ import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { RecognitionPicker } from "@/components/dashboard/pulse/employee/review/RecognitionPicker";
 import { CertificationPicker } from "@/components/dashboard/pulse/employee/review/CertificationPicker";
 import { MAX_PROJECTS, chosenManagerIdsFromOptions, type ReviewContext } from "@/components/dashboard/pulse/employee/review/reviewModel";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
 import { PulseSearchMultiSelect } from "@/components/dashboard/pulse/shared/PulseSearchMultiSelect";
 import type { ReviewFormApi } from "@/components/dashboard/pulse/employee/review/useReviewForm";
 import { PULSE_COPY } from "@/constants/pulseCopy";
@@ -74,6 +75,7 @@ export function WorkStep({
   // Managers' own reviews go to the HR/Admin they pick on the last step, so only employees choose managers here.
   const managerOptions = ctx.reviewerOptions === null ? (ctx.managerOptions ?? []) : [];
   const chosenManagers = chosenManagerIdsFromOptions(form, ctx);
+  const managersFailed = ctx.reviewerOptions === null && Boolean(ctx.managerOptionsFailed);
 
   return (
     <div className="space-y-4">
@@ -98,6 +100,12 @@ export function WorkStep({
             emptyText={PULSE_COPY.projectsNoMatch}
           />
         )}
+        {!projectsLoading && managersFailed ? (
+          <section aria-labelledby="pulse-reviewers-title" className="mt-5 border-t border-wt-border pt-4">
+            <h3 id="pulse-reviewers-title" className="mb-2 text-sm font-semibold text-wt-text">{PULSE_COPY.reviewersTitle}</h3>
+            <LoadFailed variant="inline" what={PULSE_COPY.reviewersLoadFailed} onRetry={() => ctx.onRetryManagerOptions?.()} />
+          </section>
+        ) : null}
         {!projectsLoading && managerOptions.length > 0 ? (
           <section aria-labelledby="pulse-reviewers-title" className="mt-5 border-t border-wt-border pt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

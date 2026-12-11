@@ -127,6 +127,8 @@ export function EmployeeMonthlyReviewPanel() {
           projectRows: projects.data ?? [],
           reviewerOptions: needsReviewer ? (reviewers.data ?? []) : null,
           managerOptions: needsReviewer ? null : (managerOptions.data ?? null),
+          managerOptionsFailed: !needsReviewer && managerOptions.isError && !managerOptions.data,
+          onRetryManagerOptions: () => void managerOptions.refetch(),
           lastMonth,
         }}
         projectsLoading={projects.isLoading || managerOptions.isLoading}

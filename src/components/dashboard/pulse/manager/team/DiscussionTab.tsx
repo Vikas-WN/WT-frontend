@@ -32,11 +32,24 @@ function Message({ message, mine }: { message: ReviewDiscussionMessage; mine: bo
 
 /** The managers a review went to talk it over here before one of them sends the final review. Messages are plain
  *  text, oldest first; the other managers' new messages appear as the thread is re-read. */
-export function DiscussionTab({ submissionId, myEmail }: { submissionId: number; myEmail: string | undefined }) {
+export function DiscussionTab({
+  submissionId,
+  myEmail,
+  text: controlledText,
+  onTextChange,
+}: {
+  submissionId: number;
+  myEmail: string | undefined;
+  /** The unsent message, when the parent keeps it (so it survives switching tabs). Uncontrolled when omitted. */
+  text?: string;
+  onTextChange?: (text: string) => void;
+}) {
   const thread = useReviewDiscussion(submissionId);
   const post = usePostReviewDiscussionMessage(submissionId);
-  // What the manager is typing; cleared once the message is sent.
-  const [text, setText] = useState("");
+  // What the manager is typing when the parent doesn't keep it; cleared once the message is sent.
+  const [localText, setLocalText] = useState("");
+  const text = controlledText ?? localText;
+  const setText = onTextChange ?? setLocalText;
   const me = (myEmail ?? "").toLowerCase();
 
   if (thread.isLoading) return <SectionLoading label="" />;
