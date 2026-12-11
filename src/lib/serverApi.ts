@@ -1,4 +1,5 @@
 import { normalizeApiBaseUrl } from "@/api/httpClient";
+import { buildSafeApiPath } from "@/lib/apiPathSegments";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -246,11 +247,13 @@ export async function proxyUpstreamApiRequest(
   }
 
   const segments = pathSegments.map((segment) => segment.trim()).filter(Boolean);
-  if (!segments.length) {
+  // Rejects "."/".." and segments carrying "/", "\", "?", "#" (already decoded by Next), so nothing escapes /api/v1.
+  const safePath = buildSafeApiPath(segments);
+  if (safePath === null) {
     return NextResponse.json({ detail: "invalid_api_path" }, { status: 400 });
   }
 
-  const backendUrl = `${getBackendBaseUrl()}/api/v1/${segments.join("/")}${request.nextUrl.search}`;
+  const backendUrl = `${getBackendBaseUrl()}/api/v1/${safePath}${request.nextUrl.search}`;
   const headers = buildUpstreamAuthHeaders(request);
   // One id from the browser to the database: reuse the caller's, else make one, pass it on and echo it back.
   const requestId = acceptRequestId(request.headers.get("x-request-id"));
@@ -291,7 +294,8 @@ export async function proxyUpstreamApiRequest(
   }
 
   try {
-    const body = await upstream.arrayBuffer();
+    // A Response for 101/204/205/304 must not have a body (constructing one throws), even an empty buffer.
+    const body = NULL_BODY_STATUSES.has(upstream.status) ? null : await upstream.arrayBuffer();
     const responseHeaders = buildSafeUpstreamResponseHeaders(upstream);
     responseHeaders.set("x-request-id", requestId);
     return new NextResponse(body, {
@@ -306,6 +310,7 @@ export async function proxyUpstreamApiRequest(
 }
 
 const SLOW_UPSTREAM_MS = 2_000;
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 /** Keep a caller's request id if it looks like one, otherwise make a new one. */
