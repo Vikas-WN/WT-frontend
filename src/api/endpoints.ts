@@ -20,6 +20,8 @@ export const endpoints = {
     invited: `${api}/user/invited`,
     offboardList: `${api}/user/offboard`,
     offboard: (empId: string) => `${api}/user/offboard/${encodeURIComponent(empId)}`,
+    offboardLastWorkingDay: (empId: string) =>
+      `${api}/user/offboard/${encodeURIComponent(empId)}/last-working-day`,
     lookup: `${api}/user`,
     batch: `${api}/user/batch`,
   },

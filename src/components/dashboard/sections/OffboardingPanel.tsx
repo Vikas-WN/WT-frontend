@@ -69,6 +69,10 @@ import {
 } from "@/utils/exitSurveyFollowUp";
 import { normalizeEmployeeStatusKey } from "@/utils/userStatus";
 import { extractSkillNames } from "@/utils/employeeDirectory";
+import { Pencil } from "lucide-react";
+import { EditLastWorkingDayDialog } from "@/components/dashboard/offboarding/EditLastWorkingDayDialog";
+import { EDIT_LAST_WORKING_DAY_COPY } from "@/constants/offboarding";
+import type { HrOffboardListItem } from "@/types/offboard";
 
 const USER_TYPE_FILTER_OPTIONS = ["", "FULLTIME", "INTERN", "CONSULTANT"] as const;
 
@@ -163,6 +167,8 @@ export function OffboardingPanel() {
   const [bulkResendResults, setBulkResendResults] = useState<ExitSurveyBulkResendItemResult[]>(
     []
   );
+  // Row whose Last Working Day is being edited (dialog open while non-null); pure UI state.
+  const [editingLwdRow, setEditingLwdRow] = useState<HrOffboardListItem | null>(null);
 
   const selectedCandidate = useMemo(
     () => offboardCandidates.find((row) => row.emp_id === offboardingForm.emp_id) ?? null,
@@ -892,8 +898,26 @@ export function OffboardingPanel() {
                             ? "—"
                             : formatApiDateDisplay(row.resignation_date) || "—"}
                         </TableCell>
-                        <TableCell className="px-3 py-2 whitespace-nowrap tabular-nums">
-                          {formatApiDateDisplay(row.last_working_day) || "—"}
+                        <TableCell className="px-3 py-2 whitespace-nowrap tabular-nums" data-no-row-nav>
+                          <span className="inline-flex items-center gap-1">
+                            {formatApiDateDisplay(row.last_working_day) || "—"}
+                            {empId ? (
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                type="button"
+                                className="text-wt-text-muted hover:text-wt-text"
+                                title={EDIT_LAST_WORKING_DAY_COPY.action}
+                                aria-label={EDIT_LAST_WORKING_DAY_COPY.actionAriaLabel(
+                                  row.employee_name || empId
+                                )}
+                                disabled={loadingList}
+                                onClick={() => setEditingLwdRow(row)}
+                              >
+                                <Pencil aria-hidden />
+                              </Button>
+                            ) : null}
+                          </span>
                         </TableCell>
                         <TableCell className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
                           {(() => {
@@ -974,6 +998,21 @@ export function OffboardingPanel() {
           </>
         )}
       </ManagementListCard>
+      {editingLwdRow ? (
+        <EditLastWorkingDayDialog
+          key={editingLwdRow.emp_id}
+          row={editingLwdRow}
+          resignationDate={
+            isLwdOnlyOffboarding({
+              userType: editingLwdRow.user_type,
+              exitType: editingLwdRow.exit_type,
+            })
+              ? ""
+              : editingLwdRow.resignation_date
+          }
+          onClose={() => setEditingLwdRow(null)}
+        />
+      ) : null}
     </section>
   );
 }
