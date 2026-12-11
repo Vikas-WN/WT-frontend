@@ -65,3 +65,29 @@ export interface OffboardListQuery {
   fromDate?: string;
   toDate?: string;
 }
+
+/** PATCH /api/v1/user/offboard/{emp_id}/last-working-day — HR edit of an offboarded employee's LWD. */
+export interface OffboardLastWorkingDayUpdateRequest {
+  /** dd/mm/yyyy. A Saturday/Sunday is stored as the preceding Friday. */
+  last_working_day: string;
+}
+
+/** Attrition record returned by offboard writes (POST /user/offboard/{id}, PATCH .../last-working-day). */
+export interface OffboardAttritionRecord {
+  emp_id: string | null;
+  status: string | null;
+  employee_name: string;
+  separation_type: string;
+  exit_type: string | null;
+  reason: string | null;
+  expected_behavior: string | null;
+  critical_skill: string | null;
+  is_regretted: boolean;
+  resignation_date: string | null;
+  last_working_day: string;
+  notice_period_days: number | null;
+  designation: string | null;
+  band_name: string | null;
+  band_role: string | null;
+  project_manager: string | null;
+}

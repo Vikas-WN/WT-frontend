@@ -3,7 +3,12 @@ import type { TimelogReportOptions, TimelogReportRequest } from "@/types/timelog
 import { apiClient, type ApiEnvelope } from "@/api/httpClient";
 import { parseAllocationExtensionListResponse } from "@/utils/allocationExtension";
 import type { OnboardListData, OnboardListItem } from "@/types/onboard";
-import type { OffboardListData, OffboardListQuery } from "@/types/offboard";
+import type {
+  OffboardAttritionRecord,
+  OffboardLastWorkingDayUpdateRequest,
+  OffboardListData,
+  OffboardListQuery,
+} from "@/types/offboard";
 import { parseAllocationListRows, parseDeallocatedAllocationListRows } from "@/utils/allocationList";
 import {
   ONBOARD_DATE_FIELDS,
@@ -624,6 +629,17 @@ export const hrmsService = {
       contentType: "application/json",
       body: JSON.stringify(body),
     });
+  },
+
+  /** HR/Admin: change the Last Working Day of an already-offboarded employee. */
+  updateOffboardLastWorkingDay(empId: string, payload: OffboardLastWorkingDayUpdateRequest) {
+    return apiClient.patch<ApiEnvelope<OffboardAttritionRecord>>(
+      endpoints.user.offboardLastWorkingDay(empId),
+      {
+        contentType: "application/json",
+        body: JSON.stringify(payload),
+      }
+    );
   },
 
   getMyProfile() {
