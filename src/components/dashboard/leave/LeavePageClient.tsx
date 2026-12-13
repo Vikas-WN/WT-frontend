@@ -2127,6 +2127,8 @@ export function LeavePageClient() {
                                             request_type: requestType,
                                             comments,
                                             is_half_day: leaveRequestForm.is_half_day,
+                                            half_day_first: isLeaveOrOptional ? leaveRequestForm.half_day_first : false,
+                                            half_day_last: isLeaveOrOptional ? leaveRequestForm.half_day_last : false,
                                             reference_file_url: referenceFileUrl,
                                             client_approval: needsClientApproval
                                               ? leaveRequestForm.client_approval
@@ -2209,6 +2211,8 @@ export function LeavePageClient() {
                                         request_type: rowType,
                                         comments: String(row.comments ?? ""),
                                         is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
+                                        half_day_first: Boolean(row.half_day_first ?? row.halfDayFirst ?? false),
+                                        half_day_last: Boolean(row.half_day_last ?? row.halfDayLast ?? false),
                                         client_approval: false,
                                         reference_file_url:
                                           String(row.reference_file_url ?? row.referenceFileUrl ?? "").trim() || null,

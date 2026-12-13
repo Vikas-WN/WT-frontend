@@ -19,6 +19,7 @@ import {
   leaveAttachmentFileProblem,
 } from "@/utils/leaveAttachmentRules";
 import { showErrorToast } from "@/lib/toast";
+import { LEAVE_HALF_DAY_COPY } from "@/constants/leaveHalfDay";
 
 interface LeaveRequestFormValues {
   request_from_date: string;
@@ -26,6 +27,8 @@ interface LeaveRequestFormValues {
   request_type: string;
   comments: string;
   is_half_day: boolean;
+  half_day_first?: boolean;
+  half_day_last?: boolean;
   client_approval: boolean;
   reference_file_url?: string | null;
 }
@@ -145,6 +148,7 @@ export function LeaveRequestForm({
                 ...values,
                 request_from_date: v,
                 request_to_date: values.is_half_day ? v : values.request_to_date,
+                ...(v === values.request_to_date || values.is_half_day ? { half_day_first: false, half_day_last: false } : {}),
               })
             }
             id="leave-from-date"
@@ -157,7 +161,12 @@ export function LeaveRequestForm({
             disabled={actionLoading || values.is_half_day}
             onChange={(v) => {
               if (values.is_half_day) return;
-              onChange({ ...values, request_to_date: v });
+              // A single day uses the "Half-day leave" box instead, so edge flags only live on longer leaves.
+              onChange({
+                ...values,
+                request_to_date: v,
+                ...(v === values.request_from_date ? { half_day_first: false, half_day_last: false } : {}),
+              });
             }}
             id="leave-to-date"
           />
@@ -174,6 +183,7 @@ export function LeaveRequestForm({
                   ...values,
                   is_half_day: !!checked,
                   request_to_date: checked ? values.request_from_date : values.request_to_date,
+                  ...(checked ? { half_day_first: false, half_day_last: false } : {}),
                 })
               }
             />
@@ -185,10 +195,46 @@ export function LeaveRequestForm({
             </label>
           </div>
         ) : null}
+        {isLeaveOrOptional && !values.is_half_day && values.request_from_date !== values.request_to_date ? (
+          <fieldset className="mt-4 space-y-2" aria-describedby="half-edge-hint">
+            <legend className="text-sm font-medium text-wt-text">{LEAVE_HALF_DAY_COPY.group}</legend>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="half-day-first"
+                  className="cursor-pointer"
+                  checked={Boolean(values.half_day_first)}
+                  disabled={actionLoading}
+                  onCheckedChange={(checked) => onChange({ ...values, half_day_first: !!checked })}
+                />
+                <label htmlFor="half-day-first" className="text-sm text-muted-foreground cursor-pointer select-none">
+                  {LEAVE_HALF_DAY_COPY.first}
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="half-day-last"
+                  className="cursor-pointer"
+                  checked={Boolean(values.half_day_last)}
+                  disabled={actionLoading}
+                  onCheckedChange={(checked) => onChange({ ...values, half_day_last: !!checked })}
+                />
+                <label htmlFor="half-day-last" className="text-sm text-muted-foreground cursor-pointer select-none">
+                  {LEAVE_HALF_DAY_COPY.last}
+                </label>
+              </div>
+            </div>
+            <p id="half-edge-hint" className="text-xs text-wt-text-muted">
+              {LEAVE_HALF_DAY_COPY.hint}
+            </p>
+          </fieldset>
+        ) : null}
         <LeaveImpactNotice
           fromDate={values.request_from_date}
           toDate={values.is_half_day ? values.request_from_date : values.request_to_date}
           isHalfDay={values.is_half_day}
+          halfDayFirst={isLeaveOrOptional && Boolean(values.half_day_first)}
+          halfDayLast={isLeaveOrOptional && Boolean(values.half_day_last)}
           enabled={isLeaveOrOptional && !editingLeaveRequestId}
         />
         {isCompOff ? (

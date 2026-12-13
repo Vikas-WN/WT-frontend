@@ -21,6 +21,9 @@ export const QUICK_ACTION_COPY = {
   from: "From",
   to: "To",
   halfDay: "Half day",
+  halfDayFirst: "Half day on the first day",
+  halfDayLast: "Half day on the last day",
+  halfDayBoth: "Half days on the first and last day",
   reason: "Reason",
   secureNote: "You're deciding as the manager this link was sent to.",
 } as const;

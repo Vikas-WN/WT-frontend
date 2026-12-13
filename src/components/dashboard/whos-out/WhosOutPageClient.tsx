@@ -19,7 +19,7 @@ import {
 import { normalizeRoles } from "@/utils/roles";
 import { notifyError } from "@/lib/notify";
 import { CALENDAR_COPY } from "@/constants/whosOutCalendar";
-import { pickDefaultDay, type CalendarOccurrence } from "@/utils/whosOutCalendar";
+import { isHalfOnDay, pickDefaultDay, type CalendarOccurrence } from "@/utils/whosOutCalendar";
 import { Legend, WhosOutCalendar } from "@/components/dashboard/whos-out/WhosOutCalendar";
 import { WhosOutDayPanel } from "@/components/dashboard/whos-out/WhosOutDayPanel";
 import { cn } from "@/lib/utils";
@@ -75,9 +75,9 @@ const ENTRY_LABEL: Record<string, string> = {
   WFH: "WFH",
   WFH_EXCEPTION: "Extra WFH",
 };
-function entryLabel(e: WhosOutEntry): string {
+function entryLabel(e: WhosOutEntry, halfOnDay: boolean): string {
   const base = ENTRY_LABEL[e.type] ?? e.type;
-  return e.is_half_day ? `½ ${base}` : base;
+  return halfOnDay ? `½ ${base}` : base;
 }
 function entryTone(e: WhosOutEntry): string {
   if (e.type === "LEAVE") {
@@ -180,7 +180,7 @@ export function WhosOutPageClient() {
           // A mandatory holiday inside a leave is not a leave day, so nobody is shown out on it.
           if (holidayDays.has(day)) continue;
           const list = map.get(day) ?? [];
-          list.push({ person, entry });
+          list.push({ person, entry, halfOnDay: isHalfOnDay(entry, day) });
           map.set(day, list);
         }
       }
@@ -394,7 +394,7 @@ export function WhosOutPageClient() {
                 ) : null}
                 {occ.length > 0 ? (
                   <ul className="mt-2.5 space-y-1.5">
-                    {occ.map(({ person, entry }, i) => (
+                    {occ.map(({ person, entry, halfOnDay }, i) => (
                       <li key={`${person.email}-${i}`} className="flex items-center gap-2.5">
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-wt-surface-3 text-[11px] font-semibold text-wt-text-muted">
                           {initials(person.name)}
@@ -408,7 +408,7 @@ export function WhosOutPageClient() {
                             entryTone(entry)
                           )}
                         >
-                          {entryLabel(entry)}
+                          {entryLabel(entry, Boolean(halfOnDay))}
                         </span>
                       </li>
                     ))}

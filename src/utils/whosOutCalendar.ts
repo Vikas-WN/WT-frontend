@@ -3,6 +3,26 @@
 export interface CalendarOccurrence {
   person: { name: string; email: string };
   entry: { type: string; is_half_day: boolean };
+  /** Whether the person is out for only half of THIS day (see isHalfOnDay). Falls back to entry.is_half_day. */
+  halfOnDay?: boolean;
+}
+
+/** The parts of a who's-out entry that decide whether one of its days is a half day. Dates are ISO (yyyy-mm-dd). */
+export interface HalfDayEntry {
+  from_date: string;
+  to_date: string;
+  is_half_day: boolean;
+  half_day_first?: boolean;
+  half_day_last?: boolean;
+}
+
+/** Half a day out on `dayIso`: a single half-day request, or the first / last day of a longer leave that starts / ends on a half day. */
+export function isHalfOnDay(entry: HalfDayEntry, dayIso: string): boolean {
+  if (entry.is_half_day) return true;
+  if (entry.from_date === entry.to_date) return false;
+  return Boolean(
+    (entry.half_day_first && dayIso === entry.from_date) || (entry.half_day_last && dayIso === entry.to_date)
+  );
 }
 
 export function isoOf(d: Date): string {

@@ -191,6 +191,9 @@ export interface WhosOutEntry {
   from_date: string;
   to_date: string;
   is_half_day: boolean;
+  /** A multi-day leave that starts / ends on a half day (1.5, 2.5 ... days). */
+  half_day_first?: boolean;
+  half_day_last?: boolean;
   /** ISO days inside this entry that are mandatory holidays for the person: not leave days, so not shown as out. */
   excluded_dates?: string[];
 }
@@ -718,11 +721,19 @@ export const hrmsService = {
     return apiClient.get<ApiEnvelope<EmployeeLeaveBalancesData>>(endpoints.profile.myBalances);
   },
 
-  getMyLeaveImpact(params: { fromDate: string; toDate: string; isHalfDay: boolean }) {
+  getMyLeaveImpact(params: {
+    fromDate: string;
+    toDate: string;
+    isHalfDay: boolean;
+    halfDayFirst?: boolean;
+    halfDayLast?: boolean;
+  }) {
     return apiClient.get<ApiEnvelope<LeaveImpactData>>(endpoints.profile.myLeaveImpact, {
       query: {
         ...applyApiDateQuery({ fromDate: params.fromDate, toDate: params.toDate }, ["fromDate", "toDate"]),
         isHalfDay: String(params.isHalfDay),
+        ...(params.halfDayFirst ? { halfDayFirst: "true" } : {}),
+        ...(params.halfDayLast ? { halfDayLast: "true" } : {}),
       },
     });
   },

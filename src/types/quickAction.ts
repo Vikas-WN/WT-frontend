@@ -8,6 +8,8 @@ export interface QuickActionRequest {
   from_date: string;
   to_date: string;
   is_half_day: boolean;
+  half_day_first?: boolean;
+  half_day_last?: boolean;
   reason: string | null;
   status: string;
 }

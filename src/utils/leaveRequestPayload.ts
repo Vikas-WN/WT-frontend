@@ -6,6 +6,9 @@ export type LeaveRequestFormPayload = {
   request_type: string;
   comments: string;
   is_half_day?: boolean;
+  /** First / last day of a multi-day leave is a half day (leave and optional leave only). */
+  half_day_first?: boolean;
+  half_day_last?: boolean;
   client_approval?: boolean;
   reference_file_url?: string | null;
   primary_manager_emails?: string[];
@@ -42,6 +45,14 @@ export function buildUserRequestBody(
     reference_file_url: form.reference_file_url ?? null,
     referenceFileUrl: form.reference_file_url ?? null,
   };
+  if (form.half_day_first) {
+    body.half_day_first = true;
+    body.halfDayFirst = true;
+  }
+  if (form.half_day_last) {
+    body.half_day_last = true;
+    body.halfDayLast = true;
+  }
   if (form.client_approval !== undefined) {
     body.client_approval = form.client_approval;
     body.clientApproval = form.client_approval;
