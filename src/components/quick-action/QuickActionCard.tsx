@@ -32,6 +32,15 @@ export function QuickActionCard({
   const request = preview.request;
   if (!request) return null;
   const range = request.from_date === request.to_date ? request.from_date : `${request.from_date} → ${request.to_date}`;
+  const halfDayNote = request.is_half_day
+    ? COPY.halfDay
+    : request.half_day_first && request.half_day_last
+      ? COPY.halfDayBoth
+      : request.half_day_first
+        ? COPY.halfDayFirst
+        : request.half_day_last
+          ? COPY.halfDayLast
+          : null;
 
   return (
     <div className="px-6 pb-6 pt-7 sm:px-8">
@@ -48,7 +57,7 @@ export function QuickActionCard({
       <dl className="wt-stagger mt-5 divide-y divide-wt-border rounded-2xl border border-wt-border bg-wt-surface-2 px-4">
         <Row label="Dates" index={0}>
           {range}
-          {request.is_half_day ? <span className="ml-2 text-xs font-normal text-wt-text-muted">{COPY.halfDay}</span> : null}
+          {halfDayNote ? <span className="ml-2 text-xs font-normal text-wt-text-muted">{halfDayNote}</span> : null}
         </Row>
         {request.reason ? (
           <Row label={COPY.reason} index={1}>

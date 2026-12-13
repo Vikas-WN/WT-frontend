@@ -64,13 +64,13 @@ export function WhosOutDayPanel({
                   <span className="tabular-nums">{g.items.length}</span>
                 </h3>
                 <ul className="space-y-3.5">
-                  {g.items.map(({ person, entry }, i) => (
+                  {g.items.map(({ person, entry, halfOnDay }, i) => (
                     <li key={`${person.email}-${i}`} className="flex items-center gap-3">
                       <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold", kind.chip)}>
                         {initials(person.name)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[15px] text-wt-text">{person.name}</span>
-                      {entry.is_half_day ? <span className="shrink-0 text-xs text-wt-text-muted">{CALENDAR_COPY.halfDay}</span> : null}
+                      {(halfOnDay ?? entry.is_half_day) ? <span className="shrink-0 text-xs text-wt-text-muted">{CALENDAR_COPY.halfDay}</span> : null}
                     </li>
                   ))}
                 </ul>

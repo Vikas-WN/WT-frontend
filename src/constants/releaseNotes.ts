@@ -34,6 +34,25 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-13-01",
+    releasedOn: "2026-12-13",
+    title: "Leave for 1.5 days, 2.5 days and more",
+    highlights: [
+      {
+        area: "Leave",
+        title: "Start or end a leave on a half day",
+        description:
+          "When you apply for leave over several days, you can now tick \"First day is a half day\" and/or \"Last day is a half day\", so you can take 1.5, 2.5 or 3.5 days in one request. The balance check shows the exact days before you submit.",
+      },
+      {
+        area: "Leave",
+        title: "A half day can be paired with half a day of work from home",
+        description:
+          "On the half day your leave starts or ends, you can still book half a day of work from home. Who's out and the approval emails now say which day is a half day.",
+      },
+    ],
+  },
+  {
     id: "2026-11-18-02",
     releasedOn: "2026-11-18",
     title: "Employee Handbook on Home, and client approval for on-site leave",

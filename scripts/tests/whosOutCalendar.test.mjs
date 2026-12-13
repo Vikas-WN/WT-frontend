@@ -30,3 +30,14 @@ test("default day: the picked day, else today, else the first busy day", () => {
   assert.equal(pickDefaultDay(null, "2026-11-01", "2026-11-30", "2026-10-08", ["2026-11-05"]), "2026-11-05");
   assert.equal(pickDefaultDay(null, "2026-11-01", "2026-11-30", "2026-10-08", []), null);
 });
+
+test("a leave that starts or ends on a half day is half only on that edge day", async () => {
+  const { isHalfOnDay } = await import("../../src/utils/whosOutCalendar.ts");
+  const leave = { from_date: "2026-12-07", to_date: "2026-12-09", is_half_day: false, half_day_first: true, half_day_last: true };
+  assert.equal(isHalfOnDay(leave, "2026-12-07"), true);
+  assert.equal(isHalfOnDay(leave, "2026-12-08"), false);
+  assert.equal(isHalfOnDay(leave, "2026-12-09"), true);
+  assert.equal(isHalfOnDay({ ...leave, half_day_first: false }, "2026-12-07"), false);
+  assert.equal(isHalfOnDay({ from_date: "2026-12-07", to_date: "2026-12-07", is_half_day: true }, "2026-12-07"), true);
+  assert.equal(isHalfOnDay({ from_date: "2026-12-07", to_date: "2026-12-07", is_half_day: false, half_day_first: true }, "2026-12-07"), false);
+});
