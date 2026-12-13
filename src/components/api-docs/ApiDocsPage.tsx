@@ -1,5 +1,6 @@
 "use client";
 
+import { ParamsTable, StatusTable } from "@/components/api-docs/ParamsTable";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -145,6 +146,8 @@ function EndpointSection({
           </div>
         </div>
       ) : null}
+      {endpoint.headerParams?.length ? <ParamsTable title="Headers" rows={endpoint.headerParams} /> : null}
+      {endpoint.bodyParams?.length ? <ParamsTable title="Request body (JSON)" rows={endpoint.bodyParams} /> : null}
       {endpoint.exampleRequest ? (
         <div className="mt-6 space-y-2">
           <h3 className="text-sm font-semibold text-slate-900">Example request</h3>
@@ -157,6 +160,7 @@ function EndpointSection({
           <CodeBlock title="json">{endpoint.exampleResponse}</CodeBlock>
         </div>
       ) : null}
+      {endpoint.statusCodes?.length ? <StatusTable title="Status codes" rows={endpoint.statusCodes} /> : null}
     </section>
   );
 }
@@ -344,8 +348,17 @@ export function ApiDocsPage() {
                 <li>All endpoints return JSON with a top-level <code className="rounded bg-slate-100 px-1">message</code> string and a <code className="rounded bg-slate-100 px-1">data</code> object.</li>
                 <li>List endpoints return <code className="rounded bg-slate-100 px-1">data.items</code> plus <code className="rounded bg-slate-100 px-1">data.total</code>, <code className="rounded bg-slate-100 px-1">data.page</code>, and <code className="rounded bg-slate-100 px-1">data.size</code>.</li>
                 <li>Dates are in <code className="rounded bg-slate-100 px-1">YYYY-MM-DD</code> ISO format.</li>
-                <li>All endpoints are read-only (GET). No write operations are exposed.</li>
-                <li>Page size is capped at 100. Use <code className="rounded bg-slate-100 px-1">page</code> to paginate through larger datasets.</li>
+                <li>Every endpoint is read-only (GET) except Create staffing request (POST).</li>
+                <li>
+                  Reading is the default. The only endpoint that writes data is <strong>Create staffing request</strong>, and it needs the{" "}
+                  <code className="rounded bg-slate-100 px-1">ROLE_INTEGRATION_STAFFING_WRITE</code> permission on your key in addition to{" "}
+                  <code className="rounded bg-slate-100 px-1">ROLE_HR</code>. Ask the WebTrak platform team to add it; keys without it get a 403.
+                </li>
+                <li>
+                  Always send an <code className="rounded bg-slate-100 px-1">Idempotency-Key</code> header when creating a staffing request (a UUID you generate once per request and reuse on every retry), so a retry after a timeout never creates a duplicate.
+                </li>
+                <li>Every list endpoint (projects, project employees, allocations, employees, availability) takes <code className="rounded bg-slate-100 px-1">page</code> (starts at 1, default 1) and <code className="rounded bg-slate-100 px-1">size</code> (1–100, default 100). Keep requesting the next page until you have collected <code className="rounded bg-slate-100 px-1">data.total</code> records, otherwise you will miss data.</li>
+                <li>To sync only what changed, pass <code className="rounded bg-slate-100 px-1">updatedSince</code> (ISO 8601, e.g. <code className="rounded bg-slate-100 px-1">2026-12-01T00:00:00Z</code>) to projects, allocations or employees. Every item carries <code className="rounded bg-slate-100 px-1">updated_at</code> in UTC. Use the time you <em>started</em> the previous run as the next cutoff; results include records changed exactly at that time, so de-duplicate by id.</li>
               </ul>
             </section>
 
@@ -381,12 +394,69 @@ export function ApiDocsPage() {
                       <td className="px-4 py-2.5">Resource not found.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5 font-mono">409</td>
+                      <td className="px-4 py-2.5">The Idempotency-Key was already used for a different request body.</td>
+                    </tr>
+                    <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">502</td>
                       <td className="px-4 py-2.5">Upstream integration (e.g. WK Business clients) unavailable.</td>
+                    </tr>
+                    <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5 font-mono">503</td>
+                      <td className="px-4 py-2.5">Server busy. Retry after the number of seconds in the <code className="rounded bg-slate-100 px-1">Retry-After</code> header. See Rate limits and polling.</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+            </section>
+
+            <section id="rate-limits" className="scroll-mt-24 border-t border-slate-200/80 pt-10">
+              <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Rate limits and polling</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
+                WebTrak does <strong>not</strong> currently enforce a per-minute or per-hour request quota on these endpoints, so a client is not
+                blocked for the number of calls it makes. Capacity is still shared with everyone using WebTrak, so please poll politely. Write your client to
+                handle the responses below now, so it keeps working if a limit is introduced later.
+              </p>
+              <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5 font-semibold">Situation</th>
+                      <th className="px-4 py-2.5 font-semibold">Response</th>
+                      <th className="px-4 py-2.5 font-semibold">What to do</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-slate-600">
+                    <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5">Server busy (database connections exhausted)</td>
+                      <td className="px-4 py-2.5">
+                        <code className="rounded bg-slate-100 px-1">503</code> with header <code className="rounded bg-slate-100 px-1">Retry-After: 1</code> (seconds) and a JSON body <code className="rounded bg-slate-100 px-1">{'{"detail": "..."}'}</code>
+                      </td>
+                      <td className="px-4 py-2.5">Wait the <code className="rounded bg-slate-100 px-1">Retry-After</code> seconds, then retry the same request.</td>
+                    </tr>
+                    <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5">Request limit reached (not enforced today)</td>
+                      <td className="px-4 py-2.5">
+                        <code className="rounded bg-slate-100 px-1">429</code> with header <code className="rounded bg-slate-100 px-1">Retry-After</code> (seconds)
+                      </td>
+                      <td className="px-4 py-2.5">Treat exactly like 503: wait, then retry.</td>
+                    </tr>
+                    <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5">Upstream unavailable</td>
+                      <td className="px-4 py-2.5"><code className="rounded bg-slate-100 px-1">502</code></td>
+                      <td className="px-4 py-2.5">Retry later with backoff; do not retry in a tight loop.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <h3 className="mt-6 text-base font-semibold text-slate-900">Recommended sync behaviour</h3>
+              <ul className="mt-2 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-slate-600">
+                <li>Send one request at a time, not in parallel, and use <code className="rounded bg-slate-100 px-1">size=100</code> to keep the number of calls low.</li>
+                <li>Run the regular sync every 15–30 minutes with <code className="rounded bg-slate-100 px-1">updatedSince</code> and fetch every page; run a full download at most once a day.</li>
+                <li>As a guideline (not enforced), stay under about 60 requests per minute.</li>
+                <li>On 429, 502 or 503, wait for <code className="rounded bg-slate-100 px-1">Retry-After</code> when present; otherwise back off 1 s, 2 s, 4 s and so on up to 60 s, with a little random jitter, and give up after about 5 attempts until the next scheduled run.</li>
+                <li>Do not retry 400, 401, 403, 404 or 422. They will not succeed until the request or the key is fixed.</li>
+              </ul>
             </section>
 
             <section id="support" className="scroll-mt-24 border-t border-slate-200/80 pt-10 pb-16">

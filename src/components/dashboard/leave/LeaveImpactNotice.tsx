@@ -10,14 +10,18 @@ export function LeaveImpactNotice({
   fromDate,
   toDate,
   isHalfDay,
+  halfDayFirst,
+  halfDayLast,
   enabled,
 }: {
   fromDate: string;
   toDate: string;
   isHalfDay: boolean;
+  halfDayFirst?: boolean;
+  halfDayLast?: boolean;
   enabled: boolean;
 }) {
-  const { data, isFetching } = useLeaveImpact({ fromDate, toDate, isHalfDay, enabled });
+  const { data, isFetching } = useLeaveImpact({ fromDate, toDate, isHalfDay, halfDayFirst, halfDayLast, enabled });
   if (!enabled || (!data && !isFetching)) return null;
   if (!data) return <p className="mt-4 text-xs text-wt-text-muted">Checking against your balance…</p>;
 
