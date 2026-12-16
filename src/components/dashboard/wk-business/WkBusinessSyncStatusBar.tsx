@@ -39,6 +39,9 @@ export function WkBusinessSyncStatusBar({ canSync, onSynced }: { canSync: boolea
         <Icon className={cn("mt-0.5 size-4 shrink-0", failed ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")} aria-hidden />
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {text}
+          {!s.configured && s.missing_settings?.length ? (
+            <span className="block text-xs">{COPY.missingSettings(s.missing_settings.join(", "))}</span>
+          ) : null}
           {s.ok === false && s.error ? <span className="block text-xs">{s.error}</span> : null}
           {s.ok !== false && s.warning ? <span className="block text-xs">{s.warning}</span> : null}
         </span>

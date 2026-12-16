@@ -1,6 +1,8 @@
 /** GET/POST /project/wk-sync — the last WK Business → WebTrak sync of clients and projects. */
 export interface WkBusinessSyncStatus {
   configured: boolean;
+  /** When not configured: the server settings that are missing or off (names only). */
+  missing_settings?: string[];
   /** null: never run yet */
   ok: boolean | null;
   /** dd/mm/yyyy HH:MM:SS */
