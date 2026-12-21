@@ -2853,6 +2853,8 @@
       
         
       
+        
+      
     
     
     
@@ -2950,6 +2952,34 @@
     
   
     Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API (other applications)
   
 
     
@@ -4318,8 +4348,10 @@
 <li>The Projects tab lists the projects in the actor's scope (<code>GET /api/v1/timelog/projects</code>) and each employee's entries (<code>GET /api/v1/timelog/employee/entries</code>).</li>
 <li><strong>Approve</strong> or <strong>Reject</strong> one entry with <code>PUT /api/v1/timelog/status</code>, all of one employee's entries on one project and date with <code>PUT /api/v1/timelog/status/batch</code>, a whole day across projects with <code>PUT /api/v1/timelog/status/day</code>, or a whole Monday–Sunday week with <code>PUT /api/v1/timelog/status/week</code>. Day and week decisions are one request and one transaction each, so an interrupted page cannot leave half a day approved. Every rejection requires a nonblank reason.</li>
 <li>Only <code>SUBMITTED</code> entries show Approve and Reject (<code>isManagerTimelogDecisionActionable</code>).</li>
-<li>On <strong>Team time</strong>, the calendar separates approved and pending hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Week</strong> (the default) shows Monday to Sunday; <strong>Month</strong> shows every day of the month in compact cells (<code>approved+pending</code>, the full wording in each cell's tooltip). Neither view goes past the current week or month. Selecting a name opens that person's entries for the whole week or month. <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</li>
 </ol>
+<p>Who may decide an entry (<code>_actor_is_assigned_timelog_approver</code>): Admin; the project's Project, <strong>Delivery</strong> or <strong>Account</strong> Manager; the manager the employee selected on the entry; and HR while it is waiting. Before 21/12/2026 a project's Delivery and Account Managers saw Approve day/week on Team time but every decision returned 403.</p>
+<p><code>GET /timelog/employee/entries</code> returns only the dates asked for. It used to fill an empty range with the person's last month of entries, so an empty day (usually today) showed other days' work.
+5. On <strong>Team time</strong>, the calendar separates approved and pending hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Week</strong> (the default) shows Monday to Sunday; <strong>Month</strong> shows every day of the month in compact cells (<code>approved+pending</code>, the full wording in each cell's tooltip). Neither view goes past the current week or month. Selecting a name opens that person's entries for the whole week or month. <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</p>
 </div>
 <div class="tabbed-block">
 <ul>

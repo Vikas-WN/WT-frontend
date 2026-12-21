@@ -2803,6 +2803,8 @@
       
         
       
+        
+      
     
     
     
@@ -2900,6 +2902,34 @@
     
   
     Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API (other applications)
   
 
     
@@ -3936,6 +3966,10 @@
 <h1 id="holiday-calendars">Holiday calendars<a class="headerlink" href="#holiday-calendars" title="Permanent link">&para;</a></h1>
 <p>Holiday calendars list the company's holidays for each year and mark each one as <strong>mandatory</strong> or <strong>optional</strong>. Every employee follows one calendar: the one set on their profile, or the <strong>COMPANY</strong> calendar when none is set. Mandatory holidays on that calendar are not working days. Leave and WFH day counts, Who's out, attendance snapshots, timelog report working days and the leave-year report all skip them. Optional holidays stay normal working days unless the employee takes one as optional leave.</p>
 <p>HR maintains the calendar by uploading one spreadsheet per year on <strong>Holiday setup</strong>. The upload replaces that year's holidays in the database. The original file is also kept in Linode Object Storage (when configured) so the page can show exactly what HR uploaded.</p>
+<div class="admonition note">
+<p class="admonition-title">Sheets stored before the database sync</p>
+<p>Sheets uploaded before 21/12/2026 were only stored as files: Holiday setup showed them, but leave counts, Who's out and the time-log calendar (which read the database) saw no holidays. At every start the backend now loads the stored sheet for last, this and next year into the COMPANY calendar when that year has no holidays in the database (<code>HolidayCalendarService.backfill_company_years_from_storage</code>). A year that already has holidays is never changed. It needs object storage configured on the backend; locally without it, re-import the sheet on Holiday setup.</p>
+</div>
 <h2 id="who-uses-it">Who uses it<a class="headerlink" href="#who-uses-it" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
