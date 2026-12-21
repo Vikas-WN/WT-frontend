@@ -3553,6 +3553,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adr-018-weekly-time-log-review-and-human-escalation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-018 — Weekly time-log review and human escalation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-018 — Weekly time-log review and human escalation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#work-location-and-hours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work location and hours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation-and-consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation and consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4006,6 +4067,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adr-018-weekly-time-log-review-and-human-escalation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-018 — Weekly time-log review and human escalation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-018 — Weekly time-log review and human escalation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#work-location-and-hours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Work location and hours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implementation-and-consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation and consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4118,6 +4240,11 @@ with. Most were made in response to a production problem (doc 07 IDs in brackets
 <tr>
 <td>017</td>
 <td>Documentation is served from an authenticated frontend path</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>018</td>
+<td><a href="#adr-018-weekly-time-log-review-and-human-escalation">Weekly time-log review and human escalation</a></td>
 <td>Accepted</td>
 </tr>
 </tbody>
@@ -4270,6 +4397,55 @@ middleware public allow-list.</p>
 stale-content risk). Make the docs public (inconsistent with internal product access).</p>
 <p><strong>Consequences.</strong> + One origin, one login boundary, no new runtime service. − Docs are a committed build artefact and
 require a frontend rebuild/redeploy; pushing a branch alone does not publish them.</p>
+<h2 id="adr-018-weekly-time-log-review-and-human-escalation">ADR-018 — Weekly time-log review and human escalation<a class="headerlink" href="#adr-018-weekly-time-log-review-and-human-escalation" title="Permanent link">&para;</a></h2>
+<p><strong>Accepted on 21 December 2026.</strong> Applies to time logs only. Leave and work-from-home decisions have separate rules.</p>
+<h3 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h3>
+<p>The previous timer could count unreviewed work as approved after 24 hours. A missing rejection reason also left employees guessing which hours or task descriptions needed correction.</p>
+<h3 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h3>
+<p>Team Time shows Monday through Sunday, including weeks spanning two months or years. Select a day to inspect projects, tasks, start and end times, hours and feedback. Select the person or weekly total to review the week. Only approved hours count toward the total. Pending hours appear separately. Reviewers can confirm a day or week of submitted entries within their scope. Each entry has its own decision. Rejecting one requires a nonblank remark, enforced on the server for individual and batch requests.</p>
+<table>
+<thead>
+<tr>
+<th>Elapsed since submission</th>
+<th>Who receives the review</th>
+<th>If nobody acts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Under 48 hours</td>
+<td>Project manager through the existing submission flow</td>
+<td>Keep the entry submitted</td>
+</tr>
+<tr>
+<td>48 to under 96 hours</td>
+<td>Suresh N and Harsha S share the review</td>
+<td>Either reviewer can decide. A second signature is unnecessary</td>
+</tr>
+<tr>
+<td>96 hours onward</td>
+<td>Active administrators</td>
+<td>Keep the entry submitted until a human decides</td>
+</tr>
+</tbody>
+</table>
+<p>Both thresholds use elapsed hours, including weekends, measured from the submission timestamp in UTC. Approval and rejection end escalation. Escalation changes the review queue and leaves the status, hours and submission clock untouched. Normal project and administrator permissions remain available. The extra permission for the two designated reviewers expires at 96 hours and excludes their own entries.</p>
+<pre class="mermaid"><code>flowchart TD
+  S[Employee submits] --&gt; P[Project manager]
+  P --&gt;|Still submitted at 48 hours| R[Suresh and Harsha]
+  R --&gt;|Still submitted at 96 hours| A[Admin queue]
+  P --&gt;|Decision| D{Human review}
+  R --&gt;|Decision| D
+  A --&gt;|Decision| D
+  D --&gt;|Approve| Y[Count approved hours]
+  D --&gt;|Reject with reason| N[Show feedback to employee]</code></pre>
+<h3 id="work-location-and-hours">Work location and hours<a class="headerlink" href="#work-location-and-hours" title="Permanent link">&para;</a></h3>
+<p>Regular WFH and WFH exceptions follow the same submission, review and escalation rules as office work. A location approval supplies zero hours. Reminders compare submitted and approved hours with each eligible day’s target before combining the results. This prevents overtime on one day from hiding a missed remote day. Unsubmitted time triggers a gap reminder. The reviewer escalation clock starts only on submission. See <a href="../modules/timelogs.html#working-from-home">examples and exceptions</a>.</p>
+<h3 id="implementation-and-consequences">Implementation and consequences<a class="headerlink" href="#implementation-and-consequences" title="Permanent link">&para;</a></h3>
+<p>The scheduler checks at minutes 00 and 30 every day. Queue eligibility changes at the threshold. An in-app notification may follow up to 30 minutes later during normal operation. After downtime the next run routes to the current stage. Each delivery is recorded by time log, submission timestamp, stage and recipient in the same transaction as the notification. Deleting a notification cannot trigger a duplicate. Missing reviewers produce a warning and never trigger approval.</p>
+<p>The API exposes only the caller's pending escalations. It checks access again on each decision. A stale decision can return 409. Daily and weekly approvals use individual requests, so refresh after a partial failure and review only the remaining submissions.</p>
+<p>We considered a longer approval timer and rejected it because elapsed time cannot establish whether the work was correct. Human review can delay reports, so administrators must monitor unresolved items.</p>
+<p>See <a href="../modules/timelogs.html#escalated-reviews">time-log operations</a> and <a href="01-system-architecture.html#traffic-directions-and-http-failures">traffic directions and HTTP failures</a>.</p>
 
 
 

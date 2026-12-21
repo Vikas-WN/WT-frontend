@@ -9,6 +9,9 @@ import { DayEntriesPanel } from "@/components/dashboard/timelog/DayEntriesPanel/
 import { DayEntryForm } from "@/components/dashboard/timelog/DayEntryForm/DayEntryForm";
 import { TimelogTable } from "@/components/dashboard/timelog/TimelogTable/TimelogTable";
 import { useDayTimelog } from "@/hooks/timelog/useDayTimelog";
+import { useAddTimelogGuard } from "@/hooks/timelog/useAddTimelogGuard";
+import { NonWorkingDayDialog } from "@/components/dashboard/timelog/NonWorkingDayDialog";
+import { inputValueToApiDate } from "@/utils/apiDate";
 import { useAuth } from "@/context/AuthContext";
 
 export function MyWeeklyTimesheet() {
@@ -20,6 +23,7 @@ export function MyWeeklyTimesheet() {
     selectedDayEntries,
     selectedDateTotal,
     projectOptions,
+    maxEntryHours,
     loading,
     error,
     actionLoading,
@@ -39,6 +43,7 @@ export function MyWeeklyTimesheet() {
     deleteEntry,
     submitDay,
     openAddForm,
+    leaveByDate,
     openEditForm,
     closeForm,
     closePanel,
@@ -50,6 +55,7 @@ export function MyWeeklyTimesheet() {
     onTablePageChange,
     reload,
   } = useDayTimelog();
+  const addGuard = useAddTimelogGuard(selectedDate, leaveByDate, openAddForm, changeEntryDate);
   // A Timelog Approved/Rejected notification deep-links to a specific date, but
   // only the calendar view (via TimelogCalendar's selected-cell styling and the
   // day panel below) actually surfaces that day — the table view ignores it
@@ -96,8 +102,9 @@ export function MyWeeklyTimesheet() {
                 projectOptions={projectOptions}
                 actionLoading={actionLoading}
                 dayTotalHours={selectedDateTotal}
+                maxEntryHours={maxEntryHours}
                 selectedDate={selectedDate ?? ""}
-                onDateChange={changeEntryDate}
+                onDateChange={addGuard.requestDateChange}
                 onSave={addEntry}
                 onSaveAndSubmit={saveAndSubmitEntry}
                 onUpdate={updateEntry}
@@ -112,13 +119,19 @@ export function MyWeeklyTimesheet() {
                 actionLoading={actionLoading}
                 error={error}
                 projectOptions={projectOptions}
-                onAdd={openAddForm}
+                onAdd={addGuard.requestAdd}
                 onEdit={openEditForm}
                 onDelete={deleteEntry}
                 onSubmit={submitDay}
                 onClose={closePanel}
               />
             ) : null}
+            <NonWorkingDayDialog
+              reason={addGuard.pending}
+              dateLabel={addGuard.pendingDate ? inputValueToApiDate(addGuard.pendingDate) : ""}
+              onConfirm={addGuard.confirm}
+              onCancel={addGuard.cancel}
+            />
           </>
         ) : (
           <TimelogTable

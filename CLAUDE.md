@@ -12,7 +12,7 @@ WebTrak frontend: Next.js 16 (App Router, Turbopack dev), React 19, TypeScript s
 - No test framework. Verify changes with typecheck + lint + build, and by running the app.
 
 ## Architecture
-- **Routing:** `src/app/(protected)/layout.tsx` wraps `dashboard/*` and `guide` (provides `QueryClientProvider`). Public: `login`, `exit-survey/[token]`, `api-docs`, `integrations-api`.
+- **Routing:** `src/app/(protected)/layout.tsx` wraps `dashboard/*` and `guide` (provides `QueryClientProvider`). Public: `login`, `exit-survey/[token]`, `integrations-api`.
 - **Page pattern:** route `page.tsx` files are thin and render a lazy client registered in `src/components/dashboard/lazyPages.tsx` (next/dynamic) → `src/components/dashboard/{module}/{Module}PageClient.tsx`.
 - **Layers** (see `src/ARCHITECTURE.md`): `src/api/` (`httpClient.ts`, `endpoints.ts` endpoint registry, `error.ts` `ApiError`) → `src/services/` (API calls only; `hrms.service.ts` is the big one) → `src/hooks/{feature}/` (TanStack Query hooks) → `src/components/{feature}/`. Shared app UI in `components/dashboard/ui` (DataTable, PageHero, WtLoader, forms); shadcn primitives in `components/ui`. Also `src/utils/`, `src/constants/` (routes, `dashboardNavigation`, `uiCopy`, `sessionPolicy`), `src/types/`, `src/lib/` (auth, `serverApi`, toast, `cn`, S3), `src/context/` (Auth, UserPreferences).
 - **Aliases:** `@/*` → `./src/*`; `@/config/*` → root `./config/*`.

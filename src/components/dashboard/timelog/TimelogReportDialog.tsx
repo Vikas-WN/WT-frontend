@@ -69,11 +69,18 @@ export function TimelogReportDialog({
 
   const changeProjects = (next: Set<string>) => {
     setProjects(next);
-    // Drop people who are no longer on any selected project.
-    const keep = new Set(
-      (options?.projects ?? []).filter((p) => !manager || p.managers.includes(manager)).filter((p) => !next.size || next.has(p.code)).flatMap((p) => p.people)
-    );
-    setPeople((prev) => new Set([...prev].filter((email) => keep.has(email))));
+    // No project ticked means "all projects", so no one is singled out either.
+    if (!next.size) {
+      setPeople(new Set());
+      return;
+    }
+    // Ticking a project ticks everyone on it, so the People list always shows who the report covers.
+    // Unticking drops people who are no longer on any ticked project; people still on one keep their own choice.
+    const ticked = visibleProjects.filter((p) => next.has(p.code));
+    const added = ticked.filter((p) => !projects.has(p.code)).flatMap((p) => p.people);
+    const known = new Set((options?.people ?? []).map((p) => p.email));
+    const keep = new Set(ticked.flatMap((p) => p.people).filter((email) => known.has(email)));
+    setPeople((prev) => new Set([...prev, ...added].filter((email) => keep.has(email))));
   };
   const changeManager = (next: string) => {
     setManager(next);

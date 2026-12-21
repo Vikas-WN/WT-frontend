@@ -48,7 +48,7 @@ export const WFH_REVOKE_CONFIRM = {
 
 export const WFH_PAGE_COPY = {
   title: "Work from home",
-  description: "Apply for a work-from-home day, track your requests, or ask for a custom exception.",
+  description: "Apply for work from home or request an exception. Log and submit your hours on WFH days as usual.",
   allocationsQueryKey: ["wfh", "my-allocations"],
   exceptionSubmitted: "Your work-from-home exception went to HR for approval.",
   exceptionSplash: "Request submitted",

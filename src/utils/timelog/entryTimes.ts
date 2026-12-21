@@ -2,6 +2,8 @@
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const TIMELOG_MIN_MINUTES = 30;
+/** The longest single entry, unless an admin changes it in Settings → Time-log tasks (the API sends the current value). */
+export const DEFAULT_MAX_ENTRY_HOURS = 3;
 
 function toMinutes(time: string): number | null {
   const match = TIME_PATTERN.exec(time.trim());
@@ -31,11 +33,12 @@ export function formatTimeRange(start?: string | null, end?: string | null): str
 }
 
 /** Why this start/end pair can't be saved — or null when it can. */
-export function validateEntryTimes(start: string, end: string): string | null {
+export function validateEntryTimes(start: string, end: string, maxHours = DEFAULT_MAX_ENTRY_HOURS): string | null {
   if (!start || !end) return "Enter a start and an end time.";
   if (toMinutes(start) === null || toMinutes(end) === null) return "Enter the times as HH:MM.";
   const hours = hoursBetween(start, end);
   if (hours === null) return "The end time must be after the start time.";
   if (hours * 60 < TIMELOG_MIN_MINUTES) return "An entry must be at least 30 minutes.";
+  if (hours > maxHours) return `An entry can be at most ${formatDuration(maxHours)}. Split longer work into separate entries.`;
   return null;
 }

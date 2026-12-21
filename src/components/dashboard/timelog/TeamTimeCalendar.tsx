@@ -1,92 +1,68 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
+import { TeamTimeDetails, type TimeSelection } from "./TeamTimeDetails";
+import { TeamTimeToolbar } from "./TeamTimeToolbar";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { TEAM_CALENDAR_COPY, TEAM_CALENDAR_KINDS } from "@/constants/teamTimeCalendar";
+import { TEAM_CALENDAR_COPY, TEAM_CALENDAR_KINDS, TEAM_CALENDAR_PENDING_CLASS } from "@/constants/teamTimeCalendar";
 import { useTeamTimeCalendar } from "@/hooks/timelog/useTeamTimeCalendar";
 import { cn } from "@/lib/utils";
 import { TimelogReportDialog } from "@/components/dashboard/timelog/TimelogReportDialog";
-import { formatMonthYearLabel, formatSummaryHours, shiftMonth, type MonthRef } from "@/utils/timelog/monthWeeks";
+import { formatSummaryHours } from "@/utils/timelog/monthWeeks";
+import { KIND_STYLE, cellPendingText, cellText, cellTitle } from "@/utils/timelog/teamCalendarText";
 import {
   isWeekend,
   mandatoryHolidays,
   monthTotal,
+  switchViewStart,
   teamCalendarCell,
-  type TeamCalendarCell,
+  viewStart,
+  type TeamCalendarView,
 } from "@/utils/timelog/teamCalendar";
 
-const KIND_STYLE = Object.fromEntries(TEAM_CALENDAR_KINDS.map((k) => [k.kind, k])) as Record<
-  TeamCalendarCell["kind"],
-  (typeof TEAM_CALENDAR_KINDS)[number]
->;
-
-function cellText(cell: TeamCalendarCell): string {
-  if (cell.kind === "hours") return formatSummaryHours(cell.hours);
-  if (cell.kind === "half-leave") return cell.hours ? `½L ${formatSummaryHours(cell.hours)}` : "½L";
-  return KIND_STYLE[cell.kind].symbol;
-}
-
-function cellTitle(cell: TeamCalendarCell, person: string, day: string): string {
-  const base = `${person} · ${day}`;
-  if (cell.kind === "holiday") return `${base} · ${cell.title}`;
-  const label = KIND_STYLE[cell.kind].label;
-  return cell.hours ? `${base} · ${label} · ${cell.hours}h${cell.tag ? ` (${cell.tag})` : ""}` : `${base} · ${label}`;
-}
-
-/** Month view of the team: who logged what each day, who was on leave or working from home, and the holidays. */
-export function TeamTimeCalendar({
-  month,
-  onMonthChange,
-}: {
-  month: MonthRef;
-  onMonthChange: (month: MonthRef) => void;
-}) {
-  // UI-only: the search box.
+export function TeamTimeCalendar() {
+  // UI state only: which range is on screen. Server data stays in TanStack Query.
+  const [view, setView] = useState<TeamCalendarView>("week");
+  const [start, setStart] = useState(() => viewStart("week", new Date()));
+  const anchor = new Date(start + "T12:00:00");
+  const month = { year: anchor.getFullYear(), month: anchor.getMonth() };
+  const data = useTeamTimeCalendar(view, start);
+  const shift = (by: number) => setStart(viewStart(view, anchor, by));
+  const changeView = (next: TeamCalendarView) => {
+    if (next === view) return;
+    setStart(switchViewStart(next, start, data.today));
+    setView(next);
+  };
+  const [selection, select] = useState<TimeSelection | null>(null);
   const [query, setQuery] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
-  const data = useTeamTimeCalendar(month);
+  const compact = view === "month";
   const holidayByDay = useMemo(() => mandatoryHolidays(data.holidays), [data.holidays]);
   const people = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const everyone = data.people.map((p) => ({ email: p.email, label: p.name || p.email }));
+    const everyone = data.people.map((p) => ({ email: p.email, label: [p.name || p.email, p.emp_id].filter(Boolean).join(" · ") }));
     return q ? everyone.filter((e) => e.label.toLowerCase().includes(q) || e.email.includes(q)) : everyone;
   }, [data.people, query]);
-  const isCurrentMonth = month.year === new Date().getFullYear() && month.month === new Date().getMonth();
+  const periodLabel = view === "month"
+    ? anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+    : [start, data.days[6]].map((day) =>
+        new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+      ).join(" – ");
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" type="button" onClick={() => onMonthChange(shiftMonth(month, -1))}>
-            {TEAM_CALENDAR_COPY.previousMonth}
-          </Button>
-          <span className="min-w-[10rem] text-center text-sm font-semibold tabular-nums">{formatMonthYearLabel(month)}</span>
-          <Button variant="outline" size="sm" type="button" disabled={isCurrentMonth} onClick={() => onMonthChange(shiftMonth(month, 1))}>
-            {TEAM_CALENDAR_COPY.nextMonth}
-          </Button>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-wt-text-muted" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={TEAM_CALENDAR_COPY.searchPlaceholder}
-              aria-label={TEAM_CALENDAR_COPY.searchPlaceholder}
-              className="h-9 w-56 rounded-lg border border-wt-border bg-wt-surface-1 pr-3 pl-8 text-sm"
-            />
-          </label>
-          <Button variant="outline" size="sm" type="button" onClick={() => setExportOpen(true)}>
-            <Download className="size-4" aria-hidden />
-            {TEAM_CALENDAR_COPY.exportReport}
-          </Button>
-          <RefreshIconButton onClick={data.reload} loading={data.refreshing} />
-        </div>
-      </div>
+      <TeamTimeToolbar
+        view={view}
+        onViewChange={changeView}
+        periodLabel={periodLabel}
+        onShift={shift}
+        canGoForward={start < viewStart(view, new Date())}
+        query={query}
+        onQueryChange={setQuery}
+        onExport={() => setExportOpen(true)}
+        onRefresh={data.reload}
+        refreshing={data.refreshing}
+      />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-wt-text-muted">
         {TEAM_CALENDAR_KINDS.filter((k) => k.kind !== "future").map((k) => (
@@ -97,15 +73,19 @@ export function TeamTimeCalendar({
             {k.label}
           </span>
         ))}
+        <span className="inline-flex items-center gap-1.5">
+          <span className={cn("inline-grid h-5 min-w-5 place-items-center rounded px-1 text-[0.6875rem] font-semibold", TEAM_CALENDAR_PENDING_CLASS)}>4</span>
+          {TEAM_CALENDAR_COPY.pendingLegend}
+        </span>
       </div>
 
       <div className="text-xs text-wt-text-muted">
-        <span className="font-medium text-wt-text">{TEAM_CALENDAR_COPY.holidaysHeading}: </span>
+        <span className="font-medium text-wt-text">{TEAM_CALENDAR_COPY.holidaysHeading[view]}: </span>
         {data.holidays.length
           ? data.holidays
               .map((h) => `${h.date.slice(8)}/${h.date.slice(5, 7)} ${h.name}${h.is_optional ? ` (${TEAM_CALENDAR_COPY.optionalSuffix})` : ""}`)
               .join(" · ")
-          : TEAM_CALENDAR_COPY.noHolidays}
+          : TEAM_CALENDAR_COPY.noHolidays[view]}
       </div>
 
       {data.error ? (
@@ -155,24 +135,53 @@ export function TeamTimeCalendar({
               {people.map((person) => {
                 const hours = data.hoursByEmail[person.email];
                 const absences = data.absencesByEmail[person.email] ?? [];
+                const pendingTotal = data.days.reduce((sum, day) => sum + (data.pending[person.email]?.[day] ?? 0), 0);
+                const openWeek = () => select({
+                  ...person, start: data.days[0], end: data.days[data.days.length - 1],
+                  approved: monthTotal(hours, data.days), context: periodLabel,
+                });
                 return (
                   <tr key={person.email} className="hover:bg-wt-surface-2/50">
                     <td className="sticky left-0 z-10 max-w-[14rem] truncate border-b border-wt-border bg-wt-surface-1 px-3 py-1.5 font-medium" title={person.label}>
-                      {person.label}
+                      <button type="button" onClick={openWeek} className="underline decoration-dotted underline-offset-4 hover:decoration-solid">{person.label}</button>
                     </td>
                     {data.days.map((day) => {
+                      const pending = data.pending[person.email]?.[day] ?? 0;
                       const cell = teamCalendarCell({ day, today: data.today, hours: hours?.[day], absences, holidays: holidayByDay });
+                      const label = pending
+                        ? [person.label, day, cell.tag, pending + "h pending"].filter(Boolean).join(" · ")
+                        : cellTitle(cell, person.label, day);
+                      const context = pending ? pending + "h pending" : cell.title || KIND_STYLE[cell.kind].label;
                       return (
-                        <td key={day} className="border-b border-wt-border p-0.5 text-center" title={cellTitle(cell, person.label, day)}>
-                          <div className={cn("grid h-7 min-w-8 place-items-center rounded px-0.5 text-[0.6875rem] font-semibold tabular-nums", KIND_STYLE[cell.kind].className)}>
-                            {cellText(cell)}
+                        <td key={day} className="border-b border-wt-border p-0.5 text-center" title={label}>
+                          <button
+                            type="button"
+                            aria-label={label}
+                            onClick={() => select({
+                              ...person, start: day, end: day, approved: hours?.[day] ?? 0,
+                              context: [cell.tag, context].filter(Boolean).join(" · "),
+                            })}
+                            className={cn(
+                              "grid min-h-9 w-full cursor-pointer place-items-center rounded px-0.5 text-[0.6875rem] font-semibold tabular-nums hover:ring-2 hover:ring-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500",
+                              compact ? "min-w-11" : "min-w-20",
+                              pending ? TEAM_CALENDAR_PENDING_CLASS : KIND_STYLE[cell.kind].className
+                            )}>
+                            {pending ? cellPendingText(cell.hours, pending, compact) : cellText(cell)}
                             {cell.tag ? <span className="-mt-1 text-[0.5rem] font-medium opacity-80">{cell.tag}</span> : null}
-                          </div>
+                          </button>
                         </td>
                       );
                     })}
                     <td className="sticky right-0 z-10 border-b border-l border-wt-border bg-wt-surface-1 px-3 py-1.5 text-right font-semibold tabular-nums">
-                      {formatSummaryHours(monthTotal(hours, data.days))}
+                      <button type="button" onClick={openWeek} aria-label={`${person.label} ${TEAM_CALENDAR_COPY.periodTimelogs}`} className="hover:underline">
+                        {formatSummaryHours(monthTotal(hours, data.days))}
+                      </button>
+                      {pendingTotal > 0 && (
+                        <button type="button" onClick={openWeek} aria-label={`${TEAM_CALENDAR_COPY.reviewAria} ${person.label}`}
+                          className={cn("mt-1 block w-full whitespace-nowrap rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold hover:ring-2 hover:ring-amber-400", TEAM_CALENDAR_PENDING_CLASS)}>
+                          {TEAM_CALENDAR_COPY.review} {formatSummaryHours(pendingTotal)}h
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -182,6 +191,7 @@ export function TeamTimeCalendar({
         </div>
       )}
       <p className="text-xs text-wt-text-muted">{TEAM_CALENDAR_COPY.hint}</p>
+      {selection && <TeamTimeDetails selection={selection} onClose={() => select(null)} />}
       {/* Mounted only while open so the filters reset to the calendar's current month each time. */}
       {exportOpen ? <TimelogReportDialog open initialMonth={month} onClose={() => setExportOpen(false)} /> : null}
     </div>

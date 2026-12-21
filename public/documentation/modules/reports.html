@@ -4014,7 +4014,7 @@ pre-aggregated.</p>
 </tr>
 <tr>
 <td>Manager, DM, AM</td>
-<td>No Reports menu. They download the monthly timelog PDF and CSV/XLSX exports for the projects they run, from Team time.</td>
+<td>No Reports menu. They download the monthly timelog PDF for the projects they run, from Team time. (<code>GET /export/timelogs</code> exists in the API but no screen calls it.)</td>
 </tr>
 <tr>
 <td>Finance team</td>
@@ -4170,7 +4170,8 @@ password. The code itself calls this a deterrent, not tamper-proofing.</p>
 <div class="tabbed-block">
 <ol>
 <li>In Team time, <strong>Export</strong> opens <code>TimelogReportDialog</code>, which loads <code>GET /timelog/export/monthly-pdf/options</code> (projects, managers, people and statuses already limited to the actor's scope).</li>
-<li>The user chooses month and optional filters and downloads <code>GET /timelog/export/monthly-pdf</code>.</li>
+<li>The user chooses month and optional filters and downloads <code>GET /timelog/export/monthly-pdf</code>. Ticking a project ticks everyone on it in <strong>People</strong>, so the list always shows who the report covers; unticking it drops people who are on no other ticked project. Clearing every project clears People too (all projects, everyone in scope).
+Other dialog rules: the month list stops at the current month and the year list covers the last four years; the <strong>Project Manager</strong> filter appears only when the options allow it (<code>can_filter_by_manager</code>), and changing it clears projects and people; at least one status must stay ticked (all three are by default); <strong>Include entries</strong> off gives a summary only; selecting every project or person is sent as “all”. The file is saved as <code>Timelogs_YYYY-MM[_CODE].pdf</code>.</li>
 <li>The PDF is organised Project Manager, then their projects, then people, then entries. HR/Admin cover every active project; anyone else only the projects they run. Filters can only narrow that scope.</li>
 </ol>
 </div>
@@ -4186,10 +4187,10 @@ password. The code itself calls this a deterrent, not tamper-proofing.</p>
 <li>The month-end job is a no-op on every day except the month's last weekday; it notifies, it does not email finance. Sending to finance is always a deliberate HR/Admin action.</li>
 <li>The yearly leave workbook counts only <strong>approved</strong> <code>LEAVE</code> and <code>OPTIONAL</code> requests for users who are <code>ACTIVE</code>, <code>ONBOARDING</code> or <code>SERVING_NOTICE</code>. Weekends and the mandatory holidays on each person's own calendar are skipped, so totals agree with the leave balance. Sheets: <code>Summary</code>, <code>Leave Dates</code>, <code>Detail</code>.</li>
 <li>The monthly timelog PDF counts <code>SUBMITTED</code> (shown as Pending), <code>APPROVED</code> and <code>REJECTED</code> entries; drafts are never included.</li>
-<li>"Missing days" in the timelog PDF are Mon to Fri working days, minus the person's holiday calendar, approved leave and days before joining, with no submitted log. They are counted per person across all projects.</li>
+<li>"Missing days" in the timelog PDF are Mon to Fri working days, minus the person's holiday calendar, approved leave and days before joining, with no submitted or approved log. They are counted per person across all projects. WFH and WFH exceptions still require logs. Drafts and rejected entries do not clear a missing day. See <a href="timelogs.html#working-from-home">WFH examples</a>.</li>
 <li>Above 12,000 entries (<code>MAX_DETAIL_ENTRIES</code>) the PDF drops the daily tables and keeps the summary, with a note saying so.</li>
 <li>The timelog report <strong>mail</strong> is manual only. <code>POST /scheduler/timelog-reports/run</code> (Admin) defaults to <code>dry_run=true</code>, which lists recipients without sending. Each manager's report is scoped to the projects they run, even if they are also HR. Addresses in <code>TIMELOG_REPORT_HR_EMAILS</code> get the org-wide report. One failed recipient never stops the others; failures are raised at the end.</li>
-<li>CSV/XLSX timelog export (<code>GET /export/timelogs</code>) accepts <code>format=csv|xlsx</code> only; anything else is 400. The service scopes rows to the actor.</li>
+<li>CSV/XLSX timelog export (<code>GET /export/timelogs</code>) accepts <code>format=csv|xlsx</code> only; anything else is 400. Rows are scoped only when <code>projectCode</code> or <code>empEmail</code> is given; see the warning on the Timelogs page.</li>
 </ol>
 <h2 id="flow-month-end-lop">Flow: month-end LOP<a class="headerlink" href="#flow-month-end-lop" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD

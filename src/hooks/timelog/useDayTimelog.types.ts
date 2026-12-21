@@ -43,12 +43,14 @@ export type CalendarDayInfo = {
   isCurrentMonth: boolean;
   isToday: boolean;
   isFuture: boolean;
-  /** Hours from submitted/approved/rejected entries only (drafts excluded). */
+  /** Hours from submitted and approved entries. */
   totalHours: number;
-  /** Count of submitted/approved/rejected entries only (drafts excluded). */
+  /** Count of submitted and approved entries. */
   entryCount: number;
   /** Set when this day is on approved leave. */
   leave?: { label: string } | null;
+  wfh?: boolean;
+  rejectedCount: number;
   /** Count of draft entries, surfaced separately so they are not shown as logged entries. */
   draftCount: number;
 };

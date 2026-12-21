@@ -16,12 +16,14 @@ export function leaveLabelsByDate(
     statusOf: (row: Row) => string;
     parseDate: (value: string) => Date | null;
     toKey: (date: Date) => string;
-  }
+  },
+  locationOnly = false
 ): Record<string, string> {
   const labels: Record<string, string> = {};
   for (const row of rows) {
     const type = String(row.request_type ?? row.requestType ?? "").trim().toUpperCase();
-    if (!(LEAVE_REQUEST_TYPES as readonly string[]).includes(type)) continue;
+    const allowed: readonly string[] = locationOnly ? ["WFH", "WFH_EXCEPTION"] : LEAVE_REQUEST_TYPES;
+    if (!allowed.includes(type) || row.deleted === true) continue;
     if (helpers.statusOf(row) !== "APPROVED") continue;
     const from = helpers.parseDate(String(row.request_from_date ?? row.requestFromDate ?? ""));
     const to = helpers.parseDate(String(row.request_to_date ?? row.requestToDate ?? "")) ?? from;
@@ -31,8 +33,14 @@ export function leaveLabelsByDate(
       const weekday = day.getDay();
       if (weekday === 0 || weekday === 6) continue; // weekends are not leave days
       const key = helpers.toKey(day);
+      if (locationOnly) {
+        labels[key] = "WFH";
+        continue;
+      }
+      const halfBoundary = (day.getTime() === from.getTime() && (row.half_day_first ?? row.halfDayFirst))
+        || (day.getTime() === to.getTime() && (row.half_day_last ?? row.halfDayLast));
       // A full day beats a half day if both are recorded for the same date.
-      if (labels[key] !== LEAVE_DAY_LABEL) labels[key] = half ? HALF_DAY_LEAVE_LABEL : LEAVE_DAY_LABEL;
+      if (labels[key] !== LEAVE_DAY_LABEL) labels[key] = half || halfBoundary ? HALF_DAY_LEAVE_LABEL : LEAVE_DAY_LABEL;
     }
   }
   return labels;

@@ -2093,6 +2093,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-from-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working from home
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2235,6 +2246,17 @@
     <span class="md-ellipsis">
       
         Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escalated-reviews" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escalated reviews
       
     </span>
   </a>
@@ -3824,6 +3846,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-from-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working from home
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3972,6 +4005,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#escalated-reviews" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escalated reviews
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3990,7 +4034,7 @@
 
 
 <h1 id="timelogs">Timelogs<a class="headerlink" href="#timelogs" title="Permanent link">&para;</a></h1>
-<p>Timelogs record the work people do, day by day, against the projects they are allocated to. An employee writes an entry (project, task category, sub category, description and a start/end time), keeps it as a draft until the day is complete, and then submits it. The project's managers approve or reject each submitted entry. Anything still waiting 24 hours after it was submitted is approved automatically. Approved hours feed the team time calendar, the monthly timelog PDF, utilisation reports and the integration API.</p>
+<p>Timelogs record the work people do, day by day, against the projects they are allocated to. An employee writes an entry (project, task category, sub category, description and a start/end time), keeps it as a draft until the day is complete, and then submits it. The project's managers approve or reject each submitted entry; HR and Admin can decide it too while it is still waiting. Unanswered submissions escalate after 48 and 96 elapsed hours. A human decision is required. Approved hours feed the team time calendar, the monthly timelog PDF, utilisation reports and the integration API.</p>
 <h2 id="who-uses-it">Who uses it<a class="headerlink" href="#who-uses-it" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4018,7 +4062,7 @@
 </tr>
 <tr>
 <td>HR</td>
-<td>Sees every non-draft timelog in the organisation, the week summary and the monthly PDF for all projects. <strong>HR cannot approve or reject</strong> unless they also run projects.</td>
+<td>Sees every non-draft timelog in the organisation, the week summary and the monthly PDF for all projects. Can approve or reject any entry the manager has not decided yet (still Submitted), except their own and other HR employees'.</td>
 </tr>
 <tr>
 <td>Admin</td>
@@ -4031,6 +4075,65 @@
 </tbody>
 </table>
 <p>See <a href="../overview/roles.html">Roles</a> for the role model.</p>
+<h2 id="working-from-home">Working from home<a class="headerlink" href="#working-from-home" title="Permanent link">&para;</a></h2>
+<p><strong>Submit time for every working day, including work from home (WFH) and approved WFH exceptions.</strong> The request records where you work. It creates no time entries and grants no hours.</p>
+<ol>
+<li>Open <strong>Time logs → Add time logs</strong> and select the date marked WFH.</li>
+<li>Record the project, task, description and actual time worked. Split time between projects as needed and leave breaks out.</li>
+<li>Submit the day. A saved draft still needs submission. Check <strong>All entries</strong> for reviewer feedback and correct rejected work with a new entry.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What WebTrak expects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full day at home, or part of the day at home and the rest in the office</td>
+<td>The usual eight working hours across both locations. Record actual hours once</td>
+</tr>
+<tr>
+<td>Approved half-day leave and WFH for the rest</td>
+<td>Four hours. A multi-day leave can start or end with a half day</td>
+</tr>
+<tr>
+<td>Full-day approved leave, approved optional holiday or comp-off usage</td>
+<td>No reminder for the covered day</td>
+</tr>
+<tr>
+<td>Mandatory holiday, weekend, pre-joining day or date outside an active non-bench allocation</td>
+<td>No reminder. Record actual work if you worked on a normally exempt day</td>
+</tr>
+<tr>
+<td>Adding an entry on a mandatory holiday (company calendar), a full day of approved leave or a weekend</td>
+<td><strong>Add entry</strong> first shows a dialog titled “This day is a company holiday”, “You are on leave this day” or “This day is a weekend”, asking “No time logs are expected. Do you still want to add time logs for this day?”. The form opens only after <strong>Yes, add time logs</strong>. Changing the date inside the open form to such a day asks the same question before the date changes. Half-day leave and optional holidays you did not take open the form directly. This is a UI prompt only; the API does not block such entries</td>
+</tr>
+<tr>
+<td>WFH request pending, rejected, cancelled or duplicated</td>
+<td>No reduction in expected hours. Only approved requests get a WFH marker</td>
+</tr>
+<tr>
+<td>Four hours on each of two projects</td>
+<td>Eight hours submitted for that date</td>
+</tr>
+<tr>
+<td>Twelve hours on Monday and four on Tuesday</td>
+<td>Tuesday remains four hours short. Monday’s extra hours stay on Monday</td>
+</tr>
+<tr>
+<td>Submitted and awaiting review</td>
+<td>Counts toward submission. Only approval adds to the approved total</td>
+</tr>
+<tr>
+<td>Draft or rejected entry</td>
+<td>Does not satisfy the requirement. Review feedback and submit any outstanding work</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Team time</strong> shows the WFH tag alongside hours. A working day with no approved or pending hours shows <strong>0h</strong> and WFH. A zero on the current day is provisional. Upcoming WFH days are shown as planned locations. Managers see only their permitted projects.</p>
+<p><strong>Reminders and reports answer different questions.</strong> The reminder lists each date and the hours still to submit across projects. It checks the last three weekdays before today and links to the earliest gap. The monthly PDF marks a completed working day missing only when it has no submitted or approved entry. Four submitted hours on an eight-hour day therefore clear the PDF’s missing-day flag but leave a four-hour reminder. WFH is never a reason to skip a date in either calculation. Partial submissions are allowed.</p>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Frontend</label><label for="__tabbed_1_2">Backend</label></div>
 <div class="tabbed-content">
@@ -4065,7 +4168,9 @@
 <ul>
 <li><code>MyWeeklyTimesheet.tsx</code> with <code>TimelogCalendar</code>, <code>DayEntriesPanel</code>, <code>DayEntryForm</code> and <code>TimelogTable</code> (employee side, driven by <code>src/hooks/timelog/useDayTimelog.ts</code>).</li>
 <li><code>ProjectTimelogPanel</code>, <code>EntryReviewSidePanel</code>, <code>ApprovalRemarkModal</code> (manager side, <code>useProjectTimelogs.ts</code>).</li>
-<li><code>TeamTimeCalendar.tsx</code> and <code>TimelogReportDialog.tsx</code> (<code>useTeamTimeCalendar.ts</code>, <code>useTimelogReportOptions.ts</code>).</li>
+<li><code>TeamTimeCalendar.tsx</code>, <code>TeamTimeToolbar.tsx</code>, <code>TeamTimeDetails.tsx</code> and <code>TimelogReportDialog.tsx</code> (<code>useTeamTimeCalendar.ts</code>, <code>useTimelogReportOptions.ts</code>); <code>ReviewActions.tsx</code> and <code>EntryDecisionButtons.tsx</code> for day/week and per-entry decisions (<code>useTimelogReview.ts</code>, <code>useTimelogEntryDecision.ts</code>).</li>
+<li><code>EscalatedTimeLogs.tsx</code> on <code>/dashboard/timelog</code> (escalated entries for the designated reviewers and Admins).</li>
+<li><code>NonWorkingDayDialog.tsx</code> with <code>useAddTimelogGuard.ts</code> (the day-off prompt before adding time).</li>
 <li><code>HrMonthlyTimelogSummary.tsx</code>, <code>HrEmployeeTimelogWeekModal.tsx</code>, <code>WeeklyTimelogGrid.tsx</code> (HR week views, <code>useHrMonthlyTimelogSummary.ts</code>).</li>
 <li>Team/project tabs are shown to <code>ROLE_MANAGER</code>, <code>ROLE_DM</code>, <code>ROLE_AM</code>, <code>ROLE_HR</code> and <code>ROLE_ADMIN</code> (<code>useTeamTimelogAccess.ts</code>). The API still limits each actor to their own scope.</li>
 <li>API calls are in <code>src/services/hrms.service.ts</code>. Paths are in <code>src/api/endpoints.ts</code> under <code>timelog</code>.</li>
@@ -4119,7 +4224,7 @@
 <li><strong>GLOBAL</strong>. This is the default project for HR when no project code is sent on a single-entry submit. Only <code>ROLE_HR</code> may submit to it.</li>
 <li><strong>BENCH</strong>. You can never log time against the bench.</li>
 </ul>
-<p><strong>Task categories and sub categories.</strong> These are fixed in <code>app/domain/timelog_categories.py</code>:</p>
+<p><strong>Task categories and sub categories.</strong> Admins configure them in <strong>Settings → Time-log tasks</strong> (app setting <code>timelog_categories</code>, <code>PUT /timelog/task-settings</code>); once saved, every project offers that same list. Until an admin saves it, the built-in defaults from <code>app/domain/timelog_categories.py</code> apply:</p>
 <table>
 <thead>
 <tr>
@@ -4184,9 +4289,9 @@
     DRAFT --&gt; DRAFT: edit by employee
     DRAFT --&gt; [*]: delete by employee
     DRAFT --&gt; SUBMITTED: submit day or week
-    SUBMITTED --&gt; APPROVED: manager or Admin approves
-    SUBMITTED --&gt; APPROVED: auto approve after 24h
-    SUBMITTED --&gt; REJECTED: manager or Admin rejects
+    SUBMITTED --&gt; APPROVED: reviewer approves
+    SUBMITTED --&gt; SUBMITTED: escalate at 48 and 96 hours
+    SUBMITTED --&gt; REJECTED: reviewer rejects with reason
     APPROVED --&gt; [*]
     REJECTED --&gt; [*]</code></pre>
 <p>Both <code>APPROVED</code> and <code>REJECTED</code> are <strong>final</strong>. A rejected entry cannot be edited, deleted or resubmitted. The API returns <code>409 INVALID_STATE</code>, and the UI shows Edit and Delete as disabled with "Rejected entries cannot be edited or deleted" (<code>src/utils/timelog/employeeEditability.ts</code>). To correct rejected work, the employee logs a new entry.</p>
@@ -4207,15 +4312,15 @@
 <ol>
 <li>A <code>TIMELOG_SUBMITTED</code> notification links to <code>/dashboard/timelog/projects</code> filtered to the employee, the dates and the project.</li>
 <li>The Projects tab lists the projects in the actor's scope (<code>GET /api/v1/timelog/projects</code>) and each employee's entries (<code>GET /api/v1/timelog/employee/entries</code>).</li>
-<li><strong>Approve</strong> or <strong>Reject</strong> one entry with <code>PUT /api/v1/timelog/status</code>, or all of one employee's entries on one project and date with <code>PUT /api/v1/timelog/status/batch</code>. The reject remark is optional.</li>
+<li><strong>Approve</strong> or <strong>Reject</strong> one entry with <code>PUT /api/v1/timelog/status</code>, all of one employee's entries on one project and date with <code>PUT /api/v1/timelog/status/batch</code>, a whole day across projects with <code>PUT /api/v1/timelog/status/day</code>, or a whole Monday–Sunday week with <code>PUT /api/v1/timelog/status/week</code>. Day and week decisions are one request and one transaction each, so an interrupted page cannot leave half a day approved. Every rejection requires a nonblank reason.</li>
 <li>Only <code>SUBMITTED</code> entries show Approve and Reject (<code>isManagerTimelogDecisionActionable</code>).</li>
-<li>On <strong>Team time</strong>, the calendar shows approved hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</li>
+<li>On <strong>Team time</strong>, the calendar separates approved and pending hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Week</strong> (the default) shows Monday to Sunday; <strong>Month</strong> shows every day of the month in compact cells (<code>approved+pending</code>, the full wording in each cell's tooltip). Neither view goes past the current week or month. Selecting a name opens that person's entries for the whole week or month. <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</li>
 </ol>
 </div>
 <div class="tabbed-block">
 <ul>
 <li>HR and Admin see all projects and all non-draft entries. The Team tab's summary view shows week totals for each employee and month (<code>POST /api/v1/timelog/week/totals/batch</code>), with a drill-down into a read-only week grid.</li>
-<li><strong>HR cannot approve or reject.</strong> The service refuses with "HR may view approved timelogs only" unless the HR user also runs projects or is an Admin.</li>
+<li><strong>HR can step in when the manager has not acted.</strong> HR may approve or reject any Submitted entry, by entry, day or week. Only Submitted entries can be decided at all, so HR never overrides a manager's decision. HR cannot decide their own entries or another HR employee's (those still need an Admin or the assigned manager); the service answers <code>403 INSUFFICIENT_ROLE</code>.</li>
 <li>Admin can approve or reject any submitted entry.</li>
 </ul>
 </div>
@@ -4253,6 +4358,7 @@
 <li><strong>Allocation gate.</strong> For any project other than INTERNAL, GENERAL, GLOBAL and BENCH, the person needs an <strong>active allocation to that project covering the log date</strong> (<code>is_active</code> true, start ≤ date, and end ≥ date or no end date). Otherwise the API returns <code>400 ALLOCATION_REQUIRED</code> ("No active allocation on this project for the selected date"). The check runs on create, draft, edit and week save (<code>_assert_client_allocation</code>).</li>
 <li>The task category must be allowed for the project, and the sub category must come from the list when one exists (<code>400 INVALID_CATEGORY</code>).</li>
 <li><strong>Times.</strong> Either give both a start and an end time, or give hours only. The end must be after the start, and an entry must be at least 30 minutes. Hours (given or derived) must be between 0.5 and 24 (<code>app/schemas/timelog.py</code>, <code>timelog_times.py</code>).</li>
+<li><strong>Maximum per entry: 3 hours by default.</strong> Any time of day is fine, but one entry may cover at most 3 hours; longer work is split into several entries (09:00–12:00 then 12:00–14:30). Admins change the cap in <strong>Settings → Time-log tasks</strong> (0.5 to 24 hours in half-hour steps; stored as <code>max_entry_hours</code> in the <code>timelog_categories</code> app setting, <code>PUT /timelog/task-settings</code>). The API refuses longer entries with <code>400 ENTRY_TOO_LONG</code> on create (<code>POST /timelog</code> and drafts), edit, week-grid save and submit of a draft (<code>TimeLogService._check_entry_limit</code>, and <code>_check_draft_lengths</code> in <code>app/repositories/timelog_repository.py</code>); approved week-grid cells are left alone. The exact clock time is compared, so 09:00–12:01 is over a 3-hour cap. The form reads the current cap from <code>GET /timelog/options</code> (<code>max_entry_hours</code>) and checks it before saving. Entries saved before the cap existed are not changed, but submitting such a draft is refused until it is split. The cap applies per entry, not per day: a day can still hold eight hours across several entries.</li>
 <li><strong>No overlap.</strong> Two of a person's entries on the same day cannot share time. Touching ends (09:00–10:00, then 10:00–11:00) are allowed. Breaking this returns <code>409 TIME_OVERLAP</code>. Entries without times are not checked.</li>
 <li><strong>Selected managers.</strong> They must exist and be <code>ACTIVE</code> or <code>SERVING_NOTICE</code>. They cannot be the employee. When a project is given, they must be timelog approvers on that project (<code>400 INVALID_MANAGER</code>).</li>
 </ol>
@@ -4262,19 +4368,19 @@
 <li>Editing a draft keeps it <code>DRAFT</code>. Editing or deleting a <code>SUBMITTED</code>, <code>APPROVED</code> or <code>REJECTED</code> entry returns <code>409 INVALID_STATE</code>.</li>
 <li>Submitting a day or a week moves every <code>DRAFT</code> in that range to <code>SUBMITTED</code>. If there are none, the API returns <code>400 NO_DRAFT_ENTRIES</code>.</li>
 <li>On day submit, the stamped managers are the selected ones (or those already on the drafts), plus every approver of the projects involved. BENCH and GLOBAL are skipped. On week submit, each entry keeps its own managers unless the request sends an override.</li>
-<li>Only <code>SUBMITTED</code> entries can be decided. Approving an entry that is already <code>APPROVED</code> changes nothing. Any other state returns <code>409</code> ("Only submitted timelogs can be approved or rejected"). A batch decision silently skips entries that are not <code>SUBMITTED</code>.</li>
+<li>Only <code>SUBMITTED</code> entries can be decided. A stale individual decision returns <code>409</code> ("Only submitted timelogs can be approved or rejected"). A batch decision silently skips entries that are not <code>SUBMITTED</code>.</li>
 </ol>
 <p><strong>Who may decide</strong> (<code>_assert_timelog_decision_scope</code>)</p>
 <ol>
 <li><strong>Admin</strong> may decide any entry.</li>
-<li><strong>HR-only</strong> users (no project-manager access and not Admin) are refused.</li>
-<li>Anyone else must be a genuine approver for the entry. That means one of:<ul>
+<li><strong>HR</strong> may decide any Submitted entry except their own or another HR employee's (<code>403 INSUFFICIENT_ROLE</code>). Nobody, Admin included, may decide their own entries (<code>403 SELF_REVIEW</code>).</li>
+<li>During the 48–96 hour review window, the two designated active reviewers may decide individual escalated entries for others. Outside this delegation, reviewers need their usual assignment. That means one of:<ul>
 <li>a project manager of the entry's project (project-scoped <code>ROLE_MANAGER</code>, or an active allocation with a PM designation)</li>
 <li>a manager listed in the entry's <code>primary_manager_emails</code></li>
 <li>the employee's selected manager for that project</li>
 </ul>
 </li>
-<li>An entry by an HR employee also needs a genuine approver or an Admin.</li>
+<li>Escalation does not grant access to batch decisions or other employee records.</li>
 </ol>
 <p><strong>Who may see</strong></p>
 <ol>
@@ -4287,7 +4393,7 @@
 <li>projects where they are the employee's selected manager</li>
 </ul>
 <p>A manager with none of these gets <code>403</code>.
-23. Entries by HR employees are visible across all projects only to HR/Admin. Exports drop rows belonging to HR employees for non-HR callers.</p>
+24. Entries by HR employees are visible across all projects only to HR/Admin. Exports drop rows belonging to HR employees for non-HR callers.</p>
 </li>
 </ol>
 <h2 id="expected-hours-leave-and-holidays">Expected hours, leave and holidays<a class="headerlink" href="#expected-hours-leave-and-holidays" title="Permanent link">&para;</a></h2>
@@ -4306,7 +4412,7 @@
 <td>Timesheet gap reminder (<code>send_timelog_gap_reminders</code>)</td>
 <td>Last 3 weekdays before today, 8h a day</td>
 <td>Approved <code>LEAVE</code>, <code>OPTIONAL</code>, <code>COMP_OFF</code>. A full day removes 8h and a half day 4h.</td>
-<td>Mandatory holidays on the person's own holiday calendar (else the <code>COMPANY</code> one). Days before joining. Only <code>ACTIVE</code> / <code>SERVING_NOTICE</code> people with a non-bench allocation in that window.</td>
+<td>Mandatory holidays on the person's own holiday calendar (else the <code>COMPANY</code> one). Days before joining. Only <code>ACTIVE</code> / <code>SERVING_NOTICE</code> people with an active non-bench allocation on that date.</td>
 </tr>
 <tr>
 <td>Monthly PDF "missing days" (<code>TimelogReportService._person_extras</code>)</td>
@@ -4387,7 +4493,7 @@
 <tr>
 <td><code>manager_comment</code></td>
 <td>text, nullable</td>
-<td>the reject or approve remark, or the auto-approve note</td>
+<td>Required for rejection, optional for approval</td>
 </tr>
 <tr>
 <td><code>primary_manager_emails</code></td>
@@ -4397,12 +4503,12 @@
 <tr>
 <td><code>reviewed_by</code>, <code>reviewed_at</code></td>
 <td>varchar, timestamp</td>
-<td><code>system@auto-approve</code> for auto-approvals</td>
+<td>Human reviewer and decision time</td>
 </tr>
 <tr>
 <td><code>created_at</code>, <code>updated_at</code></td>
 <td>timestamp (UTC, naive)</td>
-<td><code>updated_at</code> is the auto-approve clock</td>
+<td>While submitted, <code>updated_at</code> starts the review clock</td>
 </tr>
 </tbody>
 </table>
@@ -4468,9 +4574,15 @@
 </tr>
 <tr>
 <td>GET</td>
-<td><code>/timelog/team/calendar?year=&amp;month=</code></td>
-<td>HR/Admin (everyone), project managers (their people)</td>
-<td>Month of <strong>approved</strong> hours per person per day, with leave, WFH and holidays</td>
+<td><code>/timelog/team/calendar?year=&amp;month=&amp;weekStart=</code></td>
+<td>HR/Admin and scoped managers</td>
+<td>A month (no <code>weekStart</code>) or a Monday–Sunday week, both with separate approved and pending hours. <code>weekStart</code> must be a Monday in <code>year</code>/<code>month</code> (<code>400</code> otherwise). Non-managers get <code>403</code> from the service</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/timelog/escalations</code></td>
+<td>Authenticated</td>
+<td>Admins get submitted entries 96 h or older; the two designated reviewers get those 48–96 h old; everyone else gets <code>[]</code></td>
 </tr>
 <tr>
 <td>GET</td>
@@ -4541,7 +4653,7 @@
 <tr>
 <td>PUT</td>
 <td><code>/timelog/status</code></td>
-<td>Manager, DM, AM, Admin, Employee (service-scoped)</td>
+<td>Manager, DM, AM, HR, Admin, Employee (service-scoped)</td>
 <td>Approve or reject one entry</td>
 </tr>
 <tr>
@@ -4549,6 +4661,30 @@
 <td><code>/timelog/status/batch</code></td>
 <td>Same</td>
 <td>Approve or reject an employee's entries for one project and date</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/timelog/status/day</code></td>
+<td>Same</td>
+<td>As <code>/timelog/status/week</code>, for one date (<code>employee_email</code>, <code>log_date</code>, optional <code>project_code</code>, <code>status</code>, <code>manager_comment</code>)</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/timelog/status/week</code></td>
+<td>Same</td>
+<td>Approve or reject every submitted entry one employee logged in a Monday–Sunday week (<code>employee_email</code>, <code>week_start</code>, optional <code>project_code</code>, <code>status</code>, <code>manager_comment</code>). One transaction, one notification and one email. Entries the actor may not decide are left for their reviewers and counted in <code>skipped_count</code>; an entry resubmitted meanwhile is skipped too. Your own week is refused (<code>403 SELF_REVIEW</code>); a week with nothing submitted returns <code>404 NOTHING_TO_REVIEW</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/timelog/task-settings</code></td>
+<td>Admin</td>
+<td>Configured task categories, sub categories and <code>max_entry_hours</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/timelog/task-settings</code></td>
+<td>Admin</td>
+<td>Save them (omitting <code>max_entry_hours</code> keeps the stored cap)</td>
 </tr>
 <tr>
 <td>GET</td>
@@ -4630,21 +4766,17 @@
 </thead>
 <tbody>
 <tr>
-<td><code>timelog_auto_approve_24h</code></td>
-<td>Mon–Fri at :00 and :30, 09:00 to 19:30</td>
-<td>Approves up to 500 <code>SUBMITTED</code> entries whose <code>updated_at</code> is at least 24 hours old, using a conditional update (<code>approve_if_submitted</code>). Sets <code>reviewed_by = system@auto-approve</code> and the remark "Auto-approved after 24 hours without manager action". Sends <strong>one</strong> <code>TIMELOG_APPROVED</code> notification per employee per run, listing every project and date approved.</td>
+<td><code>timelog_escalation</code></td>
+<td>Every day at :00 and :30</td>
+<td>Notify the current reviewer group without deciding the entry</td>
 </tr>
 <tr>
 <td><code>timelog_defaults_every_3_days</code></td>
 <td>Mon and Thu at 10:00</td>
-<td>Timesheet gap reminder. It looks back over the last 3 weekdays (Monday covers Wed–Fri, Thursday covers Mon–Wed). It sends an in-app <code>NO_TIME_LOGS</code> "Timesheet Reminder" to anyone who logged less than expected (rules in the table above). Logged hours count every status, drafts included.</td>
+<td>Timesheet gap reminder. It looks back over the last 3 weekdays (Monday covers Wed–Fri, Thursday covers Mon–Wed). It sends an in-app <code>NO_TIME_LOGS</code> "Timesheet Reminder" to anyone who logged less than expected (rules in the table above). Only submitted and approved hours count. Each date is evaluated separately.</td>
 </tr>
 </tbody>
 </table>
-<div class="admonition note">
-<p class="admonition-title">Auto-approve timing</p>
-<p>The 24 hours are wall-clock time, not business hours. The job does not run at weekends or overnight, so an entry that passes 24 hours on Friday evening or Saturday is approved at the Monday 09:00 run. The job does not skip public holidays.</p>
-</div>
 <p>The monthly timelog report mail is <strong>not</strong> scheduled. An Admin triggers it with <code>POST /api/v1/scheduler/timelog-reports/run</code>. See <a href="reports.html">Reports and LOP</a>.</p>
 <h2 id="notifications-and-emails">Notifications and emails<a class="headerlink" href="#notifications-and-emails" title="Permanent link">&para;</a></h2>
 <table>
@@ -4670,10 +4802,10 @@
 <td>Companion email <strong>plus</strong> a dedicated "Timelog Approved/Rejected for {project}" email sent from the approver's name</td>
 </tr>
 <tr>
-<td>Auto-approval</td>
-<td>Employee (one per run)</td>
-<td><code>TIMELOG_APPROVED</code> ("Timelog Auto-Approved" or "N Timelogs Auto-Approved")</td>
-<td>Companion email</td>
+<td>Escalation</td>
+<td>Suresh and Harsha at 48 hours, admins at 96 hours</td>
+<td><code>TIMELOG_SUBMITTED</code> in-app digest linking to the review inbox</td>
+<td>No outbound email</td>
 </tr>
 <tr>
 <td>Gap reminder</td>
@@ -4694,10 +4826,10 @@
 <li><strong>UI-only checks.</strong> The rule against future dates and the 24-hour day total are enforced only in <code>DayEntryForm</code>. The API accepts future-dated entries and does not cap the day total, except that a single week-grid cell cannot exceed 24 hours.</li>
 <li><strong>Required manager is UI-only.</strong> The form requires a Project Manager, but the API accepts an empty <code>primary_manager_emails</code>. At submit time, project approvers are added anyway.</li>
 <li><strong>Week save side effects.</strong> <code>PUT /timelog/week</code> deletes any <code>DRAFT</code> cell in that week that is not in the payload, or that has hours ≤ 0. It skips <code>APPROVED</code> cells silently, and returns <code>409</code> if a payload cell maps onto a <code>SUBMITTED</code> or <code>REJECTED</code> entry. Dates outside Mon–Fri are ignored.</li>
-<li><strong>Reporting managers.</strong> They are notified and can see entries, but they can decide only if they are also an approver by one of the routes in rule 19.</li>
+<li><strong>Reporting managers.</strong> They are notified and can see entries, but they can decide only if they are also an approver by one of the routes in rule 20.</li>
 <li><strong>System projects must exist.</strong> <code>POST /timelog</code> and <code>/timelog/draft</code> check that the project row exists, INTERNAL and GENERAL included.</li>
 <li><strong>Weekly utilisation counts drafts.</strong> The "actual" figure counts every entry except rejected ones, so drafts are included. The integration read and the monthly PDF count only submitted and approved entries.</li>
-<li><strong>Auto-approval and manager decisions do not race.</strong> The auto-approve update applies only while the row is still <code>SUBMITTED</code>, so an entry a manager decided in the meantime is never announced as auto-approved.</li>
+<li><strong>Concurrent decisions.</strong> Refresh after a conflict. The escalation queue contains only submitted entries.</li>
 </ul>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
@@ -4707,6 +4839,29 @@
 <li><a href="notifications.html">Notifications</a> and <a href="../architecture/notifications-email.html">Notifications and email</a></li>
 <li><a href="../architecture/scheduler.html">Scheduler</a>, <a href="../architecture/authorization.html">Authorization</a>, <a href="../architecture/integrations.html">Integrations</a></li>
 </ul>
+<h2 id="escalated-reviews">Escalated reviews<a class="headerlink" href="#escalated-reviews" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Time logs → Escalated time logs</strong> or follow the in-app notification. Check the employee, date, project, time range, hours and work description. Confirm approval or explain what the employee needs to correct. A reason containing only spaces is invalid. The entry leaves both reviewers’ queues after a decision.</p>
+<p>For a submission on Monday at 10:15, the project manager gets the initial request. On Wednesday at 10:15 Suresh and Harsha can review it. If it remains submitted on Friday at 10:15, it appears in the administrator queue. The next scheduled notification is at 10:30 in each case. Weekend hours count.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default reviewer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TIMELOG_SURESH_EMAIL</code></td>
+<td><code>suresh.n@webknot.in</code></td>
+</tr>
+<tr>
+<td><code>TIMELOG_HARSHA_EMAIL</code></td>
+<td><code>harsha.s@webknot.in</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both accounts must be active. Apply migration <code>20261221_01</code> before starting the new scheduler. Check <code>timelog_escalation</code> in the scheduler logs and <code>timelog_escalations</code> for delivery records. The job uses an in-app digest and does not change <code>updated_at</code>. Existing decisions remain intact. An overdue submission goes directly to its current stage on rollout.</p>
+<p>Each submitted entry in the Team time details has its own <strong>Approve</strong> and <strong>Reject</strong> (Reject asks for a remark). <strong>To approve a whole week from Team time:</strong> open <strong>Team → Team time → Calendar</strong> in <strong>Week</strong> view and go to that week. A person with pending hours has an amber <strong>Review _N_h</strong> button under their total (selecting their name does the same). It opens the week's entries; check them, select <strong>Approve week · <em>hours</em> (<em>entries</em>)</strong> and confirm with the second click, or <strong>Reject week</strong> with a remark. To decide a single day, pick it in the date list and use <strong>Approve day</strong> / <strong>Reject day</strong>, or select that day's cell in the calendar. Verify the count and hours before confirming. <strong>Approve day</strong> and <strong>Approve week</strong> ask for a second click; <strong>Reject day</strong> and <strong>Reject week</strong> ask for a remark. In month view, pick the week to review first. In <strong>Projects</strong>, open the employee within the project and choose a day or the week. Only submitted entries in the selected scope are eligible. If one request fails, refresh before continuing. See <a href="../design/09-decision-records.html#adr-018-weekly-time-log-review-and-human-escalation">ADR-018</a>.</p>
 
 
 

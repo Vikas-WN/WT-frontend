@@ -1,4 +1,5 @@
 import { endpoints } from "@/api/endpoints";
+import type { TimelogDayDecisionRequest, TimelogWeekDecisionRequest, TimelogWeekDecisionResult } from "@/types/timelogReview";
 import type { TimelogReportOptions, TimelogReportRequest } from "@/types/timelogReport";
 import { apiClient, type ApiEnvelope } from "@/api/httpClient";
 import { parseAllocationExtensionListResponse } from "@/utils/allocationExtension";
@@ -212,6 +213,7 @@ export interface WhosOutHoliday {
 }
 
 export interface TeamTimeCalendarData {
+  pending?: Record<string, Record<string, number>>;
   from_date: string;
   to_date: string;
   people: Array<{ email: string; name: string; emp_id: string | null }>;
@@ -1286,9 +1288,13 @@ export const hrmsService = {
   },
 
   /** GET /timelog/team/calendar — a month of approved hours per person per day plus leave, WFH and holidays. */
-  getTeamTimeCalendar(params: { year: number; month: number }) {
+  getEscalatedTimelogs() {
+    return apiClient.get<ApiEnvelope<import("@/hooks/timelog/useDayTimelog.types").DayTimelogEntry[]>>(endpoints.timelog.escalations);
+  },
+
+  getTeamTimeCalendar(params: { year: number; month: number; weekStart?: string }) {
     return apiClient.get<ApiEnvelope<TeamTimeCalendarData>>(endpoints.timelog.teamCalendar, {
-      query: { year: String(params.year), month: String(params.month) },
+      query: { weekStart: params.weekStart, year: String(params.year), month: String(params.month) },
     });
   },
 
@@ -1450,6 +1456,22 @@ export const hrmsService = {
     return apiClient.put<ApiEnvelope<unknown>>(endpoints.timelog.status, {
       contentType: "application/json",
       body: JSON.stringify(body),
+    });
+  },
+
+  /** Approve or reject every submitted entry one person logged in a Monday–Sunday week (PUT /timelog/status/week). */
+  decideTimelogWeek(payload: TimelogWeekDecisionRequest) {
+    return apiClient.put<ApiEnvelope<TimelogWeekDecisionResult>>(endpoints.timelog.statusWeek, {
+      contentType: "application/json",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /** Approve or reject every submitted entry one person logged on one day, in one request (PUT /timelog/status/day). */
+  decideTimelogDay(payload: TimelogDayDecisionRequest) {
+    return apiClient.put<ApiEnvelope<TimelogWeekDecisionResult>>(endpoints.timelog.statusDay, {
+      contentType: "application/json",
+      body: JSON.stringify(payload),
     });
   },
 

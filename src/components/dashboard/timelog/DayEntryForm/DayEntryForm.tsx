@@ -94,6 +94,7 @@ export function DayEntryForm({
   onSaveAndSubmit,
   onUpdate,
   dayTotalHours,
+  maxEntryHours,
   selectedDate,
   onDateChange,
   onCancel,
@@ -206,13 +207,13 @@ export function DayEntryForm({
     const selected = parseApiDate(selectedDate);
     const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     if (!selected || selected >= endOfToday) return "Select a valid date up to today.";
-    const timesError = validateEntryTimes(form.start_time, form.end_time);
+    const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
     if (timesError) return timesError;
     const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
     const existing = entry ? dayTotalHours - entry.hours : dayTotalHours;
     if (existing + hours > 24) return "Total hours for this day would exceed 24.";
     return null;
-  }, [form, isSubRequired, entry, dayTotalHours, selectedDate]);
+  }, [form, isSubRequired, entry, dayTotalHours, selectedDate, maxEntryHours]);
 
   const handleSaveAndSubmit = useCallback(() => {
     const error = validate();
@@ -417,6 +418,7 @@ export function DayEntryForm({
                   : entry && !entry.start_time
                     ? `Logged earlier as ${entry.hours}h with no times — enter the from and to times.`
                     : "Time logged is worked out from the from and to times."}
+                {` Up to ${formatDuration(maxEntryHours)} per entry.`}
               </p>
             </div>
           ) : null}

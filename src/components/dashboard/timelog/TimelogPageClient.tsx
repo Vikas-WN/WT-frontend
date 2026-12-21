@@ -11,6 +11,7 @@ import { ContentCard } from "@/components/dashboard/ui/ContentCard";
 import { PageSectionHeader } from "@/components/dashboard/ui/PageSectionHeader";
 import { INNER_PANEL_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
+import { EscalatedTimeLogs } from "./EscalatedTimeLogs";
 import { TeamTimeCalendar } from "@/components/dashboard/timelog/TeamTimeCalendar";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
@@ -498,6 +499,7 @@ export function TimelogPageClient() {
   const handleRejectConfirm = async (
     remark: string
   ) => {
+    if (!remark.trim()) return;
     const action = rejectAction;
 
     if (!action) return;
@@ -609,7 +611,10 @@ export function TimelogPageClient() {
             ) : null}
 
             {!isTeamView && !isProjectView ? (
-              <MyWeeklyTimesheet />
+              <>
+                <EscalatedTimeLogs />
+                <MyWeeklyTimesheet />
+              </>
             ) : null}
 
             {hasTeamCalendar ? (
@@ -626,7 +631,7 @@ export function TimelogPageClient() {
 
             {showTeamCalendar ? (
               <div className={INNER_PANEL_CLASS}>
-                <TeamTimeCalendar month={hrMonth} onMonthChange={setHrMonth} />
+                <TeamTimeCalendar />
               </div>
             ) : null}
 
@@ -970,7 +975,7 @@ export function TimelogPageClient() {
           actionLabel="Reject"
           actionVariant="destructive"
           loading={actionLoading}
-          remarkPlaceholder="Optional remark…"
+          remarkPlaceholder="Rejection reason (required)"
           onConfirm={
             handleRejectConfirm
           }
