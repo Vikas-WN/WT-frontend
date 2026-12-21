@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = [
   {id:"notifications",label:"Notifications"},
   {id:"calendar",label:"Calendar & dates"},
   {id:"timezone",label:"Timezone"},
+  {id:"timelog-tasks",label:"Time-log tasks",admin:true},
   {id:"seasonal",label:"Seasonal look",admin:true},
   {id:"scoring",label:"Pulse scoring",admin:true},
 ] as const;

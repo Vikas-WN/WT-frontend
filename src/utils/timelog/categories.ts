@@ -37,6 +37,7 @@ export type TimelogProjectOption = {
   project_name: string;
   kind: string;
   task_categories: Array<{ value: string; label: string }>;
+  sub_categories_by_task?: Record<string, string[]>;
 };
 
 export type TimelogOptionsPayload = {
@@ -143,6 +144,8 @@ export function normalizeTimelogOptionsPayload(payload: unknown): TimelogOptions
       ? (subRaw as Record<string, string[]>)
       : SUB_CATEGORIES;
 
+  for (const project of project_options) project.sub_categories_by_task = sub_categories_by_task;
+
   return {
     client_projects,
     project_options,
@@ -154,14 +157,18 @@ export function projectOptionsFromPayload(payload: TimelogOptionsPayload | null)
   return payload?.project_options ?? [];
 }
 
-export function taskCategoriesForProject(projectCode: string): string[] {
+export function taskCategoriesForProject(projectCode: string, options?: TimelogProjectOption[]): string[] {
+  const configured = options?.find((p) => p.project_code === projectCode)?.task_categories;
+  if (configured) return configured.map((task) => task.value);
   const code = projectCode.trim().toUpperCase();
   if (code === GENERAL_PROJECT_CODE) return [TASK_GENERAL];
   if (code === INTERNAL_PROJECT_CODE) return [TASK_DEVELOPMENT, TASK_MEETING, TASK_GENERAL];
   return [TASK_DEVELOPMENT, TASK_TESTING, TASK_MEETING, TASK_GENERAL];
 }
 
-export function subCategoriesFor(projectCode: string, taskCategory: string): string[] {
+export function subCategoriesFor(projectCode: string, taskCategory: string, options?: TimelogProjectOption[]): string[] {
+  const configured = options?.find((p) => p.project_code === projectCode)?.sub_categories_by_task;
+  if (configured) return configured[taskCategory] ?? [];
   const code = projectCode.trim().toUpperCase();
   const task = taskCategory.trim().toUpperCase();
   if (task === TASK_GENERAL && code !== INTERNAL_PROJECT_CODE && code !== GENERAL_PROJECT_CODE) {
@@ -170,6 +177,6 @@ export function subCategoriesFor(projectCode: string, taskCategory: string): str
   return SUB_CATEGORIES[task] ?? [];
 }
 
-export function subCategoryRequired(projectCode: string, taskCategory: string): boolean {
-  return subCategoriesFor(projectCode, taskCategory).length > 0;
+export function subCategoryRequired(projectCode: string, taskCategory: string, options?: TimelogProjectOption[]): boolean {
+  return subCategoriesFor(projectCode, taskCategory, options).length > 0;
 }
