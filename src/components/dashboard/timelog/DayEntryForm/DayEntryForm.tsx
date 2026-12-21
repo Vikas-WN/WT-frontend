@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useTimelogManagerOptions } from "@/hooks/timelog/useTimelogManagerOptions";
@@ -27,10 +27,38 @@ import {
   formatEmployeePickerLabel,
   formatEmployeePickerTitle,
 } from "@/utils/employeePickerLabel";
-import { FieldLabel, DatePickerField } from "@/components/dashboard/ui/forms";
+import { FieldLabel } from "@/components/dashboard/ui/forms";
+import { apiDateToInputValue, inputValueToApiDate, parseApiDate } from "@/utils/apiDate";
 import { SearchableSelectCombobox } from "@/components/dashboard/ui/SearchableSelectCombobox";
 import { showErrorToast } from "@/lib/toast";
+import { defaultEntryTimes, timeChoices } from "@/utils/timelog/timeChoices";
 import { formatDuration, hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
+
+function EntryDatePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const date = parseApiDate(value);
+  const label = date?.toLocaleDateString("en-GB", {
+    weekday: "long", day: "numeric", month: "long",
+  }) ?? "Select date";
+  const today = apiDateToInputValue(new Date().toLocaleDateString("en-GB"));
+  return (
+    <div className={cn(FORM_FIELD_CLASS, "col-span-2 sm:col-span-1")}>
+      <FieldLabel label="Date" required />
+      <div className="relative">
+        <button type="button" className={cn(FORM_CONTROL_CLASS, "w-full text-left whitespace-nowrap")}
+          onClick={() => {
+            try { input.current?.showPicker?.(); }
+            catch { input.current?.focus(); }
+          }}>
+          {label}
+        </button>
+        <input ref={input} type="date" aria-label="Entry date" value={apiDateToInputValue(value)}
+          max={today} onChange={(e) => onChange(inputValueToApiDate(e.target.value))}
+          className="absolute bottom-0 left-0 h-px w-px opacity-0" />
+      </div>
+    </div>
+  );
+}
 
 function emptyForm(): DayTimelogEntryForm {
   return {
@@ -40,8 +68,7 @@ function emptyForm(): DayTimelogEntryForm {
     task_category: "",
     sub_category: "",
     description: "",
-    start_time: "",
-    end_time: "",
+    ...defaultEntryTimes(),
   };
 }
 
@@ -129,11 +156,11 @@ export function DayEntryForm({
 
   const subOptions =
     form.project_code && form.task_category
-      ? subCategoriesFor(form.project_code, form.task_category)
+      ? subCategoriesFor(form.project_code, form.task_category, projectOptions)
       : [];
   const isSubRequired =
     form.project_code
-      ? subCategoryRequired(form.project_code, form.task_category)
+      ? subCategoryRequired(form.project_code, form.task_category, projectOptions)
       : false;
 
   useEffect(() => {
@@ -147,10 +174,10 @@ export function DayEntryForm({
       }));
       return;
     }
-    const cats = taskCategoriesForProject(form.project_code);
+    const cats = taskCategoriesForProject(form.project_code, projectOptions);
     if (cats.length && !cats.includes(form.task_category)) {
       const firstCat = cats[0];
-      const subs = subCategoriesFor(form.project_code, firstCat);
+      const subs = subCategoriesFor(form.project_code, firstCat, projectOptions);
       setForm((prev) => ({
         ...prev,
         task_category: firstCat,
@@ -159,13 +186,13 @@ export function DayEntryForm({
       return;
     }
     if (!form.task_category) return;
-    const subs = subCategoriesFor(form.project_code, form.task_category);
+    const subs = subCategoriesFor(form.project_code, form.task_category, projectOptions);
     if (subs.length && !subs.includes(form.sub_category)) {
       setForm((prev) => ({ ...prev, sub_category: subs[0] ?? "" }));
     } else if (!subs.length && form.sub_category) {
       setForm((prev) => ({ ...prev, sub_category: "" }));
     }
-  }, [form.project_code, form.task_category, form.sub_category]);
+  }, [form.project_code, form.task_category, form.sub_category, projectOptions]);
 
   const durationHours = hoursBetween(form.start_time, form.end_time);
 
@@ -176,8 +203,9 @@ export function DayEntryForm({
     if (isSubRequired && !form.sub_category) return "Select a sub category.";
     if (!form.description?.trim()) return "Description is required.";
     const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    if (selectedDate > todayStr) return "Cannot log time for future dates.";
+    const selected = parseApiDate(selectedDate);
+    const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    if (!selected || selected >= endOfToday) return "Select a valid date up to today.";
     const timesError = validateEntryTimes(form.start_time, form.end_time);
     if (timesError) return timesError;
     const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
@@ -253,18 +281,7 @@ export function DayEntryForm({
             />
           </label>
 
-          {isNew ? (
-            <DatePickerField
-              label="Date"
-              required
-              value={selectedDate}
-              onChange={onDateChange}
-              max={(() => {
-                const today = new Date();
-                return `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
-              })()}
-            />
-          ) : null}
+
 
           {form.project_code ? (
             <label className={FORM_FIELD_CLASS}>
@@ -305,6 +322,42 @@ export function DayEntryForm({
           ) : null}
 
           {form.project_code ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className={FORM_FIELD_CLASS}>
+                <FieldLabel label="Task category" required />
+                <select
+                  className={FORM_CONTROL_CLASS}
+                  value={form.task_category}
+                  onChange={(e) => {
+                    const task_category = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      task_category,
+                      sub_category: subCategoriesFor(prev.project_code, task_category, projectOptions)[0] ?? "",
+                    }));
+                  }}
+                >
+                  {taskCategoriesForProject(form.project_code, projectOptions).map((task) => (
+                    <option key={task} value={task}>{projectOptions.find((p) => p.project_code === form.project_code)?.task_categories.find((t) => t.value === task)?.label ?? task}</option>
+                  ))}
+                </select>
+              </label>
+              {subOptions.length ? (
+                <label className={FORM_FIELD_CLASS}>
+                  <FieldLabel label="Sub category" required />
+                  <select
+                    className={FORM_CONTROL_CLASS}
+                    value={form.sub_category}
+                    onChange={(e) => setForm((prev) => ({ ...prev, sub_category: e.target.value }))}
+                  >
+                    {subOptions.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
+                  </select>
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+
+          {form.project_code ? (
             <label className={FORM_FIELD_CLASS}>
               <FieldLabel label="Description" required />
               <textarea
@@ -324,24 +377,38 @@ export function DayEntryForm({
 
           {form.project_code ? (
             <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                {isNew ? <EntryDatePicker value={selectedDate} onChange={onDateChange} /> : (
+                  <div className={FORM_FIELD_CLASS}>
+                    <FieldLabel label="Date" />
+                    <span className={FORM_CONTROL_CLASS}>{parseApiDate(selectedDate)?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? selectedDate}</span>
+                  </div>
+                )}
                 <label className={FORM_FIELD_CLASS}>
                   <FieldLabel label="From" required />
-                  <input
-                    type="time"
+                  <select
                     className={FORM_CONTROL_CLASS}
                     value={form.start_time}
                     onChange={(e) => setForm((prev) => ({ ...prev, start_time: e.target.value }))}
-                  />
+                  >
+                    <option value="">Select time</option>
+                    {timeChoices(form.start_time).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className={FORM_FIELD_CLASS}>
                   <FieldLabel label="To" required />
-                  <input
-                    type="time"
+                  <select
                     className={FORM_CONTROL_CLASS}
                     value={form.end_time}
                     onChange={(e) => setForm((prev) => ({ ...prev, end_time: e.target.value }))}
-                  />
+                  >
+                    <option value="">Select time</option>
+                    {timeChoices(form.end_time).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
               <p className="text-xs text-wt-text-muted" aria-live="polite">

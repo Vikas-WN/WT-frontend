@@ -135,7 +135,7 @@ export function WeeklyTimelogGrid({
                   ? [{ value: row.task_category, label: TASK_CATEGORY_LABELS[row.task_category] ?? row.task_category }]
                   : []);
               const subOptions = row.project_code && row.task_category
-                ? subCategoriesFor(row.project_code, row.task_category)
+                ? subCategoriesFor(row.project_code, row.task_category, projectOptions)
                 : [];
               const total = rowTotal(row.hours_by_date, dayKeys);
               const metadataEditable = isRowMetadataEditable(row, dayKeys);
@@ -171,7 +171,7 @@ export function WeeklyTimelogGrid({
                             const firstTask = opt?.task_categories[0]?.value ?? "";
                             const subs =
                               project_code && firstTask
-                                ? subCategoriesFor(project_code, firstTask)
+                                ? subCategoriesFor(project_code, firstTask, projectOptions)
                                 : [];
                             onRowsChange(
                               updateRow(rows, row.clientKey, {
@@ -197,7 +197,7 @@ export function WeeklyTimelogGrid({
                           onChange={(task_category) => {
                             const subs =
                               row.project_code && task_category
-                                ? subCategoriesFor(row.project_code, task_category)
+                                ? subCategoriesFor(row.project_code, task_category, projectOptions)
                                 : [];
                             onRowsChange(
                               updateRow(rows, row.clientKey, {
@@ -222,7 +222,7 @@ export function WeeklyTimelogGrid({
                             }
                             options={subOptions.map((value) => ({ value, label: value }))}
                             placeholder={
-                              subCategoryRequired(row.project_code, row.task_category)
+                              subCategoryRequired(row.project_code, row.task_category, projectOptions)
                                 ? "Search sub categories…"
                                 : "—"
                             }
