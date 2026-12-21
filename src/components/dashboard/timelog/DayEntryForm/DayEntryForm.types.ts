@@ -6,6 +6,8 @@ export type DayEntryFormProps = {
   projectOptions: TimelogProjectOption[];
   actionLoading: boolean;
   dayTotalHours: number;
+  /** Longest single entry in hours (admin setting from GET /timelog/options). */
+  maxEntryHours: number;
   selectedDate: string;
   /** Change the date this entry is logged against (new entries only) — keeps
    * the parent's day-scoped state (entries/total-hours for validation) in

@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
   // has to be pushed to the registry and pulled onto the server every time.
   output: "standalone",
   devIndicators: false,
+  async redirects() {
+    return [
+      {
+        source: "/api-docs",
+        destination: "/documentation/api/endpoints.html",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

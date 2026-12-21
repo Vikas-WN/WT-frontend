@@ -2,6 +2,11 @@
 
 As of 24 Sep 2026. Covers both codebases: **WT-frontend** (Next.js) and **webtrak1.0** (FastAPI). The same file lives at `docs/ARCHITECTURE.md` in each repo — update both together.
 
+!!! warning "Legacy architecture notes"
+    The canonical, searchable documentation is the MkDocs site in this repository. The old frontend `/api-docs` page now
+    redirects to the API reference here, and backend Swagger UI is a deprecated compatibility surface; use `/documentation/` after sign-in and `/openapi.json`
+    for automation. See [ADR-016](design/09-decision-records.md#adr-016-mkdocs-material-is-the-canonical-documentation-site).
+
 ## Overview
 
 WebTrak is Webknot's internal HR and workforce platform: a Next.js web app (WT-frontend) backed by a FastAPI service (webtrak1.0) on PostgreSQL. It covers the employee lifecycle from onboarding to offboarding, time off, timesheets, project allocation, learning, assets, policies and Pulse performance reviews.
@@ -61,13 +66,13 @@ The frontend is a thin client: route files only compose feature components, and 
 
 ```mermaid
 flowchart LR
-  P[app/**/page.tsx<br/>thin routes] --> C[components/{module}<br/>*PageClient]
-  C --> H[hooks / TanStack Query]
-  H --> S[services/hrms.service.ts]
-  S --> E[api/endpoints.ts]
-  S --> HC[api/httpClient.ts]
-  HC --> BFF[app/api/v1/[...path]<br/>BFF proxy]
-  BFF --> BE[FastAPI]
+  P["app/**/page.tsx (thin routes)"] --> C["components/[module] PageClient"]
+  C --> H["hooks / TanStack Query"]
+  H --> S["services/hrms.service.ts"]
+  S --> E["api/endpoints.ts"]
+  S --> HC["api/httpClient.ts"]
+  HC --> BFF["app/api/v1/[...path] BFF proxy"]
+  BFF --> BE["FastAPI"]
 ```
 
 | Layer | Location | Responsibility |
@@ -284,7 +289,7 @@ Four conventions apply to every module: notifications never block a save, backgr
 | --- | --- |
 | People lifecycle | apply future-dated user-type transitions, internship completion, finalize or revert notice periods, reconcile stale manager roles, birthday wishes |
 | Time off | monthly leave roll-up, daily leave reminders, auto-approve leave / WFH after 24 h, month-end and monthly LOP reports to HR |
-| Work | timelog default reminders (every 3 days), timelog auto-approve after 24 h, deallocation, allocation-ending reminders |
+| Work | timelog default reminders (every 3 days), timelog reviewer escalation after 48 and 96 hours, deallocation, allocation-ending reminders |
 | Other | policy pending marking (hourly), training deadlines, exit interview reminders, monthly skill-rating reminder, Pulse nudges (5 and 2 days before month end), notification cleanup, referral ATS scoring worker |
 
 **Errors:** services raise `HTTPException` with a machine-readable `detail` (for example `account_inactive`, `unregistered_user`); validation errors and uncaught exceptions are turned into JSON by global handlers. The frontend maps codes to messages (`oauthErrorMessages`, `toUserFriendlyApiErrorMessage`).

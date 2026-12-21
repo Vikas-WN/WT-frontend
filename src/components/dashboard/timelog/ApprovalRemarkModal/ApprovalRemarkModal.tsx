@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type ApprovalRemarkModalProps = {
   open: boolean;
@@ -18,25 +18,22 @@ type ApprovalRemarkModalProps = {
   onCancel: () => void;
 };
 
-export function ApprovalRemarkModal({
-  open,
+export function ApprovalRemarkModal(props: ApprovalRemarkModalProps) {
+  return props.open ? <RemarkForm {...props} /> : null;
+}
+
+function RemarkForm({
   title,
   actionLabel,
   actionVariant = "brand",
   loading = false,
   showRemarkField = true,
-  remarkPlaceholder = "Optional remark…",
+  remarkPlaceholder = "Explain what needs to change",
   description,
   onConfirm,
   onCancel,
 }: ApprovalRemarkModalProps) {
   const [remark, setRemark] = useState("");
-
-  useEffect(() => {
-    if (open) setRemark("");
-  }, [open]);
-
-  if (!open) return null;
 
   return (
     <div
@@ -62,6 +59,8 @@ export function ApprovalRemarkModal({
         {showRemarkField ? (
           <textarea
             className="min-h-[80px] w-full resize-y rounded-lg border border-wt-border bg-wt-surface-2 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-wt-brand"
+            required
+            aria-label="Rejection remark (required)"
             placeholder={remarkPlaceholder}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
@@ -77,7 +76,7 @@ export function ApprovalRemarkModal({
             variant={actionVariant}
             size="sm"
             type="button"
-            disabled={loading}
+            disabled={loading || (showRemarkField && !remark.trim())}
             onClick={() => onConfirm(remark.trim())}
           >
             {actionLabel}

@@ -3979,7 +3979,7 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 </tr>
 <tr>
 <td>Admin only</td>
-<td>Apps (API keys), the "User batch" import, the timelog report mail trigger, <code>/notify/timelogs/</code> and <code>/secret-code/{email}</code> (both also need the bootstrap key), delete an employee.</td>
+<td>Apps (API keys), Time-log tasks (task list, subtasks and the maximum hours per entry, 3 by default), the "User batch" import, the timelog report mail trigger, <code>/notify/timelogs/</code> and <code>/secret-code/{email}</code> (both also need the bootstrap key), delete an employee.</td>
 </tr>
 <tr>
 <td>Manager</td>
@@ -4007,7 +4007,7 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 <tr>
 <td><code>/dashboard/settings</code></td>
 <td><code>src/components/dashboard/settings/SettingsPageClient.tsx</code></td>
-<td>Sections Appearance (theme, density), Notifications (email, in-app), Calendar and dates (week start, date format), Timezone; HR/Admin also see <code>SeasonalThemeSettingsSection</code> and <code>PulseScoreSettingsSection</code></td>
+<td>Sections Appearance (theme, density), Notifications (email, in-app), Calendar and dates (week start, date format), Timezone; HR/Admin also see <code>SeasonalThemeSettingsSection</code> and <code>PulseScoreSettingsSection</code>; Admins also see <code>TimelogTaskSettings</code> (time-log tasks and the per-entry hour cap)</td>
 </tr>
 <tr>
 <td><code>/dashboard/masters</code></td>
@@ -4084,6 +4084,10 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 <tr>
 <td>Bug reports</td>
 <td><code>app/api/bug_report.py</code>, <code>bug_report_service.py</code>, <code>app/domain/bug_report_rules.py</code></td>
+</tr>
+<tr>
+<td>Time-log tasks</td>
+<td><code>app/api/timelog.py</code> (<code>/timelog/task-settings</code>), <code>app/services/timelog_category_settings.py</code> (stored in <code>app_settings</code> key <code>timelog_categories</code>)</td>
 </tr>
 <tr>
 <td>Scheduler</td>
@@ -4271,7 +4275,7 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 </tr>
 <tr>
 <td><code>app_settings</code></td>
-<td>Key-value settings, for example <code>seasonal_theme</code> and <code>wk_business_sync</code></td>
+<td>Key-value settings, for example <code>seasonal_theme</code>, <code>wk_business_sync</code> and <code>timelog_categories</code> (time-log tasks plus <code>max_entry_hours</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -4321,6 +4325,12 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 <td><code>/settings/seasonal-theme/admin</code>, <code>/settings/seasonal-theme</code></td>
 <td>HR, Admin</td>
 <td>Seasonal look settings</td>
+</tr>
+<tr>
+<td><code>GET</code>, <code>PUT</code></td>
+<td><code>/timelog/task-settings</code></td>
+<td>Admin</td>
+<td>Time-log tasks, subtasks and <code>max_entry_hours</code> (0.5–24, half-hour steps). Omitting <code>max_entry_hours</code> on <code>PUT</code> keeps the stored value</td>
 </tr>
 <tr>
 <td><code>GET</code>, <code>PUT</code>, <code>DELETE</code></td>
@@ -4465,7 +4475,7 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 </tbody>
 </table>
 <p><code>run_all_jobs</code> covers: timelog gap reminders, internship completion, deallocation, manager-role reconciliation,
-monthly leave rollup, LOP summary and month-end LOP report, leave approval digest, timelog auto-approve digest,
+monthly leave rollup, LOP summary and month-end LOP report, leave approval digest, timelog escalation digest,
 read-notification cleanup, policy overdue marking, allocation ending digest, exit interview reminder, serving-notice
 finalise and revert, user-type transitions, skill rating digest, training deadline digests, birthday wishes, joining-day
 welcome, referral ATS scoring, chat purge and analytics purge. See <a href="../architecture/scheduler.html">Scheduled jobs</a>.</p>

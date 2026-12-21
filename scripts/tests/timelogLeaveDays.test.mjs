@@ -40,3 +40,15 @@ test("optional leave counts, and a full day wins over a half day on the same dat
   );
   assert.equal(labels["2026-11-18"], "On leave");
 });
+
+test("WFH is a separate location marker and never marks a day off", () => {
+  const rows = [
+    { request_type: "WFH", status: "APPROVED", request_from_date: "2026-11-06" },
+    { request_type: "WFH_EXCEPTION", status: "APPROVED", request_from_date: "2026-11-06", request_to_date: "2026-11-09" },
+    { request_type: "WFH", status: "REJECTED", request_from_date: "2026-11-10" },
+    { request_type: "WFH", status: "PENDING", request_from_date: "2026-11-11" },
+    { request_type: "WFH", status: "APPROVED", deleted: true, request_from_date: "2026-11-12" },
+  ];
+  assert.deepEqual(leaveLabelsByDate(rows, helpers), {});
+  assert.deepEqual(leaveLabelsByDate(rows, helpers, true), { "2026-11-06": "WFH", "2026-11-09": "WFH" });
+});

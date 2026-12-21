@@ -3953,7 +3953,7 @@ routers mounted in the backend (<code>app/main.py</code>). Exact screens and rul
 <tbody>
 <tr>
 <td>Timelogs</td>
-<td>Employees log time per day/week against projects; managers approve. Submitted timelogs left undecided are auto-approved by a scheduled job.</td>
+<td>Employees log time per day/week against projects; managers approve. Unanswered entries escalate to Suresh and Harsha at 48 hours and administrators at 96 hours.</td>
 <td><a href="../modules/timelogs.html">Timelogs</a></td>
 </tr>
 <tr>
@@ -4111,7 +4111,7 @@ manager) as the return paths (<code>app/models/monthly_submission.py</code>).</p
 <tr>
 <td>Log time</td>
 <td>Employee, manager</td>
-<td>Fill timelogs → submit → manager approves (or the auto-approval job does after 24 h).</td>
+<td>Fill timelogs → submit → human review with escalation after 48 and 96 hours.</td>
 </tr>
 <tr>
 <td>Monthly review</td>

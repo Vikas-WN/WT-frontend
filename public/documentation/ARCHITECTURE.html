@@ -3895,8 +3895,8 @@
 <p>As of 24 Sep 2026. Covers both codebases: <strong>WT-frontend</strong> (Next.js) and <strong>webtrak1.0</strong> (FastAPI). The same file lives at <code>docs/ARCHITECTURE.md</code> in each repo — update both together.</p>
 <div class="admonition warning">
 <p class="admonition-title">Legacy architecture notes</p>
-<p>The canonical, searchable documentation is the MkDocs site in this repository. The frontend <code>/api-docs</code> page and
-backend Swagger UI are deprecated compatibility surfaces; use <code>/documentation/</code> after sign-in and <code>/openapi.json</code>
+<p>The canonical, searchable documentation is the MkDocs site in this repository. The old frontend <code>/api-docs</code> page now
+redirects to the API reference here, and backend Swagger UI is a deprecated compatibility surface; use <code>/documentation/</code> after sign-in and <code>/openapi.json</code>
 for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-material-is-the-canonical-documentation-site">ADR-016</a>.</p>
 </div>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
@@ -4445,7 +4445,7 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 <tr>
 <td>Work</td>
-<td>timelog default reminders (every 3 days), timelog auto-approve after 24 h, deallocation, allocation-ending reminders</td>
+<td>timelog default reminders (every 3 days), timelog reviewer escalation after 48 and 96 hours, deallocation, allocation-ending reminders</td>
 </tr>
 <tr>
 <td>Other</td>
@@ -4541,9 +4541,9 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <td>Business zone and job scheduling</td>
 </tr>
 <tr>
-<td><code>NEXT_PUBLIC_SESSION_INACTIVITY_MINUTES</code></td>
-<td>Frontend</td>
-<td>Display copy of the 4-hour inactivity rule (the backend value is a constant in <code>session_policy.py</code>; there is no absolute session cap)</td>
+<td><em>(none — fixed in code)</em></td>
+<td>Both</td>
+<td>Sessions end only after 4 hours of inactivity (<code>src/constants/sessionPolicy.ts</code>, mirrored by the backend's <code>session_policy.py</code>); there is no absolute session cap and no env setting for it</td>
 </tr>
 </tbody>
 </table>

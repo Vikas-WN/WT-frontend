@@ -3006,6 +3006,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nightly-emails-arrive-at-0530-ist-or-other-jobs-run-5h30m-late" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nightly emails arrive at 05:30 IST (or other jobs run 5h30m late)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#user-cannot-log-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3765,6 +3776,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nightly-emails-arrive-at-0530-ist-or-other-jobs-run-5h30m-late" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nightly emails arrive at 05:30 IST (or other jobs run 5h30m late)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#user-cannot-log-in" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3823,7 +3845,7 @@
 <h2 id="something-went-wrong-ref">"Something went wrong (Ref: ...)"<a class="headerlink" href="#something-went-wrong-ref" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Grab the <code>Ref</code> from UI/error response.</li>
-<li>Search backend logs for <code>request_id=&lt;ref&gt;</code>.</li>
+<li>Search backend logs for <code>rid=&lt;ref&gt;</code> (the request-logging line; the error response body also carries it as <code>error.request_id</code>).</li>
 <li>Check exception type/status in logs and correlated trace (if OTEL enabled).</li>
 </ul>
 <h2 id="emails-not-delivered">Emails not delivered<a class="headerlink" href="#emails-not-delivered" title="Permanent link">&para;</a></h2>
@@ -3838,6 +3860,13 @@
 - startup logs include <code>[scheduler] STARTED ...</code>.
 - <code>scheduler_job_leases</code> rows update.
 - process timezone / <code>APP_TIMEZONE</code>.</p>
+<h2 id="nightly-emails-arrive-at-0530-ist-or-other-jobs-run-5h30m-late">Nightly emails arrive at 05:30 IST (or other jobs run 5h30m late)<a class="headerlink" href="#nightly-emails-arrive-at-0530-ist-or-other-jobs-run-5h30m-late" title="Permanent link">&para;</a></h2>
+<p>Every job hour is business time. Midnight jobs such as <code>deallocate_daily</code> should run at 00:00 IST. If people get their emails at 05:30 IST, the scheduler on that server is running on UTC.</p>
+<ul>
+<li>Find the startup line <code>[scheduler] STARTED ... timezone=...</code> in the backend log. It must say <code>Asia/Kolkata</code>.</li>
+<li>Set <code>APP_TIMEZONE=Asia/Kolkata</code>, or remove it (that is the default). <code>SCHEDULER_TIMEZONE=UTC</code> is ignored, but <code>APP_TIMEZONE=UTC</code> is not.</li>
+<li>Restart the backend and check the <code>SCHEDULED ... next_run=... IST</code> lines.</li>
+</ul>
 <h2 id="user-cannot-log-in">User cannot log in<a class="headerlink" href="#user-cannot-log-in" title="Permanent link">&para;</a></h2>
 <p>Check:
 - user exists and status allows login.

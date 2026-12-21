@@ -18,7 +18,9 @@ import {
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
 import { formatApiDateDisplay } from "@/utils/apiDate";
-import { DatePicker } from "@/components/ui/date-picker";
+import { ReviewActions } from "../ReviewActions";
+import { reviewWeek } from "@/utils/timelog/teamCalendar";
+import { inputValueToApiDate } from "@/utils/apiDate";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { ProjectTimelogCardList } from "@/components/dashboard/timelog/ProjectTimelogCardList/ProjectTimelogCardList";
 import { useProjectTimelogs } from "@/hooks/timelog/useProjectTimelogs";
@@ -30,7 +32,7 @@ import { formatUiStatusLabel } from "@/utils/statusLabel";
 import { TASK_CATEGORY_LABELS } from "@/utils/timelog/categories";
 import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
 import { isManagerTimelogDecisionActionable } from "@/utils/timelog/employeeEditability";
-import { formatTimelogTableDate, toIsoDateKey } from "@/utils/timelog/weekDates";
+import { toIsoDateKey } from "@/utils/timelog/weekDates";
 import { timelogStatusBadgeClass } from "@/utils/timelog/statusTone";
 import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
 import type { ProjectWeekEmployeeTotal } from "@/hooks/timelog/useProjectTimelogs.types";
@@ -102,20 +104,17 @@ function TimelogDateRangeFields({
   onFromDateChange: (value: string) => void;
   onToDateChange: (value: string) => void;
 }) {
+  const start = toIsoDateKey(fromDate);
+  const move = (delta: number) => {
+    const days = reviewWeek(new Date(start + "T12:00:00"), delta);
+    onFromDateChange(inputValueToApiDate(days[0]));
+    onToDateChange(inputValueToApiDate(days[6]));
+  };
   return (
-    <div className="grid w-full grid-cols-1 gap-2 min-[420px]:w-auto min-[420px]:grid-cols-2 sm:min-w-[20rem]">
-      <DatePicker
-        label="From Date"
-        value={fromDate}
-        onChange={onFromDateChange}
-        max={toDate || undefined}
-      />
-      <DatePicker
-        label="To Date"
-        value={toDate}
-        onChange={onToDateChange}
-        min={fromDate || undefined}
-      />
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Button variant="outline" size="sm" onClick={() => move(-1)}>Previous week</Button>
+      <span>{fromDate} – {toDate}</span>
+      <Button variant="outline" size="sm" disabled={start >= reviewWeek(new Date())[0]} onClick={() => move(1)}>Next week</Button>
     </div>
   );
 }
@@ -159,8 +158,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
   const { actionLoading, runAction } = useDashboardAction();
   const [rejectAction, setRejectAction] = useState<{ entryId: number } | null>(null);
 
-  // Employee detail always shows every project for that person (not only the
-  // accordion project they were opened from).
+  // Use the same project scope for the table and approval actions.
   const filteredAllEntries = useMemo(() => {
     // The accordion project, or the project a notification deep-linked to.
     const project = expandedProject ?? focusProject;
@@ -194,6 +192,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
   }, [expandedProject, projectsPagination.pageItems, toggleProject]);
 
   const refreshAfterStatusChange = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ["team-time-calendar"] });
     if (selectedEmployee) {
       await queryClient.refetchQueries({
         queryKey: ["project-timelogs-employee-detail", selectedEmployee],
@@ -267,6 +266,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
   );
 
   const handleRejectConfirm = async (remark: string) => {
+    if (!remark.trim()) return;
     const action = rejectAction;
     if (!action) return;
     const ok = await applyTimelogStatus(action.entryId, "REJECTED", remark);
@@ -308,6 +308,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
               <p className="py-10 text-center text-sm text-wt-text-muted">No Time Log Entries</p>
             ) : (
               <>
+                <ReviewActions key={[selectedEmployee, fromDate, expandedProject].join(":")} entries={filteredAllEntries} weekly range={{ start: toIsoDateKey(fromDate), end: toIsoDateKey(toDate) }} projectCode={(expandedProject ?? focusProject) || undefined} />
                 <ScrollableTable maxHeightClass="max-h-[min(60vh,520px)]">
                   <WtTable>
                     <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
@@ -401,7 +402,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
           actionLabel="Reject"
           actionVariant="destructive"
           loading={actionLoading}
-          remarkPlaceholder="Optional remark…"
+          remarkPlaceholder="Rejection reason (required)"
           onConfirm={handleRejectConfirm}
           onCancel={() => {
             if (!actionLoading) setRejectAction(null);
@@ -554,7 +555,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
       actionLabel="Reject"
       actionVariant="destructive"
       loading={actionLoading}
-      remarkPlaceholder="Optional remark…"
+      remarkPlaceholder="Rejection reason (required)"
       onConfirm={handleRejectConfirm}
       onCancel={() => {
         if (!actionLoading) setRejectAction(null);
