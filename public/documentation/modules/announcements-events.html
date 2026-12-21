@@ -1,0 +1,4901 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="notifications.html">
+      
+      
+        <link rel="next" href="workplace-tools.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Announcements, events and calendar - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#announcements-and-events" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Announcements, events and calendar
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../operations/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../architecture/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/scheduler.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="announcements-events.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-uses-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who uses it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key concepts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audience-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audience rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#announcements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Announcements
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Announcements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#business-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#polls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Polls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Events">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-it-works_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rsvp-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RSVP lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#business-rules_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calendar-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calendar sync
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#annual-calendar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Annual calendar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#celebrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Celebrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API endpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scheduled-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled jobs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notifications-and-emails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications and emails
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases-and-gotchas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge cases and gotchas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../operations/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-uses-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who uses it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-concepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key concepts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audience-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audience rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#announcements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Announcements
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Announcements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#business-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#polls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Polls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Events">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-it-works_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rsvp-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RSVP lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#business-rules_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Business rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calendar-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calendar sync
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#annual-calendar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Annual calendar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#celebrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Celebrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API endpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scheduled-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduled jobs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notifications-and-emails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications and emails
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases-and-gotchas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge cases and gotchas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="announcements-and-events">Announcements and events<a class="headerlink" href="#announcements-and-events" title="Permanent link">&para;</a></h1>
+<p>This module covers WebTrak's company-communication features:</p>
+<ul>
+<li><strong>Announcements</strong>: posts sent to a chosen audience, with categories, pinning, expiry, archiving, per-person read receipts and optional <strong>polls</strong>.</li>
+<li><strong>Events</strong>: invitations with a date, time and place, where invitees RSVP Going / Maybe / Can't go, with optional capacity and RSVP deadline.</li>
+<li><strong>Calendar sync</strong>: a private <code>.ics</code> subscription feed per person (events, room bookings, approved leave/WFH) and one-event <code>.ics</code> downloads.</li>
+<li><strong>Annual calendar</strong>: the "Annual Calendar" page (organisation holidays) and a separate, older annual-calendar link API.</li>
+<li><strong>Celebrations</strong>: birthdays and work anniversaries on the Home page, with emoji reactions, plus the automatic birthday wish and joining-day welcome jobs.</li>
+</ul>
+<p>Announcements, events and forms share one <strong>audience</strong> model (who content is sent to). Forms are documented elsewhere; this page explains the audience rules once and they apply to all three.</p>
+<h2 id="who-uses-it">Who uses it<a class="headerlink" href="#who-uses-it" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Announcements</th>
+<th>Events</th>
+<th>Celebrations / calendar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Employee, Finance, Office Admin</td>
+<td>Read own feed, mark read, vote in polls</td>
+<td>See invites, RSVP, add to calendar</td>
+<td>View, react, subscribe to own feed</td>
+</tr>
+<tr>
+<td>Manager, DM, AM</td>
+<td>Above, plus post to <strong>their own team</strong> (direct reports), pin/archive their own posts, see their own polls' voters</td>
+<td>Above, plus create events for their team, edit/cancel their own, see their own attendee lists</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>HR, Admin</td>
+<td>Above, plus post to <strong>anyone</strong> (everyone, departments, projects, picked people), manage <strong>every</strong> announcement and poll</td>
+<td>Above, plus manage <strong>every</strong> event</td>
+<td>Same; HR/Admin may also upload the legacy annual-calendar link</td>
+</tr>
+</tbody>
+</table>
+<h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Frontend</label><label for="__tabbed_1_2">Backend</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Announcements page <code>/dashboard/announcements</code></td>
+<td><code>src/components/dashboard/announcements/</code> (<code>AnnouncementsPageClient</code>, <code>AnnouncementCard</code>, <code>PostedAnnouncementCard</code>, <code>AnnouncementComposerDialog</code>, <code>PollBuilder</code>, <code>PollVoteBlock</code>, <code>PollResultsDialog</code>)</td>
+</tr>
+<tr>
+<td>Events page <code>/dashboard/events</code></td>
+<td><code>src/components/dashboard/events/</code> (<code>EventsPageClient</code>, <code>EventCard</code>, <code>EventComposerDialog</code>, <code>RsvpButtons</code>, <code>EventAttendeesDialog</code>)</td>
+</tr>
+<tr>
+<td>Audience picker (shared with forms)</td>
+<td><code>src/components/audience/AudiencePicker</code></td>
+</tr>
+<tr>
+<td>Calendar sync and "Add to calendar"</td>
+<td><code>src/components/dashboard/calendar/CalendarSyncDialog.tsx</code>, <code>AddToCalendarMenu.tsx</code></td>
+</tr>
+<tr>
+<td>Annual Calendar page <code>/dashboard/annual-calendar</code></td>
+<td><code>src/components/dashboard/annual-calendar/PersonalHolidayCalendarView.tsx</code></td>
+</tr>
+<tr>
+<td>Celebrations on Home</td>
+<td><code>src/components/dashboard/home/CelebrationsCard.tsx</code>, <code>TodaysCelebrationsBanner.tsx</code>, <code>src/hooks/celebrations/useCelebrations.ts</code></td>
+</tr>
+<tr>
+<td>Poster roles, refresh interval</td>
+<td><code>src/constants/announcements.ts</code> (<code>ANNOUNCEMENT_POSTER_ROLES</code>, <code>ANNOUNCEMENT_REFRESH_MS = 60000</code>)</td>
+</tr>
+<tr>
+<td>Sidebar</td>
+<td><code>src/constants/dashboardNavigation.ts</code> (Announcements, Events and Forms sit under one group, visible to all roles)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tabbed-block">
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Announcements + audience options</td>
+<td><code>app/api/announcement.py</code>, <code>app/services/announcement_service.py</code>, <code>app/services/announcement_poll_service.py</code>, <code>app/domain/announcement_poll.py</code>, <code>app/schemas/announcement.py</code>, <code>app/models/announcement.py</code></td>
+</tr>
+<tr>
+<td>Audience resolution (shared)</td>
+<td><code>app/services/audience_service.py</code>, <code>app/schemas/audience.py</code></td>
+</tr>
+<tr>
+<td>Categories</td>
+<td><code>app/domain/content_categories.py</code></td>
+</tr>
+<tr>
+<td>Events</td>
+<td><code>app/api/event.py</code>, <code>app/services/event_service.py</code>, <code>app/schemas/event.py</code>, <code>app/models/event.py</code></td>
+</tr>
+<tr>
+<td>Calendar feed</td>
+<td><code>app/api/calendar.py</code>, <code>app/services/calendar_service.py</code>, <code>app/models/calendar_feed.py</code>, <code>app/domain/ics.py</code></td>
+</tr>
+<tr>
+<td>Annual calendar links</td>
+<td><code>app/api/annual_calendar.py</code>, <code>app/services/annual_calendar_service.py</code>, <code>app/repositories/annual_calendar_repository.py</code>, <code>app/models/annual_calendar.py</code>, <code>app/schemas/annual_calendar.py</code></td>
+</tr>
+<tr>
+<td>Celebrations</td>
+<td><code>app/api/celebrations.py</code>, <code>app/services/celebrations_service.py</code>, <code>app/models/celebration_reaction.py</code></td>
+</tr>
+<tr>
+<td>Birthday and welcome jobs</td>
+<td><code>ScheduledJobsService.send_birthday_wishes_once</code>, <code>send_joining_day_welcome</code> in <code>app/services/scheduled_jobs_service.py</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<h2 id="key-concepts">Key concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
+<dl>
+<dt>Audience</dt>
+<dd>What the creator asked for, stored as JSON: <code>scope</code> (<code>ALL</code>, <code>DEPARTMENT</code>, <code>PROJECT</code>, <code>TEAM</code>, <code>USERS</code>) plus <code>departments</code>, <code>project_ids</code> or <code>user_ids</code> (up to 500 people). The audience is <strong>resolved once at creation</strong> into fixed recipient (or invitee) rows; people who join later are not added.</dd>
+<dt>Recipient / invitee</dt>
+<dd>One row per person who received an announcement (<code>announcement_recipients</code>, with <code>read_at</code>) or was invited to an event (<code>event_invitees</code>, with <code>response</code>). The creator is never included.</dd>
+<dt>Category</dt>
+<dd>Announcements: <code>GENERAL</code>, <code>POLICY</code>, <code>HR</code>, <code>IT</code>, <code>OFFICE</code>, <code>CELEBRATION</code>, <code>URGENT</code>. Events use <code>event_type</code>: <code>TOWN_HALL</code>, <code>TRAINING</code>, <code>TEAM_OUTING</code>, <code>CELEBRATION</code>, <code>MEETING</code>, <code>OTHER</code>.</dd>
+<dt>Poll</dt>
+<dd>Optional question on an announcement with 2 to 10 options, single or multiple choice. Options get stable ids <code>o1</code>, <code>o2</code>, and so on.</dd>
+<dt>Calendar feed token</dt>
+<dd>A random secret in a person's private <code>.ics</code> URL. Whoever has the URL can read that person's calendar; it can be regenerated.</dd>
+</dl>
+<h2 id="audience-rules">Audience rules<a class="headerlink" href="#audience-rules" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    A["Creator submits audience"] --&gt; B{"Has HR or Admin role"}
+    B -- "yes" --&gt; C["Allowed scopes: ALL, DEPARTMENT, PROJECT, TEAM, USERS"]
+    B -- "no" --&gt; D{"Has Manager, DM or AM role"}
+    D -- "yes" --&gt; E["Allowed scopes: TEAM, USERS (own direct reports only)"]
+    D -- "no" --&gt; F["403 cannot post"]
+    C --&gt; G["Resolve to contactable users"]
+    E --&gt; G
+    G --&gt; H["Remove the creator"]
+    H --&gt; I{"Anyone left"}
+    I -- "no" --&gt; J["422 audience does not include anyone"]
+    I -- "yes" --&gt; K["Save recipient rows and notify"]</code></pre>
+<ol>
+<li>Only users in a "contactable" status are ever resolved (the same status filter the user repository uses for messaging).</li>
+<li><code>ALL</code>: every contactable user. <code>DEPARTMENT</code>: case-insensitive match on <code>users.department</code>. <code>PROJECT</code>: users with an <strong>active</strong> allocation on one of the projects whose end date is empty or today or later. <code>TEAM</code>: users whose <code>reporting_manager_id</code> is the creator. <code>USERS</code>: the listed ids; for non-HR/Admin creators the list is further limited to their own direct reports (others are silently dropped).</li>
+<li>A scope that is not allowed for the creator returns 403 "You can't send to that audience".</li>
+<li><code>DEPARTMENT</code> needs at least one department, <code>PROJECT</code> at least one project and <code>USERS</code> at least one person (validation error otherwise).</li>
+<li><code>GET /audience/options</code> powers the picker: HR/Admin get all scopes, all departments in use, all active projects and all contactable people; Managers/DM/AM get only <code>TEAM</code>/<code>USERS</code> and their own direct reports.</li>
+</ol>
+<h2 id="announcements">Announcements<a class="headerlink" href="#announcements" title="Permanent link">&para;</a></h2>
+<h3 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Reader (everyone)</label><label for="__tabbed_2_2">Poster (Manager, DM, AM, HR, Admin)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<ol>
+<li>The Announcements page opens on the <strong>Feed</strong> tab (labelled with the unread count when there is one). It lists announcements sent to you, <strong>pinned first, then newest first</strong>, 20 per page by default, with a search box (title and body) and category chips.</li>
+<li>Archived announcements and ones past their <code>expires_on</code> date are hidden from the feed and do not count as unread.</li>
+<li>Opening an unread card (or expanding a long one) marks it read. Voting in a poll also marks the announcement read.</li>
+<li>A link with <code>?announcementId=N</code> (from a notification or email) shows only that announcement, with a "Show all" button.</li>
+<li>The Home page shows the latest few announcements (<code>ANNOUNCEMENT_HOME_LIMIT = 3</code>).</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li><strong>New announcement</strong> opens the composer: title, body, category, audience, optional poll, optional expiry date, <strong>Pin</strong> toggle and <strong>Also send by email</strong> toggle.</li>
+<li>On post, recipients are fixed, each gets an in-app <code>ANNOUNCEMENT</code> notification ("<preview> (Announcement #N)", opening the announcement), and, if email was ticked, a separate email.</li>
+<li>The <strong>Posted</strong> tab lists what you posted (HR/Admin: every announcement), newest first, with <strong>reach</strong> (recipient count) and <strong>read count</strong>, plus Pin/Unpin and Archive/Unarchive buttons. Archived posts are shown dimmed.</li>
+<li>For a post with a poll, the poster (and any HR/Admin) can open <strong>poll results</strong>: votes per option, the voters with their vote time, and who has not voted.</li>
+</ol>
+</div>
+</div>
+</div>
+<h3 id="lifecycle">Lifecycle<a class="headerlink" href="#lifecycle" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; LIVE: posted
+    LIVE --&gt; LIVE: pin or unpin or edit text
+    LIVE --&gt; ARCHIVED: archive
+    ARCHIVED --&gt; LIVE: unarchive
+    LIVE --&gt; EXPIRED: day after expires_on
+    EXPIRED --&gt; LIVE: expiry date moved later or cleared
+    ARCHIVED --&gt; [*]
+    EXPIRED --&gt; [*]</code></pre>
+<p><code>EXPIRED</code> and <code>ARCHIVED</code> are not stored statuses; they are derived from <code>is_archived</code> and <code>expires_on</code>. Both hide the announcement from the feed and close its poll. Nothing is ever deleted.</p>
+<h3 id="business-rules">Business rules<a class="headerlink" href="#business-rules" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Title 3 to 200 characters; body 3 to 5000 characters; <code>expires_on</code> is a <code>dd/mm/yyyy</code> date. An announcement is visible up to and including its expiry date (app timezone).</li>
+<li>Only HR/Admin or the original poster may edit, pin, archive or see poll results; others get 403.</li>
+<li>Edit (<code>PUT</code>) can change title, body, category, pin, archive and expiry. It cannot change the audience or the poll. Sending <code>expires_on: null</code> explicitly clears the expiry. The frontend only exposes pin and archive.</li>
+<li>Editing does not re-notify anyone.</li>
+<li>Marking read only sets <code>read_at</code> the first time; repeating it is harmless.</li>
+<li>The legacy <code>POST /notifications/announcement</code> endpoint (see <a href="notifications.html">Notifications</a>) is a separate broadcast that does not create rows here.</li>
+</ol>
+<h3 id="polls">Polls<a class="headerlink" href="#polls" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Question 3 to 200 characters; 2 to 10 options; each option 1 to 100 characters after collapsing whitespace; options must be unique (case-insensitive).</li>
+<li>Only recipients may vote (403 "This poll wasn't sent to you"). Voting on an archived or expired announcement returns 409 "This poll has closed".</li>
+<li>Single-choice polls need exactly one option; multiple-choice polls accept 1 to 10. Unknown option ids return 422.</li>
+<li>A person has at most one vote row; voting again <strong>replaces</strong> their choice (upsert on <code>announcement_id, user_id</code>).</li>
+<li>Everyone sees live tallies and their own choice. <code>total_voters</code> counts people, not ticks, so multiple-choice results still read sensibly.</li>
+<li>Voter names are visible only to HR/Admin and the poster.</li>
+</ol>
+<h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
+<h3 id="how-it-works_1">How it works<a class="headerlink" href="#how-it-works_1" title="Permanent link">&para;</a></h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Invitee</label><label for="__tabbed_3_2">Organiser (Manager, DM, AM, HR, Admin)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<ol>
+<li>The Events page has <strong>Upcoming</strong> (events not yet ended, soonest first) and <strong>Past</strong> (ended, most recent first) tabs, with search (title, description, location) and type chips. You see events you are invited to <strong>or</strong> organise.</li>
+<li>Each card shows time, place, organiser, spots left (if capped), your answer and the RSVP buttons Going / Maybe / Can't go.</li>
+<li><strong>Add to calendar</strong> offers Google Calendar (opens a pre-filled event in a new tab) or an <code>.ics</code> download for Apple/Outlook. It is hidden for cancelled events.</li>
+<li><strong>Calendar sync</strong> (on the Events page) shows your private subscription links (see <a href="#calendar-sync">Calendar sync</a>).</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<ol>
+<li><strong>New event</strong>: title, description, type, location, start, end, optional RSVP deadline, optional capacity, audience and <strong>Also send by email</strong>.</li>
+<li>Invitees get an <code>EVENT_INVITE</code> notification "You're invited: <title>" with "<title> — <start> (Event #N)" and, if ticked, an email with an <strong>RSVP</strong> button.</li>
+<li>The <strong>Organising</strong> tab lists upcoming events you manage (HR/Admin: all). Organisers can open the attendee list (name, email, department, response, response time) and edit or cancel.</li>
+<li>Cancelling, restoring or moving the start time notifies invitees (in-app only) with "Cancelled: …", "Back on: …" or "New time: …".</li>
+</ol>
+</div>
+</div>
+</div>
+<h3 id="rsvp-lifecycle">RSVP lifecycle<a class="headerlink" href="#rsvp-lifecycle" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; PENDING: invited
+    PENDING --&gt; GOING
+    PENDING --&gt; MAYBE
+    PENDING --&gt; NOT_GOING
+    GOING --&gt; MAYBE
+    GOING --&gt; NOT_GOING
+    MAYBE --&gt; GOING
+    MAYBE --&gt; NOT_GOING
+    NOT_GOING --&gt; GOING
+    NOT_GOING --&gt; MAYBE</code></pre>
+<p><code>PENDING</code> is a null <code>response</code>. Answers can be changed any number of times while RSVPs are open.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant U as Invitee
+    participant API as Events API
+    participant DB as Postgres
+    U-&gt;&gt;API: POST /api/v1/events/ID/rsvp GOING
+    API-&gt;&gt;DB: take per-event advisory lock
+    API-&gt;&gt;DB: load event and my invitee row
+    alt not invited
+        API--&gt;&gt;U: 403
+    else cancelled or ended or deadline passed
+        API--&gt;&gt;U: 409 with reason
+    else capacity reached
+        API--&gt;&gt;U: 409 This event is full
+    else ok
+        API-&gt;&gt;DB: save response and responded_at
+        API--&gt;&gt;U: updated event with counts
+    end</code></pre>
+<h3 id="business-rules_1">Business rules<a class="headerlink" href="#business-rules_1" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Title 3 to 200; description up to 5000; location up to 255; capacity 1 to 100000 or empty.</li>
+<li><code>end_time</code> must be after <code>start_time</code>; the RSVP deadline cannot be after the start; an event whose end is already in the past cannot be created (422).</li>
+<li>RSVPs are closed when the event is cancelled, has ended, or the deadline has passed (409 with the reason).</li>
+<li>Capacity counts only <code>GOING</code> answers. Switching to Going when Going count is at capacity returns 409 "This event is full". A per-event Postgres advisory lock serialises RSVPs so two people cannot both take the last spot.</li>
+<li><code>spots_left</code> = capacity minus Going (never below 0). Lowering capacity below the current Going count is allowed; existing Going answers are kept.</li>
+<li>Only HR/Admin or the creator can edit, cancel or see attendees (403 otherwise). An edit cannot blank the title, change the type or change the audience.</li>
+<li>A direct link (<code>?eventId=N</code>) shows the event even if it has ended.</li>
+</ol>
+<h2 id="calendar-sync">Calendar sync<a class="headerlink" href="#calendar-sync" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>GET /calendar/feed-info</code> returns three links, creating the token on first use: <code>https_url</code> (<code>&lt;WEBTRAK_URL&gt;/api/v1/calendar/feed/&lt;token&gt;.ics</code>), <code>webcal_url</code> (Apple Calendar / Outlook subscribe) and <code>google_url</code> (Google Calendar "add by URL").</li>
+<li>The feed contains, from 30 days ago onwards: events you are invited to (unless you answered Can't go) or organise, including cancelled ones marked cancelled; your <strong>confirmed</strong> meeting-room bookings; and your <strong>approved</strong> leave and WFH (all-day entries "On leave" / "Working from home", with half-day notes).</li>
+<li>The feed route is public by design (calendar apps cannot sign in); the token is the credential. Unknown tokens return a plain 404. Responses are cacheable privately for 5 minutes. Each fetch records <code>last_fetched_at</code>.</li>
+<li><strong>Regenerate</strong> issues a new token; the old URL stops working immediately.</li>
+<li><code>GET /calendar/events/{id}.ics</code> downloads one event, only if you are invited to or organise it.</li>
+</ol>
+<h2 id="annual-calendar">Annual calendar<a class="headerlink" href="#annual-calendar" title="Permanent link">&para;</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Two different things share the name</p>
+<ul>
+<li>The <strong>Annual Calendar page</strong> (<code>/dashboard/annual-calendar</code>, sidebar under the personal section) shows the organisation's <strong>holiday calendar</strong> for a chosen year, highlights the next holiday, and exports CSV or the stored file. It reads the holiday-calendar storage API, not the annual-calendar API. See <a href="holidays.html">Holidays</a>.</li>
+<li>The <strong>annual-calendar API</strong> (<code>/annual-calendar</code>) stores one Google Docs/Sheets link per year. No current frontend screen calls it (the service methods exist in <code>hrms.service.ts</code> but nothing uses them).</li>
+</ul>
+</div>
+<p>Rules for the annual-calendar API: year 2000 to 2100; the link must be <code>https://docs.google.com/document/...</code> or <code>https://docs.google.com/spreadsheets/...</code>; title defaults to "Annual Calendar <year>"; uploading for an existing year replaces it (one row per year).</p>
+<h2 id="celebrations">Celebrations<a class="headerlink" href="#celebrations" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>GET /celebrations</code> returns birthdays and work anniversaries for every user in status <code>ACTIVE</code>, <code>ONBOARDING</code> or <code>SERVING_NOTICE</code>, visible to all roles. Only month and day are returned, never the birth year.</li>
+<li>Each entry has <code>next_date</code>, <code>days_until</code> and <code>occurrence_year</code>. A 29 February date is celebrated on 28 February in non-leap years.</li>
+<li>Anniversaries are included only from the first full year (<code>years &gt; 0</code>).</li>
+<li>The Home page shows an upcoming list (first four, soonest first), a by-month view, and a <strong>Today</strong> banner for entries with <code>days_until = 0</code>, where people can react with one of four emoji: 🎉 🎂 ❤️ 🥳. The signed-in person's own celebration triggers confetti once per day per browser.</li>
+<li>Reacting toggles: the same emoji again removes it; a different emoji replaces it (one reaction per reactor per celebrant, kind and year). Any other emoji returns 422.</li>
+<li>A new or changed reaction sends the celebrant an in-app <code>CELEBRATION_REACTION</code> notification ("Someone celebrated with you!" / "<name> reacted 🎉 to your birthday."), except when reacting to yourself.</li>
+</ol>
+<h2 id="data">Data<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>erDiagram
+    announcements ||--o{ announcement_recipients : "sent to"
+    announcements ||--o{ announcement_poll_votes : "has votes"
+    events ||--o{ event_invitees : invites
+    users ||--o{ announcement_recipients : receives
+    users ||--o{ event_invitees : invited
+    users ||--o| calendar_feed_tokens : owns
+    users ||--o{ celebration_reactions : reacts
+    announcements {
+        int id PK
+        string title
+        text body
+        string category
+        bool is_pinned
+        date expires_on
+        jsonb audience
+        jsonb poll
+        bool is_archived
+        int created_by_id FK
+    }
+    announcement_recipients {
+        int id PK
+        int announcement_id FK
+        int user_id FK
+        datetime read_at
+    }
+    announcement_poll_votes {
+        int id PK
+        int announcement_id FK
+        int user_id FK
+        jsonb option_ids
+        datetime voted_at
+    }
+    events {
+        int id PK
+        string title
+        string event_type
+        datetime start_time
+        datetime end_time
+        datetime rsvp_deadline
+        int capacity
+        jsonb audience
+        bool is_cancelled
+        int created_by_id FK
+    }
+    event_invitees {
+        int id PK
+        int event_id FK
+        int user_id FK
+        string response
+        datetime responded_at
+    }
+    calendar_feed_tokens {
+        int id PK
+        int user_id FK
+        string token
+        datetime last_fetched_at
+    }
+    celebration_reactions {
+        int id PK
+        int celebrant_user_id FK
+        string kind
+        int occurrence_year
+        int reactor_user_id FK
+        string emoji
+    }</code></pre>
+<p>Unique constraints: <code>(announcement_id, user_id)</code> on recipients and on poll votes; <code>(event_id, user_id)</code> on invitees; <code>user_id</code> and <code>token</code> on <code>calendar_feed_tokens</code>; <code>(celebrant_user_id, kind, occurrence_year, reactor_user_id)</code> on reactions; <code>year</code> on <code>annual_calendars</code>. Recipient, vote and invitee rows cascade when their parent is deleted (there is no delete endpoint).</p>
+<h2 id="api-endpoints">API endpoints<a class="headerlink" href="#api-endpoints" title="Permanent link">&para;</a></h2>
+<p>All paths are under <code>/api/v1</code>. "Any role" means any authenticated role.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Who may call</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/announcements</code></td>
+<td>Any role; service allows HR, Admin, Manager, DM, AM</td>
+<td>Post an announcement.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/announcements</code></td>
+<td>Any role</td>
+<td>My feed. Query: <code>q</code>, <code>category</code>, <code>unread</code>, <code>id</code>, <code>page</code> (omit for full list), <code>size</code>.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/announcements/unread-count</code></td>
+<td>Any role</td>
+<td><code>{unread}</code> for the feed badge.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/announcements/managed</code></td>
+<td>HR, Admin, Manager, DM, AM</td>
+<td>What I posted (HR/Admin: all) with reach and read counts.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/announcements/{id}/read</code></td>
+<td>Any role</td>
+<td>Mark read.</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/announcements/{id}</code></td>
+<td>HR/Admin or the poster</td>
+<td>Edit, pin, archive, change expiry.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/audience/options</code></td>
+<td>HR, Admin, Manager, DM, AM</td>
+<td>Scopes, departments, projects and people the caller may target.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/announcements/{id}/vote</code></td>
+<td>Recipients</td>
+<td>Vote or change vote (<code>option_ids</code>).</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/announcements/{id}/poll-results</code></td>
+<td>HR/Admin or the poster</td>
+<td>Voters per option and who has not voted.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/events</code></td>
+<td>Any role; service allows HR, Admin, Manager, DM, AM</td>
+<td>Create an event and invite an audience.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/events</code></td>
+<td>Any role</td>
+<td>My events. Query: <code>include_past</code>, <code>q</code>, <code>event_type</code>, <code>organising</code>, <code>id</code>, <code>page</code>, <code>size</code>.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/events/{id}/attendees</code></td>
+<td>HR/Admin or the organiser</td>
+<td>Attendee list with responses and counts.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/events/{id}/rsvp</code></td>
+<td>Invitees</td>
+<td><code>GOING</code>, <code>MAYBE</code> or <code>NOT_GOING</code>.</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/events/{id}</code></td>
+<td>HR/Admin or the organiser</td>
+<td>Edit, cancel or restore.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calendar/feed-info</code></td>
+<td>Any role</td>
+<td>My subscription links.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/calendar/feed/regenerate</code></td>
+<td>Any role</td>
+<td>Replace my subscription token.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calendar/feed/{token}.ics</code></td>
+<td>Public (token is the credential)</td>
+<td>My private calendar feed.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calendar/events/{id}.ics</code></td>
+<td>Any role, invited or organiser</td>
+<td>Download one event.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/annual-calendar</code></td>
+<td>HR, Admin</td>
+<td>Save or replace the Google Docs/Sheets link for a year.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/annual-calendar</code></td>
+<td>Employee, Manager, DM, HR, Admin, Finance, AM</td>
+<td>List saved years.</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/annual-calendar/{year}</code></td>
+<td>Same</td>
+<td>One year's link (404 if none).</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/celebrations</code></td>
+<td>Any role</td>
+<td>Birthdays and anniversaries with today's reactions.</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/celebrations/react</code></td>
+<td>Any role</td>
+<td>Toggle an emoji reaction.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scheduled-jobs">Scheduled jobs<a class="headerlink" href="#scheduled-jobs" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>birthday_wishes_daily</code></td>
+<td>Daily 09:00</td>
+<td>For each <code>ACTIVE</code> user whose birthday is today: in-app <code>BIRTHDAY_WISH</code> ("Happy Birthday!") and, if their email preference is on, a birthday email. Skips anyone who already got today's wish, so re-runs are safe.</td>
+</tr>
+<tr>
+<td><code>joining_day_welcome_daily</code></td>
+<td>Daily 09:15</td>
+<td>For <code>ACTIVE</code> users whose joining date is within the last 3 days and who have never had a <code>WELCOME</code> notification: a personal welcome (in-app and email) and a company-wide <code>CELEBRATION</code> announcement "Please welcome <name>!" to <code>ALL</code>, expiring 3 days later, posted as the first active HR/Admin user.</td>
+</tr>
+</tbody>
+</table>
+<p>The catch-up window means someone still onboarding on their joining day is welcomed when they become Active (up to 3 days late). No job sends event reminders.</p>
+<h2 id="notifications-and-emails">Notifications and emails<a class="headerlink" href="#notifications-and-emails" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>In-app type</th>
+<th>Email</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Announcement posted</td>
+<td><code>ANNOUNCEMENT</code> to every recipient</td>
+<td>Dedicated "[WebTrak] <title>" email with a <strong>Read announcement</strong> button if "Also send by email" was ticked. <strong>Also</strong> a companion email, because <code>ANNOUNCEMENT</code> is on the companion-email list (see below).</td>
+</tr>
+<tr>
+<td>Event created</td>
+<td><code>EVENT_INVITE</code></td>
+<td>"[WebTrak] You're invited: <title>" with an <strong>RSVP</strong> button if "Also send by email" was ticked.</td>
+</tr>
+<tr>
+<td>Event cancelled, restored or rescheduled</td>
+<td><code>EVENT_UPDATED</code> (not to the editor)</td>
+<td>None.</td>
+</tr>
+<tr>
+<td>Celebration reaction</td>
+<td><code>CELEBRATION_REACTION</code> to the celebrant</td>
+<td>None.</td>
+</tr>
+<tr>
+<td>Birthday, joining day</td>
+<td><code>BIRTHDAY_WISH</code>, <code>WELCOME</code></td>
+<td>Yes (see Scheduled jobs).</td>
+</tr>
+</tbody>
+</table>
+<p>Notification and email delivery is best effort: the announcement or event is already saved, so failures are logged and never returned to the user.</p>
+<h2 id="edge-cases-and-gotchas">Edge cases and gotchas<a class="headerlink" href="#edge-cases-and-gotchas" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Announcement email can arrive twice</p>
+<p><code>NotificationService</code> sends a companion email for every <code>ANNOUNCEMENT</code> notification to recipients whose email preference is on, <strong>regardless of the "Also send by email" toggle</strong>. When the toggle is on, recipients get that companion email <strong>and</strong> the dedicated announcement email. When it is off, they still get the companion email. This looks unintended; verify before relying on the toggle.</p>
+</div>
+<ul>
+<li><strong>Audiences are frozen.</strong> New joiners, transfers or new project members after posting are not added. Re-post if needed.</li>
+<li><strong>Managers who are not HR/Admin can only reach direct reports</strong> (<code>reporting_manager_id</code>), not people they manage through projects.</li>
+<li><strong>"Organising" shows only upcoming events.</strong> There is no UI view of past events you organised (the API supports <code>organising=true&amp;include_past=true</code>).</li>
+<li><strong>The organiser is not an invitee</strong> unless they were in the resolved audience, which never includes the creator. Organisers see their events in lists and in the feed, but cannot RSVP to them.</li>
+<li><strong>Reactions are not checked against today on the server.</strong> The UI only offers reactions for today's entries, but the API accepts any celebrant, kind and year.</li>
+<li><strong>Celebrations list is unpaged</strong> and loads every visible user on each request; fine for the current company size.</li>
+<li><strong><code>EVENT_REMINDER</code> exists as a type</strong> (with a routing and email CTA entry) but nothing sends it.</li>
+<li><strong>The joining-day announcement needs an active HR/Admin.</strong> If none exists, the personal welcome is still sent but the announcement is skipped.</li>
+</ul>
+<h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="home.html">Home</a></li>
+<li><a href="holidays.html">Holidays</a></li>
+<li><a href="workplace-tools.html">Workplace tools</a> (meeting rooms appear in the calendar feed)</li>
+<li><a href="leave.html">Leave</a></li>
+<li><a href="../architecture/notifications-email.html">Notifications and email internals</a></li>
+<li><a href="../architecture/scheduler.html">Scheduler</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="notifications.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Notifications centre">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Notifications centre
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="workplace-tools.html" class="md-footer__link md-footer__link--next" aria-label="Next: Assets, meeting rooms, chat and wiki">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Assets, meeting rooms, chat and wiki
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -36,7 +36,11 @@ export function middleware(request: NextRequest) {
     // Remember where the user was headed (e.g. a deep link from a notification
     // email) so they land there after signing in instead of the default dashboard.
     const intended = pathname + request.nextUrl.search;
-    if (pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding")) {
+    if (
+      pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/onboarding") ||
+      pathname.startsWith("/documentation")
+    ) {
       loginUrl.searchParams.set("redirect", intended);
     }
     const response = NextResponse.redirect(loginUrl);
