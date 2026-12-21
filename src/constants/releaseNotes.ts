@@ -34,6 +34,31 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-21-02",
+    releasedOn: "2026-12-21",
+    title: "Clearer time-log calendar and fixes for managers",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "See at a glance what is approved",
+        description:
+          "On your time-log calendar, approved hours are green and hours still waiting for your manager are shown as pending in purple.",
+      },
+      {
+        area: "Time logs",
+        title: "Company holidays on your calendar",
+        description:
+          "Holidays from the company holiday calendar now show in red on your time-log calendar, just like on the Holidays page. Optional holidays are marked as optional.",
+      },
+      {
+        area: "Team time",
+        title: "Delivery and Account Managers can approve",
+        description:
+          "Delivery and Account Managers can now approve or reject a day or week for their projects; before, this showed a permission error. Selecting a day with nothing logged now shows only that day.",
+      },
+    ],
+  },
+  {
     id: "2026-12-21-01",
     releasedOn: "2026-12-21",
     title: "Shorter time-log entries and a monthly team view",

@@ -2601,6 +2601,8 @@
       
         
       
+        
+      
     
     
     
@@ -2936,6 +2938,34 @@
     
   
     Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API (other applications)
   
 
     
@@ -4179,7 +4209,7 @@
 <p>Body fields go through <code>parse_display_date</code> / <code>parse_display_datetime</code> in Pydantic validators (<code>app/domain/date_utils.py</code>), which accept the same formats.</p>
 <div class="admonition note">
 <p class="admonition-title">Integration API exception</p>
-<p><code>/api/v1/integrations/*</code> is consumed by other systems, so it uses ISO formats. <code>updatedSince</code> is ISO 8601 (e.g. <code>2026-12-01T00:00:00Z</code>), and a value without an offset is read as <strong>UTC</strong>. The <code>from</code> / <code>to</code> filters on allocations are <code>YYYY-MM-DD</code>. <code>updated_at</code> is returned with an explicit UTC marker (<code>_stamp_utc</code>).</p>
+<p><code>/api/v1/integrations/*</code> is consumed by other systems, so it uses ISO formats. <code>updatedSince</code> is ISO 8601 (e.g. <code>2026-12-01T00:00:00Z</code>), and a value without an offset is read as <strong>UTC</strong>. The <code>from</code> / <code>to</code> filters on allocations are <code>YYYY-MM-DD</code>. <code>updated_at</code> is returned with an explicit UTC marker (<code>_stamp_utc</code>). Dates <strong>in responses</strong> (<code>date</code>, <code>start_date</code>, <code>doj</code>, …) still come back as <code>DD/MM/YYYY</code>, because the envelope applies the general date serializer. See the <a href="integrations.html">Integration API guide</a>.</p>
 </div>
 <h2 id="pagination">Pagination<a class="headerlink" href="#pagination" title="Permanent link">&para;</a></h2>
 <p>There is no single global pager. The patterns in use are:</p>

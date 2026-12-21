@@ -44,10 +44,17 @@ function parseApiEnvelope<T>(response: unknown): T {
 }
 
 function summarizeDayEntries(entries: DayTimelogEntry[]) {
-  const submitted = entries.filter((e) => ["APPROVED", "SUBMITTED"].includes(e.status.toUpperCase()));
+  const byStatus = (status: string) => entries.filter((e) => e.status.toUpperCase() === status);
+  const hoursOf = (rows: DayTimelogEntry[]) => Number(rows.reduce((total, entry) => total + entry.hours, 0).toFixed(2));
+  const approved = byStatus("APPROVED");
+  const pending = byStatus("SUBMITTED");
   return {
-    totalHours: Number(submitted.reduce((total, entry) => total + entry.hours, 0).toFixed(2)),
-    entryCount: submitted.length,
+    totalHours: hoursOf([...approved, ...pending]),
+    entryCount: approved.length + pending.length,
+    approvedHours: hoursOf(approved),
+    approvedCount: approved.length,
+    pendingHours: hoursOf(pending),
+    pendingCount: pending.length,
     draftCount: entries.filter((e) => e.status.toUpperCase() === "DRAFT").length,
     rejectedCount: entries.filter((e) => e.status.toUpperCase() === "REJECTED").length,
   };

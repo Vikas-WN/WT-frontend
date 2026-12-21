@@ -376,7 +376,7 @@ export function IntegrationsApiPage() {
               <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-slate-600">
                 <li>All endpoints return JSON with a top-level <code className="rounded bg-slate-100 px-1">message</code> string and a <code className="rounded bg-slate-100 px-1">data</code> object.</li>
                 <li>List endpoints return <code className="rounded bg-slate-100 px-1">data.items</code> array plus <code className="rounded bg-slate-100 px-1">data.total</code>, <code className="rounded bg-slate-100 px-1">data.page</code>, and <code className="rounded bg-slate-100 px-1">data.size</code>.</li>
-                <li>Dates are in <code className="rounded bg-slate-100 px-1">YYYY-MM-DD</code> ISO format.</li>
+                <li>Send dates as <code className="rounded bg-slate-100 px-1">YYYY-MM-DD</code>. Dates in responses come back as <code className="rounded bg-slate-100 px-1">DD/MM/YYYY</code> (for example <code className="rounded bg-slate-100 px-1">01/12/2026</code>); <code className="rounded bg-slate-100 px-1">updated_at</code> and <code className="rounded bg-slate-100 px-1">created_at</code> are ISO 8601 in UTC.</li>
                 <li>Every endpoint is read-only (GET) except Create staffing request (POST).</li>
                 <li>
                   Reading is the default. The only endpoint that writes data is <strong>Create staffing request</strong>, and it needs the{" "}
@@ -408,19 +408,19 @@ export function IntegrationsApiPage() {
                   <tbody className="text-slate-600">
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">400</td>
-                      <td className="px-4 py-2.5">Invalid query parameter value.</td>
+                      <td className="px-4 py-2.5">Not returned by the integration endpoints today; handle it like 422.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">401</td>
-                      <td className="px-4 py-2.5">Missing API key, invalid key, or non-API-key credential supplied.</td>
+                      <td className="px-4 py-2.5">Missing, mistyped, revoked or expired key, or a user session instead of an app key. Do not retry; check the key.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">403</td>
-                      <td className="px-4 py-2.5">API key exists but lacks the required role for this endpoint.</td>
+                      <td className="px-4 py-2.5">The key is valid but lacks ROLE_HR (or ROLE_INTEGRATION_STAFFING_WRITE for staffing requests). Ask an Admin to add it.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">404</td>
-                      <td className="px-4 py-2.5">Resource not found.</td>
+                      <td className="px-4 py-2.5">Unknown employee, project or staffing request. Check the id and the environment.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">409</td>
@@ -428,11 +428,11 @@ export function IntegrationsApiPage() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">422</td>
-                      <td className="px-4 py-2.5">Request validation error — check query parameter types.</td>
+                      <td className="px-4 py-2.5">A parameter or body field is missing or invalid, or a rule rejected it (e.g. a window over 366 days). The <code className="rounded bg-slate-100 px-1">fields</code> list names each problem.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">500</td>
-                      <td className="px-4 py-2.5">Internal server error — contact the WebTrak platform team.</td>
+                      <td className="px-4 py-2.5">Unexpected server error. Retry with back-off; if it persists, report the <code className="rounded bg-slate-100 px-1">Ref</code> id from <code className="rounded bg-slate-100 px-1">detail</code>.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">503</td>
@@ -441,6 +441,13 @@ export function IntegrationsApiPage() {
                   </tbody>
                 </table>
               </div>
+              <p className="mt-4 text-sm text-slate-600">
+                Every error is JSON with a plain-language <code className="rounded bg-slate-100 px-1">detail</code>; branch on the status code, not the wording.{" "}
+                <a className="font-medium text-indigo-600 underline underline-offset-2" href="/documentation/api/integrations.html#errors">
+                  See a real example response for each error, with what to do
+                </a>
+                .
+              </p>
             </section>
 
             <section id="rate-limits" className="scroll-mt-24 border-t border-slate-200/80 pt-10">

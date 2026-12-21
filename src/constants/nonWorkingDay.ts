@@ -23,4 +23,7 @@ export const MY_HOLIDAYS_QUERY_KEY = ["holiday-calendar", "mine", "by-date"] as 
 export const TIMELOG_CALENDAR_COPY = {
   optionalHoliday: "Optional holiday (a day off only if you take it)",
   optionalPrefix: "Optional:",
+  approved: "approved",
+  pending: "pending",
+  pendingTitle: "submitted, waiting for your manager",
 } as const;
