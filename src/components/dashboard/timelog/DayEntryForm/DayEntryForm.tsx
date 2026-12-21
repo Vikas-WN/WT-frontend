@@ -199,6 +199,7 @@ export function DayEntryForm({
   }, [form.project_code, form.task_category, form.sub_category, projectOptions]);
 
   const durationHours = hoursBetween(form.start_time, form.end_time);
+  const overCap = durationHours !== null && durationHours > maxEntryHours;
 
   const validate = useCallback((): string | null => {
     if (!form.project_code) return "Select a project.";
@@ -407,13 +408,14 @@ export function DayEntryForm({
                   />
                 </div>
               </div>
-              <p className="text-xs text-wt-text-muted" aria-live="polite">
+              <p className={cn("text-xs", overCap ? "font-medium text-rose-600 dark:text-rose-400" : "text-wt-text-muted")} aria-live="polite">
                 {durationHours !== null
-                  ? `Time logged: ${formatDuration(durationHours)}`
+                  ? `Time logged: ${formatDuration(durationHours)}.`
                   : entry && !entry.start_time
                     ? `Logged earlier as ${entry.hours}h with no times — enter the from and to times.`
                     : "Time logged is worked out from the from and to times."}
                 {` Up to ${formatDuration(maxEntryHours)} per entry.`}
+                {overCap ? ` ${TIME_PICKER_COPY.overCap}` : null}
               </p>
             </div>
           ) : null}
