@@ -4017,13 +4017,13 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <h2 id="frontend-architecture-wt-frontend">Frontend architecture (WT-frontend)<a class="headerlink" href="#frontend-architecture-wt-frontend" title="Permanent link">&para;</a></h2>
 <p>The frontend is a thin client: route files only compose feature components, and every data call goes through one typed service layer to the same-origin <code>/api/v1</code> proxy.</p>
 <pre class="mermaid"><code>flowchart LR
-  P[app/**/page.tsx&lt;br/&gt;thin routes] --&gt; C[components/{module}&lt;br/&gt;*PageClient]
-  C --&gt; H[hooks / TanStack Query]
-  H --&gt; S[services/hrms.service.ts]
-  S --&gt; E[api/endpoints.ts]
-  S --&gt; HC[api/httpClient.ts]
-  HC --&gt; BFF[app/api/v1/[...path]&lt;br/&gt;BFF proxy]
-  BFF --&gt; BE[FastAPI]</code></pre>
+  P["app/**/page.tsx (thin routes)"] --&gt; C["components/[module] PageClient"]
+  C --&gt; H["hooks / TanStack Query"]
+  H --&gt; S["services/hrms.service.ts"]
+  S --&gt; E["api/endpoints.ts"]
+  S --&gt; HC["api/httpClient.ts"]
+  HC --&gt; BFF["app/api/v1/[...path] BFF proxy"]
+  BFF --&gt; BE["FastAPI"]</code></pre>
 <table>
 <thead>
 <tr>

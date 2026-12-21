@@ -602,10 +602,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-roles-are-attached" class="md-nav__link">
+  <a href="#how-roles-are-assigned" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How roles are attached
+        How roles are assigned
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-roles-reach-a-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How roles reach a request
       
     </span>
   </a>
@@ -624,10 +635,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#frontend-behavior" class="md-nav__link">
+  <a href="#capability-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Frontend behavior
+        Capability matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#office-admin-in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Office Admin in detail
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#frontend-behaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend behaviour
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge cases
       
     </span>
   </a>
@@ -639,6 +683,17 @@
     <span class="md-ellipsis">
       
         Key files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
       
     </span>
   </a>
@@ -3699,10 +3754,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-roles-are-attached" class="md-nav__link">
+  <a href="#how-roles-are-assigned" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How roles are attached
+        How roles are assigned
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-roles-reach-a-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How roles reach a request
       
     </span>
   </a>
@@ -3721,10 +3787,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#frontend-behavior" class="md-nav__link">
+  <a href="#capability-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Frontend behavior
+        Capability matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#office-admin-in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Office Admin in detail
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#frontend-behaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend behaviour
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge cases
       
     </span>
   </a>
@@ -3736,6 +3835,17 @@
     <span class="md-ellipsis">
       
         Key files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
       
     </span>
   </a>
@@ -3760,7 +3870,9 @@
 
 
 <h1 id="roles-and-permissions">Roles and permissions<a class="headerlink" href="#roles-and-permissions" title="Permanent link">&para;</a></h1>
-<p>WebTrak uses role-based access control. The backend decides access on every request; the frontend hides navigation and actions as a convenience, not as the security boundary.</p>
+<p>WebTrak uses role-based access control. The backend decides access on every request; the frontend hides navigation and
+actions as a convenience, not as the security boundary. A person usually holds several roles at once: onboarding always
+gives <code>ROLE_EMPLOYEE</code>, and a staff role (for example HR or Manager) is <strong>added</strong> on top of it.</p>
 <h2 id="roles">Roles<a class="headerlink" href="#roles" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3779,62 +3891,539 @@
 <tr>
 <td>Manager</td>
 <td><code>ROLE_MANAGER</code></td>
-<td>Project/people manager. Team leave/WFH approvals, timelog approvals, project allocations view, Pulse manager review, team learning.</td>
+<td>Project/people manager. Team leave/WFH approvals, timelog approvals on projects they run, Who's Out for their team, Pulse manager review, team forms and announcements. Often <strong>project-scoped</strong> (a <code>user_roles</code> row with a <code>project_id</code>).</td>
 </tr>
 <tr>
 <td>Delivery Manager</td>
 <td><code>ROLE_DM</code></td>
-<td>Delivery leadership. Same manager-style review/visibility areas where granted; also a timelog approver.</td>
+<td>Delivery leadership. Same manager-style review and visibility areas (team leave, Who's Out, Pulse reviews, allocation extensions); a timelog approver on the projects they run.</td>
 </tr>
 <tr>
 <td>Account Manager</td>
 <td><code>ROLE_AM</code></td>
-<td>Account-side manager. Allocation/timelog/project visibility where granted.</td>
+<td>Account-side manager. Pulse manager reviews, allocation extensions, team time logs on their projects, employee resumes. Not treated as an approver on Home.</td>
 </tr>
 <tr>
 <td>HR</td>
 <td><code>ROLE_HR</code></td>
-<td>People operations. Directory, onboarding/offboarding, leave/holiday masters, reports, Pulse admin actions, policy/learning admin.</td>
+<td>People operations. Directory, onboarding/offboarding, leave/holiday masters, reports (including Bench), Pulse approval, policies, compliance, learning admin, talent pool.</td>
 </tr>
 <tr>
 <td>Admin</td>
 <td><code>ROLE_ADMIN</code></td>
-<td>Full administrative access, including settings/imports/API keys and destructive/admin-only actions.</td>
+<td>Full administrative access: everything HR has except a few HR-only screens, plus API keys (Apps), the User batch import, handbook upload, employee delete and admin-only triggers.</td>
 </tr>
 <tr>
 <td>Office Admin</td>
 <td><code>ROLE_OFFICE_ADMIN</code></td>
-<td>Facilities/IT role for asset tracking and employee lookup for asset assignment. No HR-only surfaces.</td>
+<td>Facilities/IT: Asset Tracking (with a narrow employee picker) and meeting room management. No HR data.</td>
 </tr>
 <tr>
 <td>Finance</td>
 <td><code>ROLE_FINANCE</code></td>
-<td>Finance/reporting access where explicitly allowed (e.g. notifications, some reports).</td>
+<td>A signed-in staff role with access to general screens (Home, Chat, Engage, policies, annual calendar, meeting rooms). The monthly LOP sheet is <strong>emailed</strong> to the finance address; no Reports screen is opened to Finance.</td>
 </tr>
 </tbody>
 </table>
-<p>Role names are normalized by the backend (<code>app/api/access.py</code>): tokens are uppercased and prefixed with <code>ROLE_</code> if missing.</p>
-<h2 id="how-roles-are-attached">How roles are attached<a class="headerlink" href="#how-roles-are-attached" title="Permanent link">&para;</a></h2>
+<p>Role names are normalized by the backend (<code>app/api/access.py</code>, <code>app/domain/session_roles.py</code>): tokens are uppercased and
+prefixed with <code>ROLE_</code> if missing (<code>HR</code> becomes <code>ROLE_HR</code>). All eight roles are seeded at startup (<code>_seed_roles</code> in
+<code>app/main.py</code>). <code>AUTHENTICATED_ROLES</code> lists all eight and is what "Any signed-in user" means in the
+<a href="../api/endpoints.html">endpoint reference</a>.</p>
+<h2 id="how-roles-are-assigned">How roles are assigned<a class="headerlink" href="#how-roles-are-assigned" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>Who does it</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Onboarding (<code>POST /user/onboard</code>)</td>
+<td>HR, Admin</td>
+<td>Always adds <code>ROLE_EMPLOYEE</code>; if a staff <code>portal_role</code> is chosen (any of the seven staff roles) it is added too.</td>
+</tr>
+<tr>
+<td>Access tab, Data management (<code>POST /roles/assign</code>)</td>
+<td>HR, Admin</td>
+<td>Adds one of Admin, HR, Finance, AM, DM, Office Admin. Employee and Manager are not grantable here.</td>
+</tr>
+<tr>
+<td>Portal role (<code>POST /roles/set-portal-role</code>, Employee directory)</td>
+<td>HR, Admin</td>
+<td>Replaces the global staff role. Employee strips every staff role on every project; Manager keeps project-scoped manager rows; any other staff role also drops all manager rows. All the person's refresh tokens are revoked.</td>
+</tr>
+<tr>
+<td>Project manager (<code>POST /roles/assign-project-manager</code>)</td>
+<td>HR, Admin</td>
+<td>Adds <code>ROLE_MANAGER</code> scoped to that project.</td>
+</tr>
+<tr>
+<td>Allocation with the manager flag, or a role containing "project manager"</td>
+<td>HR, Admin (allocation screens and imports)</td>
+<td>Adds project-scoped <code>ROLE_MANAGER</code> for that project.</td>
+</tr>
+<tr>
+<td><code>reconcile_stale_manager_roles_daily</code> job (daily 00:00 IST)</td>
+<td>System</td>
+<td>Removes project-scoped <code>ROLE_MANAGER</code> rows where the person no longer has an active allocation on that project (<code>BENCH</code> and <code>GLOBAL</code> excluded).</td>
+</tr>
+<tr>
+<td>App key roles (<code>/admin/api-keys</code>)</td>
+<td>Admin</td>
+<td>A <code>wtak_</code> key carries any signed-in role except Admin, plus <code>ROLE_INTEGRATION_STAFFING_WRITE</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Guard rails in <code>app/services/role_service.py</code>:</p>
+<ul>
+<li>Nobody can assign roles to, or change the portal role of, their own account (403).</li>
+<li>A person who is still Invited or Onboarding cannot have their role changed (409).</li>
+<li>The legacy <code>POST /assign-role</code> behaves like <code>/roles/assign</code>.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Bootstrap key</p>
+<p>The three role-assignment endpoints accept a matching <code>X-Admin-Bootstrap-Key</code> header <strong>instead of</strong> an HR/Admin
+session whenever <code>ADMIN_BOOTSTRAP_KEY</code> is set. There is no check that admins already exist, so the key is a
+standing credential: set it only to create the first admin, then unset or rotate it. The same key also gates the
+production OAuth bypass (with <code>ENABLE_OAUTH_BYPASS=true</code>) and two legacy admin triggers.</p>
+</div>
+<h2 id="how-roles-reach-a-request">How roles reach a request<a class="headerlink" href="#how-roles-reach-a-request" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Google sign-in</strong> (<code>app/api/auth.py</code>, <code>app/services/auth_service.py</code>) issues a signed JWT access token containing <code>sub</code> (email), <code>roles</code>, <code>status</code>, <code>type</code>.</li>
-<li><strong>ActorRolesMiddleware</strong> (<code>app/middleware/actor_roles.py</code>) runs on <code>/api/v1/*</code> requests (except auth/docs paths). It resolves the actor and caches roles on <code>request.state</code>.</li>
-<li>For normal sessions, the middleware merges JWT roles + legacy roles cookie + <strong>current DB roles</strong> from <code>user_roles</code>/<code>roles</code>. DB is the source of truth; cached JWT role claims are not trusted over DB state.</li>
-<li>For app-key bearers (<code>wtak_...</code>), <code>ApiKeyService.validate_and_touch</code> resolves the key's configured roles and sets synthetic <code>api_key_claims</code>.</li>
-<li>Routes enforce access with <code>require_any_role(...)</code>, <code>require_session_claims(...)</code>, or dedicated guards. <code>AUTHENTICATED_ROLES</code> in <code>app/api/access.py</code> defines the standard signed-in role set.</li>
+<li><strong>ActorRolesMiddleware</strong> (<code>app/middleware/actor_roles.py</code>) runs on <code>/api/v1/*</code> requests (except the OAuth callback, Google sign-in and docs paths). It resolves the actor and caches roles on <code>request.state</code>.</li>
+<li>For normal sessions, <code>hydrate_request_actor_roles</code> merges JWT roles, the legacy roles cookie and <strong>current DB roles</strong> from <code>user_roles</code>/<code>roles</code>. DB is the source of truth; unsigned cookies alone never authenticate.</li>
+<li>For app-key bearers (<code>wtak_...</code>), <code>ApiKeyService.validate_and_touch</code> resolves the key's roles and sets synthetic <code>api_key_claims</code>. Unknown, inactive or expired keys are rejected.</li>
+<li>Routes enforce access with <code>require_any_role(...)</code>, <code>require_session_claims(...)</code> or dedicated guards (for example <code>require_allocation_api_access</code>, <code>_require_room_admin</code>).</li>
 </ol>
+<pre class="mermaid"><code>flowchart TD
+    A["Request to api v1"] --&gt; B{"Bearer starts with wtak?"}
+    B --&gt;|"Yes"| C["Validate app key and load key roles"]
+    B --&gt;|"No"| D["Verify JWT"]
+    D --&gt; E["Merge JWT, cookie and DB roles"]
+    C --&gt; F["Roles on request state"]
+    E --&gt; F
+    F --&gt; G{"Account active?"}
+    G --&gt;|"No"| H["403 account inactive"]
+    G --&gt;|"Yes"| I{"Role allowed by route guard?"}
+    I --&gt;|"No"| J["403 Insufficient role"]
+    I --&gt;|"Yes"| K["Service applies data scope"]</code></pre>
 <h2 id="authorization-rules">Authorization rules<a class="headerlink" href="#authorization-rules" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Every route must be protected</strong> or listed as intentionally public in <code>tests/test_route_auth_coverage.py</code>.</li>
-<li><strong>Admin bootstrap key</strong> (<code>X-Admin-Bootstrap-Key</code>) is only a narrow fallback for empty/bootstrap environments; normal RBAC applies once real admins exist.</li>
-<li><strong>Project-scoped manager roles</strong> are stored as <code>user_roles</code> rows with a <code>project_id</code>. Some checks (timelog approval, allocations) consider project scope.</li>
-<li><strong>Onboarding gate</strong>: many routers include <code>Depends(require_onboarding_complete)</code>; invited/onboarding users cannot use protected employee flows until onboarding is complete.</li>
-<li><strong>Account inactive</strong>: inactive/deleted/offboarded users are rejected (<code>account_inactive</code>); transient DB lookup failures return a retryable 503, not an inactive logout.</li>
+<li><strong>No session</strong> returns 401; <strong>wrong role</strong> returns 403 "Insufficient role".</li>
+<li><strong>Project scope</strong>: some checks (timelog approval, allocations, monthly timelog PDF) consider which projects the person runs, not just the role.</li>
+<li><strong>Onboarding gate</strong>: many routers include <code>Depends(require_onboarding_complete)</code>; Invited/Onboarding users cannot use leave, WFH, comp-off, optional leave or timelog until onboarding is complete.</li>
+<li><strong>Account inactive</strong>: inactive, offboarded or deleted users are rejected (<code>account_inactive</code>); transient DB lookup failures return a retryable 503, not an inactive logout.</li>
+<li><code>ENABLE_ROLE_CHECKS=false</code> turns role checks off entirely; tests force it on.</li>
 </ul>
-<h2 id="frontend-behavior">Frontend behavior<a class="headerlink" href="#frontend-behavior" title="Permanent link">&para;</a></h2>
+<h2 id="capability-matrix">Capability matrix<a class="headerlink" href="#capability-matrix" title="Permanent link">&para;</a></h2>
+<p>Read each cell as "this role, on its own, can". Because almost everyone also holds <code>ROLE_EMPLOYEE</code>, staff users get the
+Employee column too. "Scoped" means the service limits data to the person's team or projects.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Employee</th>
+<th>Manager</th>
+<th>DM</th>
+<th>AM</th>
+<th>HR</th>
+<th>Admin</th>
+<th>Office Admin</th>
+<th>Finance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Own profile, preferences, notifications</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Own leave, WFH, comp-off requests</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Decide team leave/WFH (when routed)</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>Fallback</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Own timelogs</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Approve timelogs</td>
+<td>Entries naming them</td>
+<td>Scoped</td>
+<td>Scoped</td>
+<td>Scoped</td>
+<td>No (unless running projects)</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team time calendar, monthly timelog PDF</td>
+<td>-</td>
+<td>Scoped</td>
+<td>Scoped</td>
+<td>Scoped</td>
+<td>All projects</td>
+<td>All projects</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Who's Out</td>
+<td>-</td>
+<td>Team</td>
+<td>Team</td>
+<td>-</td>
+<td>Org</td>
+<td>Org</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Pulse self-review</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Pulse manager review and discussion</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Pulse approval, windows, KPI masters, scoring</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Allocations and projects (manage)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Allocation extension requests</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Talent pool, Bench report</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Directory, onboarding, user types</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Offboarding screens</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>API only</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Reports (workforce, attrition, LOP, leave year, BGV)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Compliance nudges, policy documents</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Learning admin</td>
+<td>-</td>
+<td>Team view</td>
+<td>Team view</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Skills matrix search</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Employee resumes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Send announcements, events, forms</td>
+<td>-</td>
+<td>Team</td>
+<td>Team</td>
+<td>Team</td>
+<td>Anyone</td>
+<td>Anyone</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Receive and answer announcements, events, forms</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Resolve reported chat messages</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Assets (manage), meeting rooms (manage)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Book meeting rooms, see own assets</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Company policies pages (edit)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Handbook upload</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Data management, bulk imports</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>User batch import, API keys, delete employee</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Assign roles</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Bug reports: raise / triage</td>
+<td>Raise</td>
+<td>Raise</td>
+<td>Raise</td>
+<td>Raise</td>
+<td>Both</td>
+<td>Both</td>
+<td>Raise</td>
+<td>Raise</td>
+</tr>
+<tr>
+<td>WK Business sync: status / sync now</td>
+<td>-</td>
+<td>Status</td>
+<td>-</td>
+<td>-</td>
+<td>Both</td>
+<td>Both</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: route guards summarised in the <a href="../api/endpoints.html">endpoint reference</a> (corrected where the generator misses
+a service-level check, for example bug-report triage and meeting-room booking edits) and
+<code>src/constants/dashboardNavigation.ts</code>. Which manager actually decides a given request depends on routing rules; see
+<a href="../modules/leave.html">Leave, WFH and comp-off</a>.</p>
+<h2 id="office-admin-in-detail">Office Admin in detail<a class="headerlink" href="#office-admin-in-detail" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sidebar/navigation is built from <code>src/constants/dashboardNavigation.ts</code> and filtered by the signed-in user's roles.</li>
+<li>Sidebar: Chat, Engage (Announcements, Events, Forms), My Assets, Asset Tracking, Meeting Rooms, Bug Reports. No Home, Personal leave/timelog, Reports or Data management.</li>
+<li>Backend: in <code>AUTHENTICATED_ROLES</code>, so "any signed-in user" endpoints work; additionally <code>_ASSET_ADMIN_ROLES</code> (<code>app/api/assets.py</code>) and <code>_ROOM_ADMIN_ROLES</code> (<code>app/api/meeting_room.py</code>).</li>
+<li>The asset roster (<code>GET /assets/roster</code>) returns only name, email and department, deliberately narrower than the Employee Directory.</li>
+</ul>
+<h2 id="frontend-behaviour">Frontend behaviour<a class="headerlink" href="#frontend-behaviour" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The sidebar is built from <code>src/constants/dashboardNavigation.ts</code> and filtered by the signed-in user's roles (<code>filterVisibleNavigation</code>). The Employee group appears only for HR, Admin, Manager, DM or AM; each child is still filtered on its own roles.</li>
+<li>Users who still need to self-onboard see no navigation and are sent to Profile.</li>
 <li>Frontend route guards are UX only. Real enforcement is in backend route guards and service checks.</li>
-<li>"View as role" / role-switch UI (where present) affects display, not backend authorization.</li>
+<li><code>GET /roles</code> returns the signed-in user's roles for the persona switcher; switching persona changes what is displayed, not backend authorization.</li>
+</ul>
+<h2 id="edge-cases">Edge cases<a class="headerlink" href="#edge-cases" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A person with only <code>ROLE_DM</code>, <code>ROLE_AM</code> or <code>ROLE_OFFICE_ADMIN</code> (no <code>ROLE_EMPLOYEE</code>) is refused by endpoints that list roles explicitly, such as notifications (<code>app/api/notification.py</code>) and policy acknowledgement.</li>
+<li>After a portal-role change the current access token keeps its old claims until it expires, but DB roles are merged on every request and refresh tokens are revoked, so the change takes effect quickly.</li>
+<li>The leave/WFH request endpoints (<code>app/api/user_request.py</code>) accept Employee, Manager, DM, HR and Admin only, although the generated endpoint reference shows "Any signed-in user".</li>
+<li>Project-scoped manager rows can disappear overnight when an allocation ends (reconciliation job).</li>
 </ul>
 <h2 id="key-files">Key files<a class="headerlink" href="#key-files" title="Permanent link">&para;</a></h2>
 <table>
@@ -3846,8 +4435,8 @@
 </thead>
 <tbody>
 <tr>
-<td>Role constants / guards</td>
-<td><code>app/api/access.py</code></td>
+<td>Role constants and guards</td>
+<td><code>app/api/access.py</code>, <code>app/domain/session_roles.py</code></td>
 </tr>
 <tr>
 <td>Middleware hydration</td>
@@ -3858,8 +4447,20 @@
 <td><code>app/core/security.py</code>, <code>app/services/auth_service.py</code></td>
 </tr>
 <tr>
+<td>Role assignment</td>
+<td><code>app/api/role.py</code>, <code>app/services/role_service.py</code></td>
+</tr>
+<tr>
+<td>Project manager roles</td>
+<td><code>app/services/allocation_service.py</code> (<code>_assign_manager_role</code>, <code>reconcile_stale_manager_roles</code>)</td>
+</tr>
+<tr>
 <td>Role model</td>
 <td><code>app/models/role.py</code>, <code>app/models/user_role.py</code></td>
+</tr>
+<tr>
+<td>App keys</td>
+<td><code>app/api/api_key.py</code>, <code>app/services/api_key_service.py</code></td>
 </tr>
 <tr>
 <td>Frontend nav</td>
@@ -3871,6 +4472,13 @@
 </tr>
 </tbody>
 </table>
+<h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../architecture/authorization.html">Authorization and roles (architecture)</a></li>
+<li><a href="../architecture/auth-and-sessions.html">Authentication and sessions</a></li>
+<li><a href="../modules/settings-admin.html">Settings and admin tools</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul>
 
 
 
