@@ -1,32 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { COMPANY_HOLIDAY_NAMES_QUERY_KEY } from "@/constants/nonWorkingDay";
-import { hrmsService } from "@/services/hrms.service";
-import { holidayDateToIso } from "@/utils/holidayDates";
+import { useCallback, useState } from "react";
+import { useCompanyHolidays } from "@/hooks/timelog/useCompanyHolidays";
 import { LEAVE_DAY_LABEL } from "@/utils/timelog/leaveDays";
 import { toIsoDateKey } from "@/utils/timelog/weekDates";
 import { nonWorkingDay, type NonWorkingDay } from "@/utils/timelog/nonWorkingDay";
-
-/** Mandatory holidays in the company calendar, by ISO date. Optional holidays only apply when taken (then they are leave). */
-function useCompanyHolidayNames(): Record<string, string> {
-  const query = useQuery({
-    queryKey: COMPANY_HOLIDAY_NAMES_QUERY_KEY,
-    staleTime: 5 * 60_000,
-    retry: false,
-    queryFn: async () => {
-      const res = await hrmsService.getCompanyHolidayCalendar();
-      const names: Record<string, string> = {};
-      for (const holiday of res.data?.holidays ?? []) {
-        const iso = holidayDateToIso(holiday.holiday_date);
-        if (iso && !holiday.is_optional) names[iso] = names[iso] ? `${names[iso]}, ${holiday.name}` : holiday.name;
-      }
-      return names;
-    },
-  });
-  return useMemo(() => query.data ?? {}, [query.data]);
-}
 
 type PendingCheck = { reason: NonWorkingDay; date: string; proceed: () => void };
 
@@ -41,7 +19,8 @@ export function useAddTimelogGuard(
   openAddForm: () => void,
   changeEntryDate: (date: string) => void,
 ) {
-  const holidays = useCompanyHolidayNames();
+  // Optional holidays only count when taken, and then they are approved leave.
+  const holidays = useCompanyHolidays().mandatory;
   // UI state: the check waiting for the person's answer, while the confirm dialog is open.
   const [pending, setPending] = useState<PendingCheck | null>(null);
 

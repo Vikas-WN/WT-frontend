@@ -31,7 +31,10 @@ import { FieldLabel } from "@/components/dashboard/ui/forms";
 import { apiDateToInputValue, inputValueToApiDate, parseApiDate } from "@/utils/apiDate";
 import { SearchableSelectCombobox } from "@/components/dashboard/ui/SearchableSelectCombobox";
 import { showErrorToast } from "@/lib/toast";
-import { defaultEntryTimes, timeChoices } from "@/utils/timelog/timeChoices";
+import { defaultEntryTimes } from "@/utils/timelog/timeChoices";
+import { shiftEndWithStart, timeOptions } from "@/utils/timelog/timeInput";
+import { TIME_PICKER_COPY } from "@/constants/timePicker";
+import { TimeCombobox } from "./TimeCombobox";
 import { formatDuration, hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
 
 function EntryDatePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -385,32 +388,24 @@ export function DayEntryForm({
                     <span className={FORM_CONTROL_CLASS}>{parseApiDate(selectedDate)?.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) ?? selectedDate}</span>
                   </div>
                 )}
-                <label className={FORM_FIELD_CLASS}>
+                <div className={FORM_FIELD_CLASS}>
                   <FieldLabel label="From" required />
-                  <select
-                    className={FORM_CONTROL_CLASS}
+                  <TimeCombobox
+                    aria-label={TIME_PICKER_COPY.fromLabel}
                     value={form.start_time}
-                    onChange={(e) => setForm((prev) => ({ ...prev, start_time: e.target.value }))}
-                  >
-                    <option value="">Select time</option>
-                    {timeChoices(form.start_time).map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className={FORM_FIELD_CLASS}>
+                    options={timeOptions({ current: form.start_time })}
+                    onChange={(start_time) => setForm((prev) => ({ ...prev, start_time, end_time: shiftEndWithStart(prev.start_time, prev.end_time, start_time) }))}
+                  />
+                </div>
+                <div className={FORM_FIELD_CLASS}>
                   <FieldLabel label="To" required />
-                  <select
-                    className={FORM_CONTROL_CLASS}
+                  <TimeCombobox
+                    aria-label={TIME_PICKER_COPY.toLabel}
                     value={form.end_time}
-                    onChange={(e) => setForm((prev) => ({ ...prev, end_time: e.target.value }))}
-                  >
-                    <option value="">Select time</option>
-                    {timeChoices(form.end_time).map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
+                    options={timeOptions({ after: form.start_time || undefined, current: form.end_time })}
+                    onChange={(end_time) => setForm((prev) => ({ ...prev, end_time }))}
+                  />
+                </div>
               </div>
               <p className="text-xs text-wt-text-muted" aria-live="polite">
                 {durationHours !== null

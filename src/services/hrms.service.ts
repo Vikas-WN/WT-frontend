@@ -2784,6 +2784,10 @@ export const hrmsService = {
     return apiClient.get<ApiEnvelope<{ items: HolidayCalendarItem[] }>>(endpoints.holidayCalendar.root);
   },
 
+  getMyHolidayCalendar() {
+    return apiClient.get<ApiEnvelope<HolidayCalendarDetail | null>>(endpoints.holidayCalendar.mine);
+  },
+
   getCompanyHolidayCalendar() {
     return apiClient.get<ApiEnvelope<HolidayCalendarDetail>>(endpoints.holidayCalendar.company);
   },

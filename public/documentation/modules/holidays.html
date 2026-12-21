@@ -4161,6 +4161,12 @@
 <td>The COMPANY calendar with its days</td>
 </tr>
 <tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/holiday-calendars/mine</code></td>
+<td>Signed-in user</td>
+<td>The calendar the caller follows (profile calendar, else COMPANY) with its days; <code>data</code> is <code>null</code> when none exists. Used by the My time logs calendar and the day-off prompt</td>
+</tr>
+<tr>
 <td><code>GET</code> / <code>PUT</code></td>
 <td><code>/api/v1/holiday-calendars/{calendar_id}</code></td>
 <td>HR, Admin</td>

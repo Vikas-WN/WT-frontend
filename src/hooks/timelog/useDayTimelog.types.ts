@@ -49,6 +49,8 @@ export type CalendarDayInfo = {
   entryCount: number;
   /** Set when this day is on approved leave. */
   leave?: { label: string } | null;
+  /** Company holiday on this day (from the holiday calendar). */
+  holiday?: { name: string; optional: boolean } | null;
   wfh?: boolean;
   rejectedCount: number;
   /** Count of draft entries, surfaced separately so they are not shown as logged entries. */

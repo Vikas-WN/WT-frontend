@@ -431,6 +431,8 @@ export const endpoints = {
   holidayCalendar: {
     root: `${api}/holiday-calendars`,
     company: `${api}/holiday-calendars/company`,
+    /** The calendar the signed-in person follows (profile calendar, else COMPANY); data is null when none exists. */
+    mine: `${api}/holiday-calendars/mine`,
     byId: (id: string | number) =>
       `${api}/holiday-calendars/${encodeURIComponent(String(id))}`,
     importCsv: `${api}/holiday-calendars/import-csv`,
