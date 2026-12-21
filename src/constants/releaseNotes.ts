@@ -45,6 +45,12 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
           "Log any time of day, but split longer work into entries of 3 hours or less, for example 09:00–12:00 and 12:00–14:30. Admins can change the limit in Settings.",
       },
       {
+        area: "Time logs",
+        title: "Type a time or pick from a short list",
+        description:
+          "From and To now take typing, like 930, 2:30pm or 14:30, or a short list that opens at the current time. To shows how long each choice would be, and moving From keeps the entry's length.",
+      },
+      {
         area: "Team time",
         title: "See the whole month at once",
         description: "Switch between Week and Month on the team calendar. Select a name to see that person's entries for the period.",

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { showErrorToast } from "@/lib/toast";
 import { LEAVE_DAY_LABEL } from "@/utils/timelog/leaveDays";
+import { TIMELOG_CALENDAR_COPY } from "@/constants/nonWorkingDay";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK } from "@/hooks/timelog/useDayTimelog";
 import type { CalendarDayInfo } from "@/hooks/timelog/useDayTimelog.types";
@@ -36,6 +37,14 @@ function calendarCellClass(day: CalendarDayInfo, isSelected: boolean): string {
     return cn(
       "border-sky-500/25 bg-sky-500/[0.07] hover:bg-sky-500/[0.13]",
       selected && "border-[var(--wt-brand)] bg-sky-500/[0.14]",
+      day.isToday && "ring-2 ring-[color-mix(in_srgb,var(--wt-brand)_45%,transparent)]"
+    );
+  }
+
+  if (day.holiday && !day.holiday.optional && !hasEntries) {
+    return cn(
+      "border-amber-500/30 bg-amber-500/[0.08] hover:bg-amber-500/[0.14]",
+      selected && "border-[var(--wt-brand)] bg-amber-500/[0.16]",
       day.isToday && "ring-2 ring-[color-mix(in_srgb,var(--wt-brand)_45%,transparent)]"
     );
   }
@@ -243,6 +252,18 @@ export function TimelogCalendar({
                   <span className="mt-0.5 inline-block size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                 ) : null}
               </div>
+              {day.holiday ? (
+                <span
+                  title={day.holiday.optional ? `${TIMELOG_CALENDAR_COPY.optionalHoliday}: ${day.holiday.name}` : day.holiday.name}
+                  className={cn(
+                    "mt-1 line-clamp-2 w-fit rounded-md px-1.5 py-0.5 text-xs leading-tight font-semibold",
+                    day.holiday.optional
+                      ? "border border-dashed border-amber-500/40 text-amber-700/80 dark:text-amber-300/80"
+                      : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                  )}>
+                  {day.holiday.optional ? `${TIMELOG_CALENDAR_COPY.optionalPrefix} ${day.holiday.name}` : day.holiday.name}
+                </span>
+              ) : null}
               {day.wfh && day.leave?.label !== LEAVE_DAY_LABEL ? (
                 <span className="mt-1 block text-xs font-medium text-violet-700 dark:text-violet-300">
                   WFH{!day.isFuture && !hasEntries && " · 0h submitted"}

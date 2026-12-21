@@ -29,6 +29,7 @@ import { buildTimelogEntryPayload, primaryManagerEmailsFromEntries } from "@/uti
 import { validateTimelogHours } from "@/utils/timelog/hoursValidation";
 import { hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
 import { isEmployeeTimelogEditable } from "@/utils/timelog/employeeEditability";
+import { useCompanyHolidays, type CompanyHolidays } from "@/hooks/timelog/useCompanyHolidays";
 
 const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = [
@@ -58,6 +59,7 @@ function buildCalendarMonth(
   entriesByDate: Record<string, DayTimelogEntry[]>,
   leaveByDate: Record<string, string> = {},
   wfhByDate: Record<string, string> = {},
+  holidays: CompanyHolidays = { mandatory: {}, optional: {} },
 ): CalendarMonth {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
@@ -80,6 +82,9 @@ function buildCalendarMonth(
       isFuture: d > todayStart,
       wfh: Boolean(wfhByDate[dateKey]),
       leave: leaveByDate[dateKey] ? { label: leaveByDate[dateKey] } : null,
+      holiday: holidays.mandatory[dateKey]
+        ? { name: holidays.mandatory[dateKey], optional: false }
+        : holidays.optional[dateKey] ? { name: holidays.optional[dateKey], optional: true } : null,
       ...summarizeDayEntries(dayEntries),
     });
   };
@@ -242,9 +247,10 @@ export function useDayTimelog() {
     };
   }, [leaveRequests.rows]);
 
+  const companyHolidays = useCompanyHolidays();
   const calendar = useMemo(
-    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate),
-    [viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate],
+    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays),
+    [viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays],
   );
 
   const selectedDayEntries = useMemo(() => dayLogsQuery.data ?? [], [dayLogsQuery.data]);
