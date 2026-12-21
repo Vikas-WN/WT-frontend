@@ -3586,10 +3586,43 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#read-in-order" class="md-nav__link">
+  <a href="#the-big-picture" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Read in order
+        The big picture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-each-page-covers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What each page covers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-cutting-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-cutting principles
       
     </span>
   </a>
@@ -3614,22 +3647,204 @@
 
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
-<p>This section explains how WebTrak is structured.</p>
-<h2 id="read-in-order">Read in order<a class="headerlink" href="#read-in-order" title="Permanent link">&para;</a></h2>
-<ol>
-<li><a href="system-overview.html">System overview</a> - components and external systems.</li>
-<li><a href="request-lifecycle.html">Request lifecycle</a> - browser/BFF/FastAPI/DB path and error correlation.</li>
-<li><a href="auth-and-sessions.html">Auth and sessions</a> - Google sign-in, JWT, refresh, cookies.</li>
-<li><a href="authorization.html">Authorization</a> - roles, guards, onboarding gate, app keys.</li>
-<li><a href="backend-layers.html">Backend layers</a> - router/service/repo/domain/model conventions.</li>
-<li><a href="frontend.html">Frontend architecture</a> - Next.js BFF, data layer, UI structure.</li>
-<li><a href="data-model.html">Data model</a> - table map and key relationships.</li>
-<li><a href="scheduler.html">Scheduled jobs</a> - APScheduler, leases, job catalog.</li>
-<li><a href="integrations.html">Integrations</a> - WK Business, SMTP, storage, Supabase, observability.</li>
-<li><a href="notifications-email.html">Notifications and email</a> - in-app/email/push delivery.</li>
-<li><a href="observability.html">Observability</a> - health, metrics, logs, traces.</li>
-<li><a href="deployment.html">Deployment</a> - runtime, migrations, workers, envs.</li>
-</ol>
+<p>This section explains how WebTrak is built: the processes that run, how a request travels, where rules are enforced, and how the system is observed and deployed. Each page is written from the code in the two repositories:</p>
+<ul>
+<li><strong><code>webtrak1.0</code></strong>: the FastAPI backend, which also holds these docs;</li>
+<li><strong><code>WT-frontend</code></strong>: the Next.js frontend and BFF.</li>
+</ul>
+<h2 id="the-big-picture">The big picture<a class="headerlink" href="#the-big-picture" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TB
+    subgraph Client["People"]
+        BR["Browser or installed PWA"]
+    end
+    subgraph FE["WT-frontend (Next.js 16, standalone server)"]
+        UI["App Router pages and React UI"]
+        BFF["BFF routes: /api/v1 proxy, OAuth, refresh, logout, activity"]
+        MWF["middleware.ts (UX route guard)"]
+    end
+    subgraph BE["webtrak1.0 (FastAPI, uvicorn)"]
+        MWB["Middleware: metrics, request id, actor roles"]
+        RT["Routers under /api/v1"]
+        SV["Services and domain rules"]
+        RP["Repositories (SQLAlchemy async)"]
+        JB["APScheduler jobs (leased)"]
+        OB["Probes: /livez /readyz /metrics"]
+    end
+    DB[("PostgreSQL")]
+    subgraph EXT["External services"]
+        GO["Google OAuth"]
+        SM["SMTP"]
+        WK["WK Business API"]
+        ST["Object storage"]
+        WP["Web push"]
+    end
+    subgraph OBS["observability/ stack"]
+        PM["Prometheus"]
+        GF["Grafana"]
+        TP["Tempo via OTel collector"]
+    end
+    BR --&gt; MWF
+    MWF --&gt; UI
+    BR --&gt; BFF
+    BFF --&gt;|"x-request-id, Bearer from cookie"| MWB
+    MWB --&gt; RT
+    RT --&gt; SV
+    SV --&gt; RP
+    RP --&gt; DB
+    JB --&gt; SV
+    SV --&gt; SM
+    SV --&gt; WK
+    SV --&gt; ST
+    SV --&gt; WP
+    SV --&gt; GO
+    PM --&gt; OB
+    PM --&gt; GF
+    TP --&gt; GF</code></pre>
+<p>The browser only talks to the frontend origin. The BFF forwards <code>/api/v1/*</code> to FastAPI with the session cookie turned into a bearer token. FastAPI authorizes every request against live database roles, runs the business rules and stores state in PostgreSQL. Background work (accruals, reminders, the WK Business sync) runs in APScheduler inside the backend process, with a database lease so it runs once even when several processes are up.</p>
+<h2 id="reading-order">Reading order<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Page</th>
+<th>Read it to learn</th>
+<th>Start here if you…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="system-overview.html">System overview</a></td>
+<td>Components, external systems, runtime topology</td>
+<td>are new to WebTrak</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="request-lifecycle.html">Request lifecycle</a></td>
+<td>One call from browser to database and back</td>
+<td>are debugging a failing request</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="auth-and-sessions.html">Authentication and sessions</a></td>
+<td>Google sign-in, JWT and refresh tokens, cookies, idle timeout, API keys</td>
+<td>touch sign-in, cookies or sessions</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="authorization.html">Authorization and roles</a></td>
+<td>Roles, guards, the route-coverage test, data scoping</td>
+<td>add or change an endpoint</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="backend-layers.html">Backend layers</a></td>
+<td>Router/service/repository/domain split, transactions, locks, migrations</td>
+<td>write backend code</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="frontend.html">Frontend architecture</a></td>
+<td>Next.js BFF, data layer, UI structure</td>
+<td>write frontend code</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="data-model.html">Data model</a></td>
+<td>Tables and relationships</td>
+<td>write queries or migrations</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="scheduler.html">Scheduled jobs</a></td>
+<td>APScheduler, leases, job catalogue</td>
+<td>change reminders, accruals or syncs</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="integrations.html">Integrations</a></td>
+<td>WK Business, SMTP, storage, Supabase, push</td>
+<td>touch an outbound dependency</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="notifications-email.html">Notifications and email</a></td>
+<td>In-app, email and push delivery</td>
+<td>change who is told what</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="observability.html">Errors, logging and observability</a></td>
+<td>Error shapes, request ids, logs, metrics, traces</td>
+<td>are on support duty</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="deployment.html">Deployment and environments</a></td>
+<td>Images, entrypoint, branches, env injection, scaling</td>
+<td>ship a release</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="decisions.html">Architecture decision records</a></td>
+<td>Standing rules and decisions</td>
+<td>want to change something fundamental</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-each-page-covers">What each page covers<a class="headerlink" href="#what-each-page-covers" title="Permanent link">&para;</a></h2>
+<p><strong><a href="system-overview.html">System overview</a>.</strong> C4-style context and container views, the backend startup sequence, the tech stack, size figures and the repository layout.</p>
+<p><strong><a href="request-lifecycle.html">Request lifecycle</a>.</strong> Follows one authenticated call: the browser <code>httpClient</code>, the BFF proxy (cookie to bearer, <code>x-request-id</code>), the backend middleware chain (metrics, request logging, actor roles, CORS), the router guard, service, repository and transaction, then the response envelope and error mapping.</p>
+<p><strong><a href="auth-and-sessions.html">Authentication and sessions</a>.</strong> Covers the Google OAuth flow through the BFF, the rule that the company domain only gates unregistered emails, JWT claims (30-minute access token), hashed DB refresh tokens with rotation and per-device sessions, the 4-hour inactivity rule with no absolute cap, the single-flight silent refresh, deep-link preservation, logout, the guarded dev bypass, and <code>wtak_</code> / <code>wtint_</code> machine credentials.</p>
+<p><strong><a href="authorization.html">Authorization and roles</a>.</strong> Covers the eight <code>ROLE_*</code> roles, how <code>ActorRolesMiddleware</code> reloads live roles on every request and fails closed, the guard helpers in <code>app/api/access.py</code>, the onboarding gate, the route-coverage test with <code>PUBLIC_ROUTES</code>, and scoping patterns (manager request visibility, Pulse reviewer assignment, allocation access). It ends with a role × area matrix.</p>
+<p><strong><a href="backend-layers.html">Backend layers</a>.</strong> Explains each layer's job with real code, the <code>GenericResponse</code> / <code>ApiEnvelope</code> envelopes, <code>db.tx()</code> vs <code>db.session()</code> and the per-transaction timeouts, the three locking tools (row locks, advisory locks, job leases), date serialization, cached settings, Alembic conventions and self-healing, startup seeding, and a checklist for new endpoints.</p>
+<p><strong><a href="frontend.html">Frontend architecture</a>.</strong> Covers the App Router layout, lazy page clients, the services → hooks → components layering, TanStack Query, the BFF routes and the frontend coding rules.</p>
+<p><strong><a href="data-model.html">Data model</a>.</strong> Table conventions, the tables grouped by domain (people, projects and allocations, timelogs, requests and leave, Pulse, notifications, learning, offboarding, workplace tools, platform), JSON columns, a model-to-table map and migration notes.</p>
+<p><strong><a href="scheduler.html">Scheduled jobs</a>.</strong> Covers job registration, business-time scheduling, the lease table, run logging and metrics, and what each job does.</p>
+<p><strong><a href="integrations.html">Integrations</a>.</strong> Covers each outbound dependency: what it is for, how it is configured, its circuit breaker and its fallback behaviour.</p>
+<p><strong><a href="notifications-email.html">Notifications and email</a>.</strong> Covers how events become in-app notifications, emails (with the non-prod redirect) and web push.</p>
+<p><strong><a href="observability.html">Errors, logging and observability</a>.</strong> Covers the user message plus <code>Ref</code> vs the <code>error</code> field, DB-error status mapping, request-id propagation through the BFF, JSON log fields, health probes, Prometheus metric names, OpenTelemetry, error tracking, circuit breakers, and how to find a traceback from a Ref.</p>
+<p><strong><a href="deployment.html">Deployment and environments</a>.</strong> Covers the backend and frontend Dockerfiles, the migration entrypoint, the <code>NEXT_PUBLIC_*</code> build-time rule, <code>develop → uat → prod</code> with merge commits (and the known prod-only Pulse files), env injection and container recreation, multi-worker concerns, PgBouncer and publishing these docs.</p>
+<p><strong><a href="decisions.html">Architecture decision records</a>.</strong> A short list of standing rules and decisions to respect when changing the system.</p>
+<h2 id="cross-cutting-principles">Cross-cutting principles<a class="headerlink" href="#cross-cutting-principles" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Where it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The backend is the only authority</td>
+<td>Role checks and data scoping in FastAPI. <code>middleware.ts</code> and the sidebar filtering are UX only.</td>
+</tr>
+<tr>
+<td>Fail closed, but say "busy" when it is the database</td>
+<td>Actor lookup: 403 for inactive, 503 + <code>Retry-After</code> for DB trouble</td>
+</tr>
+<tr>
+<td>One id per request, end to end</td>
+<td><code>x-request-id</code> from browser to BFF to FastAPI, stamped on every log line, shown as <code>Ref:</code></td>
+</tr>
+<tr>
+<td>Bounded waits everywhere</td>
+<td>Pool timeout 10 s, lock timeout 8 s, statement timeout 120 s, browser API client timeout 30 s, circuit breakers</td>
+</tr>
+<tr>
+<td>Business time vs storage time</td>
+<td>Dates <code>dd/mm/yyyy</code> in Asia/Kolkata for people. Timestamps stored as naive UTC.</td>
+</tr>
+<tr>
+<td>Safe with more than one process</td>
+<td>Job leases, transaction-scoped advisory locks, migration lock</td>
+</tr>
+<tr>
+<td>Secrets only from the environment</td>
+<td><code>.env</code> excluded from images, no defaults for keys or tokens</td>
+</tr>
+</tbody>
+</table>
 
 
 

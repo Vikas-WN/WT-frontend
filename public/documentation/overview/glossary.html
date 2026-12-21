@@ -3605,96 +3605,110 @@
 
 
 <h1 id="glossary">Glossary<a class="headerlink" href="#glossary" title="Permanent link">&para;</a></h1>
-<table>
-<thead>
-<tr>
-<th>Term</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Allocation</td>
-<td>Assignment of a person to a project for a date range at a percentage (stored as hours/day in legacy shape) and billing status.</td>
-</tr>
-<tr>
-<td>AM</td>
-<td>Account Manager role (<code>ROLE_AM</code>).</td>
-</tr>
-<tr>
-<td>App key / <code>wtak_</code></td>
-<td>Managed API key for machine-to-machine access. Validated by <code>ApiKeyService</code>; carries configured roles.</td>
-</tr>
-<tr>
-<td>BFF</td>
-<td>Backend-for-frontend. Next.js route handlers under <code>src/app/api/v1/*</code> proxy browser calls to FastAPI and attach the session token.</td>
-</tr>
-<tr>
-<td>BENCH / Talent pool</td>
-<td>System project (<code>BENCH</code>) representing unallocated capacity. Talent-pool allocations fill remaining capacity after real project allocations.</td>
-</tr>
-<tr>
-<td>Billing status</td>
-<td>Allocation billing category: <code>BILLED</code>, <code>BUFFER</code>, <code>INVESTMENT</code>, <code>TALENT_POOL</code> (see <code>app/domain/billing_status.py</code>).</td>
-</tr>
-<tr>
-<td>Comp-off</td>
-<td>Compensatory leave earned for eligible work and later consumed as leave, subject to expiry rules.</td>
-</tr>
-<tr>
-<td>DM</td>
-<td>Delivery Manager role (<code>ROLE_DM</code>).</td>
-</tr>
-<tr>
-<td>HR</td>
-<td>Human Resources role (<code>ROLE_HR</code>).</td>
-</tr>
-<tr>
-<td>Integration token / <code>wtint_</code></td>
-<td>Legacy static integration bearer for specific integration endpoints (separate from <code>wtak_</code> app keys).</td>
-</tr>
-<tr>
-<td>LOP</td>
-<td>Loss of Pay. Leave/time treated as unpaid per policy; reported in LOP reports.</td>
-</tr>
-<tr>
-<td>LWD</td>
-<td>Last Working Day. Offboarding date used to compute notice/exit state and final status transitions.</td>
-</tr>
-<tr>
-<td>Manager</td>
-<td>Reporting/project manager (<code>ROLE_MANAGER</code>); project-scoped manager roles may also exist.</td>
-</tr>
-<tr>
-<td>Optional holiday</td>
-<td>Holiday marked optional in a holiday calendar; employees may choose/consume it per rules.</td>
-</tr>
-<tr>
-<td>Pulse</td>
-<td>Monthly performance review flow (self review -&gt; manager review -&gt; HR/Admin approval).</td>
-</tr>
-<tr>
-<td>Ref id</td>
-<td>Request correlation id (<code>X-Request-ID</code>) shown in error toasts as <code>Ref: ...</code>; use it to find backend logs for that request.</td>
-</tr>
-<tr>
-<td>Request / User request</td>
-<td>Leave/WFH/comp-off/related workflow request stored in <code>user_requests</code> with tracking/audit rows.</td>
-</tr>
-<tr>
-<td>Talent pool</td>
-<td>See BENCH. "Free" capacity after project allocations.</td>
-</tr>
-<tr>
-<td>WK Business</td>
-<td>External Webknot system used as source of truth for clients/projects/opportunities sync.</td>
-</tr>
-<tr>
-<td>WFH</td>
-<td>Work From Home request. WFH exception requests have separate routing rules.</td>
-</tr>
-</tbody>
-</table>
+<p>Terms used across WebTrak's code, screens and these docs, in alphabetical order. Each entry links to the page that
+explains it in depth.</p>
+<dl>
+<dt><code>Allocation</code></dt>
+<dd>Assignment of a person to a project for a date range at a percentage (stored as hours per day in the legacy shape), with an allocation type and billing status. See <a href="../modules/allocations.html">Allocations and the talent pool</a>.</dd>
+<dt><code>Allocation extension</code></dt>
+<dd>A request by a Manager, DM, AM, HR or Admin to extend an allocation's end date, decided by HR/Admin. See <a href="../modules/allocations.html">Allocations and the talent pool</a>.</dd>
+<dt><code>AM</code></dt>
+<dd>Account Manager role (<code>ROLE_AM</code>). Reviews in Pulse, raises allocation extensions, sees resumes. See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>App key</code> (<code>wtak_</code>)</dt>
+<dd>Managed API key for machine-to-machine access. Stored as a SHA-256 hash with a short prefix, carries configured roles (never Admin) and an optional expiry; validated by <code>ApiKeyService</code>. Managed on the Apps page. See <a href="../modules/settings-admin.html">Settings and admin tools</a>.</dd>
+<dt><code>Band</code></dt>
+<dd>Seniority grade such as <code>B7L</code>, <code>B7</code>, <code>B7H</code> or <code>B8 - Intern</code>. A lower number is more senior; within a number <code>L</code> &lt; plain &lt; <code>H</code>. KPIs are defined per band. See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>BENCH</code> / Talent pool</dt>
+<dd>System project (<code>BENCH</code>) representing unallocated capacity. Talent-pool rows fill whatever capacity real project allocations leave free. See <a href="../modules/allocations.html">Allocations and the talent pool</a>.</dd>
+<dt><code>BFF</code></dt>
+<dd>Backend-for-frontend. Next.js route handlers under <code>src/app/api/v1/*</code> proxy browser calls to FastAPI and attach the session token. See <a href="../architecture/request-lifecycle.html">Request lifecycle</a>.</dd>
+<dt><code>BGV</code></dt>
+<dd>Background verification. One record per employee (consent, employment and reference status, overall status <code>CLEAR</code>, <code>IN_PROGRESS</code> or <code>FLAGGED</code>), reported on the BGV dashboard. See <a href="../modules/reports.html">Reports and LOP</a>.</dd>
+<dt><code>Billing status</code></dt>
+<dd>Allocation billing category: <code>BILLED</code>, <code>BUFFER</code>, <code>INVESTMENT</code>, <code>TALENT_POOL</code> (<code>app/domain/billing_status.py</code>). See <a href="../modules/allocations.html">Allocations and the talent pool</a>.</dd>
+<dt><code>Bootstrap key</code></dt>
+<dd>The <code>ADMIN_BOOTSTRAP_KEY</code> setting, sent as <code>X-Admin-Bootstrap-Key</code>. Lets role-assignment endpoints run without an HR/Admin session; meant only for creating the first admin. See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>Branded PDF</code></dt>
+<dd>Any WebTrak-generated PDF (monthly timelog report, import guides) with the bundled logo drawn on every page and editing permissions turned off, so the logo cannot easily be swapped. See <a href="../modules/reports.html">Reports and LOP</a>.</dd>
+<dt><code>Bulk import</code></dt>
+<dd>CSV/XLSX upload on the Bulk imports page (employees, users, leave balances, allocations, assets, KPIs, review history, holidays), checked in the browser and again on the server. See <a href="../modules/settings-admin.html">Settings and admin tools</a>.</dd>
+<dt><code>Comp-off</code></dt>
+<dd>Compensatory leave earned for eligible extra work and later used as leave, subject to expiry rules. See <a href="../modules/leave.html">Leave, WFH and comp-off</a>.</dd>
+<dt><code>Compliance nudge</code></dt>
+<dd>A flag on the HR/Admin Compliance page for an active employee with missing documents, missing personal info, or an exit survey due within 14 days of their last working day. See <a href="../modules/policies-compliance.html">Policies and compliance</a>.</dd>
+<dt><code>DM</code></dt>
+<dd>Delivery Manager role (<code>ROLE_DM</code>). See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>Employee handbook</code></dt>
+<dd>The company handbook PDF opened from the Home card. Only Admin uploads a new version; earlier versions are kept. See <a href="../modules/policies-compliance.html">Policies and compliance</a>.</dd>
+<dt><code>Exit survey</code></dt>
+<dd>The exit interview questionnaire an employee serving notice fills in, via the app or an emailed link. See <a href="../modules/offboarding.html">Offboarding and exit interviews</a>.</dd>
+<dt><code>Final score</code></dt>
+<dd>The Pulse score HR/Admin lock on approval: 90% KPI average, 10% Webknot values average, plus certification and recognition bonuses, capped at 5.0 (defaults). See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>Forms</code></dt>
+<dd>Questionnaires sent by HR/Admin (anyone) or managers (their team); recipients answer until the form is closed. See <a href="../modules/workplace-tools.html">Workplace tools</a>.</dd>
+<dt><code>HR</code></dt>
+<dd>Human Resources role (<code>ROLE_HR</code>). See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>Integration token</code> (<code>wtint_</code>)</dt>
+<dd>Legacy static integration bearer for specific integration endpoints, separate from <code>wtak_</code> app keys (<code>app/api/integration_auth.py</code>). See <a href="../architecture/integrations.html">Integrations</a>.</dd>
+<dt><code>KPI definition</code></dt>
+<dd>One measurable item for a band, department and designation (or one person), with a weight between 0 and 100. See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>KPI parameter</code></dt>
+<dd>The group a KPI rolls up to (for example "Delivery"). Each parameter needs one overall comment of at least 20 characters from the employee and from the manager in Pulse. See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>LOP</code></dt>
+<dd>Loss of Pay. An employee is in LOP for a month when their combined primary and secondary leave balance is negative; LOP days are that shortfall. See <a href="../modules/reports.html">Reports and LOP</a>.</dd>
+<dt><code>LOP report</code></dt>
+<dd>Monthly list of active employees in LOP. HR/Admin are notified on the last weekday of the month, download the sheet and send it to finance; a separate summary email reaches HR on the 1st. See <a href="../modules/reports.html">Reports and LOP</a>.</dd>
+<dt><code>LWD</code></dt>
+<dd>Last Working Day. Offboarding date used to compute notice and exit state and final status transitions. See <a href="../modules/offboarding.html">Offboarding and exit interviews</a>.</dd>
+<dt><code>Manager</code> (project-scoped)</dt>
+<dd><code>ROLE_MANAGER</code>, usually held as a <code>user_roles</code> row tied to one project. Added when someone is made a project's manager and removed nightly when they no longer have an active allocation there. See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>Monthly timelog PDF</code></dt>
+<dd>Branded PDF of a month's submitted timelogs, organised by project manager, project and person, with missing days. Managers get their own projects; HR/Admin get all. See <a href="../modules/timelogs.html">Timelogs</a>.</dd>
+<dt><code>Office Admin</code></dt>
+<dd>Facilities/IT role (<code>ROLE_OFFICE_ADMIN</code>) that manages assets and meeting rooms, with no HR data access. See <a href="../modules/workplace-tools.html">Workplace tools</a>.</dd>
+<dt><code>Optional holiday</code></dt>
+<dd>Holiday marked optional in a holiday calendar; employees may choose to take it per the rules. See <a href="../modules/holidays.html">Holiday calendars</a>.</dd>
+<dt><code>Path to Promotion</code></dt>
+<dd>Panel beside the Pulse self-review showing the KPIs of the next more senior band for the person's department. See <a href="../modules/pulse.html">Pulse monthly reviews</a>.</dd>
+<dt><code>Personal KPI set</code></dt>
+<dd>KPIs HR gives one named person; while active they replace that person's standard band/department set. Switched off, never deleted. See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>Policy recipient</code></dt>
+<dd>A person a policy document was sent to, with status <code>SENT</code>, <code>VIEWED</code>, <code>SIGNED</code> or <code>PENDING</code> (overdue). See <a href="../modules/policies-compliance.html">Policies and compliance</a>.</dd>
+<dt><code>Portal role</code></dt>
+<dd>A person's primary staff role, changed with <code>set-portal-role</code>; changing it revokes their refresh tokens. See <a href="roles.html">Roles and permissions</a>.</dd>
+<dt><code>Pulse</code></dt>
+<dd>Monthly performance review flow: self-review, manager review, HR/Admin approval. Employees see manager ratings only after approval and never see a monthly score. See <a href="../modules/pulse.html">Pulse monthly reviews</a>.</dd>
+<dt><code>Quick action</code></dt>
+<dd>Signed, expiring link in an approval email that lets a manager approve or reject a leave/WFH request without signing in. See <a href="../modules/notifications.html">Notifications centre</a>.</dd>
+<dt><code>Ref id</code></dt>
+<dd>Request correlation id (<code>X-Request-ID</code>) shown in error toasts as <code>Ref: ...</code>; use it to find backend logs for that request. See <a href="../architecture/observability.html">Errors, logging and observability</a>.</dd>
+<dt><code>Request</code> / <code>User request</code></dt>
+<dd>Leave, WFH, comp-off or related workflow request stored in <code>user_requests</code>, with tracking and audit rows. See <a href="../modules/leave.html">Leave, WFH and comp-off</a>.</dd>
+<dt><code>Review cycle</code></dt>
+<dd>Fixed six-month Pulse window (May to Oct, Nov to Apr); its result is the average of the cycle's monthly final scores. See <a href="../modules/pulse.html">Pulse monthly reviews</a>.</dd>
+<dt><code>Review window</code></dt>
+<dd>A time window HR opens so people can submit Pulse reviews for a month. See <a href="../modules/pulse.html">Pulse monthly reviews</a>.</dd>
+<dt><code>Scheduler job lease</code></dt>
+<dd>Row in <code>scheduler_job_leases</code> that a job run must claim, so only one app instance runs each scheduled job. See <a href="../architecture/scheduler.html">Scheduled jobs</a>.</dd>
+<dt><code>Seasonal look</code></dt>
+<dd>Festive styling (Diwali, Holi, Christmas, cricket season) that HR/Admin switch on; the date picks which one shows. See <a href="../modules/settings-admin.html">Settings and admin tools</a>.</dd>
+<dt><code>Serving notice</code></dt>
+<dd>Employee status <code>SERVING_NOTICE</code>: resigned and working until the LWD, after which a nightly job moves them to inactive. See <a href="../modules/offboarding.html">Offboarding and exit interviews</a>.</dd>
+<dt><code>Talent pool</code></dt>
+<dd>See <code>BENCH</code>. "Free" capacity after project allocations. See <a href="../modules/allocations.html">Allocations and the talent pool</a>.</dd>
+<dt><code>User type</code></dt>
+<dd>Employment type: <code>FULLTIME</code>, <code>INTERN</code> or <code>CONSULTANT</code>. Consultants have no band. See <a href="../modules/employees.html">Employees and directory</a>.</dd>
+<dt><code>Webknot value</code></dt>
+<dd>A company value rated in Pulse (10% of the score by default), grouped into themes by its <code>evaluation_criteria</code>. See <a href="../modules/kpis.html">KPIs and Webknot values</a>.</dd>
+<dt><code>WFH</code></dt>
+<dd>Work From Home request. WFH exception requests have separate, HR-oriented routing rules. See <a href="../modules/leave.html">Leave, WFH and comp-off</a>.</dd>
+<dt><code>What's new</code></dt>
+<dd>Dialog shown once per release after login, listing up to three unseen entries from <code>src/constants/releaseNotes.ts</code>. See <a href="../modules/workplace-tools.html">Workplace tools</a>.</dd>
+<dt><code>Who's Out</code></dt>
+<dd>View of approved leave, WFH and holidays: managers see their team, HR/Admin the whole organisation. See <a href="../modules/home.html">Home dashboard</a>.</dd>
+<dt><code>WK Business</code></dt>
+<dd>External Webknot system and source of truth for clients, projects and opportunities; synced into WebTrak every minute. See <a href="../modules/projects-clients.html">Clients, projects and WK Business sync</a>.</dd>
+</dl>
 
 
 

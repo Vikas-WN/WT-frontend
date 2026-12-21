@@ -4843,8 +4843,9 @@
 <div class="admonition info">
 <p class="admonition-title">Reading this page</p>
 <ul>
-<li><strong>Who may call</strong> comes from the role guard in each route. The backend enforces it on every request; many
-  endpoints also scope the data (for example a manager only sees their own reports).</li>
+<li><strong>Who may call</strong> is the role guard each route reaches. It is the first gate only: many endpoints narrow
+  further inside the service (an owner editing their own booking, HR-only triage, a manager seeing only
+  their reports). The module pages describe those rules; the code is the final word.</li>
 <li>Request and response shapes are in the live OpenAPI schema (see <a href="index.html">API overview</a>).</li>
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
@@ -5291,55 +5292,55 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/announcements</code></td>
 <td>Announcements sent to me</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/announcements</code></td>
 <td>Post an announcement</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/announcements/managed</code></td>
 <td>Announcements I posted, with reach</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/announcements/unread-count</code></td>
 <td>How many I haven't read</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/announcements/{announcement_id}</code></td>
 <td>Edit / pin / archive</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/announcements/{announcement_id}/poll-results</code></td>
 <td>Who voted for what (HR/Admin or the poster)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/announcements/{announcement_id}/read</code></td>
 <td>Mark as read</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/announcements/{announcement_id}/vote</code></td>
 <td>Vote in a poll</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/audience/options</code></td>
 <td>Who I can send to</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -5358,7 +5359,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/annual-calendar</code></td>
 <td>List annual calendars</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -5370,7 +5371,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/annual-calendar/{year}</code></td>
 <td>Get annual calendar</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -5468,13 +5469,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/assets/lookup</code></td>
 <td>Look up one asset by exact tag</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/assets/mine</code></td>
 <td>My assigned assets</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -5639,7 +5640,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/auth/me</code></td>
 <td>Current session</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -5707,31 +5708,31 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/bug-reports</code></td>
 <td>All bug reports (HR/Admin)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/bug-reports</code></td>
 <td>Report a bug</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/bug-reports/mine</code></td>
 <td>Bug reports I raised</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/bug-reports/{bug_id}</code></td>
 <td>Triage a bug report (HR/Admin)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/bug-reports/{bug_id}/attachments</code></td>
 <td>Attach a file to my bug report</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -5750,19 +5751,19 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/calendar/events/{event_id}.ics</code></td>
 <td>Download one event as .ics</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/calendar/feed-info</code></td>
 <td>My calendar subscription links</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/calendar/feed/regenerate</code></td>
 <td>Replace my subscription link</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -5787,13 +5788,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/celebrations</code></td>
 <td>Birthdays &amp; work anniversaries</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/celebrations/react</code></td>
 <td>React to a today's-celebration entry</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -5812,109 +5813,109 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/attachments/{attachment_id}</code></td>
 <td>Open a file from a conversation</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/channels</code></td>
 <td>Create a channel (public or private)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/channels/browse</code></td>
 <td>Public channels anyone can join</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/channels/{conversation_id}/join</code></td>
 <td>Join a public channel</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/channels/{conversation_id}/leave</code></td>
 <td>Leave a channel</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/channels/{conversation_id}/members</code></td>
 <td>Add people to a channel</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/conversations</code></td>
 <td>My conversations, with unread counts</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/conversations/{conversation_id}/attachments</code></td>
 <td>Send a file (photo, video, audio, document) with an optional caption</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/conversations/{conversation_id}/messages</code></td>
 <td>Messages in a conversation</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/conversations/{conversation_id}/messages</code></td>
 <td>Send a message</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/conversations/{conversation_id}/read</code></td>
 <td>Mark messages read</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/dm</code></td>
 <td>Open (or find) a direct message with someone</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PATCH</code></td>
 <td><code>/api/v1/chat/messages/{message_id}</code></td>
 <td>Edit my message</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
 <td><code>/api/v1/chat/messages/{message_id}</code></td>
 <td>Delete my message</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/chat/messages/{message_id}/reactions</code></td>
 <td>React to a message (or take the reaction back)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/messages/{message_id}/report</code></td>
 <td>Report a message to HR</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/people</code></td>
 <td>Find a colleague to message</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/people/{user_id}/photo</code></td>
 <td>A colleague's profile photo, for chat avatars</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -5932,7 +5933,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/chat/unread-count</code></td>
 <td>Unread messages across everything</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -5957,7 +5958,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/clients</code></td>
 <td>List clients</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -5969,7 +5970,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/clients/{client_id}</code></td>
 <td>Get client</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -5994,31 +5995,31 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/comp-off/earn</code></td>
 <td>List comp-off earn requests</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/comp-off/earn</code></td>
 <td>Create comp-off earn request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/comp-off/earn/cancel</code></td>
 <td>Cancel comp-off earn request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/comp-off/earn/manager-options</code></td>
 <td>List comp-off manager options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/comp-off/earn/projects</code></td>
 <td>List comp-off earn projects</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -6030,13 +6031,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/comp-off/expiry</code></td>
 <td>List comp-off expiry details</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/comp-off/grants</code></td>
 <td>List comp-off grants</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6074,7 +6075,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/documents/download</code></td>
 <td>Download a stored document</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6153,55 +6154,55 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/employees/managers</code></td>
 <td>List employee managers</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile</code></td>
 <td>Get profile</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/profile</code></td>
 <td>Update profile</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile/balances</code></td>
 <td>Get my leave balances</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile/balances/leave-impact</code></td>
 <td>Preview a leave request against my balance</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile/next-band-kpis</code></td>
 <td>Get next band KPIs</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile/photo/{filename}</code></td>
 <td>Download profile photo</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/profile/preferences</code></td>
 <td>Get profile preferences</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/profile/preferences</code></td>
 <td>Update profile preferences</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -6310,31 +6311,31 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/events</code></td>
 <td>Events I'm invited to or organise</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/events</code></td>
 <td>Create an event and invite an audience</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/events/{event_id}</code></td>
 <td>Edit or cancel an event</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/events/{event_id}/attendees</code></td>
 <td>Who is coming (organiser / HR / Admin)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/events/{event_id}/rsvp</code></td>
 <td>Answer Going / Maybe / Can't go</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6438,55 +6439,55 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/forms</code></td>
 <td>Forms sent to me</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/forms</code></td>
 <td>Create a form and send it to an audience</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/forms/managed</code></td>
 <td>Forms I sent, with response counts</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/forms/{form_id}</code></td>
 <td>A form's questions and my answers</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/forms/{form_id}</code></td>
 <td>Edit, close or reopen a form</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/forms/{form_id}/remind</code></td>
 <td>Remind people who haven't answered</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/forms/{form_id}/responses</code></td>
 <td>Results and who answered (sender / HR / Admin)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/forms/{form_id}/responses.csv</code></td>
 <td>Download responses as CSV</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/forms/{form_id}/submit</code></td>
 <td>Submit (or edit) my answers</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6505,7 +6506,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/handbook</code></td>
 <td>Current employee handbook</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -6517,7 +6518,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/handbook/file</code></td>
 <td>Open the employee handbook</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6548,7 +6549,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/holiday-calendars/company</code></td>
 <td>Get company holiday calendar</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -6603,7 +6604,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/holiday-calendar-storage/{year}</code></td>
 <td>Get holiday calendar storage file</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -6719,7 +6720,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/jobs</code></td>
 <td>List jobs</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6974,13 +6975,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/leave-request/manager-options</code></td>
 <td>List leave manager options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/leave-request/recipient-options</code></td>
 <td>List leave recipient options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -6999,19 +7000,19 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/meeting-room-bookings</code></td>
 <td>All employees' meeting room bookings in a time window</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/meeting-room-bookings</code></td>
 <td>Book a meeting room</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/meeting-room-bookings/mine</code></td>
 <td>My meeting room bookings</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -7041,7 +7042,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/meeting-rooms/{room_id}</code></td>
 <td>Get one meeting room</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -7059,7 +7060,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/meeting-rooms/{room_id}/bookings</code></td>
 <td>List a room's bookings in a time window</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7096,19 +7097,19 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/applicable-kpis</code></td>
 <td>My applicable KPIs</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/draft</code></td>
 <td>Get or start my draft</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/monthly-submissions/draft</code></td>
 <td>Save draft</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7138,7 +7139,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/manager-options</code></td>
 <td>Managers I can choose to review me</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7150,37 +7151,37 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/me</code></td>
 <td>My submissions</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/me/history</code></td>
 <td>My submission history</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/me/kpi-summary</code></td>
 <td>My all-time KPI summary</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/my-projects</code></td>
 <td>My active projects and their managers</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/my-window</code></td>
 <td>Is my Pulse submission window open</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/projects</code></td>
 <td>All active projects to pick from</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7192,7 +7193,7 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/monthly-submissions/self</code></td>
 <td>Submit my self-review</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7210,7 +7211,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/monthly-submissions/webknot-values</code></td>
 <td>Active Webknot values</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7289,7 +7290,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/notifications</code></td>
 <td>List notifications</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7307,19 +7308,19 @@
 <td><code>PUT</code></td>
 <td><code>/api/v1/notifications/read-all</code></td>
 <td>Mark all notifications read</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/notifications/subscribe</code></td>
 <td>Subscribe to notification stream</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/notifications/{notification_id}/read</code></td>
 <td>Mark notification read</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7338,7 +7339,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/opportunities</code></td>
 <td>List opportunities for a WK client</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7369,7 +7370,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/optional-leave-pairs/pending-decision</code></td>
 <td>Pending optional-holiday decision for the signed-in employee</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
@@ -7400,7 +7401,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/reports/policies/my</code></td>
 <td>My policies</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7418,7 +7419,7 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/reports/policies/{policy_id}/signed-copy</code></td>
 <td>Upload signed copy</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7436,7 +7437,7 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/reports/policies/{policy_id}/viewed</code></td>
 <td>Mark policy viewed</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7558,19 +7559,19 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/push/config</code></td>
 <td>Is web push on, and the public key a browser needs to subscribe</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/push/subscriptions</code></td>
 <td>Turn on push notifications for this browser</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
 <td><code>/api/v1/push/subscriptions</code></td>
 <td>Turn off push notifications for this browser</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7614,13 +7615,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/bands</code></td>
 <td>List bands</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/certifications</code></td>
 <td>List certifications</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7644,13 +7645,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/departments</code></td>
 <td>List departments</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/designations</code></td>
 <td>List designations</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7662,7 +7663,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/kpi-definitions</code></td>
 <td>List KPI definitions</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7710,7 +7711,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/kpi-definitions/{kpi_id}</code></td>
 <td>Get KPI definition</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -7728,7 +7729,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/onboard-options</code></td>
 <td>Get onboard options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -7752,7 +7753,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/submission-cycles</code></td>
 <td>List submission cycles</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7764,19 +7765,19 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/submission-cycles/by-key</code></td>
 <td>Get submission cycle by key</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/submission-cycles/is-open</code></td>
 <td>Is the submission portal open right now</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/submission-cycles/{cycle_id}</code></td>
 <td>Get submission cycle</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -7794,7 +7795,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/masters/webknot-values</code></td>
 <td>List Webknot values</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -7831,13 +7832,13 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/referrals</code></td>
 <td>List referrals</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/referrals</code></td>
 <td>Create referral</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -7947,7 +7948,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/roles</code></td>
 <td>Get my roles</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -8021,7 +8022,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/search</code></td>
 <td>Global search</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8040,7 +8041,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/settings/seasonal-theme</code></td>
 <td>Today's seasonal look</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -8071,7 +8072,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/skills-matrix/search</code></td>
 <td>Skills matrix search</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8115,7 +8116,7 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/telemetry/events</code></td>
 <td>Browser telemetry</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8134,157 +8135,157 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/export/timelogs</code></td>
 <td>Export timelogs</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/export/timelogs/{projectCode}/{empEmail}/{startDate}/{endDate}</code></td>
 <td>Export employee timelogs (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/export/timelogs/{projectCode}/{startDate}/{endDate}</code></td>
 <td>Export project timelogs (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/export/timelogs/{startDate}/{endDate}</code></td>
 <td>Export project timelogs (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog</code></td>
 <td>List my timelogs</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog</code></td>
 <td>Submit timelog</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/draft</code></td>
 <td>Create timelog draft</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/employee/entries</code></td>
 <td>List employee timelog entries</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/timelog/entry</code></td>
 <td>Update timelog entry (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/export/monthly-pdf</code></td>
 <td>Monthly timelog PDF</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/export/monthly-pdf/options</code></td>
 <td>Monthly timelog PDF filter options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/get/{empEmail}/{logDate}</code></td>
 <td>Get timelogs (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/manager-options</code></td>
 <td>List timelog manager options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/options</code></td>
 <td>Get timelog options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/project/{project_code}/week/totals</code></td>
 <td>Get project week totals</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/projects</code></td>
 <td>Get timelog projects</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/timelog/status</code></td>
 <td>Update timelog status</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/timelog/status/batch</code></td>
 <td>Update timelog status batch</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/submit-date</code></td>
 <td>Submit timelog date</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/team/calendar</code></td>
 <td>Team time calendar</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/timelog/week</code></td>
 <td>Get timelog week</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/timelog/week</code></td>
 <td>Upsert timelog week</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/week/submit</code></td>
 <td>Submit timelog week</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/week/totals/batch</code></td>
 <td>Get week totals batch</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/timelog/{timelog_id:int}</code></td>
 <td>Edit timelog</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
 <td><code>/api/v1/timelog/{timelog_id:int}</code></td>
 <td>Delete timelog</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8303,73 +8304,73 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/userRequest</code></td>
 <td>List user requests</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/userRequest</code></td>
 <td>Create user request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/userRequest</code></td>
 <td>Update user request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
 <td><code>/api/v1/userRequest</code></td>
 <td>Delete user request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/userRequest/attachment</code></td>
 <td>Upload a request attachment</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/userRequest/attachment-requirement</code></td>
 <td>Whether my requests need a client-approval attachment</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/userRequest/cancel</code></td>
 <td>Cancel an approved request</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/userRequest/get/{empEmails}/{fromDate}/{toDate}/{requestType}</code></td>
 <td>Get user requests by emails (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/userRequest/get/{fromDate}/{toDate}/{requestType}</code></td>
 <td>Get user requests (legacy)</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/userRequest/status</code></td>
 <td>Update user request status</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/userRequest/switchDecision</code></td>
 <td>Switch an approval to a rejection, or the reverse</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/userRequest/undo</code></td>
 <td>Undo an approval or rejection</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8388,7 +8389,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/wfh/manager-options</code></td>
 <td>List WFH manager options</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
@@ -8426,37 +8427,37 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/wiki/categories</code></td>
 <td>List categories in a space</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/wiki/pages</code></td>
 <td>List wiki / policy pages</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/wiki/pages</code></td>
 <td>Create a page</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/wiki/pages/{page_id}</code></td>
 <td>Get one page</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/wiki/pages/{page_id}</code></td>
 <td>Update a page</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
 <td><code>DELETE</code></td>
 <td><code>/api/v1/wiki/pages/{page_id}</code></td>
 <td>Delete a page</td>
-<td>Any signed-in user</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>
