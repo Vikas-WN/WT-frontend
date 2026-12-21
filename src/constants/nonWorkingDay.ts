@@ -17,4 +17,10 @@ export const NON_WORKING_DAY_COPY = {
   cancel: "No, go back",
 } as const;
 
-export const COMPANY_HOLIDAY_NAMES_QUERY_KEY = ["holiday-calendar", "company", "names"] as const;
+export const MY_HOLIDAYS_QUERY_KEY = ["holiday-calendar", "mine", "by-date"] as const;
+
+/** Labels on the My time logs calendar. */
+export const TIMELOG_CALENDAR_COPY = {
+  optionalHoliday: "Optional holiday (a day off only if you take it)",
+  optionalPrefix: "Optional:",
+} as const;

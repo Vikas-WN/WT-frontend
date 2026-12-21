@@ -4107,7 +4107,11 @@
 <td>No reminder. Record actual work if you worked on a normally exempt day</td>
 </tr>
 <tr>
-<td>Adding an entry on a mandatory holiday (company calendar), a full day of approved leave or a weekend</td>
+<td>Holidays on the <strong>My time logs</strong> calendar</td>
+<td>Each person sees the holidays of the calendar they follow (the one on their profile, else COMPANY; <code>GET /holiday-calendars/mine</code>). Mandatory holidays are amber with the holiday's name; optional ones are outlined and read “Optional: …”. With no calendar uploaded, none are shown</td>
+</tr>
+<tr>
+<td>Adding an entry on a mandatory holiday (the person's holiday calendar), a full day of approved leave or a weekend</td>
 <td><strong>Add entry</strong> first shows a dialog titled “This day is a company holiday”, “You are on leave this day” or “This day is a weekend”, asking “No time logs are expected. Do you still want to add time logs for this day?”. The form opens only after <strong>Yes, add time logs</strong>. Changing the date inside the open form to such a day asks the same question before the date changes. Half-day leave and optional holidays you did not take open the form directly. This is a UI prompt only; the API does not block such entries</td>
 </tr>
 <tr>
@@ -4301,7 +4305,7 @@
 <div class="tabbed-block">
 <ol>
 <li>Open <strong>Time Logs</strong>, pick a day on the calendar and choose <strong>Add</strong>. The form loads projects and categories from <code>GET /api/v1/timelog/options</code> and managers from <code>GET /api/v1/timelog/manager-options?projectCode=…</code>.</li>
-<li>Fill in project, Project Manager, task category, sub category (when required), description and From/To times. The form refuses future dates, a missing manager or description, and a day total over 24 hours. These checks are in the UI only (see Edge cases).</li>
+<li>Fill in project, Project Manager, task category, sub category (when required), description and From/To times. <strong>From</strong> and <strong>To</strong> take typing or a short list, like a calendar app: type <code>930</code>, <code>9:30</code>, <code>2:30pm</code>, <code>2p</code> or <code>14:30</code> (no am/pm means 24-hour), or open the list, which starts at the current time in 15-minute steps. <strong>To</strong> lists only times after <strong>From</strong>, each with its duration, and moving <strong>From</strong> keeps the entry's length. Anything that isn't a time puts the previous value back (<code>TimeCombobox.tsx</code>, <code>src/utils/timelog/timeInput.ts</code>). The form refuses future dates, a missing manager or description, and a day total over 24 hours. These checks are in the UI only (see Edge cases).</li>
 <li><strong>Save</strong> calls <code>POST /api/v1/timelog/draft</code>, which stores a <code>DRAFT</code>. <strong>Save and submit</strong> saves the draft and then calls <code>POST /api/v1/timelog/submit-date</code> for that day.</li>
 <li>Drafts can be changed (<code>PUT /api/v1/timelog/{id}</code>) or deleted (<code>DELETE /api/v1/timelog/{id}</code>) until they are submitted.</li>
 <li><strong>Submit day</strong> (<code>POST /api/v1/timelog/submit-date</code>) moves every draft on that date to <code>SUBMITTED</code>. The managers are notified.</li>
