@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { showErrorToast } from "@/lib/toast";
 import { LEAVE_DAY_LABEL } from "@/utils/timelog/leaveDays";
 import { TIMELOG_CALENDAR_COPY } from "@/constants/nonWorkingDay";
+import { DayStatusSummary } from "./DayStatusSummary";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK } from "@/hooks/timelog/useDayTimelog";
 import type { CalendarDayInfo } from "@/hooks/timelog/useDayTimelog.types";
@@ -43,8 +44,18 @@ function calendarCellClass(day: CalendarDayInfo, isSelected: boolean): string {
 
   if (day.holiday && !day.holiday.optional && !hasEntries) {
     return cn(
-      "border-amber-500/30 bg-amber-500/[0.08] hover:bg-amber-500/[0.14]",
-      selected && "border-[var(--wt-brand)] bg-amber-500/[0.16]",
+      // Same red as a holiday on the Holidays page.
+      "border-rose-500/30 bg-rose-500/[0.06] hover:bg-rose-500/[0.12]",
+      selected && "border-[var(--wt-brand)] bg-rose-500/[0.14]",
+      day.isToday && "ring-2 ring-[color-mix(in_srgb,var(--wt-brand)_45%,transparent)]"
+    );
+  }
+
+  if (day.pendingCount > 0) {
+    // Something is still waiting for the manager: indigo, like the "Submitted" badge. Green only once all is approved.
+    return cn(
+      "border-indigo-500/25 bg-indigo-500/[0.06] hover:bg-indigo-500/[0.12]",
+      selected && "border-[var(--wt-brand)] bg-indigo-500/[0.13]",
       day.isToday && "ring-2 ring-[color-mix(in_srgb,var(--wt-brand)_45%,transparent)]"
     );
   }
@@ -227,7 +238,6 @@ export function TimelogCalendar({
         {calendar.days.map((day) => {
           const isSelected = selectedDate === day.dateKey;
           const hasEntries = day.entryCount > 0;
-          const hasDrafts = day.draftCount > 0;
           return (
             <div
               key={day.dateKey}
@@ -242,14 +252,17 @@ export function TimelogCalendar({
                 <span
                   className={cn(
                     "grid size-6 place-items-center rounded-full text-sm leading-none font-medium text-wt-text",
-                    hasEntries && "font-semibold text-emerald-700 dark:text-emerald-400",
+                    hasEntries && (day.pendingCount > 0
+                      ? "font-semibold text-indigo-700 dark:text-indigo-400"
+                      : "font-semibold text-emerald-700 dark:text-emerald-400"),
                     day.isToday && "bg-[var(--wt-brand)] font-semibold text-[var(--wt-brand-text)]"
                   )}
                 >
                   {day.day}
                 </span>
                 {hasEntries ? (
-                  <span className="mt-0.5 inline-block size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                  <span className={cn("mt-0.5 inline-block size-1.5 shrink-0 rounded-full",
+                    day.pendingCount > 0 ? "bg-indigo-600 dark:bg-indigo-400" : "bg-emerald-600 dark:bg-emerald-400")} />
                 ) : null}
               </div>
               {day.holiday ? (
@@ -259,7 +272,7 @@ export function TimelogCalendar({
                     "mt-1 line-clamp-2 w-fit rounded-md px-1.5 py-0.5 text-xs leading-tight font-semibold",
                     day.holiday.optional
                       ? "border border-dashed border-amber-500/40 text-amber-700/80 dark:text-amber-300/80"
-                      : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      : "bg-rose-500 text-white"
                   )}>
                   {day.holiday.optional ? `${TIMELOG_CALENDAR_COPY.optionalPrefix} ${day.holiday.name}` : day.holiday.name}
                 </span>
@@ -277,25 +290,7 @@ export function TimelogCalendar({
               {day.rejectedCount > 0 && (
                 <span className="mt-1 text-xs font-medium text-rose-600">{day.rejectedCount} rejected</span>
               )}
-              {hasEntries || hasDrafts ? (
-                <div className="mt-1 flex flex-col gap-0.5">
-                  {hasEntries ? (
-                    <>
-                      <span className="w-fit rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs leading-tight font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                        {day.totalHours}h
-                      </span>
-                      <span className="text-xs leading-tight font-medium text-wt-text-muted">
-                        {day.entryCount} {day.entryCount === 1 ? "entry" : "entries"}
-                      </span>
-                    </>
-                  ) : null}
-                  {hasDrafts ? (
-                    <span className="text-xs leading-tight font-semibold text-amber-700 dark:text-amber-400">
-                      {day.draftCount} draft{day.draftCount === 1 ? "" : "s"}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
+              <DayStatusSummary day={day} />
             </div>
           );
         })}

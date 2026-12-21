@@ -86,7 +86,7 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
     method: "GET",
     path: "/integrations/projects",
     description: "Full list of all projects in WebTrak. Returns project name, code, client association, status, and manager emails (dm_email, pm_email, am_email; every DM/PM in dm_emails/pm_emails). Use dmEmail, pmEmail or amEmail to fetch only the projects a given manager runs in one call. Each project carries client_id (e.g. CL-102), a fixed reference that does not change when the client is renamed; group by it, not by client_name. It is null when the project has no linked client.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "search", type: "string", required: false, notes: "Filter by project name or code (case-insensitive)." },
       { name: "dmEmail", type: "string", required: false, notes: "Only projects where this email is a Delivery Manager (case-insensitive)." },
@@ -103,7 +103,7 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
     method: "GET",
     path: "/integrations/allocations",
     description: "Full list of employee-project allocations. Optionally filter by project code or employee email.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "projectCode", type: "string", required: false, notes: "Filter allocations for a specific project." },
       { name: "userEmail", type: "string", required: false, notes: "Filter allocations for a specific employee." },
@@ -127,8 +127,8 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
         "project_name": "Cenomi",
         "role": "Android Developer",
         "allocated_percent": 100,
-        "start_date": "2026-01-01",
-        "end_date": "2027-01-01",
+        "start_date": "01/01/2026",
+        "end_date": "01/01/2027",
         "is_active": true
       }
     ],
@@ -142,7 +142,7 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
     method: "GET",
     path: "/integrations/availability",
     description: "Free capacity per active employee over a date window, including approved leave. available_percent is the average over the window's working days of (100 minus allocated %): weekends, the employee's holidays and days before joining are skipped, only client-project allocations count (bench and talent pool do not), and a day of approved leave counts as 0% free (a half day removes 50). leave_days is the approved leave inside the window (0.5 for a half day, so it can be fractional). Most free first.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "from", type: "string (date, YYYY-MM-DD)", required: true, notes: "Start of the window. Required." },
       { name: "to", type: "string (date, YYYY-MM-DD)", required: true, notes: "End of the window, inclusive. Required. Must not be before from; the window may span at most 366 days (422 otherwise)." },
@@ -157,8 +157,8 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
   employees: {
     method: "GET",
     path: "/integrations/employees",
-    description: "Full list of onboarded employees. Returns name, email, employee ID, designation, and employment status.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    description: "Full list of onboarded employees: employee ID, name, email, designation (role), department, status, joining date (doj), skills and portal roles. It also includes personal contact details, so store only what you need.",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "search", type: "string", required: false, notes: "Filter by employee name or email." },
       {
@@ -173,7 +173,7 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
       { name: "size", type: "integer", required: false, notes: "Records per page, 1-100. Default 100. Larger values are rejected with 422." },
     ],
     exampleRequest: `curl --location '{{BASE_URL}}/employees?roles=ROLE_MANAGER,ROLE_HR' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "items": [\n      {\n        "empId": "WK-001",\n        "name": "Jane Smith",\n        "email": "jane.smith@example.com",\n        "designation": "Software Engineer",\n        "status": "ACTIVE",\n        "joiningDate": "2024-03-01",\n        "updated_at": "2026-12-01T10:15:00Z"\n      }\n    ],\n    "total": 1,\n    "page": 1,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "items": [\n      {\n        "user_id": 41,\n        "emp_id": "WK-001",\n        "name": "Jane Smith",\n        "email": "jane.smith@example.com",\n        "role": "Software Engineer",\n        "department": "Engineering",\n        "status": "ACTIVE",\n        "user_type": "FULLTIME",\n        "doj": "01/03/2024",\n        "portal_roles": ["ROLE_EMPLOYEE"],\n        "updated_at": "2026-12-01T10:15:00Z"\n      }\n    ],\n    "total": 1,\n    "page": 1,
     "size": 100
   }\n}`,
   },
@@ -181,55 +181,55 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
     method: "GET",
     path: "/integrations/projects/{project_code}",
     description: "Full details for a single project by its project code, including client_id (a fixed client reference such as CL-102 that survives client renames) and its people: dm_email (Delivery Manager), pm_email (Project Manager) and am_email (Account Manager). A project can have several DMs or PMs; all of them are in dm_emails / pm_emails, and dm_email / pm_email are the first of those alphabetically.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     exampleRequest: `curl --location '{{BASE_URL}}/projects/P00708769' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "id": 3,\n    "project_code": "P00708769",\n    "project_name": "Cenomi",\n    "project_type": "PRODUCT",\n    "is_active": true,\n    "client_id": "CL-102",\n    "client_name": "Cenomi client",\n    "start_date": "2026-01-01",\n    "end_date": "2027-01-01",\n    "account_manager_email": "vikram@webknot.in",\n    "dm_email": "arjun@webknot.in",\n    "pm_email": "sneha@webknot.in",\n    "am_email": "vikram@webknot.in",\n    "dm_emails": ["arjun@webknot.in"],\n    "pm_emails": ["sneha@webknot.in"]\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "id": 3,\n    "project_code": "P00708769",\n    "project_name": "Cenomi",\n    "project_type": "PRODUCT",\n    "is_active": true,\n    "client_id": "CL-102",\n    "client_name": "Cenomi client",\n    "start_date": "01/01/2026",\n    "end_date": "01/01/2027",\n    "account_manager_email": "vikram@webknot.in",\n    "dm_email": "arjun@webknot.in",\n    "pm_email": "sneha@webknot.in",\n    "am_email": "vikram@webknot.in",\n    "dm_emails": ["arjun@webknot.in"],\n    "pm_emails": ["sneha@webknot.in"]\n  }\n}`,
   },
   "project-employees": {
     method: "GET",
     path: "/integrations/projects/{project_code}/employees",
     description: "List of employees currently allocated to a project, paged.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "search", type: "string", required: false, notes: "Filter by employee name or email." },
       { name: "page", type: "integer", required: false, notes: "Page number, starting at 1. Default 1." },
       { name: "size", type: "integer", required: false, notes: "Records per page, 1-100. Default 100. Larger values are rejected with 422." },
     ],
     exampleRequest: `curl --location '{{BASE_URL}}/projects/P00708769/employees' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "items": [\n      {\n        "emp_id": "GW1480",\n        "employee_name": "Jane Doe",\n        "employee_email": "jane.doe@example.com",\n        "role": "Android Developer",\n        "allocated_percent": 100,\n        "start_date": "2026-01-01",\n        "end_date": "2027-01-01"\n      }\n    ],\n    "total": 1,\n    "page": 1,\n    "size": 100,\n    "project_code": "P00708769",\n    "project_name": "Cenomi"\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "items": [\n      {\n        "emp_id": "GW1480",\n        "employee_name": "Jane Doe",\n        "employee_email": "jane.doe@example.com",\n        "role": "Android Developer",\n        "allocated_percent": 100,\n        "start_date": "01/01/2026",\n        "end_date": "01/01/2027"\n      }\n    ],\n    "total": 1,\n    "page": 1,\n    "size": 100,\n    "project_code": "P00708769",\n    "project_name": "Cenomi"\n  }\n}`,
   },
   "employee-detail": {
     method: "GET",
     path: "/integrations/employees/{emp_id}",
     description: "Full profile for a single employee by their employee ID (e.g. GW1480).",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     exampleRequest: `curl --location '{{BASE_URL}}/employees/GW1480' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "emp_id": "GW1480",\n    "name": "Jane Doe",\n    "email": "jane.doe@example.com",\n    "status": "ACTIVE",\n    "user_type": "FULLTIME",\n    "designation": "Senior Engineer",\n    "department": "Engineering",\n    "band": "B5",\n    "doj": "2022-07-14"\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "emp_id": "GW1480",\n    "name": "Jane Doe",\n    "email": "jane.doe@example.com",\n    "status": "ACTIVE",\n    "user_type": "FULLTIME",\n    "role": "Senior Engineer",\n    "department": "Engineering",\n    "band": "B5",\n    "doj": "14/07/2022"\n  }\n}`,
   },
   "employee-allocations": {
     method: "GET",
     path: "/integrations/employees/{emp_id}/allocations",
     description: "Allocations for a single employee. Use the scope param to filter by time range.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
-      { name: "scope", type: "string", required: false, notes: "Time filter: current, current_and_future (default), or all." },
+      { name: "scope", type: "string", required: false, notes: "current_and_future (default): allocations that have not ended. Any other value returns every active allocation." },
     ],
     exampleRequest: `curl --location '{{BASE_URL}}/employees/GW1480/allocations?scope=current_and_future' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "allocations": [\n      {\n        "id": 8,\n        "project_code": "P00708769",\n        "project_name": "Cenomi",\n        "role": "Android Developer",\n        "allocated_percent": 100,\n        "start_date": "2026-01-01",\n        "end_date": "2027-01-01",\n        "is_active": true\n      }\n    ]\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "employee_email": "jane.doe@example.com",\n    "employee_name": "Jane Doe",\n    "emp_id": "GW1480",\n    "total_elements": 1,\n    "total_allocated_percent": 100,\n    "allocations": [\n      {\n        "id": 8,\n        "project_code": "P00708769",\n        "project_name": "Cenomi",\n        "role": "Android Developer",\n        "allocated_percent": 100,\n        "start_date": "01/01/2026",\n        "end_date": "01/01/2027",\n        "is_active": true\n      }\n    ]\n  }\n}`,
   },
   "employee-time-logs": {
     method: "GET",
     path: "/integrations/employees/{emp_id}/time-logs",
     description:
       "Hours an employee logged, one row per day and project, for comparing planned effort with actual. hours counts submitted and approved entries; draft and rejected entries are not counted. approved_hours is the part a manager has approved: use it for people cost, and use hours for effort. Days with no hours have no row. The range may span at most 366 days. Hours are rounded to two decimals. Former employees are still found, because their past hours remain cost.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     queryParams: [
       { name: "from", type: "string (date, YYYY-MM-DD)", required: true, notes: "Start of the range. Required." },
       { name: "to", type: "string (date, YYYY-MM-DD)", required: true, notes: "End of the range, inclusive. Required. Must not be before from; at most 366 days after it (422 otherwise)." },
       { name: "projectCode", type: "string", required: false, notes: "Only logs against this project. Unknown project codes return 404." },
     ],
     exampleRequest: `curl --location '{{BASE_URL}}/employees/GW1480/time-logs?from=2026-12-01&to=2026-12-05' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "logs": [\n      {\n        "date": "2026-12-01",\n        "project_code": "P00708769",\n        "hours": 6.5,\n        "approved_hours": 6.5\n      },\n      {\n        "date": "2026-12-02",\n        "project_code": "P00708769",\n        "hours": 8,\n        "approved_hours": 4\n      }\n    ],\n    "total": 2\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "logs": [\n      {\n        "date": "01/12/2026",\n        "project_code": "P00708769",\n        "hours": 6.5,\n        "approved_hours": 6.5\n      },\n      {\n        "date": "02/12/2026",\n        "project_code": "P00708769",\n        "hours": 8,\n        "approved_hours": 4\n      }\n    ],\n    "total": 2\n  }\n}`,
     statusCodes: [
       { status: "200", meaning: "The logs, possibly an empty list." },
       { status: "404", meaning: "Unknown emp_id, or unknown projectCode." },
@@ -273,9 +273,9 @@ export const INTEGRATIONS_ENDPOINTS: Record<string, IntegrationsEndpoint> = {
     path: "/integrations/staffing-requests/{request_id}",
     description:
       "Returns a staffing request and its current status. Poll this (for example every few minutes) until status is no longer submitted. status is one of: submitted (waiting for WebTrak staffing), approved, partially_approved, rejected. assigned_emp_id is set once staffing assigns someone, and decision_note carries staffing's reason, for example why a request was rejected.",
-    scope: "WebTrak API key (wtak_…) with ROLE_HR access",
+    scope: "WebTrak API key (wtak_…) holding ROLE_HR",
     exampleRequest: `curl --location '{{BASE_URL}}/staffing-requests/SR-1042' \\\n  --header 'Authorization: Bearer wtak_your_api_key'`,
-    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "request_id": "SR-1042",\n    "status": "approved",\n    "assigned_emp_id": "GW1480",\n    "project_code": "P00708769",\n    "role_needed": "Backend Developer",\n    "allocated_percent": 50,\n    "start_date": "2027-01-05",\n    "end_date": "2027-03-31",\n    "requested_by_email": "arjun@webknot.in",\n    "notes": "Need a backend developer for the API integration work.",\n    "decision_note": null,\n    "created_at": "2026-12-13T10:15:00Z",\n    "updated_at": "2026-12-14T09:02:00Z"\n  }\n}`,
+    exampleResponse: `{\n  "message": "success",\n  "data": {\n    "request_id": "SR-1042",\n    "status": "approved",\n    "assigned_emp_id": "GW1480",\n    "project_code": "P00708769",\n    "role_needed": "Backend Developer",\n    "allocated_percent": 50,\n    "start_date": "05/01/2027",\n    "end_date": "31/03/2027",\n    "requested_by_email": "arjun@webknot.in",\n    "notes": "Need a backend developer for the API integration work.",\n    "decision_note": null,\n    "created_at": "2026-12-13T10:15:00Z",\n    "updated_at": "2026-12-14T09:02:00Z"\n  }\n}`,
     statusCodes: [
       { status: "200", meaning: "The request and its status." },
       { status: "404", meaning: "No request with that id." },

@@ -45,6 +45,12 @@ export type CalendarDayInfo = {
   isFuture: boolean;
   /** Hours from submitted and approved entries. */
   totalHours: number;
+  /** Approved entries and their hours (part of the totals above). */
+  approvedHours: number;
+  approvedCount: number;
+  /** Submitted entries still waiting for a manager, and their hours (part of the totals above). */
+  pendingHours: number;
+  pendingCount: number;
   /** Count of submitted and approved entries. */
   entryCount: number;
   /** Set when this day is on approved leave. */
