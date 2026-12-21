@@ -1,0 +1,4941 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="scheduler.html">
+      
+      
+        <link rel="next" href="notifications-email.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Integrations - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#integrations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Integrations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../modules/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../operations/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scheduler.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="integrations.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wk-business" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WK Business
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WK Business">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-every-minute-change-only-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The every-minute change-only sync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#removal-safety-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removal-safety guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#opportunity-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opportunity projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manual-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-lock-and-leases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run lock and leases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#circuit-breaker-and-stale-data-fallback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Circuit breaker and stale-data fallback
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-endpoint-and-banner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status endpoint and banner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sequence-of-a-sync-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequence of a sync run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#google-oauth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google OAuth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smtp-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SMTP email
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linode-object-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linode Object Storage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Linode Object Storage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-is-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is stored
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend-and-frontend-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend and frontend paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-behaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure behaviour
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#supabase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supabase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referral-ats-scoring-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Referral ATS scoring worker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web-push-vapid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web push (VAPID)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-tracking-sentry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error tracking (Sentry)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inbound-machine-to-machine-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inbound machine-to-machine APIs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relay-assistant-retired" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relay assistant (retired)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../modules/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/announcements-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../operations/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wk-business" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WK Business
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WK Business">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-every-minute-change-only-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The every-minute change-only sync
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#removal-safety-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removal-safety guard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#opportunity-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opportunity projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manual-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual projects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-lock-and-leases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run lock and leases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#circuit-breaker-and-stale-data-fallback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Circuit breaker and stale-data fallback
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#status-endpoint-and-banner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status endpoint and banner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sequence-of-a-sync-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequence of a sync run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#google-oauth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google OAuth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smtp-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SMTP email
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linode-object-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linode Object Storage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Linode Object Storage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-is-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is stored
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend-and-frontend-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend and frontend paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-behaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure behaviour
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#supabase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supabase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referral-ats-scoring-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Referral ATS scoring worker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web-push-vapid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web push (VAPID)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-tracking-sentry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error tracking (Sentry)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inbound-machine-to-machine-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inbound machine-to-machine APIs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relay-assistant-retired" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relay assistant (retired)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="integrations">Integrations<a class="headerlink" href="#integrations" title="Permanent link">&para;</a></h1>
+<p>WebTrak talks to a small number of external systems: WK Business (the source of truth for clients, projects and opportunities), Google (sign-in), an SMTP server, Linode Object Storage (S3-compatible file storage), Supabase (referral job listings), browser push services, and an optional Sentry-compatible error tracker. It also exposes two machine-to-machine APIs of its own. This page describes, for each one, what it is for, where the code lives, which settings switch it on, and what happens when it fails.</p>
+<div class="admonition note">
+<p class="admonition-title">Settings names</p>
+<p>Settings are listed by their environment variable name, as defined in <code>app/core/settings.py</code> (field names are the lower-case form) and <code>.env.example</code>. Never commit values; see <a href="../getting-started/configuration.html">Configuration</a>.</p>
+</div>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+    Browser["Browser"]
+    BFF["Next.js BFF (/api/v1/*)"]
+    API["FastAPI backend"]
+    DB[("PostgreSQL")]
+    WK["WK Business API"]
+    Google["Google OAuth"]
+    SMTP["SMTP server"]
+    Linode["Linode Object Storage (S3 API)"]
+    Supa["Supabase (REST + Storage)"]
+    PushSvc["Browser push services"]
+    Sentry["Sentry or GlitchTip"]
+    M2M["External M2M clients"]
+
+    Browser --&gt; BFF
+    BFF --&gt; API
+    BFF -- "holiday calendar reads" --&gt; Linode
+    API --&gt; DB
+    API -- "every minute, read only" --&gt; WK
+    API -- "token exchange" --&gt; Google
+    API --&gt; SMTP
+    API --&gt; Linode
+    API --&gt; Supa
+    API -- "VAPID signed" --&gt; PushSvc
+    API -. "errors, when DSN set" .-&gt; Sentry
+    M2M -- "wtak_ or wtint_ bearer" --&gt; API</code></pre>
+<h3 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Integration</th>
+<th>Direction</th>
+<th>Protocol</th>
+<th>Code</th>
+<th>Settings</th>
+<th>On failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WK Business</td>
+<td>Outbound (pull)</td>
+<td>HTTPS JSON, bearer token</td>
+<td><code>app/services/wk_business_*.py</code>, <code>app/jobs/scheduler.py</code>, <code>app/api/project.py</code></td>
+<td><code>WK_BUSINESS_CLIENTS_INTEGRATION_ENABLED</code>, <code>WK_BUSINESS_API_BASE_URL</code>, <code>WK_BUSINESS_API_TOKEN</code>, <code>WK_BUSINESS_CLIENTS_FALLBACK_TO_LOCAL</code></td>
+<td>Run recorded as failed; local (possibly stale) clients/projects are served; status banner turns amber</td>
+</tr>
+<tr>
+<td>Google OAuth</td>
+<td>Outbound</td>
+<td>HTTPS (OAuth 2.0 code flow)</td>
+<td><code>app/services/auth_service.py</code></td>
+<td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>, <code>GOOGLE_OAUTH_REDIRECT_URIS</code></td>
+<td>Sign-in fails; existing sessions keep working</td>
+</tr>
+<tr>
+<td>SMTP</td>
+<td>Outbound</td>
+<td>SMTP + STARTTLS or SMTPS</td>
+<td><code>app/services/email_service.py</code></td>
+<td><code>SMTP_*</code></td>
+<td>Circuit breaker; mail skipped or the request fails, depending on the caller</td>
+</tr>
+<tr>
+<td>Linode Object Storage</td>
+<td>Outbound (backend and BFF)</td>
+<td>S3 API (boto3 / AWS SDK v3)</td>
+<td><code>app/services/linode_object_storage_service.py</code>, <code>app/services/document_store.py</code>, <code>src/lib/linodeObjectStorage.ts</code></td>
+<td><code>LINODE_OBJECT_STORAGE_*</code></td>
+<td>Uploads fail loudly (documents) or fall back to the DB (profile photos, holiday calendar)</td>
+</tr>
+<tr>
+<td>Supabase</td>
+<td>Outbound</td>
+<td>PostgREST + Storage over HTTPS</td>
+<td><code>app/services/supabase_client.py</code>, <code>app/services/job_service.py</code>, <code>app/services/referral_service.py</code></td>
+<td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_KEY</code></td>
+<td>Job list errors; referral still saved without the careers-site copy</td>
+</tr>
+<tr>
+<td>Web push</td>
+<td>Outbound</td>
+<td>Web Push (RFC 8291) with VAPID</td>
+<td><code>app/services/push_service.py</code>, <code>app/api/push.py</code></td>
+<td><code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, <code>VAPID_SUBJECT</code></td>
+<td>Never raises; dead subscriptions deleted</td>
+</tr>
+<tr>
+<td>Error tracking</td>
+<td>Outbound</td>
+<td>Sentry SDK</td>
+<td><code>app/core/error_tracking.py</code></td>
+<td><code>SENTRY_DSN</code>, <code>SENTRY_TRACES_SAMPLE_RATE</code>, <code>APP_RELEASE</code></td>
+<td>No-op if unset or SDK missing</td>
+</tr>
+<tr>
+<td>Allocation integration API</td>
+<td>Inbound</td>
+<td>HTTPS, static <code>wtint_</code> bearer</td>
+<td><code>app/api/integration_auth.py</code></td>
+<td><code>ALLOCATION_INTEGRATION_API_ENABLED</code>, <code>ALLOCATION_INTEGRATION_API_TOKEN</code></td>
+<td>Off by default; invalid token falls through to normal session auth</td>
+</tr>
+<tr>
+<td>Managed app keys</td>
+<td>Inbound</td>
+<td>HTTPS, <code>wtak_</code> bearer</td>
+<td><code>app/api/api_key.py</code>, <code>app/api/integrations.py</code></td>
+<td>None (keys are stored in the database)</td>
+<td>401/403</td>
+</tr>
+<tr>
+<td>Referral ATS scoring</td>
+<td>Internal worker</td>
+<td>In-process (pypdf, python-docx)</td>
+<td><code>app/services/ats_scorer.py</code>, <code>app/services/referral_service.py</code></td>
+<td>None</td>
+<td>Score left empty and marked ready</td>
+</tr>
+<tr>
+<td>Relay assistant</td>
+<td>Retired</td>
+<td>n/a</td>
+<td>No code in either repository</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<h2 id="wk-business">WK Business<a class="headerlink" href="#wk-business" title="Permanent link">&para;</a></h2>
+<p>WK Business is Webknot's business system and the <strong>source of truth for clients, projects and opportunities</strong>. WebTrak never writes to it: every call is a <code>GET</code> against its integrations API (<code>/api/integrations/v1/clients</code>, <code>/api/integrations/v1/projects</code>, <code>/api/integrations/v1/opportunities</code>). WebTrak stores what it reads in its own <code>clients</code> and <code>projects</code> tables so that allocations, Pulse, reports and forms keep working even when WK Business is unreachable.</p>
+<h3 id="code">Code<a class="headerlink" href="#code" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/services/wk_business_http.py</code></td>
+<td>Shared <code>wk_business_get()</code> (bearer auth, 20 s timeout, circuit breaker <code>wk_business_api</code>, maps errors to HTTP status codes), <code>wk_business_integration_configured()</code> and <code>wk_business_integration_missing_settings()</code></td>
+</tr>
+<tr>
+<td><code>app/services/wk_business_client_integration.py</code></td>
+<td><code>WkBusinessClientIntegrationService.fetch_clients()</code>, maps WK rows to <code>ClientResponse</code></td>
+</tr>
+<tr>
+<td><code>app/services/wk_business_project_integration.py</code></td>
+<td><code>WkBusinessProjectIntegrationService.fetch_projects()</code>, maps WK rows to <code>ProjectResponse</code></td>
+</tr>
+<tr>
+<td><code>app/services/wk_business_opportunity_integration.py</code></td>
+<td><code>WkBusinessOpportunityIntegrationService.list_opportunities()</code> (per client)</td>
+</tr>
+<tr>
+<td><code>app/services/wk_business_persistence_service.py</code></td>
+<td>Upserts into local tables, change detection, deactivation, opportunity projects</td>
+</tr>
+<tr>
+<td><code>app/services/wk_business_sync_service.py</code></td>
+<td><code>WkBusinessSyncService</code>: the scheduled change-only sync, run lock, removal-safety guard, status recording</td>
+</tr>
+<tr>
+<td><code>app/schemas/wk_business_sync.py</code></td>
+<td><code>WkBusinessSyncStatus</code>, the shape of the recorded status</td>
+</tr>
+<tr>
+<td><code>app/jobs/scheduler.py</code></td>
+<td>Registers job <code>wk_business_sync</code></td>
+</tr>
+<tr>
+<td><code>app/api/project.py</code></td>
+<td><code>GET</code> and <code>POST /api/v1/project/wk-sync</code></td>
+</tr>
+<tr>
+<td><code>app/services/client_service.py</code>, <code>app/services/project_service.py</code>, <code>app/services/opportunity_service.py</code></td>
+<td>Page-level reads that call WK live and fall back to local data</td>
+</tr>
+<tr>
+<td>Frontend: <code>src/components/dashboard/wk-business/WkBusinessSyncStatusBar.tsx</code>, <code>src/hooks/wk-business/useWkBusinessSync</code>, <code>src/constants/wkBusinessSync.ts</code></td>
+<td>The status banner and "Sync now" button</td>
+</tr>
+</tbody>
+</table>
+<h3 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h3>
+<p>All three of the first settings must be set for the integration to count as configured (<code>wk_business_integration_configured()</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default in <code>settings.py</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WK_BUSINESS_CLIENTS_INTEGRATION_ENABLED</code></td>
+<td><code>true</code></td>
+<td>Master switch. <code>false</code> turns the sync off even when a token is set.</td>
+</tr>
+<tr>
+<td><code>WK_BUSINESS_API_TOKEN</code></td>
+<td>empty</td>
+<td>Bearer token for the WK integrations API. Secret, server-side only. Empty means "not configured".</td>
+</tr>
+<tr>
+<td><code>WK_BUSINESS_API_BASE_URL</code></td>
+<td>WK dev URL</td>
+<td>Base URL of WK Business.</td>
+</tr>
+<tr>
+<td><code>WK_BUSINESS_CLIENTS_FALLBACK_TO_LOCAL</code></td>
+<td><code>true</code></td>
+<td>When a live page read from WK fails, serve the local table instead of an error.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-every-minute-change-only-sync">The every-minute change-only sync<a class="headerlink" href="#the-every-minute-change-only-sync" title="Permanent link">&para;</a></h3>
+<p>The scheduler registers job id <code>wk_business_sync</code> with <code>IntervalTrigger(minutes=1)</code>, first run 30 seconds after start-up, calling <code>WkBusinessSyncService.run_scheduled_sync()</code>. Like every job it is wrapped in the single-instance lease (<code>_LEASE_SECONDS["wk_business_sync"] = 40</code>), and it is one of the "quiet" jobs that only log on completion when something happened (see <a href="scheduler.html">Scheduler</a>).</p>
+<p>One run (<code>run_change_sync</code>) does, in order:</p>
+<ol>
+<li><strong>Clients.</strong> Fetch every client. <code>sync_clients_changed_only()</code> creates new ones and rewrites an existing row only if one of the WK-owned columns differs (<code>external_id</code>, <code>name</code>, <code>description</code>, <code>address</code>, <code>location</code>, the three external SPOC fields, <code>is_active</code>) or its <code>source</code> is not <code>wk_business</code>. Unchanged rows are not written, so <code>updated_at</code> keeps meaning "last changed".</li>
+<li><strong>Client removals</strong>, behind the removal-safety guard (below).</li>
+<li><strong>Projects.</strong> Fetch every project, active and closed (<code>is_active=None</code>). First <code>adopt_opportunity_projects()</code> (see opportunity projects), then <code>sync_projects()</code>. For an already linked row, <code>_project_wk_fields_need_refresh()</code> decides whether to rewrite it: WK <code>updated_at</code> later than local <code>synced_at</code>, or (field by field, for when WK omits <code>updated_at</code>) a change in active flag, project type, start/end date, a real rename or code change, client, or opportunity ids. Names and codes WebTrak suffixed to avoid a collision (<code>CODE_XXXX</code>, <code>Name (CODE)</code>) are not counted as changes.</li>
+<li><strong>Project removals</strong>, behind the removal-safety guard.</li>
+<li><strong>Opportunity projects</strong> (below).</li>
+<li><strong>Record the status</strong> in <code>app_settings</code> under key <code>wk_business_sync</code>.</li>
+</ol>
+<p>Each step's per-row errors are logged and skipped; any exception that escapes fails the whole run, which is recorded (<code>ok=false</code>, <code>error</code>) and retried a minute later. <code>run_change_sync</code> never raises.</p>
+<div class="admonition warning">
+<p class="admonition-title">Unlinked local projects are swept every run</p>
+<p>At the end of <code>sync_projects()</code>, <code>deactivate_unlinked_wk_managed_projects()</code> deactivates every active project that has <strong>no</strong> <code>external_id</code>, except codes <code>BENCH</code> and <code>GLOBAL</code> and projects whose <code>source</code> is <code>manual</code> (HR-created in WebTrak) or <code>wk_opportunity</code>. This sweep is not covered by the removal-safety guard. Projects with the default <code>source</code> of <code>local</code> and no WK link will be deactivated. It never reactivates anything.</p>
+</div>
+<h3 id="removal-safety-guard">Removal-safety guard<a class="headerlink" href="#removal-safety-guard" title="Permanent link">&para;</a></h3>
+<p>A truncated or broken WK response must never mass-deactivate data. Removals (clients or projects that are linked to WK but missing from the response, and opportunity projects whose opportunity is no longer booked) are applied only when <code>_removals_look_safe(missing, linked_active)</code> holds:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">missing</span> <span class="o">&lt;=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_MAX_REMOVALS_ABSOLUTE</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">linked_active</span> <span class="o">*</span> <span class="n">_MAX_REMOVALS_SHARE</span><span class="p">))</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># _MAX_REMOVALS_ABSOLUTE = 5, _MAX_REMOVALS_SHARE = 0.2</span>
+</span></code></pre></div>
+<p>So up to 5 rows, or 20% of the linked active rows (whichever is larger), may be deactivated in one run. Removals are also skipped when WK returned an empty list. When skipped, the run still succeeds but sets <code>warning</code> (for example "N clients missing from WK Business were left active (too many at once to trust)"), which the banner shows. Removals only ever set <code>is_active=false</code>; nothing is deleted.</p>
+<p>For opportunity projects there is one more rule: if any client's opportunity list could not be read, no opportunity project is deactivated in that run.</p>
+<h3 id="opportunity-projects">Opportunity projects<a class="headerlink" href="#opportunity-projects" title="Permanent link">&para;</a></h3>
+<p>A <strong>booked</strong> WK opportunity that has no WK project yet becomes a WebTrak project, so people can be allocated to it straight away:</p>
+<ul>
+<li><code>sync_booked_opportunity_projects()</code> creates or updates a project with <code>source="wk_opportunity"</code>, <code>external_id</code> = the opportunity id, <code>opportunity_ids</code> = <code>[opportunity code]</code>, type <code>CLIENT</code>, name <code>"&lt;client&gt; - &lt;opportunity name&gt;"</code>. Code or name collisions get a suffix instead of failing.</li>
+<li>Opportunities are fetched per client, 10 clients at a time (<code>_OPPORTUNITY_FETCH_CONCURRENCY</code>); one client's failure does not stop the rest.</li>
+<li>When WK later creates the real project carrying that opportunity code, <code>adopt_opportunity_projects()</code> moves the <strong>same row</strong> over to the WK project (<code>external_id</code> and <code>source="wk_business"</code>), so allocations and history are kept and no duplicate appears.</li>
+<li>When the opportunity is no longer booked (or gone), the project is deactivated, subject to the removal-safety guard.</li>
+</ul>
+<h3 id="manual-projects">Manual projects<a class="headerlink" href="#manual-projects" title="Permanent link">&para;</a></h3>
+<p>Projects HR creates in WebTrak (<code>app/services/project_service.py</code>) get <code>source="manual"</code> (<code>PROJECT_SOURCE_MANUAL</code> in <code>app/repositories/project_repository.py</code>). They have no WK <code>external_id</code>, so the "missing from WK" removal never sees them, and the unlinked sweep explicitly excludes them. The sync never deactivates a manual project.</p>
+<h3 id="run-lock-and-leases">Run lock and leases<a class="headerlink" href="#run-lock-and-leases" title="Permanent link">&para;</a></h3>
+<p>Three layers stop runs from piling up:</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Where</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scheduler lease (40 s)</td>
+<td><code>app/jobs/scheduler.py</code>, <code>app/core/job_lease.py</code></td>
+<td>Only one instance runs each minute's fire</td>
+</tr>
+<tr>
+<td>Manual lease (<code>wk_business_sync_manual</code>, 30 s)</td>
+<td><code>WkBusinessSyncService.run_now()</code></td>
+<td>Repeated "Sync now" clicks get <code>409</code></td>
+</tr>
+<tr>
+<td>Advisory run lock</td>
+<td><code>_wk_sync_run_lock()</code> in <code>app/services/wk_business_sync_service.py</code></td>
+<td>One run at a time across all instances and both triggers</td>
+</tr>
+</tbody>
+</table>
+<p>The run lock is a Postgres transaction-level advisory lock (<code>pg_try_advisory_xact_lock(hashtextextended('wk-business-sync:run', 0))</code>) held on a dedicated connection for the whole run. It uses the <em>try</em> form: a scheduled run that cannot take it is skipped; a manual run that cannot take it returns the last recorded status with a warning. The connection sets <code>idle_in_transaction_session_timeout</code> to 15 minutes, so a hung run releases the lock automatically. It is the same technique as <code>app/core/locks.py</code> (which provides the blocking <code>pg_advisory_xact_lock</code> for other features) but is implemented locally in the sync service and does not use <code>locks.py</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Stale comment</p>
+<p>A comment in <code>app/jobs/scheduler.py</code> says "Sync now" takes the same lease as the job. The code uses a separate lease id (<code>wk_business_sync_manual</code>); the advisory run lock is what prevents overlap. The <code>GET /project/wk-sync</code> description also says "every 15 minutes"; the job actually runs every minute.</p>
+</div>
+<h3 id="circuit-breaker-and-stale-data-fallback">Circuit breaker and stale-data fallback<a class="headerlink" href="#circuit-breaker-and-stale-data-fallback" title="Permanent link">&para;</a></h3>
+<p><code>wk_business_get()</code> wraps calls in the <code>wk_business_api</code> circuit breaker from <code>app/core/circuit_breaker.py</code> (counting <code>httpx.HTTPError</code> only). After <code>CIRCUIT_BREAKER_FAIL_MAX</code> consecutive failures (default 5) it opens for <code>CIRCUIT_BREAKER_RESET_SECONDS</code> (default 30), then allows <code>CIRCUIT_BREAKER_HALF_OPEN_MAX_CALLS</code> probe(s). While open, calls fail immediately with <code>503</code> and a <code>Retry-After</code> header. Breaker state is exported to Prometheus and visible at <code>GET /health/dependencies</code> (see <a href="observability.html">Observability</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Client fetch bypasses the breaker</p>
+<p><code>WkBusinessClientIntegrationService.fetch_clients()</code> uses its own <code>httpx.AsyncClient</code> call rather than <code>wk_business_get()</code>, so client requests are not counted by, or blocked by, the <code>wk_business_api</code> breaker. Projects and opportunities go through it.</p>
+</div>
+<p><code>wk_business_get()</code> maps responses as follows: <code>401</code> to <code>502</code> ("rejected the API token"), <code>400</code> to <code>400</code>, <code>404</code> to <code>404</code> (an unknown id is a data condition, not an outage), any other <code>&gt;=400</code> or transport error to <code>502</code>, not configured to <code>503</code>.</p>
+<p>When WK is unavailable, the local tables are the fallback:</p>
+<ul>
+<li><strong>Sync job:</strong> the run is recorded as failed; the tables keep their last good contents.</li>
+<li><strong>Clients page</strong> (<code>ClientService.list_clients</code>): reads WK live; on <code>502</code>/<code>503</code> and with <code>WK_BUSINESS_CLIENTS_FALLBACK_TO_LOCAL=true</code> it serves the local <code>clients</code> table.</li>
+<li><strong>Projects list</strong> (<code>ProjectService._remote_projects_or_none</code>): still pulls and upserts every WK project on each request; on any error it serves the local (possibly stale) table if the fallback setting is on, otherwise re-raises.</li>
+<li><strong>Opportunities</strong> (<code>GET /api/v1/masters/opportunities</code>, <code>OpportunityService</code>): <code>503</code> when not configured; a non-HTTP failure degrades to an empty list.</li>
+</ul>
+<p>Logging is rate-limited: the state (<code>not_configured</code>, <code>ok</code>, <code>error</code>) is logged when it changes and repeated at most every 15 minutes, with a traceback only on the transition.</p>
+<h3 id="status-endpoint-and-banner">Status endpoint and banner<a class="headerlink" href="#status-endpoint-and-banner" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Roles</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/project/wk-sync</code></td>
+<td>HR, Admin, Manager</td>
+<td><code>last_status()</code>: the stored status, plus live <code>configured</code> and <code>missing_settings</code></td>
+</tr>
+<tr>
+<td><code>POST /api/v1/project/wk-sync</code></td>
+<td>HR, Admin</td>
+<td><code>run_now()</code>: <code>503</code> if not configured, <code>409</code> if a manual run is already leased, otherwise runs the change sync and returns its status. Audited as <code>project.wk_sync</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>missing_settings</code> lists only names, never values, for example <code>WK_BUSINESS_CLIENTS_INTEGRATION_ENABLED (must be true)</code>, <code>WK_BUSINESS_API_TOKEN</code>, <code>WK_BUSINESS_API_BASE_URL</code>.</p>
+<p>The frontend <code>WkBusinessSyncStatusBar</code> (used on the Clients page, <code>ClientsPageClient.tsx</code>) polls this endpoint every 60 seconds and shows one line: in sync (green), never synced, last run failed, or "switched off on this server" followed by "Set on the server and restart the backend: ..." with the missing names. A warning or failure turns it amber. HR/Admin see a "Sync now" button when the integration is configured.</p>
+<h3 id="sequence-of-a-sync-run">Sequence of a sync run<a class="headerlink" href="#sequence-of-a-sync-run" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant S as APScheduler (every minute)
+    participant L as Job lease (job_lease)
+    participant W as WkBusinessSyncService
+    participant PG as PostgreSQL
+    participant WK as WK Business API
+    S-&gt;&gt;L: claim wk_business_sync (40s)
+    L--&gt;&gt;S: claimed (other instances skip)
+    S-&gt;&gt;W: run_scheduled_sync()
+    W-&gt;&gt;PG: pg_try_advisory_xact_lock(wk-business-sync:run)
+    alt lock held by another run
+        PG--&gt;&gt;W: false
+        W--&gt;&gt;S: skipped
+    else lock acquired
+        PG--&gt;&gt;W: true
+        W-&gt;&gt;WK: GET clients
+        WK--&gt;&gt;W: client list
+        W-&gt;&gt;PG: upsert changed clients only
+        W-&gt;&gt;PG: deactivate missing clients if guard allows
+        W-&gt;&gt;WK: GET projects (active and closed)
+        WK--&gt;&gt;W: project list
+        W-&gt;&gt;PG: adopt opportunity projects, upsert changed projects
+        W-&gt;&gt;PG: deactivate missing projects if guard allows
+        W-&gt;&gt;WK: GET opportunities per client (10 at a time)
+        WK--&gt;&gt;W: opportunities
+        W-&gt;&gt;PG: create or update booked opportunity projects
+        W-&gt;&gt;PG: save status in app_settings (wk_business_sync)
+        W-&gt;&gt;PG: rollback lock connection (releases lock)
+        W--&gt;&gt;S: summary only if something changed or failed
+    end</code></pre>
+<h2 id="google-oauth">Google OAuth<a class="headerlink" href="#google-oauth" title="Permanent link">&para;</a></h2>
+<p>Sign-in uses Google's OAuth 2.0 authorisation-code flow. <code>app/services/auth_service.py</code> builds the consent URL (<code>accounts.google.com/o/oauth2/v2/auth</code>), exchanges the code at <code>oauth2.googleapis.com/token</code>, and verifies the ID token with <code>google.oauth2.id_token</code>. Only addresses in <code>COMPANY_EMAIL_DOMAIN</code> are accepted.</p>
+<p>Settings: <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>, <code>GOOGLE_OAUTH_REDIRECT_URIS</code> (extra allowed redirect URIs), <code>COMPANY_EMAIL_DOMAIN</code>, <code>OAUTH_AUTO_CREATE_USER</code>.</p>
+<p>On failure, sign-in is refused with an explanatory error; existing sessions are unaffected because WebTrak issues its own session tokens. Details: <a href="auth-and-sessions.html">Authentication and sessions</a>.</p>
+<h2 id="smtp-email">SMTP email<a class="headerlink" href="#smtp-email" title="Permanent link">&para;</a></h2>
+<p><code>app/services/email_service.py</code> sends all mail with <code>smtplib</code> (STARTTLS, or implicit TLS via <code>SMTP_SSL</code> on port 465 unless <code>SMTP_USE_SSL</code> overrides). Each send goes through the <code>smtp</code> circuit breaker, a per-operation timeout (<code>SMTP_TIMEOUT</code>) and a total retry budget (<code>SMTP_TOTAL_BUDGET_SECONDS</code>). Outside <code>prod</code>, recipients are redirected to <code>SMTP_DEV_REDIRECT_EMAIL</code> while <code>SMTP_REDIRECT_NON_PROD=true</code>.</p>
+<p>Settings: <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_USE_TLS</code>, <code>SMTP_USE_SSL</code>, <code>SMTP_SENDER</code>, <code>SMTP_SENDER_NAME</code>, <code>SMTP_DEV_REDIRECT_EMAIL</code>, <code>SMTP_REDIRECT_NON_PROD</code>, <code>SMTP_TIMEOUT</code>, <code>SMTP_TOTAL_BUDGET_SECONDS</code>.</p>
+<p>On failure: with the breaker open, mail is suppressed and logged, unless the caller required delivery, in which case an <code>EmailDeliveryError</code> is raised. Details: <a href="notifications-email.html">Notifications and email</a>.</p>
+<h2 id="linode-object-storage">Linode Object Storage<a class="headerlink" href="#linode-object-storage" title="Permanent link">&para;</a></h2>
+<p>An S3-compatible bucket is WebTrak's durable file store. The container's disk is never used for uploads.</p>
+<h3 id="what-is-stored">What is stored<a class="headerlink" href="#what-is-stored" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Key layout</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holiday calendar spreadsheets</td>
+<td><code>holiday-calendars/holiday_calendar_&lt;year&gt;.&lt;csv/xls/xlsx&gt;</code></td>
+<td><code>holiday_calendar_object_key()</code> in <code>linode_object_storage_service.py</code></td>
+</tr>
+<tr>
+<td>Profile photos</td>
+<td><code>profile-photos/&lt;filename&gt;</code></td>
+<td><code>ProfilePhotoStore</code> in <code>app/repositories/profile_repository.py</code></td>
+</tr>
+<tr>
+<td>Policy PDFs and signed copies</td>
+<td><code>policies/...</code>, <code>policies/signed/&lt;user&gt;/...</code></td>
+<td><code>app/services/policy_service.py</code></td>
+</tr>
+<tr>
+<td>Employee documents (onboarding)</td>
+<td><code>employee-documents/&lt;kind&gt;/&lt;user&gt;/...</code></td>
+<td><code>app/services/employee_service.py</code></td>
+</tr>
+<tr>
+<td>Referral resumes</td>
+<td><code>referral-resumes/...</code></td>
+<td><code>app/services/referral_service.py</code></td>
+</tr>
+<tr>
+<td>Learning materials and assessments</td>
+<td><code>learning/&lt;training&gt;/materials/...</code>, <code>.../assessments/...</code></td>
+<td><code>app/services/learning_service.py</code></td>
+</tr>
+<tr>
+<td>Others using <code>DocumentStore</code></td>
+<td>not enumerated here</td>
+<td><code>user_request_service.py</code>, <code>bug_report_service.py</code>, <code>handbook_service.py</code>, <code>chat_service.py</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>DocumentStore.save()</code> (<code>app/services/document_store.py</code>) builds keys as <code>&lt;folder&gt;/[&lt;owner&gt;/]&lt;yyyy&gt;/&lt;unix time&gt;_&lt;random&gt;_&lt;safe name&gt;</code> (unguessable, sortable), enforces a 20 MB default size limit, writes the bytes and returns an <code>s3://&lt;key&gt;</code> reference, which is what the database row stores. Files are served through <code>GET /api/v1/documents/download?ref=...</code>, which checks whether the signed-in user may open that document.</p>
+<h3 id="settings_1">Settings<a class="headerlink" href="#settings_1" title="Permanent link">&para;</a></h3>
+<p><code>LINODE_OBJECT_STORAGE_REGION</code>, <code>LINODE_OBJECT_STORAGE_ENDPOINT</code> (use the regional endpoint, not the bucket virtual-host URL; the code converts one to the other), <code>LINODE_OBJECT_STORAGE_BUCKET</code>, <code>LINODE_OBJECT_STORAGE_ACCESS_KEY</code>, <code>LINODE_OBJECT_STORAGE_SECRET_KEY</code>. There is a single bucket; content types are separated by key prefix. <code>.env.example</code> notes that the same values are needed in the frontend's environment for direct holiday-calendar reads.</p>
+<h3 id="backend-and-frontend-paths">Backend and frontend paths<a class="headerlink" href="#backend-and-frontend-paths" title="Permanent link">&para;</a></h3>
+<p><code>LinodeObjectStorageService</code> uses boto3, runs each blocking call in a thread and guards it with the <code>object_storage</code> circuit breaker (only <code>&gt;=500</code> failures count; a missing key <code>404</code> passes through).</p>
+<p>The frontend BFF route <code>src/app/api/v1/holiday-calendar-storage/[year]/route.ts</code> reads the holiday calendar <strong>directly</strong> from the bucket with <code>@aws-sdk/client-s3</code> (<code>src/lib/linodeObjectStorage.ts</code>, <code>src/lib/holidayCalendarStorageServer.ts</code>) when the frontend has storage configured, and otherwise proxies to the backend. <code>PUT</code> and <code>DELETE</code> are always proxied to the backend, which enforces the HR/Admin role.</p>
+<pre class="mermaid"><code>flowchart TD
+    Req["GET /api/v1/holiday-calendar-storage/YEAR"] --&gt; FeCfg{"Frontend storage configured?"}
+    FeCfg -- "yes" --&gt; FeRead["Read object from bucket (AWS SDK)"]
+    FeRead -- "found" --&gt; Serve["Return file"]
+    FeRead -- "missing" --&gt; Proxy["Proxy to FastAPI"]
+    FeRead -- "other error" --&gt; Err503["503 storage unavailable"]
+    FeCfg -- "no" --&gt; Proxy
+    Proxy --&gt; BeRead{"Backend: object in bucket?"}
+    BeRead -- "yes" --&gt; Serve
+    BeRead -- "not configured or 404" --&gt; Csv["CSV built from holiday table"]
+    Csv --&gt; Serve</code></pre>
+<h3 id="failure-behaviour">Failure behaviour<a class="headerlink" href="#failure-behaviour" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>When storage is unavailable or not configured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DocumentStore.save()</code></td>
+<td>Upload fails: <code>503</code> with a user-safe message while the breaker is open, <code>502</code> for a storage outage. When storage is not configured at all, <code>ObjectStorageNotConfiguredError</code> (a <code>RuntimeError</code>, no dedicated handler found) propagates, so the request most likely ends in a generic <code>500</code> (not verified). Either way, a file that does not exist is never recorded.</td>
+</tr>
+<tr>
+<td>Holiday calendar upload (<code>PUT</code>)</td>
+<td>The holiday table is replaced first; if storage is not configured the file is simply not stored and reads fall back to a CSV built from the database.</td>
+</tr>
+<tr>
+<td>Holiday calendar read (<code>GET</code>)</td>
+<td>CSV built from the database when storage is not configured or the object is missing.</td>
+</tr>
+<tr>
+<td>Profile photos</td>
+<td>Stored in the <code>profile_photo_blobs</code> table instead (<code>ProfilePhotoBlob</code>), so an upload never fails because of storage. A photo found in the database while storage works is moved to the bucket the next time it is viewed. The profile row keeps its legacy <code>local://uploads/&lt;filename&gt;</code> reference in both cases.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">uploads/ directory</p>
+<p><code>uploads/</code> paths and <code>local://uploads/...</code> references are legacy. Profile photos keep the <code>local://uploads/&lt;name&gt;</code> form only as an identifier; the bytes live in the bucket or the database. <code>ProfilePhotoStore.adopt()</code> exists to take in photos found on an old local disk.</p>
+</div>
+<h2 id="supabase">Supabase<a class="headerlink" href="#supabase" title="Permanent link">&para;</a></h2>
+<p>Supabase hosts the referral <strong>job listings</strong> and the external careers site's application data. It is used through plain HTTPS in <code>app/services/supabase_client.py</code> (PostgREST at <code>/rest/v1/&lt;table&gt;</code>, Storage at <code>/storage/v1/object/...</code>), 30 s timeouts, no circuit breaker.</p>
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Call</th>
+<th>Key used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List open jobs (<code>GET /api/v1/jobs</code>, any signed-in user)</td>
+<td><code>JobService.list_active_jobs()</code> queries table <code>job_listings</code> (<code>is_active=eq.true</code>, ordered by <code>created_at desc</code>, paged with a <code>Range</code> header and exact count)</td>
+<td>anon key</td>
+</tr>
+<tr>
+<td>Referral created with a resume</td>
+<td>Resume uploaded to Storage bucket <code>resumes</code>, then a row inserted into <code>job_applications</code> (candidate type <code>REFERRAL</code>)</td>
+<td>service key</td>
+</tr>
+<tr>
+<td>ATS scoring of old referrals</td>
+<td><code>download_bytes()</code> fetches a resume whose <code>resume_url</code> is not an <code>s3://</code> reference</td>
+<td>none (public or signed URL)</td>
+</tr>
+</tbody>
+</table>
+<p>Settings: <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_KEY</code>.</p>
+<p>Failure behaviour: the jobs list raises (the <code>httpx</code> error propagates, so the request fails). In referral creation, the Supabase upload and insert are wrapped: a failure is logged and the referral is still saved in WebTrak (the resume of record is in Linode via <code>DocumentStore</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Unencoded filter values</p>
+<p><code>JobService</code> puts the user-supplied <code>q</code>, <code>type</code> and <code>job_id</code> into PostgREST filter strings that <code>SupabaseClient.query()</code> joins into the URL without encoding. Characters such as <code>&amp;</code> or <code>,</code> in a search can change the query (read-only, anon key, <code>job_listings</code> table only). Worth fixing by passing filters through <code>httpx</code> <code>params</code>.</p>
+</div>
+<h2 id="referral-ats-scoring-worker">Referral ATS scoring worker<a class="headerlink" href="#referral-ats-scoring-worker" title="Permanent link">&para;</a></h2>
+<p>A resume attached to a referral gets a keyword-based ATS score. This is entirely in-process: <code>app/services/ats_scorer.py</code> extracts text (pypdf, at most 8 pages; python-docx; or plain text) and <code>compute_ats_score()</code> compares it with the job title using built-in skill keywords and section markers. No external scoring service is called.</p>
+<p>How it runs:</p>
+<ol>
+<li><code>ReferralService.create_referral()</code> saves the referral with <code>ats_score_ready=false</code> and calls <code>_enqueue_ats_scoring()</code>, which adds a one-off APScheduler <code>date</code> job <code>ats_score_&lt;referral id&gt;</code> (with the resume bytes in memory). If the scheduler is not running it falls back to <code>asyncio.create_task</code>.</li>
+<li>The recurring job <code>referral_ats_scoring_worker</code> (every 20 s, lease 10 s, quiet) calls <code>ScheduledJobsService.process_pending_ats_scores()</code>, which scores up to 20 pending referrals, downloading the resume from <code>DocumentStore</code> (<code>s3://</code>) or, for old rows, from Supabase.</li>
+<li>Afterwards <code>mark_stale_ats_ready(older_than_seconds=180)</code> marks rows that have been pending for 3 minutes as ready, so the UI never shows "Scoring..." forever.</li>
+</ol>
+<p>Failure behaviour: extraction is bounded by a 12 s timeout; a timeout, download failure or any exception sets <code>ats_score=None, ats_score_ready=true</code>. Scoring never raises into the caller. See also <a href="../modules/referrals.html">Referrals</a> and <a href="scheduler.html">Scheduler</a>.</p>
+<h2 id="web-push-vapid">Web push (VAPID)<a class="headerlink" href="#web-push-vapid" title="Permanent link">&para;</a></h2>
+<p><code>app/services/push_service.py</code> sends browser push notifications, currently for new chat messages (<code>app/services/chat_service.py</code>). Payloads (<code>{title, body, url, tag}</code>) are encrypted per subscription and signed with the VAPID key pair via <code>pywebpush</code>, 10 s timeout per send. Browsers subscribe with <code>POST /api/v1/push/subscriptions</code> after reading <code>GET /api/v1/push/config</code>; <code>DELETE /api/v1/push/subscriptions</code> unsubscribes. Subscriptions live in the <code>push_subscriptions</code> model (<code>app/models/push_subscription.py</code>).</p>
+<p>Settings: <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> (generate once with <code>scripts/generate_vapid_keys.py</code>), <code>VAPID_SUBJECT</code>. Push is off unless both keys are set.</p>
+<p>Failure behaviour: <code>send_to_users()</code> never raises. A <code>404</code>/<code>410</code> from the push service deletes that subscription; other errors are logged and skipped. Details: <a href="notifications-email.html">Notifications and email</a>.</p>
+<h2 id="error-tracking-sentry">Error tracking (Sentry)<a class="headerlink" href="#error-tracking-sentry" title="Permanent link">&para;</a></h2>
+<p><code>app/core/error_tracking.py</code> starts the Sentry SDK (or a Sentry-compatible server such as GlitchTip) only when <code>SENTRY_DSN</code> is set and <code>sentry-sdk</code> is installed. Events are scrubbed before sending: cookies, auth headers, request bodies and query strings are removed, user data is dropped, e-mail addresses and long tokens in messages are masked, and the request id is added as a tag. <code>capture_client_error()</code> forwards frontend-reported errors.</p>
+<p>Settings: <code>SENTRY_DSN</code>, <code>SENTRY_TRACES_SAMPLE_RATE</code> (default <code>0.0</code>), <code>APP_RELEASE</code>. Failure behaviour: if unset or the SDK is missing, it is a no-op. No Sentry SDK was found in the frontend. Details: <a href="observability.html">Observability</a>.</p>
+<h2 id="inbound-machine-to-machine-apis">Inbound machine-to-machine APIs<a class="headerlink" href="#inbound-machine-to-machine-apis" title="Permanent link">&para;</a></h2>
+<p>WebTrak accepts two kinds of non-user bearer token. Both are described briefly here; see <a href="auth-and-sessions.html">Authentication and sessions</a> for how tokens are resolved.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Allocation integration (wtint_)</label><label for="__tabbed_1_2">Managed app keys (wtak_)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>A single static token for M2M access to the allocation endpoints, defined in <code>app/api/integration_auth.py</code>.</p>
+<ul>
+<li>Settings: <code>ALLOCATION_INTEGRATION_API_ENABLED</code> (default <code>false</code>) and <code>ALLOCATION_INTEGRATION_API_TOKEN</code> (expected to start with <code>wtint_</code>).</li>
+<li><code>require_allocation_api_access()</code> accepts either this token (compared with <code>secrets.compare_digest</code>) or a normal session with the allowed roles.</li>
+<li>The caller acts as <code>integration@webtrak.local</code> with roles <code>ROLE_HR</code> and <code>ROLE_ADMIN</code>.</li>
+<li>If disabled or the token does not match, the request is treated as a normal user request and usually gets <code>401</code>/<code>403</code>.</li>
+</ul>
+</div>
+<div class="tabbed-block">
+<p>Per-client keys issued and managed by Admins.</p>
+<ul>
+<li>Admin CRUD in <code>app/api/api_key.py</code>: <code>POST/GET /api/v1/admin/api-keys</code>, <code>GET/PATCH/DELETE /api/v1/admin/api-keys/{id}</code>, <code>PUT .../{id}/roles</code>, <code>POST .../{id}/rotate</code>. The plaintext secret is shown once at creation or rotation.</li>
+<li>Integration endpoints in <code>app/api/integrations.py</code> under <code>/api/v1/integrations</code>: <code>/health</code> (no auth), <code>/projects</code>, <code>/projects/{project_code}</code>, <code>/projects/{project_code}/employees</code>, <code>/allocations</code>, <code>/employees</code>, <code>/employees/{emp_id}</code>, <code>/employees/{emp_id}/allocations</code>, <code>/employees/{emp_id}/time-logs</code>, <code>/availability</code>, <code>/staffing-requests</code> (<code>POST</code>) and <code>/staffing-requests/{request_id}</code>.</li>
+<li><code>require_wtak_api_key()</code> accepts only <code>wtak_</code> keys with <code>ROLE_HR</code>; it rejects session JWTs and <code>wtint_</code> tokens (<code>401</code>). Writes additionally need a per-key permission, for example <code>ROLE_INTEGRATION_STAFFING_WRITE</code> for creating staffing requests (<code>403</code> otherwise).</li>
+<li>Lists are paged (<code>page</code> from 1, <code>size</code> max 100) and several accept <code>updatedSince</code>.</li>
+</ul>
+</div>
+</div>
+</div>
+<h2 id="relay-assistant-retired">Relay assistant (retired)<a class="headerlink" href="#relay-assistant-retired" title="Permanent link">&para;</a></h2>
+<p>No Relay code exists in either repository: a search for "relay" in the backend <code>app/</code> and the frontend <code>src/</code> finds only comments about SMTP relays. The design notes (<code>docs/design/05-integrations-lld.md</code> in the frontend repo) record that an LLM assistant called Relay, backed by an external gateway, was removed from develop, UAT and prod in November 2026. There are no Relay settings, routes or jobs to configure.</p>
+<h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="system-overview.html">System overview</a></li>
+<li><a href="scheduler.html">Scheduler</a></li>
+<li><a href="observability.html">Observability</a></li>
+<li><a href="../modules/projects-clients.html">Projects and clients</a></li>
+<li><a href="../operations/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="scheduler.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Scheduled jobs">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Scheduled jobs
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="notifications-email.html" class="md-footer__link md-footer__link--next" aria-label="Next: Notifications and email">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Notifications and email
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

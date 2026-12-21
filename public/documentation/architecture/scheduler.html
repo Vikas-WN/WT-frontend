@@ -1,0 +1,4867 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="data-model.html">
+      
+      
+        <link rel="next" href="integrations.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Scheduled jobs - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#scheduler" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Scheduled jobs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../modules/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../operations/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="scheduler.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#startup-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup and configuration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Startup and configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#job-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Job defaults
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#single-instance-lease" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single-instance lease
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-logging-and-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run logging and metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#registered-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registered jobs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Registered jobs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#daily-and-overnight-housekeeping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Daily and overnight housekeeping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#working-day-reminders-and-digests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working-day reminders and digests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calendar-and-people-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calendar and people events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#month-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Month-end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#high-frequency-workers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        High-frequency workers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conditional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conditional
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#jobs-that-are-deliberately-not-scheduled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jobs that are deliberately not scheduled
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-team-rule-is-implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the team rule is implemented
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-day-in-the-scheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A day in the scheduler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manual-run-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual run endpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a job
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../modules/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/announcements-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../operations/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#startup-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup and configuration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Startup and configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#job-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Job defaults
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#single-instance-lease" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Single-instance lease
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-logging-and-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run logging and metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#registered-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registered jobs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Registered jobs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#daily-and-overnight-housekeeping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Daily and overnight housekeeping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#working-day-reminders-and-digests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working-day reminders and digests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#calendar-and-people-events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calendar and people events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#month-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Month-end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#high-frequency-workers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        High-frequency workers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conditional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conditional
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#jobs-that-are-deliberately-not-scheduled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jobs that are deliberately not scheduled
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-team-rule-is-implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the team rule is implemented
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-day-in-the-scheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A day in the scheduler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manual-run-endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual run endpoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a job
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related pages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="scheduler">Scheduler<a class="headerlink" href="#scheduler" title="Permanent link">&para;</a></h1>
+<p>WebTrak runs its background work (reminders, auto-approvals, month-end leave credit, retention clean-up, the WK Business sync) with an in-process APScheduler that starts inside every backend process. Every cron hour is business time (IST), and every run is claimed in the <code>scheduler_job_leases</code> table first, so a fire happens once across all instances even when several replicas or Uvicorn workers run the scheduler.</p>
+<div class="admonition warning">
+<p class="admonition-title">Team rule: scheduled jobs must not irritate employees</p>
+<p>One digest per recipient, weekdays and working hours, skip people who are on leave, on a holiday or inactive, dedup, and send email only after the database commit. Before you add or change a job, read <a href="#how-the-team-rule-is-implemented">How the rule is implemented</a> below. If a new job can't follow a part of the rule, write down why in a comment next to its <code>add_job</code> call, as the existing exceptions do.</p>
+</div>
+<h2 id="where-the-code-lives">Where the code lives<a class="headerlink" href="#where-the-code-lives" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job registration, triggers, defaults, run logging, metrics listeners</td>
+<td><code>app/jobs/scheduler.py</code></td>
+</tr>
+<tr>
+<td>Startup / shutdown wiring, timezone choice</td>
+<td><code>app/main.py</code> (<code>on_startup</code>, <code>on_shutdown</code>)</td>
+</tr>
+<tr>
+<td>Single-instance claim (lease)</td>
+<td><code>app/core/job_lease.py</code></td>
+</tr>
+<tr>
+<td>Lease table model</td>
+<td><code>app/models/scheduler_job_lease.py</code> (<code>scheduler_job_leases</code>)</td>
+</tr>
+<tr>
+<td>Job bodies</td>
+<td><code>app/services/scheduled_jobs_service.py</code> (<code>ScheduledJobsService</code>), plus the services it delegates to</td>
+</tr>
+<tr>
+<td>WK Business sync job</td>
+<td><code>app/services/wk_business_sync_service.py</code> (<code>WkBusinessSyncService.run_scheduled_sync</code>)</td>
+</tr>
+<tr>
+<td>Manual triggers</td>
+<td><code>app/api/scheduler.py</code>; WK "Sync now" in <code>app/api/project.py</code></td>
+</tr>
+<tr>
+<td>Job metrics</td>
+<td><code>app/core/metrics.py</code> (<code>JOB_RUNS</code>, <code>JOB_DURATION</code>, <code>record_job_run</code>)</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>tests/test_scheduler_single_instance.py</code>, <code>tests/test_scheduler_logging.py</code>, <code>tests/test_scheduler_quiet_jobs.py</code>, <code>tests/test_scheduler_routes.py</code>, <code>tests/test_scheduled_jobs_service.py</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title"><code>app/api/jobs.py</code> is not about the scheduler</p>
+<p>Despite its name, <code>app/api/jobs.py</code> serves <code>GET /api/v1/jobs</code>, the list of open <strong>referral job openings</strong> (<code>JobService.list_active_jobs</code>). It has nothing to do with scheduled jobs. All scheduler triggers are in <code>app/api/scheduler.py</code>.</p>
+</div>
+<h2 id="startup-and-configuration">Startup and configuration<a class="headerlink" href="#startup-and-configuration" title="Permanent link">&para;</a></h2>
+<p><code>app/main.py</code> <code>on_startup</code> runs migrations, telemetry, role seeding and master-data seeding, and then starts the scheduler as its <strong>last</strong> step if <code>ENABLE_SCHEDULER</code> is true:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># app/main.py (simplified)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">enable_scheduler</span><span class="p">:</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">configured_tz</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">scheduler_timezone</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">scheduler_tz</span> <span class="o">=</span> <span class="n">configured_tz</span> <span class="ow">or</span> <span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">if</span> <span class="n">configured_tz</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"UTC"</span><span class="p">,</span> <span class="s2">"ETC/UTC"</span><span class="p">,</span> <span class="s2">"GMT"</span><span class="p">}</span> <span class="ow">and</span> <span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"UTC"</span><span class="p">:</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">scheduler_tz</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span>   <span class="c1"># and log a warning</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">start_scheduler</span><span class="p">(</span><span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="n">scheduler_tz</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">else</span><span class="p">:</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">log_startup</span><span class="p">(</span><span class="s2">"background scheduler DISABLED (ENABLE_SCHEDULER=false) — no cron jobs will run"</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>on_shutdown</code> calls <code>stop_scheduler()</code>, which calls <code>shutdown(wait=False)</code>. A job that is running at that moment is not waited for.</p>
+<table>
+<thead>
+<tr>
+<th>Setting (env var)</th>
+<th>Default in <code>app/core/settings.py</code></th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ENABLE_SCHEDULER</code></td>
+<td><code>true</code></td>
+<td><code>false</code> registers no jobs at all. Startup logs <code>background scheduler DISABLED</code>. Tests force it to <code>false</code> (<code>tests/conftest.py</code>).</td>
+</tr>
+<tr>
+<td><code>APP_TIMEZONE</code></td>
+<td><code>Asia/Kolkata</code></td>
+<td>The scheduler timezone. Every <code>CronTrigger</code> hour in <code>app/jobs/scheduler.py</code> is read in this zone.</td>
+</tr>
+<tr>
+<td><code>SCHEDULER_TIMEZONE</code></td>
+<td>empty</td>
+<td>Empty means "use <code>APP_TIMEZONE</code>". Setting it to <code>UTC</code>, <code>Etc/UTC</code> or <code>GMT</code> is <strong>ignored</strong> with a warning (<code>SCHEDULER_TIMEZONE=UTC ignored: job hours are business time...</code>). It was an old <code>.env.example</code> default and made every daily job run 5h30m late. Any other value is used as given.</td>
+</tr>
+<tr>
+<td><code>LEAVE_AUTO_APPROVE_ENABLED</code></td>
+<td><code>false</code></td>
+<td>Registers <code>leave_wfh_auto_approve_24h</code> and adds it to "run all". See <a href="#jobs-that-are-deliberately-not-scheduled">Jobs that are deliberately not scheduled</a>.</td>
+</tr>
+<tr>
+<td><code>ALLOCATION_ENDING_REMINDER_DAYS</code></td>
+<td><code>14</code></td>
+<td>How far ahead <code>allocation_ending_reminder_daily</code> looks.</td>
+</tr>
+<tr>
+<td><code>ALLOCATION_ENDING_REMINDER_HR_EMAIL</code></td>
+<td>HR shared mailbox</td>
+<td>CC on the manager allocation digests, and the recipient for allocations with no active manager.</td>
+</tr>
+<tr>
+<td><code>ANALYTICS_RETENTION_DAYS</code></td>
+<td><code>400</code></td>
+<td>Retention for <code>purge_old_analytics_page_views_daily</code>.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Every process runs its own scheduler</p>
+<p>There is no separate worker process. Each Uvicorn worker (<code>UVICORN_WORKERS</code>) and each replica calls <code>start_scheduler</code>, so each one fires every job. The lease below is what keeps that to one effective run. The startup line says so: <code>[scheduler] STARTED N jobs ... — if more than one instance logs this line, every job runs once per instance</code>. Since the lease was added, the losing instances log <code>SKIPPED on this instance</code> instead of running the job.</p>
+</div>
+<h3 id="job-defaults">Job defaults<a class="headerlink" href="#job-defaults" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># app/jobs/scheduler.py</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">JOB_DEFAULTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"misfire_grace_time"</span><span class="p">:</span> <span class="mi">3600</span><span class="p">,</span> <span class="s2">"coalesce"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"max_instances"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Default</th>
+<th>Value</th>
+<th>Why (from the code comment)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>misfire_grace_time</code></td>
+<td>3600 s</td>
+<td>APScheduler's default is 1 s. A run that started a second late (busy event loop, slow startup, CPU throttling) used to be skipped and only counted as "missed". Now a run up to an hour late still happens.</td>
+</tr>
+<tr>
+<td><code>coalesce</code></td>
+<td><code>True</code></td>
+<td>A backlog of missed fires collapses into one run.</td>
+</tr>
+<tr>
+<td><code>max_instances</code></td>
+<td><code>1</code></td>
+<td>A job never overlaps with itself in one process. A fire that arrives while the previous run is still going is logged as <code>SKIPPED a run ... the previous run is still in progress</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A fire later than the grace window is logged at WARNING (<code>MISSED its run scheduled for ...</code>) and counted in <code>webtrak_scheduled_job_runs_total{result="missed"}</code>. It runs at its next scheduled time.</p>
+<h2 id="single-instance-lease">Single-instance lease<a class="headerlink" href="#single-instance-lease" title="Permanent link">&para;</a></h2>
+<p><code>app/core/job_lease.py</code> makes each fire run on only one instance. Before the job body runs, the wrapper <code>_with_single_instance_lease</code> calls <code>claim_job_run(db, job_id, lease_seconds=...)</code>, which runs one statement:</p>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">scheduler_job_leases</span><span class="w"> </span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span><span class="w"> </span><span class="n">holder</span><span class="p">,</span><span class="w"> </span><span class="n">claimed_at</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">VALUES</span><span class="w"> </span><span class="p">(:</span><span class="n">job_id</span><span class="p">,</span><span class="w"> </span><span class="p">:</span><span class="n">holder</span><span class="p">,</span><span class="w"> </span><span class="n">now</span><span class="p">())</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">UPDATE</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">   </span><span class="k">SET</span><span class="w"> </span><span class="n">holder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EXCLUDED</span><span class="p">.</span><span class="n">holder</span><span class="p">,</span><span class="w"> </span><span class="n">claimed_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EXCLUDED</span><span class="p">.</span><span class="n">claimed_at</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">scheduler_job_leases</span><span class="p">.</span><span class="n">claimed_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">make_interval</span><span class="p">(</span><span class="n">secs</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">:</span><span class="n">lease</span><span class="p">)</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">RETURNING</span><span class="w"> </span><span class="n">holder</span>
+</span></code></pre></div>
+<ul>
+<li>A row comes back only if there was no row yet, or the last claim is older than the lease. That instance runs the job. The others get no row and skip.</li>
+<li><code>holder</code> is <code>hostname:pid</code> (<code>instance_id()</code>), so the table shows which process last ran each job.</li>
+<li>The database clock (<code>now()</code>) decides, so instances with skewed clocks can't both win.</li>
+<li><strong>Nothing is released.</strong> The claim simply expires after <code>lease_seconds</code>. The next fire of the same job is far enough away that the old claim has expired by then.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Lease</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all jobs (default <code>DEFAULT_LEASE_SECONDS</code>)</td>
+<td>120 s</td>
+<td>Longer than any skew between instances, shorter than any cron period.</td>
+</tr>
+<tr>
+<td><code>wk_business_sync</code></td>
+<td>40 s</td>
+<td>Runs every minute.</td>
+</tr>
+<tr>
+<td><code>referral_ats_scoring_worker</code></td>
+<td>10 s</td>
+<td>Runs every 20 s.</td>
+</tr>
+</tbody>
+</table>
+<p>Why a table and not a Postgres advisory lock: production goes through PgBouncer in transaction mode, which hands each transaction a different server connection, so a session-level lock would be lost or leaked. A one-statement row claim works through any pooler (docstring of <code>app/core/job_lease.py</code>).</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant A as Instance A scheduler
+    participant B as Instance B scheduler
+    participant DB as Postgres scheduler_job_leases
+    participant S as ScheduledJobsService
+    Note over A,B: Same cron fire, for example leave_reminder_daily at 10:00 IST
+    A-&gt;&gt;DB: INSERT ... ON CONFLICT DO UPDATE WHERE claimed_at older than lease
+    DB--&gt;&gt;A: RETURNING holder (claim won)
+    B-&gt;&gt;DB: same claim a few ms later
+    DB--&gt;&gt;B: no row (claim lost)
+    B-&gt;&gt;B: log SKIPPED on this instance and return None
+    A-&gt;&gt;A: log STARTING
+    A-&gt;&gt;S: run job body
+    S--&gt;&gt;A: result (count or summary)
+    A-&gt;&gt;A: log COMPLETED with duration and result
+    A-&gt;&gt;A: record_job_run metric
+    Note over DB: No release step. The claim expires after lease_seconds (120 s default)</code></pre>
+<div class="admonition note">
+<p class="admonition-title">Manual runs do not take the lease</p>
+<p><code>POST /api/v1/scheduler/run-all</code> calls <code>ScheduledJobsService.run_all_jobs()</code> directly, without <code>claim_job_run</code>. A manual run at the same moment as a scheduled one is protected only by each job's own dedup (see below). The WK Business "Sync now" is different: it claims its own lease id (<code>MANUAL_LEASE_ID</code>, 30 s) and refuses with 409 while another "Sync now" holds it.</p>
+</div>
+<h2 id="run-logging-and-metrics">Run logging and metrics<a class="headerlink" href="#run-logging-and-metrics" title="Permanent link">&para;</a></h2>
+<p>Every job function is wrapped twice in <code>start_scheduler</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">scheduler</span><span class="o">.</span><span class="n">get_jobs</span><span class="p">():</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">job</span><span class="o">.</span><span class="n">modify</span><span class="p">(</span><span class="n">func</span><span class="o">=</span><span class="n">_with_run_logging</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">_with_single_instance_lease</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">func</span><span class="p">,</span> <span class="n">db</span><span class="p">)))</span>
+</span></code></pre></div>
+<ul>
+<li><code>_with_run_logging</code> logs <code>[scheduler] job=&lt;id&gt; STARTING</code>, then <code>COMPLETED in N.NNs result=&lt;repr, max 300 chars&gt;</code> or <code>FAILED after N.NNs</code> with the traceback. The exception is re-raised so APScheduler's error event and the metrics still fire.</li>
+<li>After start, <code>_log_schedule</code> logs one <code>SCHEDULED trigger=... next_run=...</code> line per job, so the startup log shows the whole timetable in IST.</li>
+<li><code>_register_job_metrics</code> adds listeners for submitted / executed / error / missed / max-instances events and records <code>webtrak_scheduled_job_runs_total{job,result}</code>, <code>webtrak_scheduled_job_duration_seconds{job}</code> and the last-success timestamp. See <a href="observability.html">Observability</a>.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Quiet jobs</p>
+<p><code>_QUIET_JOBS = {"referral_ats_scoring_worker", "wk_business_sync"}</code>. These run every 20 s and every minute, so their <code>STARTING</code> line and their lease <code>SKIPPED</code> line are logged at DEBUG, and <code>COMPLETED</code> is logged only when the job returned something truthy. <code>WkBusinessSyncService.run_scheduled_sync</code> returns <code>None</code> on minutes where nothing changed, and returns a summary only when something changed or failed (a repeating failure is reported when it starts and then every 15 minutes).</p>
+</div>
+<p>A losing instance's wrapper returns <code>None</code> normally, so APScheduler counts that fire as a <code>success</code> on that instance too. Read the <code>COMPLETED</code> log lines, not the success counter, to see which instance did the work.</p>
+<h2 id="registered-jobs">Registered jobs<a class="headerlink" href="#registered-jobs" title="Permanent link">&para;</a></h2>
+<p>All times are IST (<code>APP_TIMEZONE</code>). "Weekdays" means <code>day_of_week="mon-fri"</code>. Method names are on <code>ScheduledJobsService</code> in <code>app/services/scheduled_jobs_service.py</code> unless another file is named. "Companion email" means the in-app notification type is in <code>_COMPANION_EMAIL_TYPES</code>, so <code>NotificationService</code> sends an email for it automatically (see <a href="notifications-email.html">Notifications and email</a>).</p>
+<h3 id="daily-and-overnight-housekeeping">Daily and overnight housekeeping<a class="headerlink" href="#daily-and-overnight-housekeeping" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deallocate_daily</code></td>
+<td>daily 00:00:12</td>
+<td><code>deallocate_expired_allocations</code>: marks active allocations whose end date has passed as inactive, removes the project manager role they granted, recomputes the person's talent-pool allocation.</td>
+<td>Each deallocated employee (<code>PROJECT_DEALLOCATION</code>, names the project)</td>
+<td>In-app + companion email</td>
+</tr>
+<tr>
+<td><code>reconcile_stale_manager_roles_daily</code></td>
+<td>daily 00:00:18</td>
+<td><code>reconcile_stale_manager_roles</code> → <code>AllocationService.reconcile_stale_manager_roles</code>: removes <code>ROLE_MANAGER</code> rows that no allocation backs any more.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>user_type_transitions_apply_daily</code></td>
+<td>daily 00:05</td>
+<td><code>apply_due_user_type_transitions</code> → <code>EmployeeService.apply_due_user_type_transitions</code>: applies scheduled type / band / designation changes due today or earlier.</td>
+<td>Not verified (delegated)</td>
+<td>Not verified</td>
+</tr>
+<tr>
+<td><code>finalize_serving_notice_after_lwd_daily</code></td>
+<td>daily 00:10</td>
+<td><code>finalize_serving_notice_after_lwd</code>: <code>SERVING_NOTICE</code> → <code>INACTIVE</code> when the attrition last working day is <strong>strictly before</strong> today (IST), caps their open allocations and revokes their refresh tokens.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>revert_premature_inactive_before_lwd_daily</code></td>
+<td>daily 00:12</td>
+<td><code>revert_premature_inactive_before_lwd</code>: self-heal, puts <code>INACTIVE</code> people whose last working day is still today or later back to <code>SERVING_NOTICE</code>. Runs after the finalize job so the two never fight.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>purge_old_chat_messages_daily</code></td>
+<td>daily 01:15:30</td>
+<td><code>purge_old_chat_messages</code> → <code>ChatService.purge_old_messages</code>: deletes chat messages older than <code>RETENTION_DAYS</code> (365, <code>app/domain/chat_rules.py</code>) and their stored files.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>purge_old_analytics_page_views_daily</code></td>
+<td>daily 01:20:45</td>
+<td><code>purge_old_analytics_page_views</code> → <code>TelemetryService.purge_old_page_views</code>: deletes usage page-view counts older than <code>ANALYTICS_RETENTION_DAYS</code>.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>notification_cleanup_daily</code></td>
+<td>daily 01:30</td>
+<td><code>delete_read_notifications</code> → <code>NotificationRepository.delete_read_notifications</code>: deletes notifications that are <strong>read</strong> and older than <code>READ_RETENTION_DAYS</code> (30). Unread ones are kept.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>policy_mark_pending_hourly</code></td>
+<td>every hour at :15</td>
+<td><code>mark_policy_overdue_pending</code> → <code>PolicyRepository.mark_pending_overdue</code>: recipients of a published policy whose deadline has passed and who have not signed are set to <code>PENDING</code>.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<h3 id="working-day-reminders-and-digests">Working-day reminders and digests<a class="headerlink" href="#working-day-reminders-and-digests" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allocation_ending_reminder_daily</code></td>
+<td>weekdays 09:00</td>
+<td><code>remind_allocation_ending_digest</code>: active non-bench allocations ending in <code>ALLOCATION_ENDING_REMINDER_DAYS</code> days. Friday also covers the +1 and +2 days the weekend would have reached; Monday looks back 2 days to catch a missed Friday.</td>
+<td>Each active project manager (one digest email, CC the HR mailbox). Allocations without an active manager go to HR in one digest.</td>
+<td>Email digest + one in-app <code>ALLOCATION_ENDING_REMINDER</code> per allocation as the dedup marker</td>
+</tr>
+<tr>
+<td><code>timelog_auto_approve_24h</code></td>
+<td>weekdays, 09:00 to 19:30 every :00 and :30</td>
+<td><code>auto_approve_stale_submitted_timelogs_digest</code>: approves <code>SUBMITTED</code> timelogs older than 24 h (up to 500 per run) through <code>approve_if_submitted</code>, so a row a manager already decided is not touched or announced.</td>
+<td>Each affected employee, <strong>one</strong> <code>TIMELOG_APPROVED</code> per run listing every project and date</td>
+<td>In-app + companion email</td>
+</tr>
+<tr>
+<td><code>training_deadline_reminder_daily</code></td>
+<td>weekdays 09:45</td>
+<td><code>send_training_deadline_reminder_digests</code> → <code>LearningService.send_mandatory_deadline_reminder_digests</code>: incomplete mandatory trainings that are overdue or due within 3 days.</td>
+<td>Each active employee (own trainings) and each active manager (reports who are behind), at most one per business day</td>
+<td>In-app <code>TRAINING_DEADLINE_REMINDER</code> (not a companion type, so no email)</td>
+</tr>
+<tr>
+<td><code>leave_reminder_daily</code></td>
+<td>weekdays 10:00</td>
+<td><code>remind_leave_approval_digest</code>: <code>PENDING</code> Leave / WFH starting within 2 days (<code>LEAVE_REMINDER_LOOKAHEAD_DAYS</code>) or already started. Approvers who already decided a request are not reminded about it.</td>
+<td>Each active approver, one digest, at most once per IST day, nobody copied</td>
+<td>In-app <code>LEAVE_APPROVAL_REMINDER</code> + digest email after commit</td>
+</tr>
+<tr>
+<td><code>timelog_defaults_every_3_days</code></td>
+<td>Monday and Thursday 10:00</td>
+<td><code>send_timelog_gap_reminders</code>: Active / Serving Notice people with a non-bench allocation who logged less than expected over the last 3 weekdays. Expected is 8 h per working day, minus holidays on their own holiday calendar, days before joining, and approved Leave / Optional / Comp-off (half day = 4 h). The id is historical, kept so the lease and run history continue.</td>
+<td>Each person who is short</td>
+<td>In-app <code>NO_TIME_LOGS</code> only (deliberately not a companion type)</td>
+</tr>
+<tr>
+<td><code>pulse_close_past_windows_daily</code></td>
+<td>weekdays 10:15</td>
+<td><code>remind_hr_to_close_past_review_windows_throttled</code> → <code>ReferenceService.remind_hr_to_close_past_windows_throttled</code>: while an earlier month's Pulse window is still open.</td>
+<td>Each HR/Admin, at most once every 3 days (<code>CLOSE_WINDOW_REMINDER_EVERY_DAYS</code>)</td>
+<td>In-app <code>PULSE_WINDOW_CLOSE_REMINDER</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="calendar-and-people-events">Calendar and people events<a class="headerlink" href="#calendar-and-people-events" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>internship_completion_daily</code></td>
+<td>daily 09:00</td>
+<td><code>send_internship_completion_notifications</code>: interns whose joining date + internship duration in months is exactly today. Daily on purpose, so a weekend completion date is still reported.</td>
+<td>All HR users</td>
+<td>In-app <code>INTERNSHIP_ABOUT_TO_COMPLETE</code> + companion email</td>
+</tr>
+<tr>
+<td><code>birthday_wishes_daily</code></td>
+<td>daily 09:00</td>
+<td><code>send_birthday_wishes_once</code>: ACTIVE users whose date of birth is today. Anyone who already has today's <code>BIRTHDAY_WISH</code> is skipped.</td>
+<td>The person</td>
+<td>In-app + email (only if their <code>email_notifications</code> preference is on)</td>
+</tr>
+<tr>
+<td><code>joining_day_welcome_daily</code></td>
+<td>daily 09:15</td>
+<td><code>send_joining_day_welcome</code>: ACTIVE users who joined in the last 3 days (<code>_WELCOME_CATCH_UP_DAYS</code>) and have no <code>WELCOME</code> notification yet. Also posts a company announcement (category <code>CELEBRATION</code>, audience ALL, expires in 3 days) authored by the first active HR/Admin.</td>
+<td>The joiner; everyone through the announcement</td>
+<td>In-app <code>WELCOME</code> + welcome email + announcement</td>
+</tr>
+<tr>
+<td><code>exit_interview_reminder_daily</code></td>
+<td>daily 10:00</td>
+<td><code>remind_exit_interview_pending</code>: recipients from <code>ExitInterviewService.list_reminder_recipients</code>, once per day each.</td>
+<td>People with a pending exit interview</td>
+<td>In-app <code>EXIT_INTERVIEW_REMINDER</code> (no email)</td>
+</tr>
+<tr>
+<td><code>pulse_auto_reminders_daily</code></td>
+<td>daily 10:30</td>
+<td><code>send_pulse_auto_reminders</code> → <code>PulseFollowUpService.send_auto_reminders</code>: does nothing except 5 and 2 days before month end (<code>AUTO_NUDGE_DAYS_BEFORE_MONTH_END</code>), and only for audiences whose review window is open. 12-hour cooldown per person (<code>REMINDER_COOLDOWN</code>).</td>
+<td>Employees and managers still holding the month's review up</td>
+<td>In-app <code>MONTHLY_REVIEW_REMINDER</code> + email</td>
+</tr>
+</tbody>
+</table>
+<h3 id="month-end">Month-end<a class="headerlink" href="#month-end" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>monthly_leave_rollup</code></td>
+<td>last day of month 23:50</td>
+<td><code>add_monthly_leaves_and_carry_forward</code>: credits the month's leave on its last day and builds next month's balance row (year-end settlement in December). See <a href="../modules/leave.html">Leave</a>.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>monthly_lop_summary_to_hr</code></td>
+<td>1st of month 08:30</td>
+<td><code>send_monthly_lop_summary_to_hr</code>: previous month's employees with negative total balance (ACTIVE / ONBOARDING / INVITED).</td>
+<td>The HR mailbox. The address is <strong>hardcoded</strong> in this method, not read from settings.</td>
+<td>Email only</td>
+</tr>
+<tr>
+<td><code>month_end_lop_report</code></td>
+<td>weekdays 18:30</td>
+<td><code>generate_month_end_lop_report</code>: does nothing unless today is the month's last working day (<code>is_last_working_day_of_month</code>). Then <code>LopReportService.notify_hr_admin</code>.</td>
+<td>All HR/Admin</td>
+<td>In-app <code>LOP_REPORT_READY</code> (no email; HR sends the sheet to finance from Reports)</td>
+</tr>
+<tr>
+<td><code>skill_rating_reminder_monthly</code></td>
+<td>1st of month 09:30</td>
+<td><code>send_skill_rating_reminder_digest</code>: ACTIVE employees whose Webknot skill rating is missing or about 6 months old.</td>
+<td>All HR/Admin, one notification each + one email to all of them</td>
+<td>In-app <code>SKILL_RATING_REMINDER</code> + digest email</td>
+</tr>
+</tbody>
+</table>
+<h3 id="high-frequency-workers">High-frequency workers<a class="headerlink" href="#high-frequency-workers" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wk_business_sync</code></td>
+<td>every minute; first run 30 s after start</td>
+<td><code>WkBusinessSyncService.run_scheduled_sync</code>: applies only what changed in WK Business clients and projects (new, edited, closed, removed). The id must equal <code>wk_business_sync_service.JOB_ID</code>. See <a href="integrations.html">Integrations</a>.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+<tr>
+<td><code>referral_ats_scoring_worker</code></td>
+<td>every 20 s</td>
+<td><code>process_pending_ats_scores</code> → <code>ReferralService.process_pending_ats_scores(limit=20)</code>: scores pending referral résumés.</td>
+<td>Nobody</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conditional">Conditional<a class="headerlink" href="#conditional" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Schedule (IST)</th>
+<th>Method → what it does</th>
+<th>Notifies</th>
+<th>Channel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>leave_wfh_auto_approve_24h</code></td>
+<td>weekdays, every :00 and :30, all day. <strong>Only registered when <code>LEAVE_AUTO_APPROVE_ENABLED=true</code>.</strong></td>
+<td><code>auto_approve_stale_pending_leave_and_wfh</code>: approves Leave / WFH still <code>PENDING</code> 24 h after being raised, through <code>UserRequestService.update_status</code> as the assigned approver, so balance deduction, tracking and notifications match a manual approval.</td>
+<td>Same as a manual approval</td>
+<td>Same as a manual approval</td>
+</tr>
+</tbody>
+</table>
+<h2 id="jobs-that-are-deliberately-not-scheduled">Jobs that are deliberately not scheduled<a class="headerlink" href="#jobs-that-are-deliberately-not-scheduled" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Job / method</th>
+<th>Status</th>
+<th>Reason (from the code)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>leave_auto_approve_daily</code> → <code>auto_approve_leave_if_manager_not_approved</code></td>
+<td>Not scheduled, not in "run all"</td>
+<td>It wrote an <code>APPROVED_BY_DEFAULT</code> tracking row but left the request <code>PENDING</code>, while telling the employee "Leave Auto-Approved", and never deducted balance.</td>
+</tr>
+<tr>
+<td><code>leave_wfh_auto_approve_24h</code></td>
+<td>Off by default since 2026-12-11</td>
+<td>Leave / WFH stays Pending until a manager or HR decides. <code>LEAVE_AUTO_APPROVE_ENABLED=true</code> turns it back on without a code change, and also adds it to "run all".</td>
+</tr>
+<tr>
+<td><code>send_timelog_defaults_notifications</code></td>
+<td>Replaced by <code>send_timelog_gap_reminders</code></td>
+<td>Did not account for holidays, approved leave or joining date. Still reachable through <code>GET /api/v1/notify/timelogs/</code> (see below).</td>
+</tr>
+<tr>
+<td><code>remind_leave_approval</code></td>
+<td>Replaced by <code>remind_leave_approval_digest</code></td>
+<td>Only covered requests starting today, copied the employee on leave, and sent one email per request from inside the transaction.</td>
+</tr>
+<tr>
+<td><code>remind_allocation_ending</code></td>
+<td>Replaced by <code>remind_allocation_ending_digest</code></td>
+<td>One email per allocation per manager, and ran on weekends.</td>
+</tr>
+<tr>
+<td><code>send_skill_rating_reminders</code></td>
+<td>Replaced by <code>send_skill_rating_reminder_digest</code></td>
+<td>One notification per stale employee.</td>
+</tr>
+<tr>
+<td><code>send_birthday_wishes</code></td>
+<td>Replaced by <code>send_birthday_wishes_once</code></td>
+<td>Could wish twice on a restart or manual run.</td>
+</tr>
+<tr>
+<td><code>auto_approve_stale_submitted_timelogs</code></td>
+<td>Replaced by the <code>_digest</code> version</td>
+<td>One notification per timelog row.</td>
+</tr>
+<tr>
+<td><code>remind_hr_to_close_past_review_windows</code></td>
+<td>Replaced by the <code>_throttled</code> version</td>
+<td>Reminded every morning.</td>
+</tr>
+<tr>
+<td><code>send_training_deadline_reminders</code> (<code>send_mandatory_deadline_reminders</code>)</td>
+<td>Replaced by the digest version</td>
+<td>One notification per report per training.</td>
+</tr>
+<tr>
+<td><code>remind_policy_pending_signatures</code>, <code>send_training_session_reminders</code>, <code>remind_comp_off_expiry</code>, <code>expire_comp_off_grants</code></td>
+<td>Defined on <code>ScheduledJobsService</code>, not registered, not in "run all"</td>
+<td>The <code>start_scheduler</code> docstring says high-noise or duplicate mail jobs are not registered. Whether comp-off expiry is handled elsewhere is not verified here; see <a href="../modules/leave.html">Leave</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>The originals are kept "for manual/debug callers" (comment above the digest section in <code>scheduled_jobs_service.py</code>).</p>
+<h2 id="how-the-team-rule-is-implemented">How the team rule is implemented<a class="headerlink" href="#how-the-team-rule-is-implemented" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part of the rule</th>
+<th>Where the code does it</th>
+<th>Gaps (verified)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>One digest per recipient</strong></td>
+<td><code>remind_leave_approval_digest</code> (one per manager), <code>remind_allocation_ending_digest</code> (one per manager, one for HR), <code>auto_approve_stale_submitted_timelogs_digest</code> (one per employee per run), <code>send_skill_rating_reminder_digest</code> (one per HR/Admin), <code>LearningService.send_mandatory_deadline_reminder_digests</code> (own + team in one).</td>
+<td><code>deallocate_daily</code> sends one notification per ended allocation, so someone with two allocations ending the same day gets two.</td>
+</tr>
+<tr>
+<td><strong>Weekdays / working hours</strong></td>
+<td><code>day_of_week="mon-fri"</code> on the reminder, auto-approve and LOP-report jobs; <code>hour="9-19"</code> on timelog auto-approval; reminders fire between 09:00 and 10:30.</td>
+<td><code>exit_interview_reminder_daily</code> and <code>pulse_auto_reminders_daily</code> run every day including weekends (Pulse only acts on 2 days a month, which can fall on a weekend). Birthday, welcome and internship jobs are daily on purpose (exact-date events).</td>
+</tr>
+<tr>
+<td><strong>Skip people on leave / holidays</strong></td>
+<td><code>send_timelog_gap_reminders</code> removes holidays (per holiday calendar, <code>holiday_lookup.load_holiday_days</code>) and approved Leave / Optional / Comp-off days from expected hours. <code>generate_month_end_lop_report</code> uses <code>is_last_working_day_of_month</code>.</td>
+<td>No other job checks whether the <strong>recipient</strong> is on leave or on a holiday today. Weekday triggers do not skip public holidays.</td>
+</tr>
+<tr>
+<td><strong>Skip inactive people</strong></td>
+<td>Active / Serving Notice filters in the leave digest, allocation digest, timelog gap and training digest; <code>User.status == "ACTIVE"</code> in birthday, welcome and skill rating.</td>
+<td><code>send_internship_completion_notifications</code> and the HR/Admin lists from <code>list_users_by_role_names</code> are not filtered by status in the code shown here (not verified inside the repository method).</td>
+</tr>
+<tr>
+<td><strong>Dedup</strong></td>
+<td>Notification rows double as "already sent" markers: <code>exists_for_receiver_sender_type_between</code> (leave digest per IST day, internship per day, Pulse close every 3 days, training per day), <code>exists_allocation_ending_reminder</code> (per manager and allocation), <code>exists_exit_interview_reminder_today</code>, existing <code>BIRTHDAY_WISH</code> today, any existing <code>WELCOME</code>. <code>approve_if_submitted</code> only reports rows this run moved. Pulse uses a claimed 12-hour cooldown. Plus the lease for multiple instances.</td>
+<td>Manual run-all skips the lease, so dedup relies on these markers only.</td>
+</tr>
+<tr>
+<td><strong>Email after commit</strong></td>
+<td><code>remind_leave_approval_digest</code> creates notifications with <code>client=tx</code>, calls <code>publish_persisted_many</code> after the transaction, then sends the emails. Companion emails always run in a background task after the notification row is saved (<code>NotificationService._schedule_companion_emails</code>). <code>remind_allocation_ending_digest</code> sends the email first and writes the marker only if it succeeded, so a failed email is retried next run.</td>
+<td>Birthday, welcome and skill rating send email right after an auto-committed <code>send_notification</code>, which is also after commit.</td>
+</tr>
+</tbody>
+</table>
+<p><code>_app_day_utc_window(day)</code> turns an IST calendar day into naive-UTC bounds. Use it for any "already sent today" check, because <code>notifications.created_at</code> is naive UTC and a UTC-midnight window would start at 05:30 IST.</p>
+<h2 id="a-day-in-the-scheduler">A day in the scheduler<a class="headerlink" href="#a-day-in-the-scheduler" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    N0["00:00 deallocate_daily, reconcile_stale_manager_roles_daily"] --&gt; N1["00:05 user_type_transitions_apply_daily"]
+    N1 --&gt; N2["00:10 finalize_serving_notice, 00:12 revert_premature_inactive"]
+    N2 --&gt; N3["01:15 purge chat, 01:20 purge analytics, 01:30 notification_cleanup"]
+    N3 --&gt; M0["08:30 on the 1st: monthly_lop_summary_to_hr"]
+    M0 --&gt; M1["09:00 internship_completion, birthday_wishes, allocation_ending (Mon-Fri)"]
+    M1 --&gt; M2["09:00 to 19:30 every 30 min (Mon-Fri): timelog_auto_approve_24h"]
+    M1 --&gt; M3["09:15 joining_day_welcome"]
+    M3 --&gt; M4["09:30 on the 1st: skill_rating_reminder_monthly"]
+    M4 --&gt; M5["09:45 training_deadline_reminder (Mon-Fri)"]
+    M5 --&gt; M6["10:00 leave_reminder (Mon-Fri), timelog gap (Mon, Thu), exit_interview"]
+    M6 --&gt; M7["10:15 pulse_close_past_windows (Mon-Fri)"]
+    M7 --&gt; M8["10:30 pulse_auto_reminders (acts 5 and 2 days before month end)"]
+    M8 --&gt; E0["18:30 month_end_lop_report (acts on last working day)"]
+    E0 --&gt; E1["23:50 on the last day of month: monthly_leave_rollup"]
+    BG["All day: wk_business_sync every minute, ATS scoring every 20 s, policy_mark_pending every hour at :15"]</code></pre>
+<h2 id="manual-run-endpoints">Manual run endpoints<a class="headerlink" href="#manual-run-endpoints" title="Permanent link">&para;</a></h2>
+<p>All are mounted under <code>/api/v1</code> from <code>app/api/scheduler.py</code>, except WK "Sync now".</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Guard</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/v1/scheduler/run-all</code></td>
+<td><strong>403 when <code>APP_ENV=prod</code></strong> (checked before the role check), then <code>ROLE_HR</code> or <code>ROLE_ADMIN</code>. Audited with <code>log_action("scheduler.run")</code>.</td>
+<td>Runs <code>ScheduledJobsService.run_all_jobs()</code>: every registered job's method in sequence (the WK sync is not in the list), plus <code>auto_approve_stale_pending_leave_and_wfh</code> only if <code>LEAVE_AUTO_APPROVE_ENABLED</code>. Returns <code>total_jobs</code>, <code>success_jobs</code>, <code>failed_jobs</code> and per-job <code>name</code>, <code>success</code>, <code>count</code>, <code>duration_ms</code>, <code>error</code>. One failing job does not stop the rest. No lease.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/scheduler/timelog-reports/run?year=&amp;month=&amp;dry_run=</code></td>
+<td><code>ROLE_ADMIN</code>. <strong>Not</strong> blocked in prod. Audited.</td>
+<td><code>TimelogReportMailService.send_month</code>: builds each project manager's monthly timelog PDF. <code>dry_run</code> defaults to <code>true</code> (lists recipients, sends nothing). Nothing runs this on a schedule.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/notify/timelogs/</code></td>
+<td><code>ROLE_ADMIN</code> <strong>and</strong> the raw <code>Authorization</code> header must equal <code>ADMIN_BOOTSTRAP_KEY</code> (403 if the key is unset). Not blocked in prod.</td>
+<td>Runs the legacy <code>send_timelog_defaults_notifications</code> (no holiday or leave awareness). How a caller supplies both a session and that header is not verified; the session would have to come from the cookie.</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/project/wk-sync</code> (<code>app/api/project.py</code>)</td>
+<td>HR/Admin</td>
+<td>WK Business "Sync now". Takes its own 30 s lease (409 if held), then runs the same exclusive sync as the minute job; if the minute job is mid-run it returns the last status with a warning.</td>
+</tr>
+</tbody>
+</table>
+<p><code>app/api/scheduler.py</code> also holds <code>GET /api/v1/secret-code/{email}</code> (Admin + bootstrap key header, emails a one-time code). It is unrelated to scheduling.</p>
+<div class="admonition tip">
+<p class="admonition-title">Running one job by hand in a dev shell</p>
+<p>There is no endpoint for a single job. In a dev environment you can call the method directly, for example <code>await ScheduledJobsService(db).remind_leave_approval_digest()</code> from a script that imports <code>db</code> from <code>app.core.database</code>. Remember that non-prod email is redirected (see <a href="notifications-email.html">Notifications and email</a>).</p>
+</div>
+<h2 id="adding-a-job">Adding a job<a class="headerlink" href="#adding-a-job" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Put the logic in a <code>ScheduledJobsService</code> method (or a service it delegates to) that returns an <code>int</code> count or a short summary. It shows up in the <code>COMPLETED ... result=</code> log line and in run-all.</li>
+<li>Register it in <code>start_scheduler</code> with a <strong>stable <code>id=</code></strong>. The id is the lease key; renaming it resets the lease and run history. Write the trigger in IST.</li>
+<li>Follow the team rule: one digest per recipient, weekdays and business hours, active recipients only, a dedup marker, and email after commit (create notifications with <code>client=tx</code>, then <code>publish_persisted_many</code>, then email).</li>
+<li>If it runs more often than every 2 minutes, add a shorter entry to <code>_LEASE_SECONDS</code>, and consider <code>_QUIET_JOBS</code>.</li>
+<li>Add it to <code>run_all_jobs</code> so non-prod run-all covers it.</li>
+<li>Add tests next to <code>tests/test_scheduled_jobs_service.py</code>; <code>tests/test_scheduler_single_instance.py</code> covers the lease wrapper.</li>
+</ol>
+<h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="notifications-email.html">Notifications and email</a></li>
+<li><a href="observability.html">Observability</a></li>
+<li><a href="integrations.html">Integrations</a></li>
+<li><a href="../modules/leave.html">Leave</a>, <a href="../modules/timelogs.html">Timelogs</a>, <a href="../modules/allocations.html">Allocations</a>, <a href="../modules/pulse.html">Pulse</a></li>
+<li><a href="../getting-started/configuration.html">Configuration</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="data-model.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Data model">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Data model
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="integrations.html" class="md-footer__link md-footer__link--next" aria-label="Next: Integrations">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Integrations
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

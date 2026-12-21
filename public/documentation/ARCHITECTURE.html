@@ -1,0 +1,4750 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="design/10-load-test.html">
+      
+      
+        <link rel="next" href="LEAVE_ROUTING.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Architecture (summary) - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#webtrak-architecture-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Architecture (summary)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="architecture/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="modules/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="operations/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="architecture/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/scheduler.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="modules/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/announcements-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="operations/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="ARCHITECTURE.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#system-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        System context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#frontend-architecture-wt-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend architecture (WT-frontend)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backend-architecture-webtrak10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend architecture (webtrak1.0)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication-sessions-and-authorization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication, sessions and authorization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#functional-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Functional modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pulse-kpi-self-review-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pulse (KPI self-review) design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-cutting-concerns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-cutting concerns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quality-risks-and-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quality, risks and roadmap
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#system-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        System context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#frontend-architecture-wt-frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend architecture (WT-frontend)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backend-architecture-webtrak10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend architecture (webtrak1.0)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication-sessions-and-authorization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication, sessions and authorization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#functional-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Functional modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pulse-kpi-self-review-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pulse (KPI self-review) design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-cutting-concerns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-cutting concerns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quality-risks-and-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quality, risks and roadmap
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="webtrak-architecture-design">WebTrak — Architecture &amp; Design<a class="headerlink" href="#webtrak-architecture-design" title="Permanent link">&para;</a></h1>
+<p>As of 24 Sep 2026. Covers both codebases: <strong>WT-frontend</strong> (Next.js) and <strong>webtrak1.0</strong> (FastAPI). The same file lives at <code>docs/ARCHITECTURE.md</code> in each repo — update both together.</p>
+<div class="admonition warning">
+<p class="admonition-title">Legacy architecture notes</p>
+<p>The canonical, searchable documentation is the MkDocs site in this repository. The frontend <code>/api-docs</code> page and
+backend Swagger UI are deprecated compatibility surfaces; use <code>/documentation/</code> after sign-in and <code>/openapi.json</code>
+for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-material-is-the-canonical-documentation-site">ADR-016</a>.</p>
+</div>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>WebTrak is Webknot's internal HR and workforce platform: a Next.js web app (WT-frontend) backed by a FastAPI service (webtrak1.0) on PostgreSQL. It covers the employee lifecycle from onboarding to offboarding, time off, timesheets, project allocation, learning, assets, policies and Pulse performance reviews.</p>
+<p>webtrak1.0 is a Python rewrite of a legacy Java/Spring backend. It keeps that backend's API contracts and shares its database tables, so both can run against the same data during migration.</p>
+<table>
+<thead>
+<tr>
+<th>Codebase</th>
+<th>Stack</th>
+<th>Size (Sep 2026)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WT-frontend</td>
+<td>Next.js 16.2 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript</td>
+<td>34 dashboard modules, ~360-line endpoint registry</td>
+</tr>
+<tr>
+<td>webtrak1.0</td>
+<td>FastAPI, SQLAlchemy 2 (async, asyncpg), Pydantic, Alembic, APScheduler, httpx</td>
+<td>40 routers, ~323 routes, 56 models, 89 migrations, 146 test files</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Users and roles</strong></p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Employee (<code>ROLE_EMPLOYEE</code>)</td>
+<td>Self-service: profile, leave/WFH/comp-off, timelog, allocations, learning, Pulse self-review. Every user holds this role.</td>
+</tr>
+<tr>
+<td>Manager / DM (<code>ROLE_MANAGER</code>, <code>ROLE_DM</code>)</td>
+<td>Approve team requests and timesheets, review direct reports' Pulse submissions</td>
+</tr>
+<tr>
+<td>Account Manager (<code>ROLE_AM</code>)</td>
+<td>Client and opportunity views</td>
+</tr>
+<tr>
+<td>Finance (<code>ROLE_FINANCE</code>)</td>
+<td>Finance-facing reports</td>
+</tr>
+<tr>
+<td>HR (<code>ROLE_HR</code>)</td>
+<td>Onboarding, directory, masters, policies, Pulse administration and final approval</td>
+</tr>
+<tr>
+<td>Admin (<code>ROLE_ADMIN</code>)</td>
+<td>Everything HR can do plus system administration; reviews HR members' Pulse submissions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Goals:</strong> one source of truth for people data, role-scoped self-service, auditable approval workflows, and API parity with the legacy backend during migration.</p>
+<h2 id="system-context">System context<a class="headerlink" href="#system-context" title="Permanent link">&para;</a></h2>
+<p>The browser only ever talks to the Next.js app on its own origin; Next.js proxies every <code>/api/v1/*</code> call to FastAPI, which owns all business logic and the database. This same-origin "backend for frontend" (BFF) keeps auth cookies HttpOnly on the frontend domain.</p>
+<pre class="mermaid"><code>flowchart LR
+  U[Browser] --&gt;|HTTPS same-origin| FE[Next.js app&lt;br/&gt;WT-frontend]
+  FE --&gt;|/api/v1/* proxy| BE[FastAPI&lt;br/&gt;webtrak1.0]
+  U --&gt;|OAuth consent| G[Google OAuth]
+  G --&gt;|callback| FE
+  BE --&gt; DB[(PostgreSQL)]
+  BE --&gt; S3[(Linode Object Storage)]
+  BE --&gt; SMTP[SMTP email]
+  BE --&gt; WK[WK Business API]
+  BE --&gt; OBS[OTel / Prometheus&lt;br/&gt;Grafana / Tempo]
+  J[Legacy Java backend] -.-&gt; DB</code></pre>
+<p>Reading it: solid arrows are runtime calls; the dotted line is the legacy Java backend that shares the same tables during migration.</p>
+<table>
+<thead>
+<tr>
+<th>External system</th>
+<th>Used for</th>
+<th>Config</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google OAuth 2.0</td>
+<td>Sign-in (authorization code flow)</td>
+<td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, redirect URIs</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>System of record</td>
+<td><code>DATABASE_URL</code></td>
+</tr>
+<tr>
+<td>Linode Object Storage (S3 API)</td>
+<td>Holiday calendar spreadsheets, personal annual calendars</td>
+<td><code>LINODE_OBJECT_STORAGE_*</code></td>
+</tr>
+<tr>
+<td>SMTP</td>
+<td>Transactional and notification email; non-prod redirects to test inboxes</td>
+<td><code>SMTP_*</code>, <code>SMTP_DEV_REDIRECT_EMAIL</code></td>
+</tr>
+<tr>
+<td>WK Business API</td>
+<td>Syncs clients, projects and opportunities</td>
+<td><code>WK_BUSINESS_*</code> (off by default)</td>
+</tr>
+<tr>
+<td>OpenTelemetry stack</td>
+<td>Metrics (<code>/metrics</code>), traces, dashboards</td>
+<td><code>observability/</code> docker-compose</td>
+</tr>
+</tbody>
+</table>
+<h2 id="frontend-architecture-wt-frontend">Frontend architecture (WT-frontend)<a class="headerlink" href="#frontend-architecture-wt-frontend" title="Permanent link">&para;</a></h2>
+<p>The frontend is a thin client: route files only compose feature components, and every data call goes through one typed service layer to the same-origin <code>/api/v1</code> proxy.</p>
+<pre class="mermaid"><code>flowchart LR
+  P[app/**/page.tsx&lt;br/&gt;thin routes] --&gt; C[components/{module}&lt;br/&gt;*PageClient]
+  C --&gt; H[hooks / TanStack Query]
+  H --&gt; S[services/hrms.service.ts]
+  S --&gt; E[api/endpoints.ts]
+  S --&gt; HC[api/httpClient.ts]
+  HC --&gt; BFF[app/api/v1/[...path]&lt;br/&gt;BFF proxy]
+  BFF --&gt; BE[FastAPI]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Location</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routing</td>
+<td><code>src/app/(protected)/dashboard/{module}/page.tsx</code></td>
+<td>Thin pages; heavy clients lazy-loaded via <code>lazyPages.tsx</code> (<code>next/dynamic</code>)</td>
+</tr>
+<tr>
+<td>Route guard</td>
+<td><code>middleware.ts</code></td>
+<td>Redirects to <code>/login</code> without a session cookie; remembers the deep link across the OAuth round-trip</td>
+</tr>
+<tr>
+<td>Feature UI</td>
+<td><code>src/components/{module}/</code></td>
+<td>Page clients, panels, dialogs; shared UI in <code>components/ui</code> and <code>components/dashboard/ui</code></td>
+</tr>
+<tr>
+<td>Data fetching</td>
+<td><code>src/hooks/*</code>, TanStack Query (75 files), small file-local <code>useLoad</code> hooks (15 files)</td>
+<td>Caching, invalidation after mutations</td>
+</tr>
+<tr>
+<td>API access</td>
+<td><code>src/services/hrms.service.ts</code></td>
+<td>One method per backend call; typed with <code>src/types/*</code></td>
+</tr>
+<tr>
+<td>HTTP plumbing</td>
+<td><code>src/api/httpClient.ts</code>, <code>endpoints.ts</code>, <code>error.ts</code></td>
+<td>Base URL, JSON parsing, silent token refresh on 401, typed <code>ApiError</code></td>
+</tr>
+<tr>
+<td>BFF routes</td>
+<td><code>src/app/api/v1/[...path]</code>, <code>auth/*</code>, <code>google-signin</code>, <code>holiday-calendar-storage</code></td>
+<td>Proxy to <code>API_BASE_URL</code>; own handlers for OAuth callback, refresh, logout, activity</td>
+</tr>
+<tr>
+<td>Auth state</td>
+<td><code>context/AuthContext.tsx</code>, <code>lib/auth.ts</code></td>
+<td>Current user and roles; session idle/expiry timers</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td><code>constants/dashboardNavigation.ts</code>, <code>routes.ts</code></td>
+<td>Role-filtered sidebar (32 role-scoped entries)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Base URL rule:</strong> in production the client always calls same-origin <code>/api/v1/*</code>. In local dev, <code>NEXT_PUBLIC_API_BASE_URL</code> may point straight at FastAPI (<code>http://localhost:8080</code>) to skip the proxy.</p>
+<p><strong>Conventions:</strong> types in <code>src/types</code>, constants in <code>src/constants</code>, pure helpers in <code>src/utils</code>, dates exchanged as <code>dd/mm/yyyy</code> (see Cross-cutting). Folder-level conventions: <code>WT-frontend/src/ARCHITECTURE.md</code>.</p>
+<h2 id="backend-architecture-webtrak10">Backend architecture (webtrak1.0)<a class="headerlink" href="#backend-architecture-webtrak10" title="Permanent link">&para;</a></h2>
+<p>The backend is a strictly layered FastAPI app: routers handle HTTP and role checks, services hold every business rule, repositories own all SQL, and <code>domain/</code> holds pure rules with no I/O.</p>
+<pre class="mermaid"><code>flowchart TD
+  R[api/*.py routers&lt;br/&gt;params, require_any_role] --&gt; S[services/*_service.py&lt;br/&gt;workflows, validation]
+  S --&gt; D[domain/*.py&lt;br/&gt;pure rules]
+  S --&gt; RP[repositories/*.py&lt;br/&gt;SQLAlchemy queries]
+  S --&gt; N[NotificationService&lt;br/&gt;EmailService]
+  RP --&gt; M[models/*.py] --&gt; PG[(PostgreSQL)]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Location</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routers</td>
+<td><code>app/api/</code> (40 modules, all mounted under <code>/api/v1</code> in <code>app/main.py</code>)</td>
+<td>Parse input, call <code>require_any_role</code>, return a Pydantic model or <code>GenericResponse{message, data}</code></td>
+</tr>
+<tr>
+<td>Services</td>
+<td><code>app/services/</code></td>
+<td>Business rules and orchestration; raise <code>HTTPException</code> with a stable <code>detail</code> code</td>
+</tr>
+<tr>
+<td>Domain</td>
+<td><code>app/domain/</code> (35 modules, e.g. <code>kpi_score</code>, <code>review_cycles</code>, <code>leave_accrual_policy</code>, <code>date_utils</code>)</td>
+<td>Stateless, unit-testable, no DB or HTTP</td>
+</tr>
+<tr>
+<td>Repositories</td>
+<td><code>app/repositories/</code></td>
+<td>All queries; <code>db.session()</code> for reads, <code>db.tx()</code> for writes</td>
+</tr>
+<tr>
+<td>Models / schemas</td>
+<td><code>app/models/</code> (56), <code>app/schemas/</code></td>
+<td>ORM tables; Pydantic DTOs built on <code>ApiModel</code> (dates rendered <code>dd/mm/yyyy</code>)</td>
+</tr>
+<tr>
+<td>Core</td>
+<td><code>app/core/</code></td>
+<td>Settings, async DB engine, JWT security, circuit breaker, telemetry, migrations bootstrap</td>
+</tr>
+<tr>
+<td>Middleware</td>
+<td><code>app/middleware/</code></td>
+<td><code>MetricsMiddleware</code> (outermost) → <code>RequestLoggingMiddleware</code> → <code>ActorRolesMiddleware</code>, plus CORS</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td><code>app/jobs/scheduler.py</code></td>
+<td>APScheduler, started on app startup</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Request pipeline:</strong> CORS → metrics → request logging → actor roles (decodes the JWT once per request) → router → service. A catch-all exception handler returns JSON <code>detail</code> rather than a bare 500, so the UI never shows a misleading "Unable to reach the server".</p>
+<p><strong>API surface:</strong> about 323 routes. OpenAPI is served at <code>/docs</code> and <code>/openapi.json</code> (alias <code>/api-docs</code>), with three documented security schemes: <code>BearerAuth</code> (user JWT), <code>IntegrationApiKey</code> (<code>wtint_…</code>) and <code>WebtrakAppKey</code> (<code>wtak_…</code>, managed from <code>/api/v1/admin/api-keys</code>). Read-only machine endpoints live under <code>/api/v1/integrations</code>.</p>
+<p><strong>Doc drift:</strong> <code>CODEBASE.md</code> still describes an <code>app/tools/</code> layer; that layer no longer exists and routers call services directly.</p>
+<h2 id="authentication-sessions-and-authorization">Authentication, sessions and authorization<a class="headerlink" href="#authentication-sessions-and-authorization" title="Permanent link">&para;</a></h2>
+<p>Users sign in only with Google. The Next.js BFF runs the OAuth callback, FastAPI verifies the Google identity against the users table, and the session lives in HttpOnly cookies on the frontend domain.</p>
+<pre class="mermaid"><code>sequenceDiagram
+  participant B as Browser
+  participant F as Next.js BFF
+  participant A as FastAPI
+  participant G as Google
+  B-&gt;&gt;F: GET /api/v1/google-signin
+  F--&gt;&gt;B: redirect to Google (state cookie)
+  B-&gt;&gt;G: consent
+  G--&gt;&gt;F: /api/v1/auth/google/callback?code
+  F-&gt;&gt;A: POST /auth/google/exchange {code, state}
+  A-&gt;&gt;G: exchange code, verify id_token
+  A--&gt;&gt;F: tokens + user (or error code)
+  F--&gt;&gt;B: set HttpOnly cookies, redirect to app</code></pre>
+<p><strong>Sign-in rules</strong> (<code>AuthService.oauth_login_from_google_code</code>):</p>
+<ul>
+<li>Registered user, any email domain → signed in, unless their status blocks login (<code>account_inactive</code>).</li>
+<li>Unregistered, outside <code>COMPANY_EMAIL_DOMAIN</code> → <code>unauthorized_email_domain</code>.</li>
+<li>Unregistered, with <code>OAUTH_AUTO_CREATE_USER=false</code> → <code>unregistered_user</code>.</li>
+<li><code>GET /api/v1/oauth/bypass/{email}</code> is a dev-only login, blocked when <code>APP_ENV=prod</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Session setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Access token (JWT, HS256)</td>
+<td>30 min</td>
+<td>Sent as <code>accessToken</code> cookie or <code>Authorization: Bearer</code></td>
+</tr>
+<tr>
+<td>Refresh token</td>
+<td>7 days</td>
+<td>Rotated on <code>POST /auth/refresh</code>; the client refreshes silently on 401</td>
+</tr>
+<tr>
+<td>Inactivity timeout</td>
+<td>240 min</td>
+<td>The client pings <code>/auth/activity</code>; idle sessions are ended on refresh</td>
+</tr>
+<tr>
+<td>Absolute max</td>
+<td>168 h</td>
+<td>Backstop for abandoned tabs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Authorization</strong> is role-based and enforced on the server in every router via <code>require_any_role(request, {...})</code>. Roles come from the signed JWT, never from the unsigned <code>roles</code> cookie. It returns 401 with no session (never 403, which would trigger a refresh storm) and 403 for a wrong role or an inactive account. Services then apply data-level rules, for example a manager may only review their direct reports, and nobody may review or approve their own submission.</p>
+<p><strong>Frontend guards</strong> are for user experience only: <code>middleware.ts</code> redirects to <code>/login</code> without a session cookie, and the sidebar hides modules by role. The backend remains the authority.</p>
+<h2 id="data-model">Data model<a class="headerlink" href="#data-model" title="Permanent link">&para;</a></h2>
+<p>Everything hangs off <code>users</code>: a person has one band, one reporting manager (a self-reference), one holiday calendar and many roles, allocations, requests, time logs and review submissions. There are 56 ORM models, managed by 89 Alembic migrations.</p>
+<pre class="mermaid"><code>flowchart LR
+  U[users] --&gt;|band_id| B[bands]
+  U --&gt;|reporting_manager_id| U
+  U --&gt; UR[user_roles] --&gt; R[roles]
+  U --&gt; A[allocations] --&gt; P[projects] --&gt; C[clients]
+  U --&gt; Q[user_requests&lt;br/&gt;leave/WFH/comp-off]
+  U --&gt; T[timelogs] --&gt; P
+  U --&gt; MS[monthly_submissions]
+  MS -.-&gt;|ratings JSON| K[kpi_definitions] --&gt; B</code></pre>
+<p>Reading it: arrows are foreign keys; the dotted line is a soft reference, because Pulse ratings store KPI ids inside JSON text.</p>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Main tables</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>People</td>
+<td><code>users</code>, <code>user_profile</code>, <code>user_roles</code>, <code>roles</code>, <code>bands</code>, <code>designation</code>, <code>user_type_transition</code>, <code>refresh_token</code></td>
+</tr>
+<tr>
+<td>Time off</td>
+<td><code>user_request</code>, <code>user_request_tracking</code>, <code>leave_mapping</code>, <code>leave_transaction</code>, <code>comp_off_grant</code>, <code>comp_off_usage</code>, <code>comp_off_approval</code>, <code>optional_leave_pair</code>, <code>holiday_calendar</code>, <code>holiday_calendar_day</code>, <code>annual_calendar</code></td>
+</tr>
+<tr>
+<td>Work</td>
+<td><code>projects</code>, <code>clients</code>, <code>opportunity</code>, <code>allocations</code> (+ role, type and location overrides), <code>allocation_extension_request</code>, <code>timelog</code></td>
+</tr>
+<tr>
+<td>Performance (Pulse)</td>
+<td><code>monthly_submissions</code>, <code>kpi_definitions</code>, <code>webknot_value</code>, <code>certification</code>, <code>submission_cycles</code>, <code>pulse_score_settings</code></td>
+</tr>
+<tr>
+<td>Learning</td>
+<td><code>training</code>, <code>training_session</code>, <code>training_participant</code>, <code>training_attendance</code>, <code>training_assessment</code>, <code>training_material</code>, <code>training_trainer</code>, <code>training_withdrawal_request</code></td>
+</tr>
+<tr>
+<td>Lifecycle</td>
+<td><code>attrition</code>, <code>exit_interview_response</code>, <code>exit_survey_token</code>, <code>background_verification</code>, <code>referral</code></td>
+</tr>
+<tr>
+<td>Assets and documents</td>
+<td><code>asset</code>, <code>asset_assignment</code>, <code>document</code>, <code>policy_document</code>, <code>policy_recipient</code>, <code>wiki_page</code></td>
+</tr>
+<tr>
+<td>Platform</td>
+<td><code>notification</code>, <code>api_key</code></td>
+</tr>
+<tr>
+<td>Engagement</td>
+<td><code>celebration_reaction</code> — see <code>docs/EMPLOYEE_ENGAGEMENT_FEATURES.md</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key conventions</strong></p>
+<ul>
+<li><strong>Shared schema with the legacy Java backend.</strong> Some tables, including <code>monthly_submissions</code>, predate this app, so their JSON columns and legacy <code>status</code> values must stay compatible.</li>
+<li><strong>Status strings, not enums.</strong> <code>users.status</code>, <code>users.user_type</code>, request and review statuses are validated strings. Allowed values live in <code>app/domain/*</code>.</li>
+<li><strong>Timestamps.</strong> New columns use <code>timestamptz</code>; naive values are treated as UTC. Some older columns are naive <code>DateTime</code>.</li>
+<li><strong>Migrations.</strong> Alembic runs through <code>app/core/alembic_bootstrap.py</code> and <code>docker-entrypoint.sh</code> on deploy.</li>
+</ul>
+<h2 id="functional-modules">Functional modules<a class="headerlink" href="#functional-modules" title="Permanent link">&para;</a></h2>
+<p>Each business area is a vertical slice: a dashboard route and page client on the frontend, and a router, service and repositories on the backend.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Frontend route (<code>/dashboard/…</code>)</th>
+<th>Backend routers</th>
+<th>Key behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Onboarding and directory</td>
+<td><code>employee-directory</code>, <code>employee</code>, <code>profile</code>, <code>colleague</code>, <code>uploads</code></td>
+<td><code>employee</code>, <code>role</code></td>
+<td>Onboard invite, bulk CSV upload, profile edits, user-type transitions (Intern / Consultant / Full-time) with band and designation checks, can be future-dated</td>
+</tr>
+<tr>
+<td>Leave, WFH, comp-off</td>
+<td><code>leave</code>, <code>comp-off</code>, <code>whos-out</code>, <code>annual-calendar</code>, <code>holiday-calendars</code></td>
+<td><code>leave_request</code>, <code>user_request</code>, <code>wfh</code>, <code>comp_off</code>, <code>optional_leave</code>, <code>holiday_calendar(_storage)</code>, <code>annual_calendar</code>, <code>whos_out</code></td>
+<td>Primary and secondary manager approval, balances and accrual, LOP, optional holidays, holiday calendars stored in Linode</td>
+</tr>
+<tr>
+<td>Timesheets</td>
+<td><code>timelog</code></td>
+<td><code>timelog</code></td>
+<td>Weekly logging per project, manager approval, reminders for missing logs</td>
+</tr>
+<tr>
+<td>Projects and allocation</td>
+<td><code>allocation</code>, <code>allocation-extension</code>, <code>my-allocations</code>, <code>clients</code></td>
+<td><code>project</code>, <code>allocation</code>, <code>allocation_extension</code>, <code>client</code>, <code>opportunity</code></td>
+<td>Allocations with % capacity, bench / Talent Pool, extension requests, WK Business sync</td>
+</tr>
+<tr>
+<td>Learning</td>
+<td><code>learning-development</code></td>
+<td><code>learning</code></td>
+<td>Trainings, sessions, attendance, assessments, withdrawals</td>
+</tr>
+<tr>
+<td>Assets</td>
+<td><code>assets</code>, <code>my-assets</code></td>
+<td><code>assets</code></td>
+<td>Asset register, assignment, QR codes</td>
+</tr>
+<tr>
+<td>Policies and wiki</td>
+<td><code>policies</code></td>
+<td><code>policy</code>, <code>wiki</code></td>
+<td>Send policies, track viewed and signed, reminders</td>
+</tr>
+<tr>
+<td>Exit and lifecycle</td>
+<td><code>offboarding</code>, <code>exit-interview</code>, <code>background-verification</code>, <code>referral</code></td>
+<td><code>attrition_reporting</code>, <code>exit_interview</code>, <code>bgv</code>, <code>referral</code>, <code>jobs</code></td>
+<td>Offboarding, exit survey by token link, BGV, referrals</td>
+</tr>
+<tr>
+<td>Pulse</td>
+<td><code>pulse</code></td>
+<td><code>monthly_submissions</code>, <code>reference</code> (masters)</td>
+<td>Monthly KPI self-review → manager → HR approval (next section)</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td><code>reports</code>, <code>overview</code>, <code>home</code></td>
+<td><code>reporting</code>, <code>leave_reporting</code>, <code>search</code>, <code>celebrations</code></td>
+<td>Utilization, workforce, LOP, skills; dashboard widgets</td>
+</tr>
+<tr>
+<td>Compliance</td>
+<td><code>compliance</code></td>
+<td><code>compliance</code></td>
+<td>Paginated, categorized nudges for missing documents/personal info and pending exit surveys (HR/Admin) — <code>docs/COMPLIANCE_NUDGES.md</code></td>
+</tr>
+<tr>
+<td>Engagement</td>
+<td><code>home</code> (widget grid)</td>
+<td><code>celebrations</code></td>
+<td>Success confetti, today's-celebration reactions, a movable/resizable/hideable Home dashboard — <code>docs/EMPLOYEE_ENGAGEMENT_FEATURES.md</code>, <code>docs/HOME_DASHBOARD_CUSTOMIZATION.md</code></td>
+</tr>
+<tr>
+<td>Masters and settings</td>
+<td><code>masters</code>, <code>settings</code>, <code>apps</code></td>
+<td><code>reference</code>, <code>api_key</code>, <code>integrations</code>, <code>scheduler</code></td>
+<td>Bands, designations, departments, API keys, manual job triggers</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>resumes</code> module also has its own route (<code>/dashboard/resumes</code>), served by the employee router.</p>
+<h2 id="pulse-kpi-self-review-design">Pulse (KPI self-review) design<a class="headerlink" href="#pulse-kpi-self-review-design" title="Permanent link">&para;</a></h2>
+<p>Pulse runs one review per employee per month: the employee rates themselves, a reviewer rates the same KPIs, and HR/Admin approves, which locks the row and records a final score. One row lives in <code>monthly_submissions</code> per (user, month, submission type). The legacy Java design this was ported from is described in <code>webtrak1.0/docs/KPI_SYSTEM_ANALYSIS.md</code>.</p>
+<pre class="mermaid"><code>stateDiagram-v2
+  [*] --&gt; DRAFT: open form
+  DRAFT --&gt; SUBMITTED: employee submits
+  NEEDS_REVIEW --&gt; SUBMITTED: employee resubmits
+  SUBMITTED --&gt; MANAGER_SUBMITTED: reviewer submits
+  SUBMITTED --&gt; NEEDS_REVIEW: reviewer sends back
+  NEEDS_MANAGER_REVIEW --&gt; MANAGER_SUBMITTED: reviewer re-reviews
+  NEEDS_MANAGER_REVIEW --&gt; NEEDS_REVIEW: reviewer sends back
+  MANAGER_SUBMITTED --&gt; APPROVED: HR/Admin approves (locks)
+  MANAGER_SUBMITTED --&gt; NEEDS_REVIEW: HR back to employee
+  MANAGER_SUBMITTED --&gt; NEEDS_MANAGER_REVIEW: HR back to reviewer
+  APPROVED --&gt; [*]</code></pre>
+<p>Reading it: states are <code>review_status</code> values. The legacy <code>status</code> column only ever holds <code>DRAFT</code>, <code>SUBMITTED</code>, <code>MANAGER_REVIEWED</code> or <code>APPROVED</code>, for Java compatibility.</p>
+<p><strong>Who reviews whom</strong></p>
+<table>
+<thead>
+<tr>
+<th>Submitter</th>
+<th>Reviewer (manager step)</th>
+<th>Final approval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Employee whose reporting manager has MANAGER/DM</td>
+<td>Reporting manager</td>
+<td>Any HR/Admin except the submitter</td>
+</tr>
+<tr>
+<td>Employee whose manager lacks that role, or has no manager</td>
+<td>Any HR/Admin, from the Manager Reviews tab</td>
+<td>Any HR/Admin except the submitter</td>
+</tr>
+<tr>
+<td>HR team member</td>
+<td>The Admin they pick at submit; only that Admin sees it</td>
+<td>Any HR/Admin except the submitter</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rules enforced on the server</strong></p>
+<ul>
+<li>The employee may edit only in <code>DRAFT</code> or <code>NEEDS_REVIEW</code>; a resubmission clears the previous review round.</li>
+<li>Projects: pick 1–3 of your current allocations, or none if you are on the bench. Certifications must be active catalog entries, each counted once.</li>
+<li>Applicable KPIs are matched on band + department + designation (<code>Unspecified</code> = all). Legacy "Project / Account / Delivery Manager" map to "Manager".</li>
+<li><strong>Submission windows</strong> (<code>submission_cycles</code>): GLOBAL, EMPLOYEE and MANAGER. A scope is open if its own window or GLOBAL is open. Drafts, submits and manager reviews return 403 when their window is closed. Window times are entered in IST.</li>
+</ul>
+<p><strong>Scoring</strong> (<code>app/domain/kpi_score.py</code>, same as the legacy Java calculator):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>final = 0.9·K + 0.1·V + b(certifications)·0.9K + b(recognitions)·0.9K
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>b(n) = 0      when n = 0
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>       0.05   when 1 ≤ n ≤ 3
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>       0.10   when n &gt; 3
+</span></code></pre></div>
+<p>Here K is the weighted KPI average and V the values average, each clamped to 1–5 and rounded to one decimal; the manager's ratings replace the employee's when present. The numbers shown (90/10 split, 5%/10% bonus tiers after 3, promotion at 4.0) are the defaults.</p>
+<p><strong>Score settings:</strong> HR/Admin tune the KPI/values split, both bonus tiers and the promotion threshold under <strong>Settings → Pulse scoring</strong> (<code>GET/PUT/DELETE /api/v1/masters/pulse-score-settings</code>, single-row table <code>pulse_score_settings</code>; no row = defaults). Changes apply to scores computed from then on; approved scores are not recalculated. HR may override a final score on approve, up to the highest score the current settings can produce. Per-KPI weightage is set on each KPI definition.</p>
+<p><strong>Automatic nudges:</strong> 5 days and 2 days before the month ends, at 10:30 IST, everyone still holding that month up is reminded in-app and by email (<code>pulse_auto_reminders_daily</code>): employees who haven't submitted or must redo it, and managers with reviews waiting. An audience whose review window isn't open is skipped, as is anyone reminded in the last 12 hours.</p>
+<p><strong>Notifications</strong> go out at every hand-off (in-app plus email): submitted → reviewer; reviewed → HR/Admin; sent back → employee or reviewer; approved → employee with the score.</p>
+<h2 id="cross-cutting-concerns">Cross-cutting concerns<a class="headerlink" href="#cross-cutting-concerns" title="Permanent link">&para;</a></h2>
+<p>Four conventions apply to every module: notifications never block a save, background work runs in one in-process scheduler, errors return stable codes, and dates cross the API as <code>dd/mm/yyyy</code> in IST.</p>
+<p><strong>Notifications and email</strong></p>
+<ul>
+<li><code>NotificationService</code> writes an in-app row, pushes it on the live stream, and, for types in <code>_COMPANION_EMAIL_TYPES</code>, sends an email in the background. Users can opt out of email in their preferences.</li>
+<li>Workflows with rich mail (leave, WFH, comp-off, onboarding) send their own templates and are excluded from companion email, so nobody gets duplicates.</li>
+<li><code>EmailService</code> uses SMTP behind a circuit breaker. Outside prod it redirects every recipient to <code>SMTP_DEV_REDIRECT_EMAIL</code>. HR-triggered resends are rate-limited (<code>HR_EMAIL_COOLDOWN_MINUTES</code>, <code>HR_EMAIL_DAILY_CAP</code>).</li>
+<li>A notification failure is logged and swallowed; it never rolls back the business action.</li>
+</ul>
+<p><strong>Scheduled jobs:</strong> 23 APScheduler jobs start with the app (<code>ENABLE_SCHEDULER</code>; timezone <code>SCHEDULER_TIMEZONE</code>, default <code>APP_TIMEZONE</code> = Asia/Kolkata, so job hours are IST). Each job gets a 1-hour misfire grace window, and every run logs <code>[scheduler] job=&lt;id&gt; STARTING</code> → <code>COMPLETED … result=…</code> or <code>FAILED</code> (startup logs each job's next run). They can also be triggered manually through the <code>scheduler</code> router.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Jobs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>People lifecycle</td>
+<td>apply future-dated user-type transitions, internship completion, finalize or revert notice periods, reconcile stale manager roles, birthday wishes</td>
+</tr>
+<tr>
+<td>Time off</td>
+<td>monthly leave roll-up, daily leave reminders, auto-approve leave / WFH after 24 h, month-end and monthly LOP reports to HR</td>
+</tr>
+<tr>
+<td>Work</td>
+<td>timelog default reminders (every 3 days), timelog auto-approve after 24 h, deallocation, allocation-ending reminders</td>
+</tr>
+<tr>
+<td>Other</td>
+<td>policy pending marking (hourly), training deadlines, exit interview reminders, monthly skill-rating reminder, Pulse nudges (5 and 2 days before month end), notification cleanup, referral ATS scoring worker</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors:</strong> services raise <code>HTTPException</code> with a machine-readable <code>detail</code> (for example <code>account_inactive</code>, <code>unregistered_user</code>); validation errors and uncaught exceptions are turned into JSON by global handlers. The frontend maps codes to messages (<code>oauthErrorMessages</code>, <code>toUserFriendlyApiErrorMessage</code>).</p>
+<p><strong>Dates and time zones:</strong> the API exchanges <code>dd/mm/yyyy</code> and <code>dd/mm/yyyy HH:MM:SS</code> (<code>ApiDate</code>, <code>ApiDateTime</code>). The business zone is <code>APP_TIMEZONE</code> (Asia/Kolkata): timestamps are stored in UTC and rendered in IST, "today" and "current month" use IST, and user-entered times are read as IST.</p>
+<p><strong>Observability:</strong> Prometheus metrics at <code>/metrics</code>, liveness at <code>/livez</code>, readiness at <code>/readyz</code>, health at <code>/health</code> and <code>/health/dependencies</code>, and OpenTelemetry traces to Tempo with Grafana dashboards (<code>observability/</code> compose stack).</p>
+<h2 id="deployment-and-configuration">Deployment and configuration<a class="headerlink" href="#deployment-and-configuration" title="Permanent link">&para;</a></h2>
+<p>Each codebase ships as one Docker image (<code>webtrak-frontend</code>, <code>webtrak-backend</code>, tagged per environment, e.g. <code>:uat</code>). The backend applies database migrations on every container start before serving traffic.</p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Build</th>
+<th>Runtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td><code>node:22-alpine</code>, 3 stages (deps → builder → runner), pnpm 9.15.9, <code>pnpm build</code> (Next.js production build with TypeScript check)</td>
+<td><code>pnpm start</code> on port 3000</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><code>python:3.12-slim</code>, <code>pip install -r requirements.txt</code>, runs as non-root <code>appuser</code></td>
+<td><code>docker-entrypoint.sh</code>: <code>alembic upgrade head</code>, then <code>uvicorn app.main:app</code> on port 8080</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Environments:</strong> develop (<code>webtrak.webknot-dev.in</code>, API <code>webtrak-api.webknot-dev.in</code>) and UAT, plus local dev. The compose file that builds the <code>:uat</code> images is not in either repo.</p>
+<p><strong>Key configuration</strong></p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Where</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>API_BASE_URL</code></td>
+<td>Frontend (server)</td>
+<td>Upstream FastAPI for the BFF proxy; required in every deployed environment</td>
+</tr>
+<tr>
+<td><code>NEXT_PUBLIC_API_BASE_URL</code></td>
+<td>Frontend</td>
+<td>Empty in prod (same-origin); may point at FastAPI in local dev</td>
+</tr>
+<tr>
+<td><code>APP_URL</code></td>
+<td>Frontend</td>
+<td>Public origin for OAuth redirect URIs</td>
+</tr>
+<tr>
+<td><code>DATABASE_URL</code>, <code>DB_POOL_SIZE</code>, <code>DB_MAX_OVERFLOW</code></td>
+<td>Backend</td>
+<td>PostgreSQL connection and pool (defaults 5 + 5)</td>
+</tr>
+<tr>
+<td><code>JWT_SECRET</code></td>
+<td>Backend</td>
+<td>Token signing (default <code>replace_me</code> must be overridden)</td>
+</tr>
+<tr>
+<td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_OAUTH_REDIRECT_URIS</code></td>
+<td>Backend</td>
+<td>OAuth</td>
+</tr>
+<tr>
+<td><code>FRONTEND_REDIRECT_URI</code>, <code>CORS_ORIGINS</code></td>
+<td>Backend</td>
+<td>Allowed browser origins and callback hosts</td>
+</tr>
+<tr>
+<td><code>COMPANY_EMAIL_DOMAIN</code>, <code>OAUTH_AUTO_CREATE_USER</code></td>
+<td>Backend</td>
+<td>Sign-in policy for unregistered users</td>
+</tr>
+<tr>
+<td><code>SMTP_*</code>, <code>SMTP_REDIRECT_NON_PROD</code></td>
+<td>Backend</td>
+<td>Email delivery and non-prod redirection</td>
+</tr>
+<tr>
+<td><code>APP_TIMEZONE</code>, <code>SCHEDULER_TIMEZONE</code>, <code>ENABLE_SCHEDULER</code></td>
+<td>Backend</td>
+<td>Business zone and job scheduling</td>
+</tr>
+<tr>
+<td><code>NEXT_PUBLIC_SESSION_INACTIVITY_MINUTES</code></td>
+<td>Frontend</td>
+<td>Display copy of the 4-hour inactivity rule (the backend value is a constant in <code>session_policy.py</code>; there is no absolute session cap)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Build pipeline:</strong> there is no CI config in either repo. Type errors surface only during <code>pnpm build</code> in the Docker build (as in the UAT build failure fixed on 23 Sep 2026), and backend tests are not run before images are built.</p>
+<p><strong>Mismatch to fix:</strong> the backend Dockerfile says <code>EXPOSE 8000</code>, but uvicorn listens on 8080.</p>
+<h2 id="quality-risks-and-roadmap">Quality, risks and roadmap<a class="headerlink" href="#quality-risks-and-roadmap" title="Permanent link">&para;</a></h2>
+<p>The biggest risk is that nothing checks a change before it reaches a Docker build: there is no CI, backend tests don't run in the pipeline, and frontend lint isn't enforced.</p>
+<p><strong>Testing today</strong></p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend</td>
+<td>146 pytest files, mostly unit tests of services with fakes (<code>object.__new__</code> + <code>AsyncMock</code>); an <code>integration</code> marker needs a migrated database</td>
+</tr>
+<tr>
+<td>Frontend</td>
+<td>No automated tests; <code>tsc</code> runs only inside <code>next build</code>; ESLint shows 6 existing errors outside Pulse</td>
+</tr>
+<tr>
+<td>End to end</td>
+<td>Manual click-through per role</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Known risks and gaps</strong></p>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Impact</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No CI pipeline</td>
+<td>Type and test failures found at deploy time</td>
+<td>Add CI: <code>tsc --noEmit</code>, <code>eslint</code>, <code>pnpm build</code>; <code>pytest</code> on Python 3.12 against a throwaway Postgres</td>
+</tr>
+<tr>
+<td>Shared DB with legacy Java backend</td>
+<td>Schema or JSON-shape changes can break the other app</td>
+<td>Record the shared tables and JSON contracts; retire the Java writers per module</td>
+</tr>
+<tr>
+<td>Pulse ratings stored as JSON text</td>
+<td>KPI ids aren't foreign keys; weights are resolved at read time</td>
+<td>Move to <code>submission_kpi_ratings</code> tables once Java no longer writes the row</td>
+</tr>
+<tr>
+<td>Scheduler runs in the API process</td>
+<td>Jobs run on every replica if scaled out</td>
+<td>Run jobs in one worker (or add a lock); check that only one <code>[scheduler] STARTED</code> line appears per deploy</td>
+</tr>
+<tr>
+<td>Very large page clients (e.g. <code>UploadsPageClient.tsx</code> ~2,800+ lines)</td>
+<td>Hard to change safely</td>
+<td>Continue the documented extraction into <code>sections/</code>, hooks and utils</td>
+</tr>
+<tr>
+<td>Stale docs</td>
+<td><code>README.md</code> still says only company-domain accounts may sign in; <code>CODEBASE.md</code> lists a removed <code>tools/</code> layer</td>
+<td>Update both from this doc</td>
+</tr>
+<tr>
+<td>Dockerfile port mismatch</td>
+<td><code>EXPOSE 8000</code> vs uvicorn 8080</td>
+<td>Align on 8080</td>
+</tr>
+<tr>
+<td>Self-reported Pulse recognitions</td>
+<td>The count adds score points with no upper limit</td>
+<td>Cap it, or have the manager confirm it</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Roadmap (suggested order)</strong></p>
+<ol>
+<li>CI for both repos, with branch protection on the deploy branch.</li>
+<li>Fix the existing ESLint errors and make lint blocking.</li>
+<li>Pin the scheduler to one instance and to IST.</li>
+<li>Refresh <code>README.md</code> / <code>CODEBASE.md</code> and link this document from both.</li>
+<li>Plan the legacy Java cut-over per module, then normalize Pulse storage.</li>
+</ol>
+<p><strong>Open questions</strong></p>
+<ul>
+<li>Where does the UAT/prod compose and hosting configuration live, and who owns it?</li>
+<li>Is the legacy Java backend still writing to production tables, and for which modules?</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="design/10-load-test.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Load test">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Load test
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="LEAVE_ROUTING.html" class="md-footer__link md-footer__link--next" aria-label="Next: Leave routing">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Leave routing
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
