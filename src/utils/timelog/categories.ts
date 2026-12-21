@@ -1,3 +1,5 @@
+import { DEFAULT_MAX_ENTRY_HOURS } from "@/utils/timelog/entryTimes";
+
 export const INTERNAL_PROJECT_CODE = "INTERNAL";
 export const GENERAL_PROJECT_CODE = "GENERAL";
 
@@ -41,6 +43,8 @@ export type TimelogProjectOption = {
 };
 
 export type TimelogOptionsPayload = {
+  /** Longest single entry in hours (admin setting). */
+  max_entry_hours: number;
   client_projects: Array<{ project_code: string; project_name: string }>;
   project_options: TimelogProjectOption[];
   sub_categories_by_task: Record<string, string[]>;
@@ -115,6 +119,7 @@ export function normalizeTimelogOptionsPayload(payload: unknown): TimelogOptions
 
   if (!source) {
     return {
+      max_entry_hours: DEFAULT_MAX_ENTRY_HOURS,
       client_projects: [],
       project_options: [],
       sub_categories_by_task: SUB_CATEGORIES,
@@ -146,7 +151,9 @@ export function normalizeTimelogOptionsPayload(payload: unknown): TimelogOptions
 
   for (const project of project_options) project.sub_categories_by_task = sub_categories_by_task;
 
+  const maxRaw = Number(source.max_entry_hours ?? source.maxEntryHours);
   return {
+    max_entry_hours: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_ENTRY_HOURS,
     client_projects,
     project_options,
     sub_categories_by_task,

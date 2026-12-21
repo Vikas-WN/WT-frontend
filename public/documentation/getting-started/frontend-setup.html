@@ -3741,16 +3741,18 @@
 <p>Frontend repo: <code>WT-frontend</code> (Next.js App Router).</p>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>../WT-frontend
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>npm<span class="w"> </span>install
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env.local<span class="w">   </span><span class="c1"># if present; otherwise create .env.local</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pnpm<span class="w"> </span>install<span class="w">   </span><span class="c1"># pnpm only</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env.local
 </span></code></pre></div>
 <p>Set at least:</p>
 <ul>
 <li><code>API_BASE_URL=http://localhost:8080</code> (server-side BFF target)</li>
+<li><code>APP_URL</code> (the frontend's own URL, <code>http://localhost:3000</code> locally) and <code>GOOGLE_CLIENT_ID</code> (sign-in)</li>
+<li><code>LINODE_OBJECT_STORAGE_*</code> (holiday-calendar files; ask for the values, never commit them)</li>
 <li><code>NEXT_PUBLIC_API_BASE_URL</code> only for local direct-to-backend debugging; production uses same-origin BFF.</li>
 </ul>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>npm<span class="w"> </span>run<span class="w"> </span>dev
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pnpm<span class="w"> </span>dev
 </span></code></pre></div>
 <p>Open the Next.js URL (default <code>http://localhost:3000</code>). The UI calls same-origin <code>/api/v1/*</code>; Next.js proxies to FastAPI.</p>
 <h2 id="how-frontend-talks-to-backend">How frontend talks to backend<a class="headerlink" href="#how-frontend-talks-to-backend" title="Permanent link">&para;</a></h2>
@@ -3760,11 +3762,11 @@
 <li>Auth routes like Google callback/refresh/logout are handled by BFF routes and set/clear HttpOnly cookies.</li>
 </ul>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>npm<span class="w"> </span>run<span class="w"> </span>lint
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>npm<span class="w"> </span>run<span class="w"> </span>typecheck
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>npm<span class="w"> </span><span class="nb">test</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pnpm<span class="w"> </span>lint<span class="w">                  </span><span class="c1"># ESLint</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pnpm<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>tsc<span class="w"> </span>--noEmit<span class="w">     </span><span class="c1"># typecheck (there is no typecheck script)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>pnpm<span class="w"> </span>test:unit<span class="w">             </span><span class="c1"># Node unit tests in scripts/tests</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>pnpm<span class="w"> </span>build<span class="w">                 </span><span class="c1"># production build</span>
 </span></code></pre></div>
-<p>(Use the scripts defined in <code>WT-frontend/package.json</code>; run only what exists.)</p>
 
 
 

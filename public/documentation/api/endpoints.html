@@ -4850,7 +4850,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>447 operations</strong> in <strong>54 areas</strong>.</p>
+<p><strong>452 operations</strong> in <strong>54 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5057,7 +5057,7 @@
 </tr>
 <tr>
 <td><a href="#timelog">timelog</a></td>
-<td>26</td>
+<td>31</td>
 </tr>
 <tr>
 <td><a href="#user-request">user-request</a></td>
@@ -8187,6 +8187,12 @@
 </tr>
 <tr>
 <td><code>GET</code></td>
+<td><code>/api/v1/timelog/escalations</code></td>
+<td>Pending time logs escalated to me</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
 <td><code>/api/v1/timelog/export/monthly-pdf</code></td>
 <td>Monthly timelog PDF</td>
 <td>Signed-in user (service may narrow)</td>
@@ -8240,10 +8246,34 @@
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/timelog/status/day</code></td>
+<td>Approve or reject a day</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/timelog/status/week</code></td>
+<td>Approve or reject a week</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/submit-date</code></td>
 <td>Submit timelog date</td>
 <td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/timelog/task-settings</code></td>
+<td>get task settings</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/timelog/task-settings</code></td>
+<td>update task settings</td>
+<td>Admin</td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -8273,7 +8303,7 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/timelog/week/totals/batch</code></td>
 <td>Get week totals batch</td>
-<td>Signed-in user (service may narrow)</td>
+<td>HR, Admin</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>

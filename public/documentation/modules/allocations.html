@@ -4059,7 +4059,7 @@
 </div>
 <h2 id="key-concepts">Key concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
 <p><strong>Hours and percent.</strong> <code>allocated_hours</code> is 1 to 8. Percent = hours × 100 / 8. Designations containing "designer", "devops" or "manager" may use 25/50/75/100%; everyone else 50% or 100%.</p>
-<p><strong>Talent pool (BENCH).</strong> Allocations to project <code>BENCH</code>. They are generated, not typed: <code>recompute_talent_pool_for_user</code> ends the person's active BENCH rows and creates new ones for each stretch of days where their project allocations leave free hours. Every real-project allocation counts, whatever its billing status. A new joiner starts with a full-day BENCH allocation from onboarding.</p>
+<p><strong>Talent pool (BENCH).</strong> Allocations to project <code>BENCH</code>. They are generated, not typed: <code>recompute_talent_pool_for_user</code> ends the person's active BENCH rows and creates new ones for each stretch of days where their project allocations leave free hours. Every real-project allocation counts, whatever its billing status. A new joiner starts with a full-day BENCH allocation from onboarding. A stretch that ended before today is stored inactive, as history; before 21/12/2026 such stretches were left active, so <code>deallocate_daily</code> ended them, emailed "Your allocation for Bench has ended" and the rebuild created them again — every night.</p>
 <p><strong>Capacity fillers.</strong> BENCH, GLOBAL and allocations billed <code>TALENT_POOL</code> do not count towards the 8-hour cap when a new allocation is checked.</p>
 <p><strong>Billing status.</strong> <code>BILLED</code>, <code>BUFFER</code>, <code>INVESTMENT</code>, <code>TALENT_POOL</code> (not stored for <code>NONBILLABLE</code> type).</p>
 <p><strong>Allocation type.</strong> <code>STAFFING</code>, <code>DEPLOYABLE</code>, <code>LOCKED</code>, <code>NONBILLABLE</code>, <code>NONDEPLOYABLE</code>, <code>OFFBOARDED</code>. A <code>LOCKED</code> allocation needs a locked-in date inside its range and cannot be deallocated before it.</p>
@@ -4308,7 +4308,7 @@
 <tr>
 <td><code>deallocate_daily</code></td>
 <td>00:00:12 daily</td>
-<td>Ends active allocations whose end date is before today, removes the project manager role, rebuilds each person's talent pool once, and sends "Your allocation for <project> has ended."</td>
+<td>Ends active allocations whose end date is before today, removes the project manager role, rebuilds each person's talent pool once, and sends "Your allocation for <project> has ended." Talent pool (BENCH) rows are ended silently: they are bookkeeping, not a project.</td>
 </tr>
 <tr>
 <td><code>reconcile_stale_manager_roles_daily</code></td>

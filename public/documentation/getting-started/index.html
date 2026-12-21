@@ -3586,6 +3586,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#before-you-start-get-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you start: get access
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Quick start">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#backend-terminal-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend (terminal 1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#frontend-terminal-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend (terminal 2)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-you-need" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3637,6 +3687,38 @@
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
 <p>This section gets a developer running WebTrak locally.</p>
+<h2 id="before-you-start-get-access">Before you start: get access<a class="headerlink" href="#before-you-start-get-access" title="Permanent link">&para;</a></h2>
+<p>You need two things before you can run anything. Ask for them on <strong>Google Chat</strong> (not email):</p>
+<ol>
+<li><strong>Environment files.</strong> Message <strong>likhith.r@webknot.in</strong> for the backend <code>.env</code> and frontend <code>.env.local</code> values you need (database, Google OAuth, SMTP, storage and similar). Say which repo and which environment (local, staging) they are for.</li>
+<li><strong>Repository access.</strong> Message <strong>vikas.s@webknot.in</strong> for access to both repositories, <code>webtrak1.0</code> (backend) and <code>WT-frontend</code> (frontend).</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Keep the env values secret</p>
+<p>Never commit <code>.env</code> or <code>.env.local</code>, repost their values in group chats, tickets or docs, or share them with anyone who has not been given access. If a value leaks, tell likhith.r@webknot.in so it can be rotated.</p>
+</div>
+<h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
+<p>Once you have repository access and the env values, clone both repos side by side:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>&lt;webtrak1.0<span class="w"> </span>repository<span class="w"> </span>URL&gt;<span class="w"> </span>webtrak1.0
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>clone<span class="w"> </span>&lt;WT-frontend<span class="w"> </span>repository<span class="w"> </span>URL&gt;<span class="w"> </span>WT-frontend
+</span></code></pre></div>
+<h3 id="backend-terminal-1">Backend (terminal 1)<a class="headerlink" href="#backend-terminal-1" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>webtrak1.0
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">          </span><span class="c1"># then fill it in with the values you were given</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>python<span class="w"> </span>main.py<span class="w">                </span><span class="c1"># API on http://localhost:8080; runs migrations and seeds master data on startup</span>
+</span></code></pre></div>
+<p>Check it is up: <code>curl http://localhost:8080/health</code>.</p>
+<h3 id="frontend-terminal-2">Frontend (terminal 2)<a class="headerlink" href="#frontend-terminal-2" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>WT-frontend
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pnpm<span class="w"> </span>install<span class="w">                  </span><span class="c1"># pnpm only; do not use npm or yarn</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env.local<span class="w">    </span><span class="c1"># then fill it in; API_BASE_URL=http://localhost:8080</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>pnpm<span class="w"> </span>dev<span class="w">                      </span><span class="c1"># app on http://localhost:3000</span>
+</span></code></pre></div>
+<p>Open <code>http://localhost:3000</code> and sign in with your WebKnot Google account. For other local sign-in options see <a href="backend-setup.html#local-sign-in-options">Backend setup</a>.</p>
+<p>The detailed pages below explain each step.</p>
 <h2 id="what-you-need">What you need<a class="headerlink" href="#what-you-need" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

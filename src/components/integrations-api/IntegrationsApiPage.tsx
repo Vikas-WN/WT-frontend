@@ -241,12 +241,12 @@ export function IntegrationsApiPage() {
             </Link>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <Link
-              href="/api-docs"
+            <a
+              href="/documentation/api/endpoints.html"
               className="text-xs text-slate-500 hover:text-slate-700 transition-colors"
             >
               Portal API docs →
-            </Link>
+            </a>
             <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
               External
             </span>
@@ -501,9 +501,9 @@ export function IntegrationsApiPage() {
               </p>
               <p className="mt-4 text-sm text-slate-500">
                 Portal API reference (for browser session auth):{" "}
-                <Link href="/api-docs" className="text-indigo-600 hover:underline">
-                  /api-docs
-                </Link>
+                <a href="/documentation/api/endpoints.html" className="text-indigo-600 hover:underline">
+                  /documentation/api/endpoints.html
+                </a>
               </p>
             </section>
 

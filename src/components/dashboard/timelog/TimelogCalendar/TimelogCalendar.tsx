@@ -4,6 +4,7 @@ import { useMemo, useCallback, useId } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { showErrorToast } from "@/lib/toast";
+import { LEAVE_DAY_LABEL } from "@/utils/timelog/leaveDays";
 import { cn } from "@/lib/utils";
 import { DAYS_OF_WEEK } from "@/hooks/timelog/useDayTimelog";
 import type { CalendarDayInfo } from "@/hooks/timelog/useDayTimelog.types";
@@ -242,11 +243,19 @@ export function TimelogCalendar({
                   <span className="mt-0.5 inline-block size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                 ) : null}
               </div>
+              {day.wfh && day.leave?.label !== LEAVE_DAY_LABEL ? (
+                <span className="mt-1 block text-xs font-medium text-violet-700 dark:text-violet-300">
+                  WFH{!day.isFuture && !hasEntries && " · 0h submitted"}
+                </span>
+              ) : null}
               {day.leave ? (
                 <span className="mt-1 w-fit rounded-md bg-sky-500/15 px-1.5 py-0.5 text-xs leading-tight font-semibold text-sky-700 dark:text-sky-300">
                   {day.leave.label}
                 </span>
               ) : null}
+              {day.rejectedCount > 0 && (
+                <span className="mt-1 text-xs font-medium text-rose-600">{day.rejectedCount} rejected</span>
+              )}
               {hasEntries || hasDrafts ? (
                 <div className="mt-1 flex flex-col gap-0.5">
                   {hasEntries ? (

@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_MAX_ENTRY_HOURS } from "@/utils/timelog/entryTimes";
 
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +17,6 @@ import { formatApiDate, parseTimelogDate, toIsoDateKey } from "@/utils/timelog/w
 import {
   projectOptionsFromPayload,
   normalizeTimelogOptionsPayload,
-  type TimelogOptionsPayload,
 } from "@/utils/timelog/categories";
 import { normalizeDayTimelogEntries } from "@/utils/timelog/normalizeWeekSnapshot";
 import type {
@@ -42,21 +42,13 @@ function parseApiEnvelope<T>(response: unknown): T {
   return ((response as { data?: T }).data ?? response) as T;
 }
 
-function isDraftEntry(entry: DayTimelogEntry): boolean {
-  return String(entry.status ?? "").toUpperCase() === "DRAFT";
-}
-
-/** Drafts are excluded from logged hours/entry counts and reported separately. */
-function summarizeDayEntries(dayEntries: DayTimelogEntry[]): {
-  totalHours: number;
-  entryCount: number;
-  draftCount: number;
-} {
-  const submitted = dayEntries.filter((e) => !isDraftEntry(e));
+function summarizeDayEntries(entries: DayTimelogEntry[]) {
+  const submitted = entries.filter((e) => ["APPROVED", "SUBMITTED"].includes(e.status.toUpperCase()));
   return {
-    totalHours: submitted.reduce((s, e) => s + e.hours, 0),
+    totalHours: Number(submitted.reduce((total, entry) => total + entry.hours, 0).toFixed(2)),
     entryCount: submitted.length,
-    draftCount: dayEntries.length - submitted.length,
+    draftCount: entries.filter((e) => e.status.toUpperCase() === "DRAFT").length,
+    rejectedCount: entries.filter((e) => e.status.toUpperCase() === "REJECTED").length,
   };
 }
 
@@ -65,6 +57,7 @@ function buildCalendarMonth(
   month: number,
   entriesByDate: Record<string, DayTimelogEntry[]>,
   leaveByDate: Record<string, string> = {},
+  wfhByDate: Record<string, string> = {},
 ): CalendarMonth {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
@@ -85,6 +78,7 @@ function buildCalendarMonth(
       isCurrentMonth,
       isToday: dateKey === todayKey,
       isFuture: d > todayStart,
+      wfh: Boolean(wfhByDate[dateKey]),
       leave: leaveByDate[dateKey] ? { label: leaveByDate[dateKey] } : null,
       ...summarizeDayEntries(dayEntries),
     });
@@ -216,7 +210,7 @@ export function useDayTimelog() {
   const tableEntries = tableLogsQuery.data?.items ?? [];
   const tableTotal = tableLogsQuery.data?.total ?? 0;
 
-  const allEntries = logsQuery.data ?? [];
+  const allEntries = useMemo(() => logsQuery.data ?? [], [logsQuery.data]);
   const entriesByDate = useMemo(() => {
     const map: Record<string, DayTimelogEntry[]> = {};
     for (const entry of allEntries) {
@@ -229,28 +223,31 @@ export function useDayTimelog() {
 
   // Approved leave over the days the calendar shows, so a day off reads as leave rather than as a missing log.
   const { user } = useAuth();
+  // Also cover the selected day: it can be in another month (a greyed cell, or after moving the calendar),
+  // and the "you are on leave" prompt before adding time needs its leave.
+  const selectedDay = selectedDate ? parseTimelogDate(selectedDate) : null;
+  const leaveFrom = selectedDay && selectedDay < monthStart ? selectedDay : monthStart;
+  const leaveTo = selectedDay && selectedDay > monthEnd ? selectedDay : monthEnd;
   const leaveRequests = useMyLeaveRequests(
     user?.email ?? "",
     true,
-    formatApiDateDmy(monthStart),
-    formatApiDateDmy(monthEnd),
+    formatApiDateDmy(leaveFrom),
+    formatApiDateDmy(leaveTo),
   );
-  const leaveByDate = useMemo(
-    () =>
-      leaveLabelsByDate(leaveRequests.rows, {
-        statusOf: requestFinalStatus,
-        parseDate: (value) => parseApiDate(value),
-        toKey: formatApiDate,
-      }),
-    [leaveRequests.rows],
-  );
+  const { leaveByDate, wfhByDate } = useMemo(() => {
+    const helpers = { statusOf: requestFinalStatus, parseDate: parseApiDate, toKey: formatApiDate };
+    return {
+      leaveByDate: leaveLabelsByDate(leaveRequests.rows, helpers),
+      wfhByDate: leaveLabelsByDate(leaveRequests.rows, helpers, true),
+    };
+  }, [leaveRequests.rows]);
 
   const calendar = useMemo(
-    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate),
-    [viewYear, viewMonth, entriesByDate, leaveByDate],
+    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate),
+    [viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate],
   );
 
-  const selectedDayEntries = dayLogsQuery.data ?? [];
+  const selectedDayEntries = useMemo(() => dayLogsQuery.data ?? [], [dayLogsQuery.data]);
   const selectedDateTotal = useMemo(
     () => selectedDayEntries.reduce((s, e) => s + e.hours, 0),
     [selectedDayEntries],
@@ -298,7 +295,8 @@ export function useDayTimelog() {
    * open Add-entry form (unlike selectDate, which is for calendar-cell clicks).
    */
   const changeEntryDate = useCallback((dateKey: string) => {
-    setSelectedDate(dateKey);
+    // The form's date picker sends dd/mm/yyyy; everything else here keys days as yyyy-mm-dd.
+    setSelectedDate(toIsoDateKey(dateKey));
   }, []);
 
   const goToMonth = useCallback((year: number, month: number) => {
@@ -537,6 +535,8 @@ export function useDayTimelog() {
     selectedDayEntries,
     selectedDateTotal,
     projectOptions,
+    maxEntryHours: optionsQuery.data?.max_entry_hours ?? DEFAULT_MAX_ENTRY_HOURS,
+    leaveByDate,
     reload,
     loading:
       (logsQuery.isFetching && !logsQuery.isPaused) ||

@@ -3230,6 +3230,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#traffic-directions-and-http-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Traffic directions and HTTP failures
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Traffic directions and HTTP failures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reading-4xx-and-5xx-responses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading 4xx and 5xx responses
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3808,6 +3836,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#traffic-directions-and-http-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Traffic directions and HTTP failures
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Traffic directions and HTTP failures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reading-4xx-and-5xx-responses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading 4xx and 5xx responses
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4195,6 +4251,98 @@ than a framework default.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="traffic-directions-and-http-failures">Traffic directions and HTTP failures<a class="headerlink" href="#traffic-directions-and-http-failures" title="Permanent link">&para;</a></h2>
+<p><strong>North–south traffic</strong> crosses the application boundary. The browser sends a same-origin request through the public ingress to Next.js. The HTTP response travels back to the browser. Requests from the backend to external providers also cross the boundary as outbound traffic.</p>
+<p><strong>East–west traffic</strong> runs between internal services. The Next.js backend-for-frontend (BFF) forwards the request to FastAPI. FastAPI checks the session, role, project and entry before accessing PostgreSQL over the internal data connection. A Python call from a route to a service or repository stays within the process. The scheduler runs in the backend and needs no browser request.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant U as Reviewer browser
+    participant B as Ingress and Next.js BFF
+    participant F as FastAPI
+    participant P as PostgreSQL
+    U-&gt;&gt;B: North–south · PUT /api/v1/timelog/status
+    B-&gt;&gt;F: East–west · forward session and decision
+    F-&gt;&gt;F: Validate remark and review scope
+    alt Invalid request or forbidden decision
+        F--&gt;&gt;B: 422 or 403
+    else Authorized decision
+        F-&gt;&gt;P: Lock entry and check current submission
+        P--&gt;&gt;F: Commit decision or report conflict
+        F--&gt;&gt;B: 200 or 409
+    end
+    B--&gt;&gt;U: North–south · return result
+    U-&gt;&gt;B: Refresh the affected week
+    B-&gt;&gt;F: East–west · GET /api/v1/timelog/team/calendar
+    F--&gt;&gt;B: Approved and pending hours by employee and day
+    B--&gt;&gt;U: Render updated week</code></pre>
+<h3 id="reading-4xx-and-5xx-responses">Reading 4xx and 5xx responses<a class="headerlink" href="#reading-4xx-and-5xx-responses" title="Permanent link">&para;</a></h3>
+<p>A <strong>4xx</strong> means the requested operation could not proceed with the supplied input, identity, permissions or resource state. A <strong>5xx</strong> means a server or upstream service could not complete the request. A gateway error can occur after a write committed. Check the stored decision before retrying any write.</p>
+<table>
+<thead>
+<tr>
+<th>HTTP status</th>
+<th>Example or likely cause</th>
+<th>Next step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400 Bad Request</td>
+<td>Week starts on Tuesday or the query month differs from the Monday</td>
+<td>Send the Monday and its year and month</td>
+</tr>
+<tr>
+<td>401 Unauthorized</td>
+<td>Missing or expired session</td>
+<td>Refresh the session or sign in again</td>
+</tr>
+<tr>
+<td>403 Forbidden</td>
+<td>Reviewer outside the project or escalation window</td>
+<td>Check the active role, employee and assignment</td>
+</tr>
+<tr>
+<td>404 Not Found</td>
+<td>Missing time log or unmatched route</td>
+<td>Verify the ID and path. An empty queue normally returns 200 with an empty list</td>
+</tr>
+<tr>
+<td>409 Conflict</td>
+<td>Someone already reviewed the entry</td>
+<td>Reload the entry and respect the recorded decision</td>
+</tr>
+<tr>
+<td>422 Unprocessable Entity</td>
+<td>Blank rejection reason or malformed date</td>
+<td>Correct the indicated field before submitting again</td>
+</tr>
+<tr>
+<td>429 Too Many Requests</td>
+<td>Rate limit reached</td>
+<td>Respect Retry-After when present and reduce request frequency</td>
+</tr>
+<tr>
+<td>500 Internal Server Error</td>
+<td>Unexpected server exception</td>
+<td>Record the request ID and investigate backend logs</td>
+</tr>
+<tr>
+<td>502 Bad Gateway</td>
+<td>Proxy received no valid upstream response</td>
+<td>Check the upstream address, connection and service logs</td>
+</tr>
+<tr>
+<td>503 Service Unavailable</td>
+<td>Temporary dependency failure or exhausted capacity</td>
+<td>Check readiness and retry safe reads with backoff</td>
+</tr>
+<tr>
+<td>504 Gateway Timeout</td>
+<td>Upstream response missed the gateway deadline</td>
+<td>Check latency and database locks, then verify persisted state</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Trace a failure</strong> by recording the method, path, time, status and request ID where available. Match the browser request with ingress and BFF logs, then the FastAPI request log (<code>rid</code>). If FastAPI has no corresponding request, check routing and proxy connectivity first. If the request reached FastAPI, inspect validation, permissions, transaction and dependency logs. Keep cookies, tokens and private remarks out of incident reports. The table includes possible gateway responses as well as application responses.</p>
 
 
 

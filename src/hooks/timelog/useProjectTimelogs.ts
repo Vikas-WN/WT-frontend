@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { hrmsService } from "@/services/hrms.service";
 import { formatApiDate as formatApiDateDmy, parseApiDate } from "@/utils/apiDate";
-import { formatApiDate as formatIsoDate, toIsoDateKey } from "@/utils/timelog/weekDates";
+import { formatApiDate as formatIsoDate, normalizeWeekStart, toIsoDateKey } from "@/utils/timelog/weekDates";
 import { normalizeProjectTimelogsData } from "@/utils/timelog/normalizeProjectTimelogs";
 import { normalizeDayTimelogEntries } from "@/utils/timelog/normalizeWeekSnapshot";
 import { timelogViewerRoles } from "@/utils/timelog/viewerRoles";
@@ -23,11 +23,10 @@ function unwrapData(response: unknown): unknown {
   return response;
 }
 
-function fullDataRange(): { startDmy: string; endDmy: string; startIso: string; endIso: string } {
-  const end = new Date();
-  end.setHours(0, 0, 0, 0);
-  const start = new Date(end);
-  start.setMonth(start.getMonth() - 6);
+function reviewRange(value?: string): { startDmy: string; endDmy: string; startIso: string; endIso: string } {
+  const start = normalizeWeekStart(parseApiDate(value ?? "") ?? new Date());
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
   return {
     startDmy: formatApiDateDmy(start),
     endDmy: formatApiDateDmy(end),
@@ -208,8 +207,8 @@ export function useProjectTimelogs(enabled: boolean) {
   // mount — so clicking a notification while already on this page works too.
   const link = readDeepLink(searchParams);
   const [appliedLinkKey, setAppliedLinkKey] = useState<string | null>(null);
-  const [fromDate, setFromDateState] = useState(() => link.range?.startDmy ?? fullDataRange().startDmy);
-  const [toDate, setToDateState] = useState(() => link.range?.endDmy ?? fullDataRange().endDmy);
+  const [fromDate, setFromDateState] = useState(() => reviewRange(link.range?.startDmy).startDmy);
+  const [toDate, setToDateState] = useState(() => reviewRange(link.range?.startDmy).endDmy);
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null);
   // Project the deep link is about. Kept separate from the accordion's
@@ -224,14 +223,14 @@ export function useProjectTimelogs(enabled: boolean) {
     setSelectedEmployee(link.employee);
     setFocusProject(link.project);
     if (link.range) {
-      setFromDateState(link.range.startDmy);
-      setToDateState(link.range.endDmy);
+      setFromDateState(reviewRange(link.range.startDmy).startDmy);
+      setToDateState(reviewRange(link.range.startDmy).endDmy);
     }
   }
 
   const filterRange = useMemo(() => rangeFromDates(fromDate, toDate), [fromDate, toDate]);
   const hasDateFilter = filterRange != null;
-  const activeRange = filterRange ?? fullDataRange();
+  const activeRange = filterRange ?? reviewRange();
   const rangeKey = hasDateFilter
     ? `${activeRange.startIso}:${activeRange.endIso}`
     : "all";
@@ -254,8 +253,11 @@ export function useProjectTimelogs(enabled: boolean) {
   );
 
   const pendingApprovals = useMemo(
-    () => projectsQuery.data?.pendingApprovals ?? [],
-    [projectsQuery.data]
+    () => (projectsQuery.data?.pendingApprovals ?? []).filter((item) => {
+      const day = toIsoDateKey(item.log_date);
+      return day >= activeRange.startIso && day <= activeRange.endIso;
+    }),
+    [projectsQuery.data, activeRange.startIso, activeRange.endIso]
   );
 
   const expandedEmployees = useMemo(() => {

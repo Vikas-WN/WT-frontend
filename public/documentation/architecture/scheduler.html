@@ -4127,7 +4127,7 @@
 <p>Despite its name, <code>app/api/jobs.py</code> serves <code>GET /api/v1/jobs</code>, the list of open <strong>referral job openings</strong> (<code>JobService.list_active_jobs</code>). It has nothing to do with scheduled jobs. All scheduler triggers are in <code>app/api/scheduler.py</code>.</p>
 </div>
 <h2 id="startup-and-configuration">Startup and configuration<a class="headerlink" href="#startup-and-configuration" title="Permanent link">&para;</a></h2>
-<p><code>app/main.py</code> <code>on_startup</code> runs migrations, telemetry, role seeding and master-data seeding, and then starts the scheduler as its <strong>last</strong> step if <code>ENABLE_SCHEDULER</code> is true:</p>
+<p><code>app/main.py</code> <code>on_startup</code> runs migrations, telemetry, role seeding and master-data seeding, and then starts the scheduler as its <strong>last</strong> step when enabled. Local development can run just the escalation job:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># app/main.py (simplified)</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">enable_scheduler</span><span class="p">:</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">configured_tz</span> <span class="o">=</span> <span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">scheduler_timezone</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
@@ -4135,8 +4135,10 @@
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">if</span> <span class="n">configured_tz</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"UTC"</span><span class="p">,</span> <span class="s2">"ETC/UTC"</span><span class="p">,</span> <span class="s2">"GMT"</span><span class="p">}</span> <span class="ow">and</span> <span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"UTC"</span><span class="p">:</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">scheduler_tz</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span>   <span class="c1"># and log a warning</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">start_scheduler</span><span class="p">(</span><span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="n">scheduler_tz</span><span class="p">)</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">log_startup</span><span class="p">(</span><span class="s2">"background scheduler DISABLED (ENABLE_SCHEDULER=false) — no cron jobs will run"</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">elif</span> <span class="n">settings</span><span class="o">.</span><span class="n">enable_timelog_escalation_only</span><span class="p">:</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">start_scheduler</span><span class="p">(</span><span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">app_timezone</span><span class="p">,</span> <span class="n">timelog_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">else</span><span class="p">:</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">log_startup</span><span class="p">(</span><span class="s2">"background scheduler DISABLED (ENABLE_SCHEDULER=false) — no cron jobs will run"</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>on_shutdown</code> calls <code>stop_scheduler()</code>, which calls <code>shutdown(wait=False)</code>. A job that is running at that moment is not waited for.</p>
 <table>
@@ -4151,7 +4153,12 @@
 <tr>
 <td><code>ENABLE_SCHEDULER</code></td>
 <td><code>true</code></td>
-<td><code>false</code> registers no jobs at all. Startup logs <code>background scheduler DISABLED</code>. Tests force it to <code>false</code> (<code>tests/conftest.py</code>).</td>
+<td>Enables the full schedule, including time-log escalation.</td>
+</tr>
+<tr>
+<td><code>ENABLE_TIMELOG_ESCALATION_ONLY</code></td>
+<td><code>false</code></td>
+<td>When the full schedule is disabled, enable only the time-log escalation job. Both switches off means no jobs.</td>
 </tr>
 <tr>
 <td><code>APP_TIMEZONE</code></td>
@@ -4316,7 +4323,7 @@
 <td><code>deallocate_daily</code></td>
 <td>daily 00:00:12</td>
 <td><code>deallocate_expired_allocations</code>: marks active allocations whose end date has passed as inactive, removes the project manager role they granted, recomputes the person's talent-pool allocation.</td>
-<td>Each deallocated employee (<code>PROJECT_DEALLOCATION</code>, names the project)</td>
+<td>Each deallocated employee (<code>PROJECT_DEALLOCATION</code>, names the project); none for talent pool (BENCH) rows</td>
 <td>In-app + companion email</td>
 </tr>
 <tr>
@@ -4397,11 +4404,11 @@
 <td>Email digest + one in-app <code>ALLOCATION_ENDING_REMINDER</code> per allocation as the dedup marker</td>
 </tr>
 <tr>
-<td><code>timelog_auto_approve_24h</code></td>
-<td>weekdays, 09:00 to 19:30 every :00 and :30</td>
-<td><code>auto_approve_stale_submitted_timelogs_digest</code>: approves <code>SUBMITTED</code> timelogs older than 24 h (up to 500 per run) through <code>approve_if_submitted</code>, so a row a manager already decided is not touched or announced.</td>
-<td>Each affected employee, <strong>one</strong> <code>TIMELOG_APPROVED</code> per run listing every project and date</td>
-<td>In-app + companion email</td>
+<td><code>timelog_escalation</code></td>
+<td>Every day at :00 and :30</td>
+<td><code>escalate_submitted_timelogs</code></td>
+<td>In-app review digest at 48 hours for Suresh and Harsha and at 96 hours for admins. Status stays submitted.</td>
+<td>In-app digest</td>
 </tr>
 <tr>
 <td><code>training_deadline_reminder_daily</code></td>
@@ -4420,7 +4427,7 @@
 <tr>
 <td><code>timelog_defaults_every_3_days</code></td>
 <td>Monday and Thursday 10:00</td>
-<td><code>send_timelog_gap_reminders</code>: Active / Serving Notice people with a non-bench allocation who logged less than expected over the last 3 weekdays. Expected is 8 h per working day, minus holidays on their own holiday calendar, days before joining, and approved Leave / Optional / Comp-off (half day = 4 h). The id is historical, kept so the lease and run history continue.</td>
+<td><code>send_timelog_gap_reminders</code>: Active / Serving Notice people with a non-bench allocation who submitted less than expected on any of the last 3 weekdays covered by an active allocation. WFH is a working day. Drafts, rejected entries and overtime on other days cannot cover gaps. Expected is 8 h per working day, minus holidays on their own holiday calendar, days before joining, and approved Leave / Optional / Comp-off (half day = 4 h). The id is historical, kept so the lease and run history continue.</td>
 <td>Each person who is short</td>
 <td>In-app <code>NO_TIME_LOGS</code> only (deliberately not a companion type)</td>
 </tr>
@@ -4596,7 +4603,7 @@
 <tr>
 <td><code>send_timelog_defaults_notifications</code></td>
 <td>Replaced by <code>send_timelog_gap_reminders</code></td>
-<td>Did not account for holidays, approved leave or joining date. Still reachable through <code>GET /api/v1/notify/timelogs/</code> (see below).</td>
+<td>Delegates to the same daily gap rules through <code>GET /api/v1/notify/timelogs/</code> (see below).</td>
 </tr>
 <tr>
 <td><code>remind_leave_approval</code></td>
@@ -4617,11 +4624,6 @@
 <td><code>send_birthday_wishes</code></td>
 <td>Replaced by <code>send_birthday_wishes_once</code></td>
 <td>Could wish twice on a restart or manual run.</td>
-</tr>
-<tr>
-<td><code>auto_approve_stale_submitted_timelogs</code></td>
-<td>Replaced by the <code>_digest</code> version</td>
-<td>One notification per timelog row.</td>
 </tr>
 <tr>
 <td><code>remind_hr_to_close_past_review_windows</code></td>
@@ -4653,12 +4655,12 @@
 <tbody>
 <tr>
 <td><strong>One digest per recipient</strong></td>
-<td><code>remind_leave_approval_digest</code> (one per manager), <code>remind_allocation_ending_digest</code> (one per manager, one for HR), <code>auto_approve_stale_submitted_timelogs_digest</code> (one per employee per run), <code>send_skill_rating_reminder_digest</code> (one per HR/Admin), <code>LearningService.send_mandatory_deadline_reminder_digests</code> (own + team in one).</td>
+<td><code>remind_leave_approval_digest</code> (one per manager), <code>remind_allocation_ending_digest</code> (one per manager, one for HR), <code>escalate_submitted_timelogs</code> (one per reviewer per stage per run), <code>send_skill_rating_reminder_digest</code> (one per HR/Admin), <code>LearningService.send_mandatory_deadline_reminder_digests</code> (own + team in one).</td>
 <td><code>deallocate_daily</code> sends one notification per ended allocation, so someone with two allocations ending the same day gets two.</td>
 </tr>
 <tr>
 <td><strong>Weekdays / working hours</strong></td>
-<td><code>day_of_week="mon-fri"</code> on the reminder, auto-approve and LOP-report jobs; <code>hour="9-19"</code> on timelog auto-approval; reminders fire between 09:00 and 10:30.</td>
+<td><code>day_of_week="mon-fri"</code> on the reminder, auto-approve and LOP-report jobs; time-log escalation runs around the clock; reminders fire between 09:00 and 10:30.</td>
 <td><code>exit_interview_reminder_daily</code> and <code>pulse_auto_reminders_daily</code> run every day including weekends (Pulse only acts on 2 days a month, which can fall on a weekend). Birthday, welcome and internship jobs are daily on purpose (exact-date events).</td>
 </tr>
 <tr>
@@ -4673,7 +4675,7 @@
 </tr>
 <tr>
 <td><strong>Dedup</strong></td>
-<td>Notification rows double as "already sent" markers: <code>exists_for_receiver_sender_type_between</code> (leave digest per IST day, internship per day, Pulse close every 3 days, training per day), <code>exists_allocation_ending_reminder</code> (per manager and allocation), <code>exists_exit_interview_reminder_today</code>, existing <code>BIRTHDAY_WISH</code> today, any existing <code>WELCOME</code>. <code>approve_if_submitted</code> only reports rows this run moved. Pulse uses a claimed 12-hour cooldown. Plus the lease for multiple instances.</td>
+<td>Notification rows double as "already sent" markers: <code>exists_for_receiver_sender_type_between</code> (leave digest per IST day, internship per day, Pulse close every 3 days, training per day), <code>exists_allocation_ending_reminder</code> (per manager and allocation), <code>exists_exit_interview_reminder_today</code>, existing <code>BIRTHDAY_WISH</code> today, any existing <code>WELCOME</code>. Time-log escalation records each delivery in <code>timelog_escalations</code>. Pulse uses a claimed 12-hour cooldown. Plus the lease for multiple instances.</td>
 <td>Manual run-all skips the lease, so dedup relies on these markers only.</td>
 </tr>
 <tr>
@@ -4691,7 +4693,7 @@
     N2 --&gt; N3["01:15 purge chat, 01:20 purge analytics, 01:30 notification_cleanup"]
     N3 --&gt; M0["08:30 on the 1st: monthly_lop_summary_to_hr"]
     M0 --&gt; M1["09:00 internship_completion, birthday_wishes, allocation_ending (Mon-Fri)"]
-    M1 --&gt; M2["09:00 to 19:30 every 30 min (Mon-Fri): timelog_auto_approve_24h"]
+    M1 --&gt; M2["Every day at :00 and :30, timelog_escalation"]
     M1 --&gt; M3["09:15 joining_day_welcome"]
     M3 --&gt; M4["09:30 on the 1st: skill_rating_reminder_monthly"]
     M4 --&gt; M5["09:45 training_deadline_reminder (Mon-Fri)"]
@@ -4725,7 +4727,7 @@
 <tr>
 <td><code>GET /api/v1/notify/timelogs/</code></td>
 <td><code>ROLE_ADMIN</code> <strong>and</strong> the raw <code>Authorization</code> header must equal <code>ADMIN_BOOTSTRAP_KEY</code> (403 if the key is unset). Not blocked in prod.</td>
-<td>Runs the legacy <code>send_timelog_defaults_notifications</code> (no holiday or leave awareness). How a caller supplies both a session and that header is not verified; the session would have to come from the cookie.</td>
+<td>Runs the same holiday-aware daily checks as the scheduled reminder. How a caller supplies both a session and that header is not verified; the session would have to come from the cookie.</td>
 </tr>
 <tr>
 <td><code>POST /api/v1/project/wk-sync</code> (<code>app/api/project.py</code>)</td>

@@ -34,6 +34,35 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-21-01",
+    releasedOn: "2026-12-21",
+    title: "Shorter time-log entries and a monthly team view",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "One entry can cover up to 3 hours",
+        description:
+          "Log any time of day, but split longer work into entries of 3 hours or less, for example 09:00–12:00 and 12:00–14:30. Admins can change the limit in Settings.",
+      },
+      {
+        area: "Team time",
+        title: "See the whole month at once",
+        description: "Switch between Week and Month on the team calendar. Select a name to see that person's entries for the period.",
+      },
+      {
+        area: "Team time",
+        title: "Approve a whole week in one go",
+        description:
+          "Anyone with time waiting for review has an amber Review button next to their weekly total. Open it, check the entries, then choose Approve week or Reject week.",
+      },
+      {
+        area: "Reports",
+        title: "Choosing a project picks its people",
+        description: "In Export report, ticking a project now ticks everyone on it, so you can see exactly who the PDF covers.",
+      },
+    ],
+  },
+  {
     id: "2026-12-13-01",
     releasedOn: "2026-12-13",
     title: "Leave for 1.5 days, 2.5 days and more",
