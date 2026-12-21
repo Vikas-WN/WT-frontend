@@ -169,21 +169,34 @@ export function GuidePageClient() {
               {meta.subtitle}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-1.5 self-start sm:self-auto"
-            disabled={exporting || !handbookChapters.length}
-            onClick={() => void handleDownloadPdf()}
-          >
-            {exporting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <FileDown className="size-4" />
-            )}
-            {meta.downloadLabel}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/documentation/" aria-label="Open WebTrak documentation" />}
+              className="gap-1.5"
+            >
+              <ArrowUpRight className="size-4" />
+              Documentation
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={exporting || !handbookChapters.length}
+              onClick={() => void handleDownloadPdf()}
+            >
+              {exporting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileDown className="size-4" />
+              )}
+              {meta.downloadLabel}
+            </Button>
+          </div>
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
