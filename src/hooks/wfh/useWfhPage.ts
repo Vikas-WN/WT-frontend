@@ -10,6 +10,7 @@ import { ApiError } from "@/api/error";
 import { hrmsService } from "@/services/hrms.service";
 import { useAuth } from "@/context/AuthContext";
 import { useMyLeaveRequests } from "@/hooks/leave/useMyLeaveRequests";
+import { useRequestSend } from "@/hooks/requests/useRequestSend";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import { useWfhRequestActions } from "@/hooks/wfh/useWfhRequestActions";
 import { LEAVE_QUERY_ROOT } from "@/constants/leaveQueryKeys";
@@ -104,7 +105,10 @@ export function useWfhPage() {
     }
   }, []);
 
+  const { freshIds, waiting, prepare, sent } = useRequestSend(sortedRows, tab === "view");
   const actions = useWfhRequestActions({
+    onSubmit: prepare,
+    onSubmitted: sent,
     form,
     setForm,
     editingRequestId,
@@ -165,7 +169,9 @@ export function useWfhPage() {
     requiresClientApproval,
     routesToHr,
     actions,
+    requestWaiting: waiting,
     history: {
+      freshIds,
       rows: sortedRows,
       loading: requestsQ.isFetching,
       sortId,

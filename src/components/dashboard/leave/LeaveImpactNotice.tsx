@@ -42,9 +42,10 @@ export function LeaveImpactNotice({
             : `Your balance doesn't cover these ${n(data.leave_days)}, so they would be Loss of Pay.`;
   return (
     <div
+      key={lop ? "lop" : "covered"}
       role="status"
       className={cn(
-        "mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm",
+        "wt-notice-in mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm",
         lop
           ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
           : "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"

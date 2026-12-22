@@ -108,6 +108,11 @@ import {
   resolveEmployeeNamesByEmail,
 } from "@/utils/compOff/resolveEmployeeDisplayNames";
 import { fireConfetti } from "@/lib/confetti";
+import { morphRequestIntoForm } from "@/lib/entryMorph";
+import { useListGlide } from "@/hooks/requests/useListGlide";
+import { useRequestSend } from "@/hooks/requests/useRequestSend";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { CompOffCoin } from "@/components/dashboard/leave/request-motion/CompOffCoin";
 
 function todayYmd(): string {
   return formatApiDate(new Date());
@@ -329,6 +334,11 @@ export function CompOffPageClient({
   const viewPagination = useClientPagination(filteredMyRequests, {
     resetKeys: [myRequestsFrom, myRequestsTo],
   });
+  /** The earn request just sent, on its way from the form to History. */
+  const requestSend = useRequestSend(myRequests, compOffSubTab === "view");
+  const historyRef = useListGlide<HTMLTableSectionElement>(
+    `${actionLoading}:${viewPagination.pageItems.map(requestRowId).join()}`
+  );
   const teamPaginated = useClientPagination(teamRequests, {
     resetKeys: [teamFilters.from, teamFilters.to, teamFilters.flow],
   });
@@ -898,6 +908,8 @@ export function CompOffPageClient({
     setSelectedManagerEmails([]);
     setSelectedAdditionalManagerEmails([]);
     setEditingRequestId("");
+    // An edited earn request is withdrawn and sent again, so it arrives as a new one.
+    requestSend.sent();
     void loadMyRequests().catch(() => undefined);
     void loadBalanceAndGrants();
   }
@@ -919,16 +931,18 @@ export function CompOffPageClient({
     ).trim();
     const primary = pickManagerEmailList(row, "primary");
     const secondary = pickManagerEmailList(row, "secondary");
-    setEditingRequestId(requestId);
-    setEarnForm({
-      worked_date: workedDate || "",
-      project_code: projectCode,
-      manager_comp_off_email: primary[0] ?? "",
-      comments,
+    void morphRequestIntoForm(requestId, () => {
+      setEditingRequestId(requestId);
+      setEarnForm({
+        worked_date: workedDate || "",
+        project_code: projectCode,
+        manager_comp_off_email: primary[0] ?? "",
+        comments,
+      });
+      setSelectedManagerEmails(primary);
+      setSelectedAdditionalManagerEmails(secondary);
+      setCompOffSubTab("apply");
     });
-    setSelectedManagerEmails(primary);
-    setSelectedAdditionalManagerEmails(secondary);
-    setCompOffSubTab("apply");
   }
 
   function clearEarnEdit() {
@@ -1039,18 +1053,18 @@ export function CompOffPageClient({
           <Tabs value={compOffSubTab} onValueChange={(v) => setCompOffSubTab(v as "apply" | "view")} orientation="horizontal">
             <TabsList variant="line" className="w-full justify-start border-b border-wt-border/80">
               <TabsTrigger value="apply">Apply for Compensation Off</TabsTrigger>
-              <TabsTrigger value="view">History</TabsTrigger>
+              <TabsTrigger value="view" data-request-target data-waiting={requestSend.waiting || undefined}>History</TabsTrigger>
             </TabsList>
 
             <TabsContent value="apply" className="pt-6">
-              <div className="space-y-4">
+              <div className="space-y-4" data-request-form>
                 {/* Balance Card */}
                 <div className="bg-muted/40 rounded-xl p-6 shadow-sm">
                   <div className="flex items-center justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Clock className="size-3.5" />Comp Off Balance</p>
                       <p className="text-3xl font-bold text-foreground mt-1">
-                        {displayBalance}{" "}
+                        <AnimatedNumber value={displayBalance} decimals={Number.isInteger(displayBalance) ? 0 : 1} />{" "}
                         <span className="text-lg font-normal text-muted-foreground">
                           unit{displayBalance === 1 ? "" : "s"}
                         </span>
@@ -1106,7 +1120,8 @@ export function CompOffPageClient({
                       max={todayYmd()}
                     />
                   </div>
-                </div>
+                    <CompOffCoin worked={parseApiDate(earnForm.worked_date)} ready={Boolean(earnForm.project_code.trim() && parseApiDate(earnForm.worked_date))} />
+                  </div>
 
                 {/* Managers + Comments */}
                 <div className="bg-muted/40 rounded-xl p-6 space-y-4 shadow-sm">
@@ -1160,12 +1175,14 @@ export function CompOffPageClient({
                         !selectedAdditionalManagerEmails.length ||
                         !earnForm.comments.trim()
                       }
-                      onClick={() =>
-                        runAction(
+                      data-request-send
+                      onClick={() => {
+                        requestSend.prepare();
+                        void runAction(
                           compOffEarnActionLabel(editingRequestId ? "update" : "submit"),
                           submitEarn
-                        )
-                      }
+                        );
+                      }}
                     >
                       {actionLoading
                         ? editingRequestId
@@ -1238,7 +1255,7 @@ export function CompOffPageClient({
                       <TableHead className="font-semibold px-3 text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody ref={historyRef}>
                     {viewPagination.pageItems.length ? (
                       viewPagination.pageItems.map((row, idx) => {
                         const id = requestRowId(row);
@@ -1266,7 +1283,7 @@ export function CompOffPageClient({
                               String(pickRowField(row, "request_to_date", "requestToDate") ?? "")
                             );
                         return (
-                          <TableRow key={`${id || idx}`} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
+                          <TableRow key={`${id || idx}`} data-leave-request-id={id || undefined} data-fresh={requestSend.freshIds.includes(id) || undefined} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
                             <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
                               {String(
                                 pickRowField(row, "employee_name", "employeeName") ??
@@ -1286,7 +1303,7 @@ export function CompOffPageClient({
                               {days}
                             </TableCell>
                             <TableCell className="px-3 py-2.5 whitespace-nowrap">
-                              <RequestStatusBadge status={status} />
+                              <span className="wt-request-status inline-block"><RequestStatusBadge status={status} /></span>
                             </TableCell>
                             <TableCell className="px-3 py-2.5 text-right">
                               {canEditOrRevoke ? (

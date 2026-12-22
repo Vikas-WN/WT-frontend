@@ -2176,6 +2176,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#motion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status-lifecycle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3903,6 +3914,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#motion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status-lifecycle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4155,6 +4177,60 @@
 <li><strong>Comp-off earn</strong>: one unit per approved worked day, valid 60 days from the worked date. Usage is whole days only, counted as calendar days, needs enough unexpired units, and cannot be half-day.</li>
 <li><strong>Auto-approval is off.</strong> With <code>LEAVE_AUTO_APPROVE_ENABLED=false</code> (the default) Leave/WFH stays Pending until someone decides. When enabled, a 30-minute weekday job approves requests pending for 24 hours.</li>
 </ol>
+<h2 id="motion">Motion<a class="headerlink" href="#motion" title="Permanent link">&para;</a></h2>
+<p>The three request forms picture what is being asked for, and show where the request goes. Nothing plays until the server has accepted the change, and a refused request plays nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>What happens</th>
+<th>Code (<code>src/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Picking leave dates</td>
+<td>Each day fills in; weekends and holidays stay empty; the sun moves to the last day taken. Past 14 days the rest is a count. The balance bar marks the part the request would use, from the leave-impact preview.</td>
+<td><code>components/dashboard/leave/request-motion/LeaveDayStrip.tsx</code>, <code>hooks/leave/useLeavePlan.ts</code>, <code>LeaveBalanceSummary.tsx</code></td>
+</tr>
+<tr>
+<td>Picking a WFH day</td>
+<td>The house moves to that day of the week. One of its two windows lights up for a half day, both for a full day.</td>
+<td><code>request-motion/WfhWeekScene.tsx</code></td>
+</tr>
+<tr>
+<td>Earning comp-off</td>
+<td>The day worked turns over into a <strong>+1</strong> coin once the day and project are both chosen.</td>
+<td><code>request-motion/CompOffCoin.tsx</code></td>
+</tr>
+<tr>
+<td>Sending or saving</td>
+<td>A copy of the picture and dates flies from the button to <strong>My requests</strong> (leave) or the <strong>History</strong> tab (WFH, comp-off), then its row is highlighted. A dot stays on <strong>History</strong> until the row has been seen.</td>
+<td><code>lib/requestFlight.ts</code>, <code>hooks/requests/useRequestSend.ts</code></td>
+</tr>
+<tr>
+<td>Editing</td>
+<td>The request's row grows into the form, and the page scrolls to it.</td>
+<td><code>morphRequestIntoForm</code> in <code>lib/entryMorph.ts</code></td>
+</tr>
+<tr>
+<td>Deleting, sorting</td>
+<td>The other rows glide to their new places.</td>
+<td><code>hooks/requests/useListGlide.ts</code></td>
+</tr>
+<tr>
+<td>Approving or rejecting</td>
+<td>The new status is stamped, and green or red washes over the row.</td>
+<td><code>hooks/requests/useDecisionStamp.ts</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The day count uses the server's figure when there is one, because the page may not have next year's holidays.</li>
+<li>An edited comp-off earn request is withdrawn and sent again, so it arrives as a new request.</li>
+<li>With reduced motion on (in the system or in the app), every change is immediate.</li>
+<li>The rules are pure functions in <code>utils/requests/</code>, tested by <code>scripts/tests/requestMotion.test.mjs</code>. The styles are in the last section of <code>app/globals.css</code>.</li>
+</ul>
 <h2 id="status-lifecycle">Status lifecycle<a class="headerlink" href="#status-lifecycle" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>stateDiagram-v2
     state "Pending" as PENDING

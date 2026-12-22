@@ -15,11 +15,13 @@ const decimalsOf = (hours: number) => (Number.isInteger(hours) ? 0 : 1);
 type Props = {
   days: CalendarDayInfo[];
   selectedDate: string | null;
+  /** The day whose submit is being played. */
+  waveDate: string | null;
   onSelectDate: (dateKey: string) => void;
 };
 
 /** The chosen week in one line: hours submitted, and a small bar for each day that also opens it. */
-export function WeekGlance({ days, selectedDate, onSelectDate }: Props) {
+export function WeekGlance({ days, selectedDate, waveDate, onSelectDate }: Props) {
   const totals = weekTotals(days);
   const complete = totals.usual > 0 && totals.submitted >= totals.usual;
   return (
@@ -51,12 +53,13 @@ export function WeekGlance({ days, selectedDate, onSelectDate }: Props) {
             <button
               key={index}
               type="button"
+              data-wave={waveDate === day.dateKey || undefined}
               disabled={day.isFuture}
               aria-pressed={selectedDate === day.dateKey}
               aria-label={COPY.dayLabel(longDate(day.date), logged)}
               onClick={() => onSelectDate(day.dateKey)}
               className={cn(
-                "group flex min-w-9 flex-1 flex-col items-center gap-1.5 rounded-xl px-1 py-1.5 transition-colors duration-[var(--wt-duration)]",
+                "wt-week-day group flex min-w-9 flex-1 flex-col items-center gap-1.5 rounded-xl px-1 py-1.5 transition-colors duration-[var(--wt-duration)]",
                 "enabled:hover:bg-wt-surface-2 disabled:cursor-default",
                 selectedDate === day.dateKey && "bg-[var(--wt-brand-soft)] enabled:hover:bg-[var(--wt-brand-soft)]"
               )}

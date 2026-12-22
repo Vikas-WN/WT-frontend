@@ -1,5 +1,6 @@
 "use client";
 
+import { morphRequestIntoForm } from "@/lib/entryMorph";
 import { REQUEST_REVERSAL_COPY } from "@/constants/requestReversal";
 import { useCallback } from "react";
 
@@ -23,6 +24,10 @@ import {
 } from "@/utils/userRequest";
 
 export interface WfhRequestActionsParams {
+  /** Runs before the request is sent, while the form is still filled in. */
+  onSubmit: () => void;
+  /** Runs once the server has accepted it. */
+  onSubmitted: (updatedId: string) => void;
   form: LeaveRequestFormState;
   setForm: (next: LeaveRequestFormState | ((prev: LeaveRequestFormState) => LeaveRequestFormState)) => void;
   editingRequestId: string;
@@ -55,6 +60,8 @@ export interface WfhRequestActions {
  */
 export function useWfhRequestActions(params: WfhRequestActionsParams): WfhRequestActions {
   const {
+    onSubmit,
+    onSubmitted,
     form,
     setForm,
     editingRequestId,
@@ -72,6 +79,7 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
   } = params;
 
   const submit = useCallback(() => {
+    onSubmit();
     void runAction(userRequestActionLabel("WFH", editingRequestId ? "update" : "submit"), async () => {
       const fromDate = normalizeToApiDate(form.request_from_date.trim());
       const toDate = fromDate;
@@ -110,6 +118,7 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
       setManagerEmails([]);
       setAdditionalRecipientEmails([]);
       setEditingRequestId("");
+      onSubmitted(editingRequestId);
       try {
         await reloadRequests();
       } catch {
@@ -118,6 +127,8 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
       invalidateBalance();
     });
   }, [
+    onSubmit,
+    onSubmitted,
     runAction,
     editingRequestId,
     form,
@@ -145,22 +156,24 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
       }
       const rowType = String(row.request_type ?? row.requestType ?? "WFH");
       const fromDate = String(row.request_from_date ?? row.requestFromDate ?? "");
-      setForm({
-        request_from_date: fromDate,
-        request_to_date: fromDate,
-        request_type: rowType,
-        comments: String(row.comments ?? ""),
-        is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
-        client_approval: false,
-      });
-      setManagerEmails(pickManagerEmailList(row, "primary"));
       const requestId = resolveUserRequestId(row);
       if (!requestId) {
         showErrorToast(WFH_ERRORS.missingRequestId);
         return;
       }
-      setEditingRequestId(requestId);
-      setViewTab("request");
+      void morphRequestIntoForm(requestId, () => {
+        setForm({
+          request_from_date: fromDate,
+          request_to_date: fromDate,
+          request_type: rowType,
+          comments: String(row.comments ?? ""),
+          is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
+          client_approval: false,
+        });
+        setManagerEmails(pickManagerEmailList(row, "primary"));
+        setEditingRequestId(requestId);
+        setViewTab("request");
+      });
     },
     [setForm, setManagerEmails, setEditingRequestId, setViewTab]
   );

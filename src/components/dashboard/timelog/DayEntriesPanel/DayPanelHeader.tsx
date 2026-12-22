@@ -14,6 +14,7 @@ type Props = {
   usualHours: number;
   summary: ReturnType<typeof summarizeDay>;
   addDisabled: boolean;
+  waving: boolean;
   onAdd: () => void;
 };
 
@@ -23,13 +24,13 @@ function statusLine(usualHours: number, loggedHours: number): string {
   return loggedHours < usualHours ? COPY.toGo(usualHours - loggedHours) : COPY.readyToSubmit;
 }
 
-export function DayPanelHeader({ selectedDate, usualHours, summary, addDisabled, onAdd }: Props) {
+export function DayPanelHeader({ selectedDate, usualHours, summary, addDisabled, waving, onAdd }: Props) {
   const date = parseApiDate(selectedDate);
   const isToday = date?.toDateString() === new Date().toDateString();
   const shares = fillShares(summary, usualHours);
   return (
     <div className="flex items-center gap-4">
-      <HoursRing submitted={shares.approved + shares.pending} draft={shares.draft} complete={summary.complete}>
+      <HoursRing submitted={shares.approved + shares.pending} draft={shares.draft} complete={summary.complete} waving={waving}>
         <span className="font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight text-wt-text">
           <AnimatedNumber value={summary.loggedHours} decimals={Number.isInteger(summary.loggedHours) ? 0 : 1} />h
         </span>
