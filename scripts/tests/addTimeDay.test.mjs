@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { addMinutes, buildDayTimeline, findOverlap, lastEndTime, quickDurations } from "../../src/utils/timelog/dayTimeline.ts";
+import { countedEntries, isEmployeeTimelogEditable, isTimelogDraft, remarkLabel } from "../../src/utils/timelog/employeeEditability.ts";
 import { summarizeDay } from "../../src/utils/timelog/daySummary.ts";
 import { fillShares, trimWeeks, usualHours, weekInView, weekTotals } from "../../src/utils/timelog/weekProgress.ts";
 
@@ -82,4 +83,28 @@ test("a day is complete once enough is submitted and nothing is left in drafts",
   assert.equal(summarizeDay([...rows, { status: "DRAFT", hours: 1 }], 8).complete, false);
   assert.equal(summarizeDay(rows, 0).complete, false);
   assert.equal(summarizeDay([{ status: "REJECTED", hours: 8 }], 8).complete, false);
+});
+
+test("a rejected entry can be corrected but not deleted; waiting and approved ones are locked", () => {
+  const allowed = (status) => [isEmployeeTimelogEditable(status), isTimelogDraft(status)];
+  assert.deepEqual(allowed("DRAFT"), [true, true]);
+  assert.deepEqual(allowed("rejected"), [true, false]);
+  assert.deepEqual(allowed("SUBMITTED"), [false, false]);
+  assert.deepEqual(allowed("APPROVED"), [false, false]);
+});
+
+test("a rejected entry leaves its time free and is counted as something to fix", () => {
+  const rows = [
+    { ...entry(1, "11:30", "12:30"), status: "REJECTED", hours: 1 },
+    { ...entry(2, "10:15", "11:15"), status: "APPROVED", hours: 1 },
+  ];
+  assert.equal(findOverlap("11:30", "12:30", countedEntries(rows)), null);
+  assert.equal(findOverlap("10:30", "11:00", countedEntries(rows))?.id, 2);
+  assert.equal(summarizeDay(rows, 8).rejectedCount, 1);
+});
+
+test("a remark on a corrected entry reads as an earlier one until the next decision", () => {
+  assert.equal(remarkLabel("REJECTED"), "Remark:");
+  assert.equal(remarkLabel("DRAFT"), "Earlier remark:");
+  assert.equal(remarkLabel("SUBMITTED"), "Earlier remark:");
 });

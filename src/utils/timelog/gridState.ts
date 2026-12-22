@@ -1,4 +1,4 @@
-import { isEmployeeTimelogEditable } from "@/utils/timelog/employeeEditability";
+import { isTimelogDraft } from "@/utils/timelog/employeeEditability";
 
 export type TimelogGridRow = {
   clientKey: string;
@@ -70,7 +70,7 @@ export function gridRowsFromWeekSnapshot(snapshot: TimelogWeekSnapshot | null, d
 }
 
 export function isTimelogCellEditable(status?: string): boolean {
-  return isEmployeeTimelogEditable(status);
+  return isTimelogDraft(status);
 }
 
 export function isRowMetadataEditable(row: TimelogGridRow, dayKeys: string[]): boolean {
