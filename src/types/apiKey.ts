@@ -16,6 +16,15 @@ export type AppKeyResponse = {
   updated_at: string;
   created_by: CreatedByBrief | null;
   roles: string[];
+  last_used_ip: string | null;
+  /** False: the key only works on /api/v1/integrations. */
+  full_api_access: boolean;
+  last_full_access_use_at: string | null;
+  /** Empty: any address. */
+  allowed_ips: string[];
+  last_denied_at: string | null;
+  last_denied_ip: string | null;
+  rate_limit_per_minute: number;
 };
 
 export type AppKeyCreatedResponse = AppKeyResponse & {
@@ -41,6 +50,9 @@ export type UpdateAppKeyRequest = {
   name?: string;
   description?: string | null;
   expires_at?: string | null;
+  allowed_ips?: string[];
+  rate_limit_per_minute?: number;
+  full_api_access?: boolean;
 };
 
 export type UpdateAppKeyRolesRequest = {

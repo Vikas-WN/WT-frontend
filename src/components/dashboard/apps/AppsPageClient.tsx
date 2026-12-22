@@ -25,6 +25,8 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
+import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
+import { formatApiDateDisplay } from "@/utils/apiDate";
 import { formatRoleLabel } from "@/utils/roles";
 import {
   useAppsList,
@@ -38,13 +40,6 @@ import { RevokeAppDialog } from "@/components/dashboard/apps/RevokeAppDialog";
 import type { AppKeyResponse } from "@/types/apiKey";
 
 const PAGE_SIZE = 20;
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString();
-}
 
 export function AppsPageClient() {
   const router = useRouter();
@@ -207,12 +202,15 @@ export function AppsPageClient() {
                       <WtStatusBadge tone={app.is_active ? "success" : "neutral"}>
                         {app.is_active ? "Active" : "Revoked"}
                       </WtStatusBadge>
+                      {app.is_active && app.full_api_access ? (
+                        <WtStatusBadge tone="warning">{APP_ACCESS_COPY.fullAccessBadge}</WtStatusBadge>
+                      ) : null}
                     </TableCell>
-                    <TableCell>{formatDate(app.created_at)}</TableCell>
+                    <TableCell>{formatApiDateDisplay(app.created_at)}</TableCell>
                     <TableCell>
                       {app.created_by?.name ?? app.created_by?.email ?? "—"}
                     </TableCell>
-                    <TableCell>{formatDate(app.last_used_at)}</TableCell>
+                    <TableCell>{formatApiDateDisplay(app.last_used_at)}</TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
                         <Button

@@ -2802,6 +2802,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Authentication">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-key-can-reach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a key can reach
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4002,6 +4019,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Authentication">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-key-can-reach" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a key can reach
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4398,9 +4432,37 @@
 </tr>
 </tbody>
 </table>
+<h3 id="what-a-key-can-reach">What a key can reach<a class="headerlink" href="#what-a-key-can-reach" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Rule</th>
+<th>When it is broken</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Routes</strong></td>
+<td>Only <code>/api/v1/integrations/*</code>.</td>
+<td>403</td>
+</tr>
+<tr>
+<td><strong>Addresses</strong></td>
+<td>If the Admin listed allowed IP addresses or ranges, calls must come from one of them.</td>
+<td>403</td>
+</tr>
+<tr>
+<td><strong>Rate</strong></td>
+<td>120 requests a minute per key, unless the Admin set another limit.</td>
+<td>429 with <code>Retry-After</code></td>
+</tr>
+</tbody>
+</table>
+<p>Admins set these on <strong>Admin → Apps → (the app) → Access</strong>. If your application has a fixed outgoing address, send it to the Admin with your request for a key. A key with an IP list must call the <strong>backend host</strong> directly: through the web app's origin, every call appears to come from the web server.</p>
 <div class="admonition warning">
-<p class="admonition-title">A key works on more than <code>/integrations/*</code></p>
-<p>An app key is treated like a user holding its roles. A key with <code>ROLE_HR</code> can also call any other <code>/api/v1</code> route that HR may call, including writes such as allocations. Issue integration keys with the minimum roles, one key per consuming application, so a leaked key can be revoked without affecting others.</p>
+<p class="admonition-title">Keys issued before 22 December 2026</p>
+<p>These keep <strong>Full API access</strong> (every route their roles allow) and a limit of 600 a minute, so nothing stops working. The Access tab shows when each one last called a route outside <code>/integrations/*</code>. Move those calls to this API, then have the Admin turn full access off.</p>
 </div>
 <p>Session cookies and user JWTs are <strong>not</strong> accepted on <code>/integrations/*</code> (401). The legacy <code>wtint_</code> token is covered <a href="#legacy-allocation-token-wtint_">below</a>.</p>
 <h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
@@ -4460,7 +4522,7 @@
 </ol>
 <p>Using the previous run's start time (not the largest <code>updated_at</code> you saw) means a record changed while you were paging is picked up next run. Upserts make the small overlap harmless. Run a full sync (no <code>updatedSince</code>) occasionally, e.g. weekly.</p>
 <h3 id="rate-and-polling">Rate and polling<a class="headerlink" href="#rate-and-polling" title="Permanent link">&para;</a></h3>
-<p>There is no enforced rate limit today, but please stay under about <strong>60 requests a minute</strong> per key and poll no more often than every 5 minutes. On 429, 502, 503 or 504, back off exponentially (1s, 2s, 4s…, capped at 60s) and honour <code>Retry-After</code> when present.</p>
+<p>Each key may make <strong>120 requests a minute</strong> by default (an Admin can change it per key), counted per calendar minute across all WebTrak servers. Beyond that you get 429 with <code>Retry-After</code>. Poll no more often than every 5 minutes. On 429, 502, 503 or 504, honour <code>Retry-After</code> when present, otherwise back off exponentially (1s, 2s, 4s…, capped at 60s).</p>
 <h3 id="request-ids">Request ids<a class="headerlink" href="#request-ids" title="Permanent link">&para;</a></h3>
 <p>Send <code>X-Request-ID</code> (8–64 characters of <code>A-Z a-z 0-9 _ -</code>) to trace a call. WebTrak echoes it, or creates one, in the <code>x-request-id</code> response header. Quote it when reporting a problem; server errors also include it in the message as <code>(Ref: &lt;id&gt;)</code>.</p>
 <h3 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h3>
@@ -4483,9 +4545,9 @@
 </tr>
 <tr>
 <td><a href="#403-forbidden">403</a></td>
-<td>The key is valid but lacks <code>ROLE_HR</code>, or <code>ROLE_INTEGRATION_STAFFING_WRITE</code> for staffing requests</td>
+<td>The key is valid but lacks a role, or it is used on another route or from an address not on its list</td>
 <td>No</td>
-<td>Ask an Admin to add the role to the key</td>
+<td>Read <code>detail</code>; ask an Admin to change the key</td>
 </tr>
 <tr>
 <td><a href="#404-not-found">404</a></td>
@@ -4506,6 +4568,12 @@
 <td>Fix the field named in <code>fields</code> / <code>detail</code></td>
 </tr>
 <tr>
+<td><a href="#429-too-many-requests">429</a></td>
+<td>The key made more calls this minute than its limit</td>
+<td>Yes, after <code>Retry-After</code> seconds</td>
+<td>Slow down; ask an Admin if the limit is too low</td>
+</tr>
+<tr>
 <td><a href="#500-internal-server-error">500</a></td>
 <td>Unexpected server error</td>
 <td>Yes, with back-off</td>
@@ -4519,7 +4587,7 @@
 </tr>
 </tbody>
 </table>
-<p><code>400</code> and <code>429</code> are not returned by the integration endpoints today, but handle them anyway: treat 400 like 422 and 429 like 503. Behind a proxy or load balancer you may also see <code>502</code> or <code>504</code> with a non-JSON body; retry those like 503.</p>
+<p><code>400</code> is not returned by the integration endpoints today, but handle it like 422. Behind a proxy or load balancer you may also see <code>502</code> or <code>504</code> with a non-JSON body; retry those like 503.</p>
 <p><strong>Body shapes</strong></p>
 <table>
 <thead>
@@ -4530,7 +4598,7 @@
 </thead>
 <tbody>
 <tr>
-<td>401, 403, 404, 409</td>
+<td>401, 403, 404, 409, 429</td>
 <td><code>{"detail": "&lt;sentence&gt;"}</code></td>
 </tr>
 <tr>
@@ -4555,10 +4623,11 @@
 <p><img alt="401: revoked, expired or mistyped key" src="../assets/integration-errors/401-bad-key.png" /></p>
 <p><strong>What to do:</strong> check that the header is exactly <code>Authorization: Bearer wtak_…</code> with no quotes or spaces in the key, and that you are calling the environment the key was issued for (keys are per environment). If it still fails, the key was probably revoked, expired or rotated; ask an Admin to check <strong>Admin → Apps</strong>. Do not retry.</p>
 <h4 id="403-forbidden">403 Forbidden<a class="headerlink" href="#403-forbidden" title="Permanent link">&para;</a></h4>
-<p>The key is valid but its roles do not allow the call.</p>
+<p>The key is valid but may not make this call: a role is missing, the route is outside the integration API, or the address is not on the key's list.</p>
 <p><img alt="403: key without ROLE_HR" src="../assets/integration-errors/403-role.png" /></p>
 <p><img alt="403: staffing request without the write permission" src="../assets/integration-errors/403-write.png" /></p>
-<p><strong>What to do:</strong> ask an Admin to add <code>ROLE_HR</code> (all integration endpoints) or <code>ROLE_INTEGRATION_STAFFING_WRITE</code> (creating staffing requests) to the key on <strong>Admin → Apps → Roles</strong>. The change applies from the next request; the key itself stays the same.</p>
+<p><img alt="403: address not on the key's list" src="../assets/integration-errors/403-ip.png" /></p>
+<p><strong>What to do:</strong> ask an Admin to add <code>ROLE_HR</code> (all integration endpoints) or <code>ROLE_INTEGRATION_STAFFING_WRITE</code> (creating staffing requests) to the key on <strong>Admin → Apps → Roles</strong>. For an address error, send the Admin your outgoing IP address; they add it on the <strong>Access</strong> tab. The change applies from the next request; the key itself stays the same.</p>
 <h4 id="404-not-found">404 Not Found<a class="headerlink" href="#404-not-found" title="Permanent link">&para;</a></h4>
 <p>The id in the path does not exist (or, for projects, is an internal system project).</p>
 <p><img alt="404: unknown employee" src="../assets/integration-errors/404-employee.png" /></p>
@@ -4576,6 +4645,10 @@
 <p><img alt="422: invalid request body (value out of range and an unknown field)" src="../assets/integration-errors/422-body.png" /></p>
 <p><img alt="422: date window too long" src="../assets/integration-errors/422-range.png" /></p>
 <p><strong>What to do:</strong> fix the request; sending it again unchanged returns the same error. Common causes: dates not in <code>YYYY-MM-DD</code>, <code>from</code> after <code>to</code>, <code>size</code> over 100, <code>page</code> below 1, <code>allocated_percent</code> outside 1–100, <code>end_date</code> in the past, or an extra field in a staffing request body.</p>
+<h4 id="429-too-many-requests">429 Too Many Requests<a class="headerlink" href="#429-too-many-requests" title="Permanent link">&para;</a></h4>
+<p>The key used up its requests for this minute. The call was not carried out.</p>
+<p><img alt="429: over the key's limit" src="../assets/integration-errors/429-rate.png" /></p>
+<p><strong>What to do:</strong> wait the number of seconds in <code>Retry-After</code>, then continue. Send requests one at a time with <code>size=100</code>. If a normal sync does not fit, ask an Admin to raise the key's limit. As with 503, the header is dropped if you call through the web app's origin; wait 60 seconds in that case.</p>
 <h4 id="500-internal-server-error">500 Internal Server Error<a class="headerlink" href="#500-internal-server-error" title="Permanent link">&para;</a></h4>
 <p>Something failed inside WebTrak. The request may or may not have been applied; for <code>POST /staffing-requests</code>, retrying with the same <code>Idempotency-Key</code> is safe.</p>
 <p><img alt="500: unexpected server error" src="../assets/integration-errors/500-server.png" /></p>

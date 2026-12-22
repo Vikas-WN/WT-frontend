@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ASSIGNABLE_APP_ROLES } from "@/constants/appKeyRoles";
+import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
+import { INTEGRATION_APP_ROLES } from "@/constants/appKeyRoles";
+import { apiDateToInputValue } from "@/utils/apiDate";
 import { formatRoleLabel } from "@/utils/roles";
 import type { AppKeyResponse } from "@/types/apiKey";
 
@@ -46,7 +48,7 @@ export function AppFormDialog({
     if (!open) return;
     setName(initial?.name ?? "");
     setDescription(initial?.description ?? "");
-    setExpiresAt(initial?.expires_at ? initial.expires_at.slice(0, 10) : "");
+    setExpiresAt(apiDateToInputValue(initial?.expires_at ?? ""));
     setRoles(initial?.roles ?? []);
   }, [open, initial]);
 
@@ -126,10 +128,10 @@ export function AppFormDialog({
           <div className="space-y-2">
             <Label>Roles</Label>
             <p className="text-xs text-wt-text-muted">
-              Endpoints check the caller&apos;s roles — grant only what this key needs. ROLE_ADMIN is not assignable to keys.
+              {APP_ACCESS_COPY.createHint}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {ASSIGNABLE_APP_ROLES.map((role) => {
+              {INTEGRATION_APP_ROLES.map((role) => {
                 const checked = roles.includes(role);
                 return (
                   <label
