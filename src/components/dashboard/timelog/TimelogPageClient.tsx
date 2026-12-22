@@ -40,7 +40,7 @@ import { isOffboardedUserStatus } from "@/utils/userStatus";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { TASK_CATEGORY_LABELS } from "@/utils/timelog/categories";
 import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
-import { isManagerTimelogDecisionActionable } from "@/utils/timelog/employeeEditability";
+import { isManagerTimelogDecisionActionable, remarkLabel } from "@/utils/timelog/employeeEditability";
 import {
   formatApiDate,
   parseApiDate,
@@ -469,9 +469,7 @@ export function TimelogPageClient() {
                 ? {
                     ...entry,
                     status,
-                    manager_comment:
-                      remark ||
-                      entry.manager_comment,
+                    manager_comment: remark || null,
                   }
                 : entry
             )
@@ -872,7 +870,7 @@ export function TimelogPageClient() {
                                         entry.manager_comment
                                       }
                                     >
-                                      Remark:{" "}
+                                      {remarkLabel(entry.status)}{" "}
                                       {
                                         entry.manager_comment
                                       }

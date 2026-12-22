@@ -80,7 +80,6 @@ export function AddTimeWorkspace({ timelog, doj }: Props) {
           dayEntries={timelog.selectedDayEntries}
           projectOptions={timelog.projectOptions}
           actionLoading={timelog.actionLoading}
-          dayTotalHours={timelog.selectedDateTotal}
           maxEntryHours={timelog.maxEntryHours}
           selectedDate={selectedDate ?? ""}
           onDateChange={guard.requestDateChange}

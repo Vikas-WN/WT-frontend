@@ -34,6 +34,25 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-22-03",
+    releasedOn: "2026-12-22",
+    title: "Fix a rejected time log and send it back",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "Correct it instead of starting again",
+        description:
+          "When a manager rejects an entry, open that day and choose Fix & resubmit. Your manager's remark stays in view while you correct it, and Resubmit sends it back for approval.",
+      },
+      {
+        area: "Time logs",
+        title: "Rejected time no longer blocks the slot",
+        description:
+          "You can log other work at the time of a rejected entry. Before, WebTrak said it overlapped.",
+      },
+    ],
+  },
+  {
     id: "2026-12-22-02",
     releasedOn: "2026-12-22",
     title: "A new way to add your time",

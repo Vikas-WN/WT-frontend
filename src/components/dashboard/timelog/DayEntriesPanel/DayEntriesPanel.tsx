@@ -29,6 +29,9 @@ function EmptyDay() {
 export function DayEntriesPanel(props: DayEntriesPanelProps) {
   const { selectedDate, entries, usualHours, loading, actionLoading, error, projectOptions } = props;
   const summary = summarizeDay(entries, usualHours);
+  const toFix = summary.rejectedCount > 0
+    ? <span className="wt-fade-up text-sm font-medium text-rose-700 dark:text-rose-400">{COPY.toFix(summary.rejectedCount)}</span>
+    : null;
   return (
     <section className={cn(CONTENT_CARD_CLASS, "flex flex-col")}>
       <div className="shrink-0 space-y-5 p-5">
@@ -48,13 +51,13 @@ export function DayEntriesPanel(props: DayEntriesPanelProps) {
       </div>
       {!loading && entries.length ? (
         <div className="flex min-h-15 shrink-0 items-center justify-between gap-3 border-t border-wt-border px-5 py-3">
-          <span className="text-sm text-wt-text-muted">{COPY.entries(entries.length)}</span>
+          {toFix && summary.draftCount > 0 ? toFix : <span className="text-sm text-wt-text-muted">{COPY.entries(entries.length)}</span>}
           {summary.draftCount > 0 ? (
             <Button variant="brand" size="sm" type="button" disabled={actionLoading} onClick={props.onSubmit} title={COPY.submitHint}>
               {actionLoading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
               {actionLoading ? COPY.submitting : COPY.submit(summary.draftCount)}
             </Button>
-          ) : <span className="wt-fade-up text-sm font-medium text-wt-text">{COPY.submitted}</span>}
+          ) : toFix ?? <span className="wt-fade-up text-sm font-medium text-wt-text">{COPY.submitted}</span>}
         </div>
       ) : null}
     </section>

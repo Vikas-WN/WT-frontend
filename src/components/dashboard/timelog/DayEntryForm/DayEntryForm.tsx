@@ -10,6 +10,8 @@ import {
 import { ADD_TIME_COPY } from "@/constants/addTimelog";
 import { useDayEntryForm } from "@/hooks/timelog/useDayEntryForm";
 import { cn } from "@/lib/utils";
+import { isRejectedTimelog } from "@/utils/timelog/employeeEditability";
+import { ManagerRemark } from "../ManagerRemark";
 import type { DayEntryFormProps } from "./DayEntryForm.types";
 import { EntryWhenSection } from "./EntryWhenSection";
 import { EntryWorkSection } from "./EntryWorkSection";
@@ -19,6 +21,7 @@ const COPY = ADD_TIME_COPY.form;
 /** Add or edit one entry. A centred dialog; on phones it rises from the bottom edge. */
 export function DayEntryForm(props: DayEntryFormProps) {
   const state = useDayEntryForm(props);
+  const fixing = isRejectedTimelog(props.entry?.status);
   const locked = state.busy || props.actionLoading;
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -52,9 +55,10 @@ export function DayEntryForm(props: DayEntryFormProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className={MODAL_HEADER_CLASS}>
-          <h2 id="day-entry-form-title" className={SECTION_TITLE_CLASS}>{state.isNew ? COPY.addTitle : COPY.editTitle}</h2>
+          <h2 id="day-entry-form-title" className={SECTION_TITLE_CLASS}>{state.isNew ? COPY.addTitle : fixing ? COPY.fixTitle : COPY.editTitle}</h2>
         </div>
         <div className={cn(MODAL_BODY_CLASS, "space-y-5")}>
+          {props.entry ? <ManagerRemark status={props.entry.status} remark={props.entry.manager_comment} /> : null}
           <EntryWhenSection
             state={state}
             entry={props.entry}
@@ -74,7 +78,7 @@ export function DayEntryForm(props: DayEntryFormProps) {
           </Button>
           <Button variant="brand" size="sm" type="button" disabled={state.busy} onClick={state.handleSaveAndSubmit}>
             {state.pendingSubmit ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-            {state.pendingSubmit ? COPY.submitting : COPY.submit}
+            {state.pendingSubmit ? COPY.submitting : fixing ? COPY.resubmit : COPY.submit}
           </Button>
         </div>
       </div>
