@@ -4213,17 +4213,12 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <tr>
 <td>Refresh token</td>
 <td>7 days</td>
-<td>Rotated on <code>POST /auth/refresh</code>; the client refreshes silently on 401</td>
+<td>Rotated on <code>POST /auth/refresh</code>; the client refreshes silently on 401. A just-replaced token is accepted again for 60 s, or later if the replacement was never used</td>
 </tr>
 <tr>
 <td>Inactivity timeout</td>
 <td>240 min</td>
 <td>The client pings <code>/auth/activity</code>; idle sessions are ended on refresh</td>
-</tr>
-<tr>
-<td>Absolute max</td>
-<td>168 h</td>
-<td>Backstop for abandoned tabs</td>
 </tr>
 </tbody>
 </table>

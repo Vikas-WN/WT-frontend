@@ -3949,6 +3949,13 @@ than the individual bugs: most new bugs are a new instance of an old class.</p>
 <td>Documented status contract (doc 01 §4)</td>
 </tr>
 <tr>
+<td>INC-34</td>
+<td>People signed out of the PWA and web app well before 4 idle hours</td>
+<td>Refresh tokens were strictly single use. If the reply was lost (phone locked, app suspended, network change) or two tabs refreshed together, the browser kept a dead token. <code>/login</code> also never renewed a valid session</td>
+<td>A replaced token is honoured for 60 s, or later while its replacement is unused (<code>may_reuse_rotated_token</code>); <code>/login</code> resumes quietly; refusals are logged</td>
+<td><code>tests/test_refresh_token_reuse.py</code></td>
+</tr>
+<tr>
 <td>INC-32</td>
 <td>(Found in load testing, Nov 2026, not yet seen by users) Under overload, active employees signed out with "Your account is inactive"</td>
 <td>Role lookup failing on a DB pool timeout is handled as "inactive" (fail closed) and returns 403 <code>account_inactive</code>, which the frontend treats as deactivation</td>

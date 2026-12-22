@@ -10,14 +10,17 @@ import React, {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { type AuthUser, fetchMe, fetchRoles, refreshSession, logout as authLogout, recordSessionActivity, initAuthClient } from "@/lib/auth";
+import { type AuthUser, fetchMe, fetchRoles, refreshSession, logout as authLogout, recordSessionActivity, initAuthClient, attemptTokenRefresh } from "@/lib/auth";
 import { normalizeRoles, pickPrimaryPortalRole } from "@/utils/roles";
 import { clearStoredPersona, getStoredPersona, setStoredPersona } from "@/utils/persona";
 import {
   clearSessionTiming,
+  isMarkedSignedOut,
+  markSignedOut,
   persistSessionTiming,
   useSessionTimeout,
 } from "@/hooks/useSessionTimeout";
+import { useResumeWhenReachable } from "@/hooks/useResumeWhenReachable";
 import {
   SESSION_INACTIVITY_MS,
   SESSION_REFRESH_INTERVAL_MS,
@@ -72,6 +75,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 function applyAuthenticatedUser(freshUser: AuthUser): AuthUser {
   const normalized = { ...freshUser, roles: normalizeRoles(freshUser.roles ?? []) };
   persistSessionTiming();
+  markSignedOut(false);
   return normalized;
 }
 
@@ -92,6 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [idleWarningMinutes, setIdleWarningMinutes] = useState<number | null>(null);
   const didInitialRefresh = useRef(false);
   const timeoutHandled = useRef(false);
+  /** The server could not be reached on /login, so whether the session is still valid is unknown. */
+  const resumePending = useRef(false);
   const userRef = useRef<AuthUser | null>(null);
   const extendSessionRef = useRef<() => void>(() => undefined);
 
@@ -196,8 +202,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const bootstrap = useCallback(async (): Promise<AuthUser | null> => {
     setStatus("loading");
+    const onLogin = pathname?.startsWith("/login") ?? false;
     try {
-      const me = await fetchMe();
+      let me = await fetchMe();
+      // Someone can land on /login with a session that is still valid: a phone waking up without a network, or a
+      // bookmark, once the 30-minute access token has lapsed. Renew it quietly instead of asking them to sign in.
+      // attemptTokenRefresh never signs anyone out, so a refusal here cannot start a refresh -> logout loop.
+      if (!me && onLogin && !isMarkedSignedOut()) {
+        const renewed = await attemptTokenRefresh();
+        resumePending.current = renewed === "unavailable";
+        if (renewed === true) me = await fetchMe();
+      }
       if (me) {
         const normalized = applyAuthenticatedUser(me);
         setRawUser(normalized);
@@ -208,11 +223,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* fall through below */
     }
-    // No valid access-token session. On /login there is nothing to recover, so
-    // do NOT rotate tokens — that caused the refresh -> 401 -> logout loop.
+    // On /login the quiet renewal above was the only attempt: show the sign-in form.
     // On protected routes, try a single refresh to recover a still-valid refresh
     // session (sliding sessions after the short-lived access token expires).
-    if (pathname?.startsWith("/login")) {
+    if (onLogin) {
       clearSessionTiming();
       setRawUser(null);
       setAllRoles([]);
@@ -223,8 +237,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return refresh();
   }, [pathname, refresh, syncRolesAndPersona]);
 
+  useResumeWhenReachable(resumePending, bootstrap);
+
   const logout = useCallback(async () => {
     const email = rawUser?.email;
+    markSignedOut(true);
     try {
       await authLogout();
     } finally {
@@ -246,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const wasSignedIn = userRef.current != null || status === "authenticated";
       timeoutHandled.current = true;
       setIdleWarningMinutes(null);
+      markSignedOut(true);
       try {
         await authLogout();
       } catch {
