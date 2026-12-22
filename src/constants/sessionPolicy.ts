@@ -19,6 +19,13 @@ export const SESSION_REFRESH_INTERVAL_MS = 25 * 60 * 1000;
  */
 export const SESSION_STORAGE_LAST_ACTIVITY = "wt.lastActivityAt";
 
+/**
+ * Set when this browser signs out (by choice or by the idle timer), cleared on the next sign-in. The login page
+ * silently resumes a session that is still valid; this stops it undoing a sign-out the server never heard about
+ * (e.g. the person was offline).
+ */
+export const SESSION_STORAGE_SIGNED_OUT = "wt.signedOut";
+
 export const SESSION_IDLE_WARNING_MS = 5 * 60 * 1000;
 
 export type SessionLogoutReason = "idle" | "expired" | "server" | "inactive";

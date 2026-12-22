@@ -4347,6 +4347,10 @@
 <td><code>true</code> once rotated, logged out, idled out or force-revoked</td>
 </tr>
 <tr>
+<td><code>rotated_at</code></td>
+<td>When a refresh replaced this token. Cleared when the session is ended on purpose, so a replaced token can never revive it.</td>
+</tr>
+<tr>
 <td><code>user_id</code></td>
 <td>FK to <code>users</code></td>
 </tr>
@@ -4466,17 +4470,49 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title">There is no maximum session age</p>
-<p>Earlier versions had an absolute cap, which signed people out mid-workday. The code now states that inactivity is the only reason a session ends (<code>_session_failure</code> in the refresh repository). Some leftovers still exist: <code>session_max_hours</code> fields, the <code>expired</code> logout reason and the copy <code>"Your session has expired after 8 hours"</code> in <code>oauthErrorMessages</code> (<code>src/lib/auth.ts</code>). They are kept for older backends, and current backend code never produces them.</p>
+<p>Earlier versions had an absolute cap, which signed people out mid-workday. The code now states that inactivity is the only reason a session ends (<code>_session_failure</code> in the refresh repository). Some leftovers still exist: <code>session_max_hours</code> fields and the <code>expired</code> logout reason. They are kept for older backends, and current backend code never produces them.</p>
 </div>
 <h2 id="refresh-rotation-and-single-flight">Refresh: rotation and single flight<a class="headerlink" href="#refresh-rotation-and-single-flight" title="Permanent link">&para;</a></h2>
 <p><code>POST /api/v1/auth/refresh</code> reads the <code>tokenId</code> and <code>refreshToken</code> cookies and calls <code>RefreshTokenRepository.rotate_valid_token</code>. That call runs in <strong>one transaction</strong>:</p>
 <ol>
-<li>It finds the row by <code>token_id</code> and by the hash of the secret, where <code>revoked = false</code>. If no row matches, or the row has expired, the response is <code>401 "Invalid refresh session."</code>.</li>
+<li>It finds the row by <code>token_id</code> and by the hash of the secret, and locks it, so simultaneous refreshes take turns. If no row matches, the row has expired, or it was revoked and may not be reused (see below), the response is <code>401 "Invalid refresh session."</code>.</li>
 <li>If the user can no longer log in, the row is revoked and the response is <code>403 account_inactive</code>.</li>
 <li>If the row is idle for 4 h or more, it is revoked and the response is <code>401 session_idle_timeout</code>.</li>
-<li>Otherwise the old row is revoked and a new row is inserted. The new row gets a new <code>token_id</code> and secret, keeps the same <code>session_started_at</code>, and sets <code>last_activity_at</code> to now. Its expiry slides to 7 days from now.</li>
+<li>Otherwise the old row is revoked, stamped with <code>rotated_at</code>, and a new row is inserted. The new row gets a new <code>token_id</code> and secret, keeps the same <code>session_started_at</code>, and sets <code>last_activity_at</code> to now. Its expiry slides to 7 days from now.</li>
 <li>Revoked rows of this user that expired more than 30 days ago are purged.</li>
 </ol>
+<p><strong>Reusing a replaced token.</strong> The browser does not always receive the replacement: two tabs refresh together, or the reply is lost because the phone locked, the PWA was suspended or the network changed. Refusing the old token then signed people out long before 4 hours. <code>may_reuse_rotated_token</code> (<code>app/domain/session_policy.py</code>) therefore accepts it again:</p>
+<table>
+<thead>
+<tr>
+<th>Presented token</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replaced up to 60 s ago (<code>REFRESH_REUSE_GRACE_SECONDS</code>)</td>
+<td>Renewed</td>
+</tr>
+<tr>
+<td>Replaced earlier, and nobody has used the session since</td>
+<td>Renewed; the replacement that never arrived is revoked</td>
+</tr>
+<tr>
+<td>Replaced earlier, and the replacement is in use</td>
+<td><code>401</code>: it is stale or stolen</td>
+</tr>
+<tr>
+<td>Session ended by logout, role change or the device cap</td>
+<td><code>401</code>, immediately</td>
+</tr>
+<tr>
+<td>Replaced 4 h or more ago</td>
+<td><code>401 session_idle_timeout</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every refusal is logged as <code>Refresh refused: &lt;reason&gt;</code> with the user id, never the token.</p>
 <p>The new tokens come back in the body and as cookies. The BFF route deliberately <strong>does not clear cookies on a failed refresh</strong>: a concurrent refresh may have just renewed the session.</p>
 <pre class="mermaid"><code>sequenceDiagram
     autonumber
@@ -4504,6 +4540,7 @@
 <li>A 403 <code>Insufficient role</code> never triggers a refresh, because that used to cause a refresh storm.</li>
 <li>The original request is retried <strong>once</strong> (<code>__isRetry</code>).</li>
 </ul>
+<p>On <code>/login</code>, the app makes one quiet refresh attempt if the access token has lapsed, so someone who lands there with a valid session goes straight in. If the server cannot be reached, it tries again once the browser is back online or the app returns to the front (<code>useResumeWhenReachable</code>). It skips all of this when this browser signed out (<code>wt.signedOut</code> in localStorage).</p>
 <p><code>GET /api/v1/auth/me</code> checks the session without rotating anything. The app calls it on mount instead of refreshing (<code>fetchMe</code>, 12 s timeout).</p>
 <h2 id="activity-pings">Activity pings<a class="headerlink" href="#activity-pings" title="Permanent link">&para;</a></h2>
 <p><code>POST /api/v1/auth/activity</code> → <code>AuthService.record_activity</code> → <code>touch_activity(token_id)</code>. The call sets <code>last_activity_at</code> to now and slides <code>expires_at</code>. If the session is already idle, it revokes the row and returns <code>401 session_idle_timeout</code>. Only idle or expired 401s from this endpoint force a client sign-out (<code>recordSessionActivity</code>).</p>
@@ -4519,11 +4556,11 @@
     participant A as FastAPI
     participant D as PostgreSQL
     B-&gt;&gt;N: POST /api/v1/auth/logout
-    N-&gt;&gt;A: POST /api/v1/auth/logout with tokenId, accessToken, email cookies
+    N-&gt;&gt;A: POST /api/v1/auth/logout with tokenId, accessToken cookies
     alt tokenId present
-        A-&gt;&gt;D: revoke this refresh_tokens row only
+        A-&gt;&gt;D: end this sign-in (all tokens with its session_started_at)
     else no tokenId
-        A-&gt;&gt;D: revoke all rows of the user from JWT sub or email cookie
+        A-&gt;&gt;D: revoke all rows of the user from the signed JWT sub
     end
     A--&gt;&gt;N: 200 LoggedOut Successfully
     N--&gt;&gt;B: 200 and all auth cookies cleared</code></pre>
