@@ -2104,6 +2104,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-time-logs-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add time logs workspace
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3887,6 +3898,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-time-logs-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add time logs workspace
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-it-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4138,7 +4160,7 @@
 </tr>
 <tr>
 <td>Holidays on the <strong>My time logs</strong> calendar</td>
-<td>Each person sees the holidays of the calendar they follow (the one on their profile, else COMPANY; <code>GET /holiday-calendars/mine</code>). Mandatory holidays are amber with the holiday's name; optional ones are outlined and read “Optional: …”. With no calendar uploaded, none are shown</td>
+<td>Each person sees the holidays of the calendar they follow (the one on their profile, else COMPANY; <code>GET /holiday-calendars/mine</code>). Mandatory holidays are red with the holiday's name; optional ones are outlined and read “Optional: …”. With no calendar uploaded, none are shown</td>
 </tr>
 <tr>
 <td>Adding an entry on a mandatory holiday (the person's holiday calendar), a full day of approved leave or a weekend</td>
@@ -4168,6 +4190,37 @@
 </table>
 <p><strong>Team time</strong> shows the WFH tag alongside hours. A working day with no approved or pending hours shows <strong>0h</strong> and WFH. A zero on the current day is provisional. Upcoming WFH days are shown as planned locations. Managers see only their permitted projects.</p>
 <p><strong>Reminders and reports answer different questions.</strong> The reminder lists each date and the hours still to submit across projects. It checks the last three weekdays before today and links to the earliest gap. The monthly PDF marks a completed working day missing only when it has no submitted or approved entry. Four submitted hours on an eight-hour day therefore clear the PDF’s missing-day flag but leave a four-hour reminder. WFH is never a reason to skip a date in either calculation. Partial submissions are allowed.</p>
+<h2 id="add-time-logs-workspace">Add time logs workspace<a class="headerlink" href="#add-time-logs-workspace" title="Permanent link">&para;</a></h2>
+<p>The week, the month and the chosen day stay on screen together. The day panel sits beside the calendar when the content area is at least 62rem wide and below it otherwise; picking a day then scrolls to the panel. Side by side, both cards are always the same height (the calendar sets it) and the entries scroll inside the panel.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Week strip</td>
+<td>Hours submitted (approved and pending) out of the usual hours for that week, hours still in drafts, and one bar per day that opens the day</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td>Approved hours in green, pending in indigo, drafts in amber, holidays in red, leave in blue. The bar along the bottom of a day fills towards its usual hours. In narrow cells the icon replaces the word; screen readers always get the full text</td>
+</tr>
+<tr>
+<td>Day panel</td>
+<td>A ring with the day's hours, a timeline of its entries, the entries themselves, and <strong>Submit n drafts</strong>. "Day complete" needs the usual hours submitted and no drafts left; until then it shows the hours to go. Entry cards share one layout: long project and task names are shortened (hover for the full name), descriptions are always shown in full</td>
+</tr>
+<tr>
+<td>Entry form</td>
+<td>Date and times first, drawn on the day's timeline as they change. One-tap lengths (never above the admin's cap) and <strong>Continue from</strong> the day's last entry. Turns red when the entry is over the cap or overlaps another one</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Usual hours</strong> are a guide on screen, not a rule: 8 on a weekday, 4 on approved half-day leave, and 0 on a weekend, mandatory holiday, full-day leave or before the joining date (<code>usualHours</code> in <code>src/utils/timelog/weekProgress.ts</code>). They do not look at allocations, so someone on the bench still sees "of 8h". Rejected entries count towards nothing. Reminders use the backend's own calculation.</p>
+<p><strong>Motion</strong> (last section of <code>src/app/globals.css</code>) shows what changed: hours fill, the month slides the way you moved, a new entry arrives highlighted, a deleted one fades. It is CSS only, uses the app's easing tokens, and is switched off for people who prefer reduced motion. Entrances never leave a <code>transform</code> behind, because that would misplace dialogs.</p>
+<p>The logic has unit tests in <code>scripts/tests/addTimeDay.test.mjs</code>.</p>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Frontend</label><label for="__tabbed_1_2">Backend</label></div>
 <div class="tabbed-content">
@@ -4182,7 +4235,7 @@
 <tbody>
 <tr>
 <td><code>/dashboard/timelog</code></td>
-<td><strong>My time logs</strong>. Month calendar plus a day panel, or a paged table of all entries. A <code>?date=DD/MM/YYYY&amp;project=CODE</code> deep link opens a specific day.</td>
+<td><strong>My time logs</strong>. The <strong>Add time logs</strong> workspace (week strip, month calendar and the chosen day), or a paged table of all entries. A <code>?date=DD/MM/YYYY&amp;project=CODE</code> deep link opens a specific day.</td>
 </tr>
 <tr>
 <td><code>/dashboard/timelog/team</code></td>
@@ -4200,7 +4253,7 @@
 </table>
 <p>All four routes render <code>src/components/dashboard/timelog/TimelogPageClient.tsx</code>, which picks the tab from the path. Key parts:</p>
 <ul>
-<li><code>MyWeeklyTimesheet.tsx</code> with <code>TimelogCalendar</code>, <code>DayEntriesPanel</code>, <code>DayEntryForm</code> and <code>TimelogTable</code> (employee side, driven by <code>src/hooks/timelog/useDayTimelog.ts</code>).</li>
+<li><code>MyWeeklyTimesheet.tsx</code> switches between <code>TimelogTable</code> and <code>AddTimeWorkspace.tsx</code> (employee side, driven by <code>src/hooks/timelog/useDayTimelog.ts</code>). The workspace holds <code>WeekGlance</code>, <code>TimelogCalendar</code>, <code>DayEntriesPanel</code> and the <code>DayEntryForm</code> dialog (state in <code>useDayEntryForm.ts</code>). See <a href="#add-time-logs-workspace">Add time logs workspace</a>.</li>
 <li><code>ProjectTimelogPanel</code>, <code>EntryReviewSidePanel</code>, <code>ApprovalRemarkModal</code> (manager side, <code>useProjectTimelogs.ts</code>).</li>
 <li><code>TeamTimeCalendar.tsx</code>, <code>TeamTimeToolbar.tsx</code>, <code>TeamTimeDetails.tsx</code> and <code>TimelogReportDialog.tsx</code> (<code>useTeamTimeCalendar.ts</code>, <code>useTimelogReportOptions.ts</code>); <code>ReviewActions.tsx</code> and <code>EntryDecisionButtons.tsx</code> for day/week and per-entry decisions (<code>useTimelogReview.ts</code>, <code>useTimelogEntryDecision.ts</code>).</li>
 <li><code>EscalatedTimeLogs.tsx</code> on <code>/dashboard/timelog</code> (escalated entries for the designated reviewers and Admins).</li>

@@ -215,7 +215,8 @@ export function SearchableSelectCombobox({
               container={modalPanel}
               positionMethod={modalPanel ? "absolute" : "fixed"}
               className={cn(
-                  "max-w-[min(var(--available-width,100vw),calc(100vw-32px))]",
+                  // The list follows the field's width; the minimum keeps labels readable under a narrow field (a year).
+                  "min-w-[min(9rem,calc(100vw-32px))] max-w-[min(var(--available-width,100vw),calc(100vw-32px))]",
                   contentClassName
               )}
           >

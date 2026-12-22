@@ -3,6 +3,8 @@ import type { TimelogProjectOption } from "@/utils/timelog/categories";
 
 export type DayEntryFormProps = {
   entry: DayTimelogEntry | null;
+  /** Everything already logged on the chosen date, drawn on the timeline and checked for overlaps. */
+  dayEntries: DayTimelogEntry[];
   projectOptions: TimelogProjectOption[];
   actionLoading: boolean;
   dayTotalHours: number;

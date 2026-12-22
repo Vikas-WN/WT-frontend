@@ -25,5 +25,10 @@ export const TIMELOG_CALENDAR_COPY = {
   optionalPrefix: "Optional:",
   approved: "approved",
   pending: "pending",
+  draft: "draft",
+  rejected: "rejected",
+  wfh: "WFH",
+  /** After "WFH" on a day at home with nothing submitted yet. */
+  wfhNothing: " · 0h",
   pendingTitle: "submitted, waiting for your manager",
 } as const;
