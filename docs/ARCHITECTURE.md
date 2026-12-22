@@ -151,9 +151,8 @@ sequenceDiagram
 | Session setting | Default | Meaning |
 | --- | --- | --- |
 | Access token (JWT, HS256) | 30 min | Sent as `accessToken` cookie or `Authorization: Bearer` |
-| Refresh token | 7 days | Rotated on `POST /auth/refresh`; the client refreshes silently on 401 |
+| Refresh token | 7 days | Rotated on `POST /auth/refresh`; the client refreshes silently on 401. A just-replaced token is accepted again for 60 s, or later if the replacement was never used |
 | Inactivity timeout | 240 min | The client pings `/auth/activity`; idle sessions are ended on refresh |
-| Absolute max | 168 h | Backstop for abandoned tabs |
 
 **Authorization** is role-based and enforced on the server in every router via `require_any_role(request, {...})`. Roles come from the signed JWT, never from the unsigned `roles` cookie. It returns 401 with no session (never 403, which would trigger a refresh storm) and 403 for a wrong role or an inactive account. Services then apply data-level rules, for example a manager may only review their direct reports, and nobody may review or approve their own submission.
 

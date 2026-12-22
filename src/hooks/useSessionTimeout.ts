@@ -8,6 +8,7 @@ import {
   SESSION_INACTIVITY_MS,
   SESSION_REFRESH_INTERVAL_MS,
   SESSION_STORAGE_LAST_ACTIVITY,
+  SESSION_STORAGE_SIGNED_OUT,
   type SessionLogoutReason,
 } from "@/constants/sessionPolicy";
 import { recordSessionActivity } from "@/lib/auth";
@@ -51,6 +52,26 @@ export function recordLocalSessionActivity(): number {
 
 export function persistSessionTiming() {
   recordLocalSessionActivity();
+}
+
+export function markSignedOut(signedOut: boolean): void {
+  if (!isBrowser()) return;
+  try {
+    if (signedOut) window.localStorage.setItem(SESSION_STORAGE_SIGNED_OUT, "1");
+    else window.localStorage.removeItem(SESSION_STORAGE_SIGNED_OUT);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** True when this browser signed out, or when we cannot tell. */
+export function isMarkedSignedOut(): boolean {
+  if (!isBrowser()) return true;
+  try {
+    return window.localStorage.getItem(SESSION_STORAGE_SIGNED_OUT) != null;
+  } catch {
+    return true;
+  }
 }
 
 export function clearSessionTiming() {

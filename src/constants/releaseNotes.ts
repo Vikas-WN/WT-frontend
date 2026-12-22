@@ -34,6 +34,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-22-01",
+    releasedOn: "2026-12-22",
+    title: "Fewer unexpected sign-outs",
+    highlights: [
+      {
+        area: "Sign-in",
+        title: "Stay signed in while you are using WebTrak",
+        description:
+          "Locking your phone, switching networks or keeping several tabs open no longer signs you out early, in the installed app or the browser. You are signed out after 4 hours without activity.",
+      },
+    ],
+  },
+  {
     id: "2026-12-21-02",
     releasedOn: "2026-12-21",
     title: "Clearer time-log calendar and fixes for managers",
