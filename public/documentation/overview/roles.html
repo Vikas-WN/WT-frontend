@@ -4024,7 +4024,7 @@ production OAuth bypass (with <code>ENABLE_OAUTH_BYPASS=true</code>) and two leg
 <li><strong>Google sign-in</strong> (<code>app/api/auth.py</code>, <code>app/services/auth_service.py</code>) issues a signed JWT access token containing <code>sub</code> (email), <code>roles</code>, <code>status</code>, <code>type</code>.</li>
 <li><strong>ActorRolesMiddleware</strong> (<code>app/middleware/actor_roles.py</code>) runs on <code>/api/v1/*</code> requests (except the OAuth callback, Google sign-in and docs paths). It resolves the actor and caches roles on <code>request.state</code>.</li>
 <li>For normal sessions, <code>hydrate_request_actor_roles</code> merges JWT roles, the legacy roles cookie and <strong>current DB roles</strong> from <code>user_roles</code>/<code>roles</code>. DB is the source of truth; unsigned cookies alone never authenticate.</li>
-<li>For app-key bearers (<code>wtak_...</code>), <code>ApiKeyService.validate_and_touch</code> resolves the key's roles and sets synthetic <code>api_key_claims</code>. Unknown, inactive or expired keys are rejected.</li>
+<li>For app-key bearers (<code>wtak_...</code>), <code>ApiKeyService.authenticate</code> checks the route, address and rate limits, resolves the key's roles and sets synthetic <code>api_key_claims</code>. Unknown, inactive or expired keys are rejected.</li>
 <li>Routes enforce access with <code>require_any_role(...)</code>, <code>require_session_claims(...)</code> or dedicated guards (for example <code>require_allocation_api_access</code>, <code>_require_room_admin</code>).</li>
 </ol>
 <pre class="mermaid"><code>flowchart TD
