@@ -24,6 +24,11 @@ export function formatTime12(value: string): string {
   return `${hour % 12 || 12}:${pad(minutes % 60)}${hour < 12 ? "am" : "pm"}`;
 }
 
+/** "2:00pm – 6:00pm", matching the From/To fields, or null for an entry logged only in hours. */
+export function formatTimeRange12(start?: string | null, end?: string | null): string | null {
+  return start && end ? `${formatTime12(start.slice(0, 5))} – ${formatTime12(end.slice(0, 5))}` : null;
+}
+
 /**
  * Read what a person typed, the way calendar apps do: "9", "930", "9:30", "9.30", "0930", "21:30", "2130",
  * "9:30pm", "9p", "12am" (midnight), "12pm" (noon). Without am/pm the hour is read as 24-hour ("2" is 02:00, "14" is

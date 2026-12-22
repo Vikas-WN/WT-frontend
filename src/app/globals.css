@@ -2699,3 +2699,58 @@ html.wt-reduce-motion .wt-deco-layer * { animation: none !important; }
 .wt-page-scroll:has([data-chat-page]) .wt-chrome-title {
   display: none;
 }
+
+/* ── Add time logs ──────────────────────────────────────────────────────────────────────────────────────────────────
+ * Motion explains what changed: hours fill, the month slides the way you moved, a new entry arrives highlighted.
+ * Entrances fill backwards only, so no transform is left behind. Reduced motion is handled by the global rule above. */
+@keyframes wt-cal-in { from { opacity: 0; transform: translateX(var(--from-x, 0)); } }
+.wt-cal-month { animation: wt-cal-in 360ms var(--wt-ease) backwards; }
+.wt-cal-month[data-from="right"] { --from-x: 28px; }
+.wt-cal-month[data-from="left"] { --from-x: -28px; }
+
+@keyframes wt-cell-in { from { opacity: 0; } }
+.wt-cal-cell { animation: wt-cell-in 280ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 18ms); }
+
+.wt-fill-w { transition: width 620ms var(--wt-ease); }
+.wt-fill-h { transition: height 620ms var(--wt-ease); }
+.wt-hours-arc { stroke-linecap: butt; transition: stroke-dasharray 760ms var(--wt-ease), stroke 320ms var(--wt-ease); }
+@keyframes wt-grow-y { from { transform: scaleY(0); } }
+.wt-week-fill { transform-origin: bottom; animation: wt-grow-y 620ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+
+@keyframes wt-grow-x { from { opacity: 0; transform: scaleX(0); } }
+.wt-timeline-block {
+  transform-origin: left;
+  animation: wt-grow-x 460ms var(--wt-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition: left 320ms var(--wt-ease), width 320ms var(--wt-ease), background-color 200ms var(--wt-ease);
+}
+
+.wt-entry-card {
+  animation: wt-rise 380ms var(--wt-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+  transition: opacity 220ms var(--wt-ease), transform 220ms var(--wt-ease);
+}
+@keyframes wt-entry-arrive {
+  0%, 35% { background-color: var(--wt-brand-soft); border-color: var(--wt-brand); }
+}
+.wt-entry-card[data-fresh] { animation: wt-rise 460ms var(--wt-ease) backwards, wt-entry-arrive 1.8s var(--wt-ease); animation-delay: 0ms; }
+.wt-entry-card[data-removing] { opacity: 0.35; transform: scale(0.98); }
+
+@keyframes wt-unfold { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+.wt-unfold { display: grid; grid-template-rows: 1fr; animation: wt-unfold 380ms var(--wt-ease); }
+
+@keyframes wt-nudge {
+  25% { transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+}
+.wt-nudge { display: inline-block; animation: wt-nudge 260ms ease-in-out; }
+
+@media (max-width: 639px) {
+  @keyframes wt-sheet-in { from { transform: translateY(100%); } }
+  .wt-modal-panel.wt-sheet-panel { animation: wt-sheet-in 380ms var(--wt-ease) backwards; }
+}
+
+/* The global rule shortens animations but not their delays; without this, staggered parts would pop in one by one. */
+@media (prefers-reduced-motion: reduce) {
+  .wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card { animation-delay: 0s !important; }
+}

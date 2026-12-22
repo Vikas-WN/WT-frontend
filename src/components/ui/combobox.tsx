@@ -206,7 +206,7 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxPrimitive.List.Props>(
           data-slot="combobox-list"
           className={cn(
             // Fill the clamped popup; scroll inside so options never paint past the viewport.
-            "wt-combobox-scroll h-full max-h-[min(15rem,var(--available-height,calc(100dvh-1rem)))] scroll-py-1 overflow-y-auto overscroll-contain p-1.5 data-empty:p-0",
+            "wt-combobox-scroll h-full max-h-[min(15rem,var(--available-height,calc(100dvh-1rem)))] scroll-py-7 overflow-y-auto overscroll-contain p-1.5 data-empty:p-0",
             className
           )}
           {...props}

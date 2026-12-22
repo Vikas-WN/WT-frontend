@@ -34,6 +34,31 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-22-02",
+    releasedOn: "2026-12-22",
+    title: "A new way to add your time",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "Your week, month and day together",
+        description:
+          "Add time logs now shows the hours you have submitted this week, the calendar and the day you picked on one page. Opening a day no longer covers the calendar.",
+      },
+      {
+        area: "Time logs",
+        title: "See your day fill up",
+        description:
+          "Each entry is drawn on a timeline of your day, so gaps are easy to spot. While you add time, an overlap or an entry that is too long turns red straight away.",
+      },
+      {
+        area: "Time logs",
+        title: "Fewer clicks for each entry",
+        description:
+          "Pick a length such as 30m or 2h in one tap, continue from where your last entry ended, and choose the task from buttons instead of lists.",
+      },
+    ],
+  },
+  {
     id: "2026-12-22-01",
     releasedOn: "2026-12-22",
     title: "Fewer unexpected sign-outs",

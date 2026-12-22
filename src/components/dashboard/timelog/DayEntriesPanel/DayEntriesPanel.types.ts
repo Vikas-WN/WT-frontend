@@ -1,17 +1,18 @@
 import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
-import { TimelogProjectOption } from "@/utils/timelog/categories";
+import type { TimelogProjectOption } from "@/utils/timelog/categories";
 
 export type DayEntriesPanelProps = {
-  selectedDate: string | null;
+  /** yyyy-mm-dd */
+  selectedDate: string;
   entries: DayTimelogEntry[];
-  totalHours: number;
+  /** Hours usually logged that day; 0 on a day off. */
+  usualHours: number;
   loading: boolean;
   actionLoading: boolean;
   error: string | null;
-  projectOptions?: TimelogProjectOption[];
+  projectOptions: TimelogProjectOption[];
   onAdd: () => void;
   onEdit: (entry: DayTimelogEntry) => void;
-  onDelete: (entryId: number) => void;
+  onDelete: (entryId: number) => Promise<void>;
   onSubmit: () => void;
-  onClose: () => void;
 };
