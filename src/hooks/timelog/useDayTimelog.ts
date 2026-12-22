@@ -9,7 +9,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useMyLeaveRequests } from "@/hooks/leave/useMyLeaveRequests";
 import { formatApiDate as formatApiDateDmy, parseApiDate } from "@/utils/apiDate";
 import { requestFinalStatus } from "@/utils/userRequest";
-import { leaveLabelsByDate } from "@/utils/timelog/leaveDays";
+import { LEAVE_DAY_LABEL, leaveLabelsByDate } from "@/utils/timelog/leaveDays";
+import { usualHours } from "@/utils/timelog/weekProgress";
 import { ApiError } from "@/api/error";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
@@ -55,9 +56,15 @@ function summarizeDayEntries(entries: DayTimelogEntry[]) {
     approvedCount: approved.length,
     pendingHours: hoursOf(pending),
     pendingCount: pending.length,
-    draftCount: entries.filter((e) => e.status.toUpperCase() === "DRAFT").length,
+    draftCount: byStatus("DRAFT").length,
+    draftHours: hoursOf(byStatus("DRAFT")),
     rejectedCount: entries.filter((e) => e.status.toUpperCase() === "REJECTED").length,
   };
+}
+
+function usualHoursOn(date: Date, leaveLabel: string | undefined, holidayName: string | undefined, joinedOn: Date | null) {
+  const leave = !leaveLabel ? null : leaveLabel === LEAVE_DAY_LABEL ? "full" : "half";
+  return usualHours({ date, onHoliday: Boolean(holidayName), leave, joinedOn });
 }
 
 function buildCalendarMonth(
@@ -67,6 +74,7 @@ function buildCalendarMonth(
   leaveByDate: Record<string, string> = {},
   wfhByDate: Record<string, string> = {},
   holidays: CompanyHolidays = { mandatory: {}, optional: {} },
+  joinedOn: Date | null = null,
 ): CalendarMonth {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
@@ -92,6 +100,7 @@ function buildCalendarMonth(
       holiday: holidays.mandatory[dateKey]
         ? { name: holidays.mandatory[dateKey], optional: false }
         : holidays.optional[dateKey] ? { name: holidays.optional[dateKey], optional: true } : null,
+      usualHours: usualHoursOn(d, leaveByDate[dateKey], holidays.mandatory[dateKey], joinedOn),
       ...summarizeDayEntries(dayEntries),
     });
   };
@@ -255,10 +264,15 @@ export function useDayTimelog() {
   }, [leaveRequests.rows]);
 
   const companyHolidays = useCompanyHolidays();
+  const joinedOn = useMemo(() => parseApiDate(user?.doj), [user?.doj]);
   const calendar = useMemo(
-    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays),
-    [viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays],
+    () => buildCalendarMonth(viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays, joinedOn),
+    [viewYear, viewMonth, entriesByDate, leaveByDate, wfhByDate, companyHolidays, joinedOn],
   );
+  // The chosen day can be outside the month on screen, so its usual hours are worked out on their own.
+  const selectedUsualHours = selectedDate && selectedDay
+    ? usualHoursOn(selectedDay, leaveByDate[selectedDate], companyHolidays.mandatory[selectedDate], joinedOn)
+    : 0;
 
   const selectedDayEntries = useMemo(() => dayLogsQuery.data ?? [], [dayLogsQuery.data]);
   const selectedDateTotal = useMemo(
@@ -270,6 +284,8 @@ export function useDayTimelog() {
     () => projectOptionsFromPayload(optionsQuery.data ?? null),
     [optionsQuery.data],
   );
+  // The admin's limit for one entry; saving must use the same limit the form shows.
+  const maxEntryHours = optionsQuery.data?.max_entry_hours ?? DEFAULT_MAX_ENTRY_HOURS;
 
   const navigateMonth = useCallback(
     (delta: number) => {
@@ -354,7 +370,7 @@ export function useDayTimelog() {
     (form: DayTimelogEntryForm) =>
       handleAction(async () => {
         if (!selectedDate) return;
-        const timesError = validateEntryTimes(form.start_time, form.end_time);
+        const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
         if (timesError) throw new Error(timesError);
         const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
         const hoursError = validateTimelogHours(hours);
@@ -391,14 +407,14 @@ export function useDayTimelog() {
         setEditingEntry(null);
         showSuccessToast("Entry submitted for approval.");
       }),
-    [selectedDate, handleAction, queryClient, editingEntry]
+    [selectedDate, handleAction, queryClient, editingEntry, maxEntryHours]
   );
 
   const addEntry = useCallback(
     (form: DayTimelogEntryForm) =>
       handleAction(async () => {
         if (!selectedDate) return;
-        const timesError = validateEntryTimes(form.start_time, form.end_time);
+        const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
         if (timesError) throw new Error(timesError);
         const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
         const hoursError = validateTimelogHours(hours);
@@ -418,7 +434,7 @@ export function useDayTimelog() {
         setEditingEntry(null);
         showSuccessToast("Draft saved.");
       }),
-    [selectedDate, handleAction, queryClient],
+    [selectedDate, handleAction, queryClient, maxEntryHours],
   );
 
   const updateEntry = useCallback(
@@ -428,7 +444,7 @@ export function useDayTimelog() {
         if (existing && !isEmployeeTimelogEditable(existing.status)) {
           throw new Error("Rejected or finalized timelog entries cannot be edited.");
         }
-        const timesError = validateEntryTimes(form.start_time, form.end_time);
+        const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
         if (timesError) throw new Error(timesError);
         const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
         const hoursError = validateTimelogHours(hours);
@@ -449,7 +465,7 @@ export function useDayTimelog() {
         setEditingEntry(null);
         showSuccessToast("Entry updated.");
       }),
-    [selectedDate, selectedDayEntries, handleAction, queryClient],
+    [selectedDate, selectedDayEntries, handleAction, queryClient, maxEntryHours],
   );
 
   const deleteEntry = useCallback(
@@ -520,12 +536,6 @@ export function useDayTimelog() {
     setTablePage(newPage);
   }, []);
 
-  const closePanel = useCallback(() => {
-    setSelectedDate(null);
-    setShowEntryForm(false);
-    setEditingEntry(null);
-  }, []);
-
   const reload = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ["day-timelog-logs"] });
     queryClient.invalidateQueries({ queryKey: ["day-timelog-day"] });
@@ -548,12 +558,16 @@ export function useDayTimelog() {
     selectedDayEntries,
     selectedDateTotal,
     projectOptions,
-    maxEntryHours: optionsQuery.data?.max_entry_hours ?? DEFAULT_MAX_ENTRY_HOURS,
+    maxEntryHours,
+    selectedUsualHours,
     leaveByDate,
     reload,
     loading:
       (logsQuery.isFetching && !logsQuery.isPaused) ||
       (dayLogsQuery.isFetching && !dayLogsQuery.isPaused),
+    /** Nothing to show yet. Background refreshes keep the current entries on screen. */
+    monthLoading: logsQuery.isLoading,
+    dayLoading: dayLogsQuery.isLoading,
     error: logsQuery.error || dayLogsQuery.error ? "Unable to load timelog data" : null,
     actionLoading,
     editingEntry,
@@ -577,6 +591,5 @@ export function useDayTimelog() {
     openAddForm,
     openEditForm,
     closeForm,
-    closePanel,
   };
 }

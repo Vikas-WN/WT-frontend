@@ -61,6 +61,10 @@ export type CalendarDayInfo = {
   rejectedCount: number;
   /** Count of draft entries, surfaced separately so they are not shown as logged entries. */
   draftCount: number;
+  /** Hours still in drafts (not part of the totals above). */
+  draftHours: number;
+  /** Hours usually logged that day: 8, 4 on half-day leave, 0 on a day off. */
+  usualHours: number;
 };
 
 export type CalendarMonth = {
