@@ -24,6 +24,8 @@ type Props = {
   index: number;
   /** Just added: the card arrives highlighted once. */
   fresh: boolean;
+  /** Set right after a submit: what the entry was before it. */
+  waveFrom?: "draft" | "rejected";
   removing: boolean;
   disabled: boolean;
   projectOptions: TimelogProjectOption[];
@@ -31,14 +33,14 @@ type Props = {
   onDelete: (entryId: number) => void;
 };
 
-export function DayEntryCard({ entry, index, fresh, removing, disabled, projectOptions, onEdit, onDelete }: Props) {
+export function DayEntryCard({ entry, index, fresh, waveFrom, removing, disabled, projectOptions, onEdit, onDelete }: Props) {
   const manager = projectManagerEmailFromEntry(entry);
   const range = formatTimeRange12(entry.start_time, entry.end_time);
   const task = TASK_CATEGORY_LABELS[entry.task_category] ?? entry.task_category;
   const project = resolveTimelogProjectLabel(entry, projectOptions);
   const work = entry.sub_category ? `${task} / ${entry.sub_category}` : task;
   return (
-    <li data-fresh={fresh || undefined} data-removing={removing || undefined} style={{ "--i": index } as CSSProperties}
+    <li data-entry-card={entry.id} data-wave={waveFrom} data-fresh={fresh || undefined} data-removing={removing || undefined} style={{ "--i": index } as CSSProperties}
       className="wt-entry-card rounded-xl border border-wt-border bg-wt-surface-1 px-4 py-3 [overflow-wrap:anywhere]">
       <div className="flex items-baseline justify-between gap-3 text-sm font-semibold text-wt-text">
         <p className="min-w-0 truncate" title={project}>{project}</p>
@@ -51,7 +53,7 @@ export function DayEntryCard({ entry, index, fresh, removing, disabled, projectO
       {manager ? <p className="mt-2 truncate text-xs text-wt-text-muted" title={manager}>{ADD_TIME_COPY.form.manager}: {manager}</p> : null}
       <ManagerRemark status={entry.status} remark={entry.manager_comment} className="mt-2" />
       <div className="mt-2.5 flex min-h-7 items-center justify-between gap-2">
-        <Badge variant="outline" className={cn("border", timelogStatusBadgeClass(entry.status))}>{formatUiStatusLabel(entry.status)}</Badge>
+        <Badge variant="outline" className={cn("wt-entry-status border", timelogStatusBadgeClass(entry.status))}>{formatUiStatusLabel(entry.status)}</Badge>
         {isRejectedTimelog(entry.status) ? (
           <Button variant="outline" size="xs" type="button" disabled={disabled} onClick={() => onEdit(entry)}>
             <RotateCcw className="size-3.5" aria-hidden /> {COPY.fix}

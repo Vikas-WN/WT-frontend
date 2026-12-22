@@ -27,7 +27,7 @@ function EmptyDay() {
 
 /** The chosen day next to the calendar: how full it is, where the time went, and its entries. */
 export function DayEntriesPanel(props: DayEntriesPanelProps) {
-  const { selectedDate, entries, usualHours, loading, actionLoading, error, projectOptions } = props;
+  const { selectedDate, entries, usualHours, loading, actionLoading, error, projectOptions, wave } = props;
   const summary = summarizeDay(entries, usualHours);
   const toFix = summary.rejectedCount > 0
     ? <span className="wt-fade-up text-sm font-medium text-rose-700 dark:text-rose-400">{COPY.toFix(summary.rejectedCount)}</span>
@@ -35,10 +35,10 @@ export function DayEntriesPanel(props: DayEntriesPanelProps) {
   return (
     <section className={cn(CONTENT_CARD_CLASS, "flex flex-col")}>
       <div className="shrink-0 space-y-5 p-5">
-        <DayPanelHeader selectedDate={selectedDate} usualHours={usualHours} summary={summary} addDisabled={actionLoading} onAdd={props.onAdd} />
-        <DayTimeline label={COPY.timeline} entries={toTimelineEntries(entries, projectOptions)} />
+        <DayPanelHeader selectedDate={selectedDate} usualHours={usualHours} summary={summary} addDisabled={actionLoading} waving={wave !== null} onAdd={props.onAdd} />
+        <DayTimeline label={COPY.timeline} entries={toTimelineEntries(entries, projectOptions, wave)} />
       </div>
-      <div key={selectedDate} role="group" aria-label={COPY.entriesLabel} tabIndex={0}
+      <div key={selectedDate} role="group" data-day-entries aria-label={COPY.entriesLabel} tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-wt-border p-5 outline-none [scrollbar-width:thin] focus-visible:inset-ring-2 focus-visible:inset-ring-[var(--wt-brand)]">
         {error ? (
           <p role="alert" className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-300">{error}</p>
@@ -46,7 +46,7 @@ export function DayEntriesPanel(props: DayEntriesPanelProps) {
         {loading ? (
           <div className="py-8"><WtLoaderCentered label={COPY.loading} /></div>
         ) : entries.length ? (
-          <DayEntryList entries={entries} projectOptions={projectOptions} actionLoading={actionLoading} onEdit={props.onEdit} onDelete={props.onDelete} />
+          <DayEntryList entries={entries} wave={wave} projectOptions={projectOptions} actionLoading={actionLoading} onEdit={props.onEdit} onDelete={props.onDelete} />
         ) : error ? null : <EmptyDay />}
       </div>
       {!loading && entries.length ? (

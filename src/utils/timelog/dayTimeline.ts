@@ -12,7 +12,8 @@ const DEFAULT_TO = 20 * 60;
 export type TimedEntry = { id: number; start_time?: string | null; end_time?: string | null };
 export type TimelineBlock<T> = { entry: T; left: number; width: number };
 export type TimelineTick = { minutes: number; left: number };
-export type DayTimeline<T> = { blocks: TimelineBlock<T>[]; ticks: TimelineTick[] };
+export type MinuteWindow = { start: number; end: number };
+export type DayTimeline<T> = { blocks: TimelineBlock<T>[]; ticks: TimelineTick[]; window: MinuteWindow };
 
 function toMinutes(time?: string | null): number | null {
   const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec((time ?? "").trim());
@@ -25,14 +26,25 @@ function rangeOf(entry: { start_time?: string | null; end_time?: string | null }
   return start === null || end === null || end <= start ? null : [start, end];
 }
 
-/** Entries logged only in hours (no times) have no place on the timeline and are left out. */
-export function buildDayTimeline<T extends TimedEntry>(entries: readonly T[]): DayTimeline<T> {
+/** An entry's start and end in minutes since midnight, or null when it has no valid times. */
+export function minutesOf(entry: { start_time?: string | null; end_time?: string | null }): MinuteWindow | null {
+  const range = rangeOf(entry);
+  return range && { start: range[0], end: range[1] };
+}
+
+/** "HH:MM" for minutes since midnight. */
+export function timeAt(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Entries logged only in hours (no times) have no place on the timeline and are left out. `fixed` keeps the window as it was. */
+export function buildDayTimeline<T extends TimedEntry>(entries: readonly T[], fixed?: MinuteWindow): DayTimeline<T> {
   const timed = entries.flatMap((entry) => {
     const range = rangeOf(entry);
     return range ? [{ entry, range }] : [];
   });
-  const from = Math.min(DEFAULT_FROM, ...timed.map(({ range }) => Math.floor(range[0] / 60) * 60));
-  const to = Math.min(DAY_MINUTES, Math.max(DEFAULT_TO, ...timed.map(({ range }) => Math.ceil(range[1] / 60) * 60)));
+  const from = fixed?.start ?? Math.min(DEFAULT_FROM, ...timed.map(({ range }) => Math.floor(range[0] / 60) * 60));
+  const to = fixed?.end ?? Math.min(DAY_MINUTES, Math.max(DEFAULT_TO, ...timed.map(({ range }) => Math.ceil(range[1] / 60) * 60)));
   const percent = (minutes: number) => Math.round((minutes / (to - from)) * 10000) / 100;
 
   const step = to - from > 14 * 60 ? 240 : 180;
@@ -46,6 +58,7 @@ export function buildDayTimeline<T extends TimedEntry>(entries: readonly T[]): D
       width: percent(range[1] - range[0]),
     })),
     ticks,
+    window: { start: from, end: to },
   };
 }
 
@@ -75,7 +88,7 @@ export function addMinutes(time: string, minutes: number): string | null {
   if (start === null) return null;
   const total = start + minutes;
   if (total < 0 || total >= DAY_MINUTES) return null;
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  return timeAt(total);
 }
 
 /** One-tap lengths, never longer than the admin's limit for one entry. */

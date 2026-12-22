@@ -23,7 +23,8 @@ function revealIfBelow(panel: HTMLElement | null) {
 
 /** Add time logs: the week, the month and the chosen day together, so logging never hides the calendar. */
 export function AddTimeWorkspace({ timelog, doj }: Props) {
-  const { selectedDate } = timelog;
+  const { selectedDate, wave } = timelog;
+  const waveDate = wave?.dateKey ?? null;
   const guard = useAddTimelogGuard(selectedDate, timelog.leaveByDate, timelog.openAddForm, timelog.changeEntryDate);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -36,12 +37,13 @@ export function AddTimeWorkspace({ timelog, doj }: Props) {
     <>
       <div className="wt-fade-up @container">
         <div className="space-y-4">
-          <WeekGlance days={weekInView(timelog.calendar.days, selectedDate)} selectedDate={selectedDate} onSelectDate={openDay} />
+          <WeekGlance days={weekInView(timelog.calendar.days, selectedDate)} selectedDate={selectedDate} waveDate={waveDate} onSelectDate={openDay} />
           <div className="grid gap-4 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem]">
             <div className={`${CONTENT_CARD_CLASS} p-3 sm:p-5`}>
               <TimelogCalendar
                 calendar={timelog.calendar}
                 selectedDate={selectedDate}
+                waveDate={waveDate}
                 loading={timelog.monthLoading}
                 viewYear={timelog.viewYear}
                 viewMonth={timelog.viewMonth}
@@ -58,6 +60,7 @@ export function AddTimeWorkspace({ timelog, doj }: Props) {
                 <DayEntriesPanel
                   selectedDate={selectedDate}
                   entries={timelog.selectedDayEntries}
+                  wave={waveDate === selectedDate ? wave : null}
                   usualHours={timelog.selectedUsualHours}
                   loading={timelog.dayLoading}
                   actionLoading={timelog.actionLoading}

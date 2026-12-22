@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarCheck2, CalendarPlus, Info } from "lucide-react";
+import { CalendarPlus, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TextAreaField } from "@/components/dashboard/ui/forms";
+import { WfhWeekScene } from "@/components/dashboard/leave/request-motion/WfhWeekScene";
 import { LeaveManagerSelector } from "@/components/dashboard/leave/LeaveManagerSelector";
 import { WFH_COPY } from "@/constants/wfhRequest";
 import { parseApiDate } from "@/utils/apiDate";
@@ -57,7 +58,7 @@ export function WfhApplyForm({
 }: WfhApplyFormProps) {
   const day = readableDay(form.request_from_date);
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-request-form>
       <section className={SECTION} aria-labelledby="wfh-when">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <h3 id="wfh-when" className="text-sm font-semibold text-wt-text">
@@ -99,12 +100,11 @@ export function WfhApplyForm({
           <span className="text-wt-text-muted">{WFH_COPY.halfDay}</span>
         </label>
 
-        {day ? (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--wt-brand)]/25 bg-[var(--wt-brand-soft)] px-3 py-1.5 text-sm font-medium text-[var(--wt-brand)]">
-            <CalendarCheck2 className="size-4" aria-hidden />
-            {day} · {form.is_half_day ? WFH_COPY.halfDayShort : WFH_COPY.fullDay}
-          </p>
-        ) : null}
+        <WfhWeekScene
+          date={parseApiDate(form.request_from_date)}
+          label={`${day} · ${form.is_half_day ? WFH_COPY.halfDayShort : WFH_COPY.fullDay}`}
+          halfDay={form.is_half_day}
+        />
 
         <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-wt-text-muted">
           <Info className="mt-0.5 size-3.5 shrink-0 text-wt-text-faint" aria-hidden />
@@ -155,7 +155,7 @@ export function WfhApplyForm({
               {WFH_COPY.cancelEdit}
             </Button>
           ) : null}
-          <Button variant="brand" type="button" className="px-6" disabled={busy || projectsLoading} onClick={onSubmit}>
+          <Button variant="brand" type="button" className="px-6" disabled={busy || projectsLoading} data-request-send onClick={onSubmit}>
             {submitLabel(busy, editing)}
           </Button>
         </div>

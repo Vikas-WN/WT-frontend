@@ -20,7 +20,7 @@ const LEGEND = [
   { label: COPY.legend.leave, dot: "bg-sky-500" },
 ] as const;
 
-export function TimelogCalendar({ calendar, selectedDate, loading, onSelectDate, ...header }: TimelogCalendarProps) {
+export function TimelogCalendar({ calendar, selectedDate, waveDate, loading, onSelectDate, ...header }: TimelogCalendarProps) {
   const position = calendar.year * 12 + calendar.month;
   // UI state: the month shown before this one, so the new month slides in from the side it was reached from.
   const [slide, setSlide] = useState<{ at: number; from: "none" | "left" | "right" }>({ at: position, from: "none" });
@@ -41,7 +41,8 @@ export function TimelogCalendar({ calendar, selectedDate, loading, onSelectDate,
       </div>
       <div key={position} data-from={slide.from} aria-busy={loading} className="wt-cal-month grid grid-cols-7 gap-1 sm:gap-1.5">
         {trimWeeks(calendar.days).map((day, index) => (
-          <CalendarDayCell key={day.dateKey} day={day} index={index} selected={selectedDate === day.dateKey} onSelect={handleSelect} />
+          <CalendarDayCell key={day.dateKey} day={day} index={index} selected={selectedDate === day.dateKey}
+            waving={waveDate === day.dateKey} onSelect={handleSelect} />
         ))}
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-wt-text-muted">

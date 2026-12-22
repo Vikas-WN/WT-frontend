@@ -173,6 +173,9 @@ import { LEAVE_ATTACHMENT_COPY, leaveAttachmentRequired } from "@/utils/leaveAtt
 import { LEAVE_DECIDED_BY_SECONDARY_LABEL } from "@/constants/leaveRequest";
 import { REQUEST_REVERSAL_COPY } from "@/constants/requestReversal";
 import { LeaveHowItWorks } from "@/components/dashboard/leave/LeaveHowItWorks";
+import { useDecisionStamp } from "@/hooks/requests/useDecisionStamp";
+import { useRequestSend } from "@/hooks/requests/useRequestSend";
+import { morphRequestIntoForm } from "@/lib/entryMorph";
 import { LeaveBalanceSummary } from "@/components/dashboard/leave/LeaveBalanceSummary";
 import { HrLeaveBalancesPanel } from "@/components/dashboard/leave/HrLeaveBalancesPanel";
 import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
@@ -1377,6 +1380,8 @@ export function LeavePageClient() {
     );
   }
 
+  const { stamp: stampDecision, stampOf } = useDecisionStamp();
+
   async function updateEmployeeRequestStatus(
     requestId: string,
     status: UserRequestStatusValue,
@@ -1415,6 +1420,7 @@ export function LeavePageClient() {
         .catch((error): Promise<never> => refreshOnStaleDecision(error));
       const reason = options?.reason?.trim();
       applyLocalTeamRequestStatus(requestId, status, reason);
+      stampDecision(requestId, status);
       setEmployeeRequests((prev) =>
         prev.map((row) => {
           const rowId = String(
@@ -1441,6 +1447,7 @@ export function LeavePageClient() {
     giveFeedback(status === "APPROVED" ? "approve" : "reject");
     const reason = options?.reason?.trim();
     applyLocalTeamRequestStatus(requestId, status, reason);
+    stampDecision(requestId, status);
     if (updated) {
       setEmployeeRequests((prev) =>
         prev.map((row) => {
@@ -1540,6 +1547,9 @@ export function LeavePageClient() {
       }),
     [filteredMyLeaveRequests]
   );
+
+  /** The request just sent, on its way from the form to "My requests". */
+  const requestSend = useRequestSend(filteredLeaveTabRequests, true);
 
   const filteredWfhTabRequests = useMemo(
     () =>
@@ -1873,10 +1883,10 @@ export function LeavePageClient() {
                               {submitsToHrForReview ? <HrReviewNoticeBanner /> : null}
                               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
                                 <div className="order-2 space-y-6">
-                                  <LeaveBalanceSummary selectedType={normalizeUserRequestType(leaveRequestForm.request_type)} />
+                                  <LeaveBalanceSummary draft={editingLeaveRequestId ? undefined : leaveRequestForm} selectedType={normalizeUserRequestType(leaveRequestForm.request_type)} />
                                   <LeaveHowItWorks />
                                 </div>
-                                <section className={cn(CONTENT_CARD_CLASS, "order-1 p-5 sm:p-7")} aria-label="New request">
+                                <section className={cn(CONTENT_CARD_CLASS, "order-1 scroll-mt-4 p-5 sm:p-7")} aria-label="New request" data-request-form>
                                   <h2 className="mb-6 text-lg font-semibold tracking-tight text-wt-text">{editingLeaveRequestId ? "Edit request" : "New request"}</h2>
                                   <LeaveRequestForm
                                     values={leaveRequestForm}
@@ -1893,8 +1903,9 @@ export function LeavePageClient() {
                                     actionLoading={actionLoading || profileAssignedProjectsLoading}
                                     leaveRequestTypeOptions={leaveRequestTypeOptions}
                                     onViewCompOffCredits={() => setCompOffCreditsOpen(true)}
-                                    onSubmit={() =>
-                                      runAction(
+                                    onSubmit={() => {
+                                      requestSend.prepare();
+                                      void runAction(
                                         userRequestActionLabel(
                                           leaveRequestForm.request_type,
                                           editingLeaveRequestId ? "update" : "submit"
@@ -2081,6 +2092,7 @@ export function LeavePageClient() {
                                           setSelectedLeaveManagerEmails([]);
                                           setSelectedAdditionalRecipientEmails([]);
                                           setEditingLeaveRequestId("");
+                                          requestSend.sent(editingLeaveRequestId);
                                           try {
                                             await loadMyLeaveRequests();
                                           } catch {
@@ -2162,14 +2174,15 @@ export function LeavePageClient() {
                                         setSelectedLeaveManagerEmails([]);
                                         setSelectedAdditionalRecipientEmails([]);
                                         setEditingLeaveRequestId("");
+                                        requestSend.sent(editingLeaveRequestId);
                                         try {
                                           // Refresh the list in the background; the submit is done, so don't hold the form on a second round-trip.
                                           void loadMyLeaveRequests();
                                         } catch {
                                           /* submission succeeded; ignore refresh issue */
                                         }
-                                      })
-                                    }
+                                      });
+                                    }}
                                     onCancelEdit={() => {
                                       setLeaveRequestForm(createDefaultLeaveRequestForm());
                                       setLeaveAttachmentFile(null);
@@ -2181,9 +2194,10 @@ export function LeavePageClient() {
                                 </section>
                               </div>
                               <section className={cn(CONTENT_CARD_CLASS, "mt-6 p-5 sm:p-6")} aria-label="My requests">
-                                  <h2 className="mb-4 text-xl font-bold tracking-tight text-wt-text">My requests</h2>
+                                  <h2 className="mb-4 w-fit rounded-lg text-xl font-bold tracking-tight text-wt-text" data-request-target>My requests</h2>
                                   <MyLeaveRequestsView
                                     rows={filteredLeaveTabRequests}
+                                    freshIds={requestSend.freshIds}
                                     loading={myLeaveRequestsLoading}
                                     showRequestType
                                     sortId={myLeaveSortId}
@@ -2205,32 +2219,34 @@ export function LeavePageClient() {
                                       const rowType = String(
                                         row.request_type ?? row.requestType ?? "LEAVE"
                                       );
-                                      setLeaveRequestForm({
-                                        request_from_date: String(row.request_from_date ?? row.requestFromDate ?? ""),
-                                        request_to_date: String(row.request_to_date ?? row.requestToDate ?? ""),
-                                        request_type: rowType,
-                                        comments: String(row.comments ?? ""),
-                                        is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
-                                        half_day_first: Boolean(row.half_day_first ?? row.halfDayFirst ?? false),
-                                        half_day_last: Boolean(row.half_day_last ?? row.halfDayLast ?? false),
-                                        client_approval: false,
-                                        reference_file_url:
-                                          String(row.reference_file_url ?? row.referenceFileUrl ?? "").trim() || null,
-                                      });
-                                      setLeaveAttachmentFile(null);
-                                      setSelectedLeaveManagerEmails(
-                                        pickManagerEmailList(row, "primary")
-                                      );
-                                      setSelectedAdditionalRecipientEmails(
-                                        pickManagerEmailList(row, "secondary")
-                                      );
                                       const requestId = resolveUserRequestId(row);
                                       if (!requestId) {
                                         showErrorToast("Could not resolve request id for editing.");
                                         return;
                                       }
-                                      setEditingLeaveRequestId(requestId);
-                                      setRequestViewTab("request");
+                                      void morphRequestIntoForm(requestId, () => {
+                                        setLeaveRequestForm({
+                                          request_from_date: String(row.request_from_date ?? row.requestFromDate ?? ""),
+                                          request_to_date: String(row.request_to_date ?? row.requestToDate ?? ""),
+                                          request_type: rowType,
+                                          comments: String(row.comments ?? ""),
+                                          is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
+                                          half_day_first: Boolean(row.half_day_first ?? row.halfDayFirst ?? false),
+                                          half_day_last: Boolean(row.half_day_last ?? row.halfDayLast ?? false),
+                                          client_approval: false,
+                                          reference_file_url:
+                                            String(row.reference_file_url ?? row.referenceFileUrl ?? "").trim() || null,
+                                        });
+                                        setLeaveAttachmentFile(null);
+                                        setSelectedLeaveManagerEmails(
+                                          pickManagerEmailList(row, "primary")
+                                        );
+                                        setSelectedAdditionalRecipientEmails(
+                                          pickManagerEmailList(row, "secondary")
+                                        );
+                                        setEditingLeaveRequestId(requestId);
+                                        setRequestViewTab("request");
+                                      });
                                     }}
                                     onCancel={(requestId) =>
                                       setConfirmState({
@@ -2603,6 +2619,7 @@ export function LeavePageClient() {
                                         data-leave-request-id={requestId || undefined}
                                         role="button"
                                         tabIndex={0}
+                                        data-decided={stampOf(requestId)}
                                         aria-label={`View ${employee || "request"} details`}
                                         onClick={openDetail}
                                         onKeyDown={(event) => {
@@ -2638,7 +2655,7 @@ export function LeavePageClient() {
                                           {durationDays && durationDays !== "—" ? durationDays : "—"}
                                         </TableCell>
                                         <TableCell className="px-4 py-3 whitespace-nowrap">
-                                          <div className="flex flex-col items-start gap-1">
+                                          <div className="wt-request-status flex flex-col items-start gap-1">
                                             {status ? (
                                               <LeaveRequestStatusBadge status={status} request={rowRecord} />
                                             ) : managerStatus ? (

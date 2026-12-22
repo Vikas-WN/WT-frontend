@@ -28,6 +28,7 @@ export function WfhPageClient() {
             onTabChange={page.setTab}
             actions={page.actions}
             busy={page.busy}
+            requestWaiting={page.requestWaiting}
             form={{
               form: page.form,
               onFormChange: page.setForm,

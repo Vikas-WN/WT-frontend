@@ -37,7 +37,11 @@ export function DayEntryForm(props: DayEntryFormProps) {
     return () => {
       const opener = openerRef.current;
       // One frame later: right after a save the "Add time" button is still disabled and cannot take focus.
-      if (opener instanceof HTMLElement) returnFrame.current = requestAnimationFrame(() => opener.focus({ preventScroll: true }));
+      if (opener instanceof HTMLElement) returnFrame.current = requestAnimationFrame(() => {
+        opener.focus({ preventScroll: true });
+        // After a submit the button that opened the form is gone or still disabled: stay in the day's entries.
+        if (document.activeElement !== opener) document.querySelector<HTMLElement>("[data-day-entries]")?.focus({ preventScroll: true });
+      });
     };
   }, []);
 
@@ -48,6 +52,7 @@ export function DayEntryForm(props: DayEntryFormProps) {
       <div
         ref={panelRef}
         tabIndex={-1}
+        data-entry-form
         role="dialog"
         aria-modal="true"
         aria-labelledby="day-entry-form-title"

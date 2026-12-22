@@ -34,6 +34,47 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-22-05",
+    releasedOn: "2026-12-22",
+    title: "See your time off take shape",
+    highlights: [
+      {
+        area: "Leave",
+        title: "Your days, pictured",
+        description: "The days you pick fill in one by one, with weekends and holidays left out, and your balance shows how much the request would use.",
+      },
+      {
+        area: "Work from home",
+        title: "Your week at a glance",
+        description: "The house moves to the day you choose. For a half day, one of its two windows lights up.",
+      },
+      {
+        area: "Comp-off",
+        title: "Follow your request",
+        description: "When a leave, comp-off or work from home request is accepted, it flies to your list and arrives highlighted, so you can see where it went.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-22-04",
+    releasedOn: "2026-12-22",
+    title: "Drag your time into place",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "Move and stretch an entry",
+        description:
+          "While adding or editing time, drag the entry along your day, or pull either end to make it longer or shorter. It moves in 15-minute steps and stops at other entries and at the longest entry allowed.",
+      },
+      {
+        area: "Time logs",
+        title: "See your time being submitted",
+        description:
+          "When you submit, each entry turns to pending in turn, followed by your day and your week. Opening an entry now grows out of its card.",
+      },
+    ],
+  },
+  {
     id: "2026-12-22-03",
     releasedOn: "2026-12-22",
     title: "Fix a rejected time log and send it back",

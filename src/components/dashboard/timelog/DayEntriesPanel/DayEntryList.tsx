@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { waveOrigin } from "@/utils/timelog/submitWave";
 import type { DayEntriesPanelProps } from "./DayEntriesPanel.types";
 import { DayEntryCard } from "./DayEntryCard";
 
-type Props = Pick<DayEntriesPanelProps, "entries" | "projectOptions" | "actionLoading" | "onEdit" | "onDelete">;
+type Props = Pick<DayEntriesPanelProps, "entries" | "wave" | "projectOptions" | "actionLoading" | "onEdit" | "onDelete">;
 
 /** The day's entries, newest first. Mounted per day, once its entries have loaded. */
-export function DayEntryList({ entries, projectOptions, actionLoading, onEdit, onDelete }: Props) {
+export function DayEntryList({ entries, wave, projectOptions, actionLoading, onEdit, onDelete }: Props) {
   // UI state: the entries that were here when the day opened; any other was added since and arrives highlighted.
   const [initialIds] = useState(() => new Set(entries.map((entry) => entry.id)));
   // UI state: the card fading out while its delete is on the way.
@@ -26,6 +27,7 @@ export function DayEntryList({ entries, projectOptions, actionLoading, onEdit, o
           key={entry.id}
           entry={entry}
           index={index}
+          waveFrom={waveOrigin(entry, wave)}
           fresh={!initialIds.has(entry.id)}
           removing={removingId === entry.id}
           disabled={actionLoading}
