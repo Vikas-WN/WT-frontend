@@ -3817,7 +3817,7 @@
 <h2 id="operational-controls">Operational controls<a class="headerlink" href="#operational-controls" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Rate-limit/lockout where implemented (auth/email flows).</li>
-<li>Use least-privilege API keys (<code>wtak_</code>) and rotate when needed.</li>
+<li>Use least-privilege API keys (<code>wtak_</code>) and rotate when needed. Turn off <strong>Full API access</strong> on older keys, and set allowed IP addresses (needs <code>TRUSTED_PROXY_IPS</code> behind a load balancer).</li>
 <li>Keep dependencies and runtime images patched.</li>
 </ul>
 

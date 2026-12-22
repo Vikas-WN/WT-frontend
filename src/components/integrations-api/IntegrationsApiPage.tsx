@@ -416,7 +416,7 @@ export function IntegrationsApiPage() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">403</td>
-                      <td className="px-4 py-2.5">The key is valid but lacks ROLE_HR (or ROLE_INTEGRATION_STAFFING_WRITE for staffing requests). Ask an Admin to add it.</td>
+                      <td className="px-4 py-2.5">The key is valid but lacks a role, is used outside the integration API, or is called from an IP address not on its list. Read the message and ask an Admin to change the key.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">404</td>
@@ -429,6 +429,10 @@ export function IntegrationsApiPage() {
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">422</td>
                       <td className="px-4 py-2.5">A parameter or body field is missing or invalid, or a rule rejected it (e.g. a window over 366 days). The <code className="rounded bg-slate-100 px-1">fields</code> list names each problem.</td>
+                    </tr>
+                    <tr className="border-t border-slate-200">
+                      <td className="px-4 py-2.5 font-mono">429</td>
+                      <td className="px-4 py-2.5">The key made more requests this minute than its limit. Wait for Retry-After seconds, then continue.</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <td className="px-4 py-2.5 font-mono">500</td>
@@ -493,7 +497,7 @@ export function IntegrationsApiPage() {
               <ul className="mt-2 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-slate-600">
                 <li>Send one request at a time, not in parallel, and use <code className="rounded bg-slate-100 px-1">size=100</code> to keep the number of calls low.</li>
                 <li>Run the regular sync every 15–30 minutes with <code className="rounded bg-slate-100 px-1">updatedSince</code> and fetch every page; run a full download at most once a day.</li>
-                <li>As a guideline (not enforced), stay under about 60 requests per minute.</li>
+                <li>Each key may make 120 requests per minute unless an Admin set another limit. Beyond that you get a 429.</li>
                 <li>On 429, 502 or 503, wait for <code className="rounded bg-slate-100 px-1">Retry-After</code> when present; otherwise back off 1 s, 2 s, 4 s and so on up to 60 s, with a little random jitter, and give up after about 5 attempts until the next scheduled run.</li>
                 <li>Do not retry 400, 401, 403, 404 or 422. They will not succeed until the request or the key is fixed.</li>
               </ul>

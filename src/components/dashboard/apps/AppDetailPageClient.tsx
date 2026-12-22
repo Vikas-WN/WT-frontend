@@ -12,8 +12,10 @@ import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { useAuth } from "@/context/AuthContext";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
+import { formatApiDateDisplay } from "@/utils/apiDate";
 import { formatRoleLabel } from "@/utils/roles";
-import { ASSIGNABLE_APP_ROLES } from "@/constants/appKeyRoles";
+import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
+import { selectableAppRoles } from "@/constants/appKeyRoles";
 import {
   useApp,
   useRevokeApp,
@@ -22,17 +24,12 @@ import {
   useUpdateAppRoles,
 } from "@/hooks/apps/useApps";
 import { AppFormDialog, type AppFormValue } from "@/components/dashboard/apps/AppFormDialog";
+import { AppAccessPanel } from "@/components/dashboard/apps/AppAccessPanel";
 import { RevealSecretDialog } from "@/components/dashboard/apps/RevealSecretDialog";
 import { RevokeAppDialog } from "@/components/dashboard/apps/RevokeAppDialog";
 
-type Tab = "details" | "roles";
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString();
-}
+const TABS = ["details", "roles", "access"] as const;
+type Tab = (typeof TABS)[number];
 
 export function AppDetailPageClient({ appId }: { appId: number }) {
   const router = useRouter();
@@ -152,6 +149,9 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
               <WtStatusBadge tone={app.is_active ? "success" : "neutral"}>
                 {app.is_active ? "Active" : "Revoked"}
               </WtStatusBadge>
+              {app.is_active && app.full_api_access ? (
+                <WtStatusBadge tone="warning">{APP_ACCESS_COPY.fullAccessBadge}</WtStatusBadge>
+              ) : null}
             </div>
             {app.description ? (
               <p className="mt-2 text-sm text-wt-text-muted">{app.description}</p>
@@ -180,7 +180,7 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
       </div>
 
       <div className="flex gap-4 border-b border-wt-border">
-        {(["details", "roles"] as const).map((t) => (
+        {TABS.map((t) => (
           <button
             key={t}
             type="button"
@@ -216,20 +216,22 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
               </div>
             )}
           </Field>
-          <Field label="Expires">{formatDate(app.expires_at)}</Field>
-          <Field label="Last Used">{formatDate(app.last_used_at)}</Field>
-          <Field label="Created">{formatDate(app.created_at)}</Field>
+          <Field label="Expires">{formatApiDateDisplay(app.expires_at)}</Field>
+          <Field label="Last Used">{formatApiDateDisplay(app.last_used_at)}</Field>
+          <Field label="Created">{formatApiDateDisplay(app.created_at)}</Field>
           <Field label="Created By">
             {app.created_by?.name ?? app.created_by?.email ?? "—"}
           </Field>
         </div>
+      ) : tab === "access" ? (
+        <AppAccessPanel app={app} />
       ) : (
         <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 shadow-sm">
           <p className="mb-3 text-sm text-wt-text-muted">
             Endpoints check the caller&apos;s roles — grant only what this key needs. ROLE_ADMIN is not assignable to keys.
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {ASSIGNABLE_APP_ROLES.map((role) => {
+            {selectableAppRoles(app).map((role) => {
               const checked = draftRoles.includes(role);
               return (
                 <label
