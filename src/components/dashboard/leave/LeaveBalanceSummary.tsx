@@ -6,6 +6,7 @@ import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LEAVE_YEAR_COPY as YEAR } from "@/constants/leaveYearSummary";
+import { type LeaveDraft, useLeaveDraftImpact } from "@/hooks/leave/useLeavePlan";
 import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
 import { cn } from "@/lib/utils";
 import { formatBalanceDays } from "@/utils/leaveRequestDisplay";
@@ -45,8 +46,18 @@ function BalanceSkeleton() {
  * taken (approved, with what is still pending). Replaces the 2x2 icon tiles and the four-column year strip, whose
  * labels and "approved · pending" line wrapped in the side column.
  */
-export function LeaveBalanceSummary({ enabled = true, selectedType }: { enabled?: boolean; selectedType?: string }) {
+export function LeaveBalanceSummary({
+  enabled = true,
+  selectedType,
+  draft,
+}: {
+  enabled?: boolean;
+  selectedType?: string;
+  /** The request being written: the part of the balance it would use is marked on the bar. */
+  draft?: LeaveDraft;
+}) {
   const { data, isLoading, isError, refetch } = useMyLeaveBalance({ enabled });
+  const { data: impact } = useLeaveDraftImpact(draft, Boolean(draft));
 
   if (isLoading) return <BalanceSkeleton />;
   if (isError) {
@@ -67,6 +78,7 @@ export function LeaveBalanceSummary({ enabled = true, selectedType }: { enabled?
   const compOff = Number(data.comp_off_balance ?? 0);
   const compOffOnly = String(selectedType ?? "").trim().toUpperCase() === "COMP_OFF";
   const split = primary + secondary;
+  const planned = split > 0 ? Math.min(100, ((impact?.covered_days ?? 0) / split) * 100) : 0;
 
   if (compOffOnly) {
     return (
@@ -90,11 +102,12 @@ export function LeaveBalanceSummary({ enabled = true, selectedType }: { enabled?
         <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{formatBalanceDays(total).unit}</span>
       </p>
 
-      <div className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-wt-surface-3" aria-hidden>
+      <div className="relative mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-wt-surface-3" aria-hidden>
         {split > 0 ? (
           <>
             <span className="h-full rounded-full bg-[var(--wt-brand)]" style={{ width: `${(primary / split) * 100}%` }} />
             <span className="h-full flex-1 rounded-full bg-emerald-500" />
+            <span className="wt-balance-planned" style={{ width: `${planned}%` }} />
           </>
         ) : null}
       </div>

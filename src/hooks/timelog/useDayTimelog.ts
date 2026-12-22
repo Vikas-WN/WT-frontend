@@ -30,6 +30,8 @@ import { buildTimelogEntryPayload, primaryManagerEmailsFromEntries } from "@/uti
 import { validateTimelogHours } from "@/utils/timelog/hoursValidation";
 import { hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
 import { isEmployeeTimelogEditable, isRejectedTimelog, isTimelogDraft } from "@/utils/timelog/employeeEditability";
+import { morphIntoCard, morphIntoForm } from "@/lib/entryMorph";
+import { useSubmitWave } from "@/hooks/timelog/useSubmitWave";
 import { ADD_TIME_COPY } from "@/constants/addTimelog";
 import { useCompanyHolidays, type CompanyHolidays } from "@/hooks/timelog/useCompanyHolidays";
 
@@ -336,6 +338,16 @@ export function useDayTimelog() {
     [queryClient],
   );
 
+  const { wave, begin: beginWave, settle: settleWave } = useSubmitWave();
+  /** Close the form; when it was opened from an entry, it shrinks back into that entry's card. */
+  const dismissForm = useCallback(
+    () => morphIntoCard(editingEntry?.id, () => {
+      setShowEntryForm(false);
+      setEditingEntry(null);
+    }),
+    [editingEntry],
+  );
+
   const runAction = useCallback(
     async (fn: () => Promise<unknown>) => {
       setActionLoading(true);
@@ -401,15 +413,19 @@ export function useDayTimelog() {
             primaryManagerEmails: entryPayload.primaryManagerEmails,
             primary_manager_emails: entryPayload.primary_manager_emails,
           });
-        } finally {
-          // The entry is saved as a draft by now; if submitting failed, show it as one.
+        } catch (error) {
+          // The entry is saved as a draft by now, so show it as one.
           await refreshLogs();
+          throw error;
         }
-        setShowEntryForm(false);
-        setEditingEntry(null);
+        // Form first, then the new statuses: the change plays on the day, not hidden behind the form.
+        await dismissForm();
+        beginWave(selectedDate, selectedDayEntries);
+        await refreshLogs();
+        settleWave();
         showSuccessToast(isRejectedTimelog(editingEntry?.status) ? ADD_TIME_COPY.saved.resubmitted : ADD_TIME_COPY.saved.submitted);
       }),
-    [selectedDate, handleAction, refreshLogs, editingEntry, maxEntryHours]
+    [selectedDate, selectedDayEntries, handleAction, refreshLogs, dismissForm, beginWave, settleWave, editingEntry, maxEntryHours]
   );
 
   const addEntry = useCallback(
@@ -427,11 +443,10 @@ export function useDayTimelog() {
           task_category: form.task_category || undefined,
         });
         await refreshLogs();
-        setShowEntryForm(false);
-        setEditingEntry(null);
+        await dismissForm();
         showSuccessToast(ADD_TIME_COPY.saved.draft);
       }),
-    [selectedDate, handleAction, refreshLogs, maxEntryHours],
+    [selectedDate, handleAction, refreshLogs, dismissForm, maxEntryHours],
   );
 
   const updateEntry = useCallback(
@@ -453,11 +468,10 @@ export function useDayTimelog() {
           buildTimelogEntryPayload(form, selectedDate, hours, times)
         );
         await refreshLogs();
-        setShowEntryForm(false);
-        setEditingEntry(null);
+        await dismissForm();
         showSuccessToast(isRejectedTimelog(existing?.status) ? ADD_TIME_COPY.saved.fixedDraft : ADD_TIME_COPY.saved.updated);
       }),
-    [selectedDate, selectedDayEntries, handleAction, refreshLogs, maxEntryHours],
+    [selectedDate, selectedDayEntries, handleAction, refreshLogs, dismissForm, maxEntryHours],
   );
 
   const deleteEntry = useCallback(
@@ -490,10 +504,12 @@ export function useDayTimelog() {
           primaryManagerEmails: managers,
           primary_manager_emails: managers,
         });
+        beginWave(selectedDate, selectedDayEntries);
         await refreshLogs();
+        settleWave();
         showSuccessToast("Entries submitted for approval.");
       }),
-    [selectedDate, selectedDayEntries, handleAction, refreshLogs]
+    [selectedDate, selectedDayEntries, handleAction, refreshLogs, beginWave, settleWave]
   );
 
   const openAddForm = useCallback(() => {
@@ -505,14 +521,13 @@ export function useDayTimelog() {
     if (!isEmployeeTimelogEditable(entry.status)) {
       return;
     }
-    setEditingEntry(entry);
-    setShowEntryForm(true);
+    void morphIntoForm(entry.id, () => {
+      setEditingEntry(entry);
+      setShowEntryForm(true);
+    });
   }, []);
 
-  const closeForm = useCallback(() => {
-    setShowEntryForm(false);
-    setEditingEntry(null);
-  }, []);
+  const closeForm = useCallback(() => void dismissForm(), [dismissForm]);
 
   const onTablePageChange = useCallback((newPage: number) => {
     setTablePage(newPage);
@@ -538,6 +553,7 @@ export function useDayTimelog() {
     // state the user never saw.
     hasDeepLinkedDate: Boolean(deepLinkedDate),
     selectedDayEntries,
+    wave,
     projectOptions,
     maxEntryHours,
     selectedUsualHours,

@@ -2750,7 +2750,125 @@ html.wt-reduce-motion .wt-deco-layer * { animation: none !important; }
   .wt-modal-panel.wt-sheet-panel { animation: wt-sheet-in 380ms var(--wt-ease) backwards; }
 }
 
+/* Submit wave: entries change colour one after another, then the ring, the calendar day and the week bar follow.
+ * The entrance stays first in each list, so taking the wave off again does not replay it. */
+@keyframes wt-wave-block { from { background-color: var(--wave-from); } }
+@keyframes wt-wave-card {
+  from { border-color: var(--wave-from); background-color: color-mix(in srgb, var(--wave-from) 12%, var(--wt-surface-1)); }
+  45% { border-color: var(--color-indigo-500); background-color: color-mix(in srgb, var(--color-indigo-500) 10%, var(--wt-surface-1)); }
+}
+@keyframes wt-wave-status { from { opacity: 0; transform: scale(0.8); } }
+@keyframes wt-wave-pulse {
+  from { outline: 2px solid var(--color-indigo-500); outline-offset: 0; }
+  to { outline: 2px solid transparent; outline-offset: 7px; }
+}
+[data-wave] { --wave-from: var(--color-amber-400); --wave-step: calc(min(var(--i, 0), 6) * 80ms); }
+[data-wave="rejected"] { --wave-from: var(--color-rose-400); }
+.wt-timeline-block[data-wave] {
+  animation: wt-grow-x 460ms var(--wt-ease) backwards, wt-wave-block 320ms var(--wt-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms), var(--wave-step);
+}
+.wt-entry-card[data-wave] {
+  animation: wt-rise 380ms var(--wt-ease) backwards, wt-wave-card 900ms var(--wt-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 45ms), var(--wave-step);
+}
+.wt-entry-card[data-wave] .wt-entry-status { animation: wt-wave-status 280ms var(--wt-ease) var(--wave-step) backwards; }
+.wt-hours-ring[data-wave] .wt-hours-arc { transition-delay: 260ms; }
+.wt-cal-cell[data-wave] {
+  animation: wt-cell-in 280ms var(--wt-ease) backwards, wt-wave-pulse 700ms var(--wt-ease) 560ms;
+  transition-delay: 480ms;
+}
+.wt-cal-cell[data-wave] .wt-fill-w { transition-delay: 480ms; }
+.wt-week-day[data-wave] { animation: wt-wave-pulse 700ms var(--wt-ease) 860ms; }
+.wt-week-day[data-wave] .wt-fill-h { transition-delay: 760ms; }
+
+/* The entry on the form's timeline follows the pointer in short steps, and settles softly when let go. */
+.wt-timeline-edit { transition: left 280ms var(--wt-ease), width 280ms var(--wt-ease), background-color 200ms var(--wt-ease), box-shadow 200ms var(--wt-ease); }
+.wt-timeline-edit[data-dragging] { transition-duration: 90ms; box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--wt-brand) 55%, transparent); }
+
+/* The entry card and the form become each other (src/lib/entryMorph.ts). */
+.wt-modal-panel[data-morphed] { animation: none !important; }
+.wt-modal-overlay:has(> [data-morphed]) { animation: none; }
+::view-transition-group(wt-entry-morph), ::view-transition-group(wt-remark-morph) { animation-duration: 340ms; animation-timing-function: var(--wt-ease); }
+::view-transition-group(wt-remark-morph) { z-index: 1; }
+::view-transition-image-pair(wt-entry-morph) { overflow: clip; border-radius: 1rem; }
+::view-transition-old(wt-entry-morph), ::view-transition-new(wt-entry-morph) { height: 100%; object-fit: cover; object-position: top; animation-duration: 240ms; }
+/* The card's text is gone early, so it never shows through the form (or the other way round). */
+::view-transition-old(wt-entry-morph) { animation-duration: 110ms; }
+
 /* The global rule shortens animations but not their delays; without this, staggered parts would pop in one by one. */
 @media (prefers-reduced-motion: reduce) {
-  .wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card { animation-delay: 0s !important; }
+  .wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card, .wt-entry-status, .wt-week-day { animation-delay: 0s !important; }
+  [data-wave], [data-wave] * { transition-delay: 0s !important; }
 }
+html.wt-reduce-motion :is(.wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card, .wt-entry-status, .wt-week-day) { animation-delay: 0s !important; }
+html.wt-reduce-motion :is([data-wave], [data-wave] *) { transition-delay: 0s !important; }
+
+/* ── Leave, comp-off and work-from-home requests ────────────────────────────────────────────────────────────────────
+ * Each form pictures what is being asked for: the sun travels over the days off, the house glides to the day at home,
+ * the day worked turns over into a day off. Once the server accepts it, the request flies to the list. */
+.wt-scene { --tone: var(--color-amber-400); border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--wt-border)); border-radius: 0.875rem; padding: 0.875rem 1.125rem; background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 13%, var(--wt-surface-1)), var(--wt-surface-1) 72%); transition: border-color 400ms var(--wt-ease); }
+.wt-scene-wfh { --tone: var(--wt-brand); }
+.wt-scene[data-empty] { border-style: dashed; }
+.wt-scene[data-empty] .wt-emblem { opacity: 0.45; filter: saturate(0.4); }
+.wt-emblem { display: block; overflow: visible; transition: opacity 400ms var(--wt-ease), filter 400ms var(--wt-ease); }
+
+@keyframes wt-tile-in { from { opacity: 0; transform: translateY(10px) scale(0.7); } 60% { transform: translateY(-2px) scale(1.05); } }
+.wt-day-tile { position: relative; display: flex; width: 2.5rem; height: 3rem; flex: none; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--wt-border)); border-radius: 0.625rem; background: var(--wt-surface-1); color: var(--wt-text); line-height: 1.15; animation: wt-tile-in 420ms var(--wt-ease) backwards; animation-delay: calc(min(var(--i, 0), 9) * 32ms); }
+.wt-day-tile[data-off] { border-style: dashed; border-color: var(--wt-border-md); color: var(--wt-text-muted); background: transparent; }
+@keyframes wt-fill-up { from { height: 0; } }
+.wt-day-fill { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--tone) 42%, transparent); transition: height 480ms var(--wt-ease); animation: wt-fill-up 560ms var(--wt-ease) backwards; animation-delay: calc(120ms + min(var(--i, 0), 9) * 45ms); }
+
+/* A tile is 2.5rem wide with a 0.375rem gap, so the traveller sits over the middle of tile `--at`. */
+.wt-traveller { position: absolute; top: 0.25rem; left: 0; margin-left: -1.125rem; transform: translateX(calc(var(--at) * 2.875rem - 0.1875rem)); transition: transform 720ms cubic-bezier(0.34, 1.35, 0.5, 1); }
+@keyframes wt-sun-turn { to { transform: rotate(360deg); } }
+.wt-sun-rays { transform-origin: 20px 20px; animation: wt-sun-turn 16s linear infinite; }
+.wt-window { fill: color-mix(in srgb, var(--wt-surface-1) 35%, var(--wt-brand)); transition: fill 420ms var(--wt-ease) 380ms; }
+.wt-window[data-lit] { fill: var(--color-amber-300); }
+
+@keyframes wt-count-in { from { opacity: 0; transform: translateY(7px); } }
+.wt-count-in { display: inline-block; animation: wt-count-in 320ms var(--wt-ease) backwards; }
+.wt-notice-in { animation: wt-rise 380ms var(--wt-ease) backwards; }
+
+.wt-coin { display: block; width: 3.25rem; height: 3.25rem; flex: none; perspective: 420px; }
+.wt-coin-turn { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 1000ms cubic-bezier(0.3, 1.25, 0.5, 1); }
+.wt-coin[data-ready] .wt-coin-turn { transform: rotateY(540deg); }
+.wt-coin-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--color-amber-500) 60%, transparent); background: var(--wt-surface-1); color: var(--wt-text); font-size: 1rem; font-weight: 700; backface-visibility: hidden; }
+.wt-coin-back { transform: rotateY(180deg); border: 3px solid var(--color-amber-300); background: radial-gradient(circle at 32% 28%, var(--color-amber-200), var(--color-amber-400) 62%, var(--color-amber-500)); color: var(--color-amber-950); box-shadow: 0 5px 14px -5px var(--color-amber-600); }
+
+/* The part of the balance the request being written would use. */
+.wt-balance-planned { position: absolute; inset: 0 0 0 auto; background: repeating-linear-gradient(115deg, var(--color-amber-400) 0 4px, color-mix(in srgb, var(--color-amber-400) 45%, var(--wt-surface-1)) 4px 8px); transition: width 700ms var(--wt-ease); }
+
+/* The request in flight (src/lib/requestFlight.ts). Above the busy shield, which is just leaving. */
+.wt-flight { position: fixed; inset: 0; z-index: 10000; overflow: hidden; pointer-events: none; }
+.wt-flight > * { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform; }
+.wt-flight-pass { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; border: 1px solid var(--wt-border); border-radius: 1rem; background: var(--wt-surface-1); padding: 0.75rem 1.25rem 0.75rem 0.875rem; color: var(--wt-text); font-size: 0.875rem; font-weight: 600; box-shadow: 0 18px 44px -14px color-mix(in srgb, var(--wt-brand) 55%, transparent); }
+.wt-flight-pass .wt-count-in { animation: none; }
+.wt-flight-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--wt-brand); }
+
+/* The tab that holds a request you have not seen there yet. */
+@keyframes wt-dot-in { from { transform: scale(0); } 60% { transform: scale(1.5); } }
+[data-request-target] { border-radius: 0.5rem; }
+[data-request-target][data-waiting]::before { content: ""; position: absolute; top: 0.4rem; right: 0.2rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--wt-brand); animation: wt-dot-in 420ms var(--wt-ease) backwards; }
+
+/* Once the request has landed, its row is highlighted and the status is stamped. */
+@keyframes wt-row-arrive { 12%, 60% { background-color: var(--wt-brand-soft); } }
+@keyframes wt-stamp { from { opacity: 0; transform: scale(2.1) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.92) rotate(2deg); } }
+tr[data-fresh] { animation: wt-row-arrive 1.9s var(--wt-ease); }
+tr[data-fresh] .wt-request-status { transform-origin: left center; animation: wt-stamp 460ms var(--wt-ease) backwards; }
+
+/* A decision the server accepted: the status is stamped and its colour washes over the row. */
+@keyframes wt-row-decided { from { background-color: color-mix(in srgb, var(--decided) 24%, transparent); } }
+tr[data-decided] { --decided: var(--color-emerald-500); animation: wt-row-decided 1.5s var(--wt-ease) 120ms backwards; }
+tr[data-decided="REJECTED"] { --decided: var(--color-rose-500); }
+tr[data-decided] .wt-request-status { transform-origin: left center; animation: wt-stamp 480ms var(--wt-ease) 120ms backwards; }
+
+/* As above: the global rule shortens durations, not delays, and an endless turn must stop altogether. */
+@media (prefers-reduced-motion: reduce) {
+  .wt-day-tile, .wt-day-fill, tr[data-fresh], tr[data-decided], .wt-request-status, [data-request-target]::before { animation: none !important; }
+  .wt-sun-rays { animation: none !important; }
+  .wt-traveller, .wt-window, .wt-coin-turn, .wt-balance-planned { transition: none !important; }
+}
+html.wt-reduce-motion :is(.wt-day-tile, .wt-day-fill, tr[data-fresh], tr[data-decided], .wt-request-status, .wt-sun-rays) { animation: none !important; }
+html.wt-reduce-motion [data-request-target]::before { animation: none !important; }
+html.wt-reduce-motion :is(.wt-traveller, .wt-window, .wt-coin-turn, .wt-balance-planned) { transition: none !important; }

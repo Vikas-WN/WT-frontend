@@ -12,6 +12,8 @@ type Props = {
   day: CalendarDayInfo;
   index: number;
   selected: boolean;
+  /** This day was just submitted. */
+  waving: boolean;
   onSelect: (day: CalendarDayInfo) => void;
 };
 
@@ -33,13 +35,14 @@ function describe(day: CalendarDayInfo): string {
   ].filter(Boolean).join(", ");
 }
 
-export function CalendarDayCell({ day, index, selected, onSelect }: Props) {
+export function CalendarDayCell({ day, index, selected, waving, onSelect }: Props) {
   const shares = fillShares(day, day.usualHours);
   const showWfh = day.wfh && day.leave?.label !== LEAVE_DAY_LABEL;
   return (
     <button
       type="button"
       aria-label={describe(day)}
+      data-wave={waving || undefined}
       aria-pressed={selected}
       aria-current={day.isToday ? "date" : undefined}
       aria-disabled={day.isFuture || undefined}

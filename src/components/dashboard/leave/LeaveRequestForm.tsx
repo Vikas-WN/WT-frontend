@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { LeaveManagerSelector } from "./LeaveManagerSelector";
 import { LeaveAdditionalRecipientsSelector } from "./LeaveAdditionalRecipientsSelector";
 import { LeaveImpactNotice } from "./LeaveImpactNotice";
+import { LeaveDayStrip } from "./request-motion/LeaveDayStrip";
+import { useLeavePlan } from "@/hooks/leave/useLeavePlan";
 import { DatePicker } from "@/components/ui/date-picker";
 import { normalizeUserRequestType } from "@/utils/actionToast";
 import { useMemo, useRef } from "react";
@@ -73,6 +75,7 @@ export function LeaveRequestForm({
   attachmentFile?: File | null;
   onAttachmentFileChange?: (file: File | null) => void;
 }) {
+  const plan = useLeavePlan(values, Boolean(editingLeaveRequestId));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const existingAttachmentHref = documentHref(values.reference_file_url);
   const pickAttachment = (file: File | undefined) => {
@@ -229,6 +232,7 @@ export function LeaveRequestForm({
             </p>
           </fieldset>
         ) : null}
+        <LeaveDayStrip {...plan} />
         <LeaveImpactNotice
           fromDate={values.request_from_date}
           toDate={values.is_half_day ? values.request_from_date : values.request_to_date}
@@ -397,6 +401,7 @@ export function LeaveRequestForm({
               variant="brand"
               type="button"
               className="w-full sm:w-auto px-6 h-10 font-medium"
+              data-request-send
               onClick={onSubmit}
               disabled={actionLoading}
             >

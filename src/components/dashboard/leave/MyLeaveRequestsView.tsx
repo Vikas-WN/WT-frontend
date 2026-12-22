@@ -38,6 +38,7 @@ import { formatUserRequestTypeLabel } from "@/utils/actionToast";
 import { Ban } from "lucide-react";
 import { DAYS_COLUMN_LABEL } from "@/constants/leaveRequest";
 import { REQUEST_REVERSAL_COPY } from "@/constants/requestReversal";
+import { useListGlide } from "@/hooks/requests/useListGlide";
 import { useNonOptionalHolidayDates } from "@/hooks/leave/useNonOptionalHolidayDates";
 import { showWarningToast } from "@/lib/toast";
 import { formatLeaveDaysCount } from "@/utils/leaveRequestDisplay";
@@ -68,6 +69,7 @@ export function MyLeaveRequestsView({
   onToDateChange,
   showRequestType = false,
   highlightRequestId = "",
+  freshIds,
 }: {
   rows: Array<Record<string, unknown>>;
   loading: boolean;
@@ -89,8 +91,11 @@ export function MyLeaveRequestsView({
   showRequestType?: boolean;
   /** Notification deep-link target: highlight and anchor scroll to this request. */
   highlightRequestId?: string;
+  /** Requests that have just been sent: their rows arrive highlighted. */
+  freshIds?: readonly string[];
 }) {
   const holidayDates = useNonOptionalHolidayDates();
+  const listRef = useListGlide<HTMLTableSectionElement>(pagination.pageItems.map(resolveUserRequestId).join());
   const columnCount = showRequestType ? 7 : 6;
   return (
     <div className="space-y-0">
@@ -134,8 +139,9 @@ export function MyLeaveRequestsView({
               <TableHead className="font-semibold px-3 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {loading ? (
+          <TableBody ref={listRef}>
+            {/* A refresh keeps the rows on screen; placeholders are for a list with nothing to show yet. */}
+            {loading && !rows.length ? (
               Array.from({ length: 5 }).map((_, rowIndex) => (
                 <TableRow key={`skeleton-${rowIndex}`}>
                   {Array.from({ length: columnCount }).map((_, colIndex) => (
@@ -162,6 +168,7 @@ export function MyLeaveRequestsView({
                     <TableRow
                       key={`${requestId || "req"}-${idx}`}
                       data-leave-request-id={requestId || undefined}
+                      data-fresh={freshIds?.includes(requestId) || undefined}
                       className={
                         isHighlighted
                           ? "bg-[var(--wt-brand-soft)]/40 ring-1 ring-inset ring-[var(--wt-brand)]/30"
@@ -192,7 +199,7 @@ export function MyLeaveRequestsView({
                       </TableCell>
                     ) : null}
                     <TableCell className="px-3 py-2.5 whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
+                      <div className="wt-request-status flex flex-col items-start gap-1">
                         <Badge
                           className={
                             finalStatus === "APPROVED"

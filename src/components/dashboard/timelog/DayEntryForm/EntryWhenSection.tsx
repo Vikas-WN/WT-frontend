@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FieldLabel } from "@/components/dashboard/ui/forms";
 import { FORM_CONTROL_CLASS, FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { ADD_TIME_COPY } from "@/constants/addTimelog";
@@ -10,15 +11,15 @@ import { parseApiDate } from "@/utils/apiDate";
 import { addMinutes, findOverlap, lastEndTime, quickDurations } from "@/utils/timelog/dayTimeline";
 import { countedEntries } from "@/utils/timelog/employeeEditability";
 import { formatDuration } from "@/utils/timelog/entryTimes";
+import type { DragStop } from "@/utils/timelog/timelineDrag";
 import { formatTime12, formatTimeRange12, shiftEndWithStart, timeOptions } from "@/utils/timelog/timeInput";
-import { DayTimeline, type TimelineEntry } from "../DayTimeline";
 import { toTimelineEntries } from "../timelineEntries";
 import type { DayEntryFormProps } from "./DayEntryForm.types";
+import { EditableTimeline } from "./EditableTimeline";
 import { EntryDatePicker } from "./EntryDatePicker";
 import { TimeCombobox } from "./TimeCombobox";
 
 const COPY = ADD_TIME_COPY.form;
-const EDITING_ID = -1;
 const QUICK_CLASS =
   "rounded-full border border-wt-border-md px-2.5 py-1 text-xs font-medium text-wt-text tabular-nums transition-colors hover:border-[var(--wt-brand)] hover:text-[var(--wt-brand)] aria-pressed:border-[var(--wt-brand)] aria-pressed:bg-[var(--wt-brand-soft)] aria-pressed:text-[var(--wt-brand)]";
 
@@ -33,10 +34,8 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
   const clash = findOverlap(form.start_time, form.end_time, others);
   const wrong = overCap || clash !== null;
   const carryOn = lastEndTime(others);
-  const mine: TimelineEntry = {
-    id: EDITING_ID, start_time: form.start_time, end_time: form.end_time,
-    label: formatTimeRange12(form.start_time, form.end_time) ?? "", tone: wrong ? "conflict" : "editing",
-  };
+  // UI state: what is holding back the entry being dragged, said in words below the timeline.
+  const [stop, setStop] = useState<DragStop>(null);
   const setStart = (start_time: string) => patch({ start_time, end_time: shiftEndWithStart(form.start_time, form.end_time, start_time) });
 
   return (
@@ -78,7 +77,8 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
         ) : null}
       </div>
 
-      <DayTimeline label={ADD_TIME_COPY.day.timeline} entries={[...toTimelineEntries(others, projectOptions), mine]} />
+      <EditableTimeline start={form.start_time} end={form.end_time} others={toTimelineEntries(others, projectOptions)}
+        maxEntryHours={maxEntryHours} wrong={wrong} onChange={(start_time, end_time) => patch({ start_time, end_time })} onStop={setStop} />
 
       <div aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {durationHours !== null ? (
@@ -91,6 +91,7 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
           {durationHours === null ? `${entry && !entry.start_time ? COPY.legacyHours(entry.hours) : COPY.needTimes} ` : ""}
           {clash ? `${COPY.overlap(formatTimeRange12(clash.start_time, clash.end_time) ?? "")} ` : ""}
           {overCap || !clash ? COPY.upTo(maxEntryHours) : ""}
+          {!wrong && stop ? ` ${COPY.stopped[stop]}` : ""}
           {overCap ? ` ${TIME_PICKER_COPY.overCap}` : ""}
         </span>
       </div>
