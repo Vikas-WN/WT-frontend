@@ -87,7 +87,7 @@ function patchEntriesStatus(
       ? {
           ...entry,
           status,
-          manager_comment: remark || entry.manager_comment,
+          manager_comment: remark || null,
         }
       : entry
   );

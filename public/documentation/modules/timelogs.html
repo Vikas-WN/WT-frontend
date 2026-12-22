@@ -2145,6 +2145,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Status lifecycle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#correcting-a-rejected-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting a rejected entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3939,6 +3956,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Status lifecycle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#correcting-a-rejected-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting a rejected entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4132,7 +4166,7 @@
 <ol>
 <li>Open <strong>Time logs → Add time logs</strong> and select the date marked WFH.</li>
 <li>Record the project, task, description and actual time worked. Split time between projects as needed and leave breaks out.</li>
-<li>Submit the day. A saved draft still needs submission. Check <strong>All entries</strong> for reviewer feedback and correct rejected work with a new entry.</li>
+<li>Submit the day. A saved draft still needs submission. If a manager rejects an entry, open that day, choose <strong>Fix &amp; resubmit</strong>, correct it and send it back.</li>
 </ol>
 <table>
 <thead>
@@ -4184,7 +4218,7 @@
 </tr>
 <tr>
 <td>Draft or rejected entry</td>
-<td>Does not satisfy the requirement. Review feedback and submit any outstanding work</td>
+<td>Does not satisfy the requirement. Submit the draft, or fix the rejected entry and resubmit it</td>
 </tr>
 </tbody>
 </table>
@@ -4218,7 +4252,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Usual hours</strong> are a guide on screen, not a rule: 8 on a weekday, 4 on approved half-day leave, and 0 on a weekend, mandatory holiday, full-day leave or before the joining date (<code>usualHours</code> in <code>src/utils/timelog/weekProgress.ts</code>). They do not look at allocations, so someone on the bench still sees "of 8h". Rejected entries count towards nothing. Reminders use the backend's own calculation.</p>
+<p><strong>Usual hours</strong> are a guide on screen, not a rule: 8 on a weekday, 4 on approved half-day leave, and 0 on a weekend, mandatory holiday, full-day leave or before the joining date (<code>usualHours</code> in <code>src/utils/timelog/weekProgress.ts</code>). They do not look at allocations, so someone on the bench still sees "of 8h". Rejected entries count towards nothing until they are corrected and submitted. Reminders use the backend's own calculation.</p>
 <p><strong>Motion</strong> (last section of <code>src/app/globals.css</code>) shows what changed: hours fill, the month slides the way you moved, a new entry arrives highlighted, a deleted one fades. It is CSS only, uses the app's easing tokens, and is switched off for people who prefer reduced motion. Entrances never leave a <code>transform</code> behind, because that would misplace dialogs.</p>
 <p>The logic has unit tests in <code>scripts/tests/addTimeDay.test.mjs</code>.</p>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
@@ -4380,8 +4414,21 @@
     SUBMITTED --&gt; SUBMITTED: escalate at 48 and 96 hours
     SUBMITTED --&gt; REJECTED: reviewer rejects with reason
     APPROVED --&gt; [*]
-    REJECTED --&gt; [*]</code></pre>
-<p>Both <code>APPROVED</code> and <code>REJECTED</code> are <strong>final</strong>. A rejected entry cannot be edited, deleted or resubmitted. The API returns <code>409 INVALID_STATE</code>, and the UI shows Edit and Delete as disabled with "Rejected entries cannot be edited or deleted" (<code>src/utils/timelog/employeeEditability.ts</code>). To correct rejected work, the employee logs a new entry.</p>
+    REJECTED --&gt; DRAFT: employee corrects it</code></pre>
+<p><code>APPROVED</code> is <strong>final</strong>. <code>SUBMITTED</code> is locked until a reviewer decides. <code>REJECTED</code> goes back to the employee, who corrects it and submits it again.</p>
+<h3 id="correcting-a-rejected-entry">Correcting a rejected entry<a class="headerlink" href="#correcting-a-rejected-entry" title="Permanent link">&para;</a></h3>
+<ol>
+<li>The rejection notification opens the day. The entry shows the reviewer's remark and <strong>Fix &amp; resubmit</strong>; the panel's footer reads "1 rejected entry to fix".</li>
+<li>The form opens with the entry's details and the remark on top. <strong>Resubmit</strong> saves the correction and submits it. <strong>Save draft</strong> keeps it for later, and then <strong>Submit n drafts</strong> sends it. Like every submit, both send all of that day's drafts.</li>
+<li>The same entry returns to the manager as <code>SUBMITTED</code>, with the usual notification and a fresh escalation clock. The previous remark stays visible to both sides, marked as earlier feedback, until the next decision replaces or clears it.</li>
+</ol>
+<p>What the API does:</p>
+<ul>
+<li><code>PUT /timelog/{id}</code> accepts a <code>REJECTED</code> entry and turns it into a <code>DRAFT</code>. All the usual checks apply (allocation, category, entry cap, overlap). A rejected entry is never resent untouched: submitting a day or week only picks up drafts.</li>
+<li><code>DELETE /timelog/{id}</code> still returns <code>409 INVALID_STATE</code> for a <code>REJECTED</code> entry; once corrected it is a draft and can be deleted like any other. The week grid (<code>PUT /timelog/week</code>) and the legacy <code>PUT /timelog/entry</code> also still refuse rejected entries.</li>
+<li>A rejected entry counts towards nothing and does <strong>not</strong> hold its time slot, so other work can be logged at the same time. If that happens, the rejected entry needs different times before it can be saved.</li>
+</ul>
+<p>The rules for the page are in <code>src/utils/timelog/employeeEditability.ts</code>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Employee</label><label for="__tabbed_2_2">Manager</label><label for="__tabbed_2_3">HR / Admin</label></div>
 <div class="tabbed-content">
@@ -4390,7 +4437,7 @@
 <li>Open <strong>Time Logs</strong>, pick a day on the calendar and choose <strong>Add</strong>. The form loads projects and categories from <code>GET /api/v1/timelog/options</code> and managers from <code>GET /api/v1/timelog/manager-options?projectCode=…</code>.</li>
 <li>Fill in project, Project Manager, task category, sub category (when required), description and From/To times. <strong>From</strong> and <strong>To</strong> take typing or a short list, like a calendar app: type <code>930</code>, <code>9:30</code>, <code>2:30pm</code>, <code>2p</code> or <code>14:30</code> (no am/pm means 24-hour), or open the list, which starts at the current time in 15-minute steps. <strong>To</strong> lists only times after <strong>From</strong>, each with its duration, and moving <strong>From</strong> keeps the entry's length. Anything that isn't a time puts the previous value back (<code>TimeCombobox.tsx</code>, <code>src/utils/timelog/timeInput.ts</code>). The form refuses future dates, a missing manager or description, and a day total over 24 hours. These checks are in the UI only (see Edge cases).</li>
 <li><strong>Save</strong> calls <code>POST /api/v1/timelog/draft</code>, which stores a <code>DRAFT</code>. <strong>Save and submit</strong> saves the draft and then calls <code>POST /api/v1/timelog/submit-date</code> for that day.</li>
-<li>Drafts can be changed (<code>PUT /api/v1/timelog/{id}</code>) or deleted (<code>DELETE /api/v1/timelog/{id}</code>) until they are submitted.</li>
+<li>Drafts can be changed (<code>PUT /api/v1/timelog/{id}</code>) or deleted (<code>DELETE /api/v1/timelog/{id}</code>) until they are submitted. A rejected entry can be corrected the same way and submitted again.</li>
 <li><strong>Submit day</strong> (<code>POST /api/v1/timelog/submit-date</code>) moves every draft on that date to <code>SUBMITTED</code>. The managers are notified.</li>
 <li>When a manager decides, the employee gets an in-app notification that links back to that day, plus email (see Notifications).</li>
 </ol>
@@ -4448,13 +4495,13 @@
 <li>The task category must be allowed for the project, and the sub category must come from the list when one exists (<code>400 INVALID_CATEGORY</code>).</li>
 <li><strong>Times.</strong> Either give both a start and an end time, or give hours only. The end must be after the start, and an entry must be at least 30 minutes. Hours (given or derived) must be between 0.5 and 24 (<code>app/schemas/timelog.py</code>, <code>timelog_times.py</code>).</li>
 <li><strong>Maximum per entry: 3 hours by default.</strong> Any time of day is fine, but one entry may cover at most 3 hours; longer work is split into several entries (09:00–12:00 then 12:00–14:30). Admins change the cap in <strong>Settings → Time-log tasks</strong> (0.5 to 24 hours in half-hour steps; stored as <code>max_entry_hours</code> in the <code>timelog_categories</code> app setting, <code>PUT /timelog/task-settings</code>). The API refuses longer entries with <code>400 ENTRY_TOO_LONG</code> on create (<code>POST /timelog</code> and drafts), edit, week-grid save and submit of a draft (<code>TimeLogService._check_entry_limit</code>, and <code>_check_draft_lengths</code> in <code>app/repositories/timelog_repository.py</code>); approved week-grid cells are left alone. The exact clock time is compared, so 09:00–12:01 is over a 3-hour cap. The form reads the current cap from <code>GET /timelog/options</code> (<code>max_entry_hours</code>) and checks it before saving. Entries saved before the cap existed are not changed, but submitting such a draft is refused until it is split. The cap applies per entry, not per day: a day can still hold eight hours across several entries.</li>
-<li><strong>No overlap.</strong> Two of a person's entries on the same day cannot share time. Touching ends (09:00–10:00, then 10:00–11:00) are allowed. Breaking this returns <code>409 TIME_OVERLAP</code>. Entries without times are not checked.</li>
+<li><strong>No overlap.</strong> Two of a person's entries on the same day cannot share time. Touching ends (09:00–10:00, then 10:00–11:00) are allowed. Breaking this returns <code>409 TIME_OVERLAP</code>. Entries without times are not checked, and rejected entries are ignored.</li>
 <li><strong>Selected managers.</strong> They must exist and be <code>ACTIVE</code> or <code>SERVING_NOTICE</code>. They cannot be the employee. When a project is given, they must be timelog approvers on that project (<code>400 INVALID_MANAGER</code>).</li>
 </ol>
 <p><strong>Status changes</strong></p>
 <ol>
 <li><code>POST /timelog</code> creates an entry directly as <code>SUBMITTED</code>. <code>POST /timelog/draft</code> and <code>PUT /timelog/week</code> create <code>DRAFT</code> entries.</li>
-<li>Editing a draft keeps it <code>DRAFT</code>. Editing or deleting a <code>SUBMITTED</code>, <code>APPROVED</code> or <code>REJECTED</code> entry returns <code>409 INVALID_STATE</code>.</li>
+<li>Editing a draft keeps it <code>DRAFT</code>; editing a <code>REJECTED</code> entry makes it <code>DRAFT</code> again. Editing a <code>SUBMITTED</code> or <code>APPROVED</code> entry, or deleting anything but a draft, returns <code>409 INVALID_STATE</code>.</li>
 <li>Submitting a day or a week moves every <code>DRAFT</code> in that range to <code>SUBMITTED</code>. If there are none, the API returns <code>400 NO_DRAFT_ENTRIES</code>.</li>
 <li>On day submit, the stamped managers are the selected ones (or those already on the drafts), plus every approver of the projects involved. BENCH and GLOBAL are skipped. On week submit, each entry keeps its own managers unless the request sends an override.</li>
 <li>Only <code>SUBMITTED</code> entries can be decided. A stale individual decision returns <code>409</code> ("Only submitted timelogs can be approved or rejected"). A batch decision silently skips entries that are not <code>SUBMITTED</code>.</li>
@@ -4725,7 +4772,7 @@
 <td>PUT</td>
 <td><code>/timelog/{id}</code></td>
 <td>Owner</td>
-<td>Edit a draft</td>
+<td>Edit a draft or correct a rejected entry</td>
 </tr>
 <tr>
 <td>DELETE</td>

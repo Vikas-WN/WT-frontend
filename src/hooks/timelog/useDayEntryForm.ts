@@ -7,6 +7,7 @@ import { useTimelogManagerOptions } from "@/hooks/timelog/useTimelogManagerOptio
 import { showErrorToast } from "@/lib/toast";
 import { parseApiDate } from "@/utils/apiDate";
 import { subCategoriesFor, subCategoryRequired, taskCategoriesForProject } from "@/utils/timelog/categories";
+import { countedEntries } from "@/utils/timelog/employeeEditability";
 import { projectManagerEmailFromEntry } from "@/utils/timelog/entryManager";
 import { hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
 import { defaultEntryTimes } from "@/utils/timelog/timeChoices";
@@ -45,7 +46,7 @@ export function useDayEntryForm({
   onSave,
   onSaveAndSubmit,
   onUpdate,
-  dayTotalHours,
+  dayEntries,
   maxEntryHours,
   selectedDate,
   onCancel,
@@ -164,10 +165,10 @@ export function useDayEntryForm({
     const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
     if (timesError) return timesError;
     const hours = hoursBetween(form.start_time, form.end_time) ?? 0;
-    const existing = entry ? dayTotalHours - entry.hours : dayTotalHours;
+    const existing = countedEntries(dayEntries).reduce((total, other) => (other.id === entry?.id ? total : total + other.hours), 0);
     if (existing + hours > 24) return "Total hours for this day would exceed 24.";
     return null;
-  }, [form, isSubRequired, entry, dayTotalHours, selectedDate, maxEntryHours]);
+  }, [form, isSubRequired, entry, dayEntries, selectedDate, maxEntryHours]);
 
   const handleSaveAndSubmit = useCallback(() => {
     const error = validate();

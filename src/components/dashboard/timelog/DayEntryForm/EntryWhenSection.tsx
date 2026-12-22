@@ -8,6 +8,7 @@ import type { DayEntryFormState } from "@/hooks/timelog/useDayEntryForm";
 import { cn } from "@/lib/utils";
 import { parseApiDate } from "@/utils/apiDate";
 import { addMinutes, findOverlap, lastEndTime, quickDurations } from "@/utils/timelog/dayTimeline";
+import { countedEntries } from "@/utils/timelog/employeeEditability";
 import { formatDuration } from "@/utils/timelog/entryTimes";
 import { formatTime12, formatTimeRange12, shiftEndWithStart, timeOptions } from "@/utils/timelog/timeInput";
 import { DayTimeline, type TimelineEntry } from "../DayTimeline";
@@ -28,7 +29,7 @@ type Props = Pick<DayEntryFormProps, "entry" | "dayEntries" | "projectOptions" |
 /** Date and times, with the entry drawn on the day as it changes. */
 export function EntryWhenSection({ state, entry, dayEntries, projectOptions, maxEntryHours, selectedDate, onDateChange }: Props) {
   const { form, patch, durationHours, overCap } = state;
-  const others = dayEntries.filter((other) => other.id !== entry?.id);
+  const others = countedEntries(dayEntries).filter((other) => other.id !== entry?.id);
   const clash = findOverlap(form.start_time, form.end_time, others);
   const wrong = overCap || clash !== null;
   const carryOn = lastEndTime(others);

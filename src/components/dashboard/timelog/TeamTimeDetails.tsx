@@ -73,10 +73,10 @@ export function TeamTimeDetails({ selection, onClose }: { selection: TimeSelecti
                 <h3 className="font-medium">{entry.project_name} · {entry.project_code}</h3>
                 <p className="text-xs text-wt-text-muted">{[entry.task_category.replaceAll("_", " "), entry.sub_category].filter(Boolean).join(" · ")}</p>
                 <p className="whitespace-pre-wrap">{entry.description || "No description provided."}</p>
-                {entry.manager_comment && <p className="rounded-lg bg-wt-surface-2 p-2">Manager feedback · {entry.manager_comment}</p>}
+                {entry.manager_comment && <p className="rounded-lg bg-wt-surface-2 p-2">{entry.status === "SUBMITTED" ? "Earlier feedback, before this was corrected" : "Manager feedback"} · {entry.manager_comment}</p>}
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div className="text-xs leading-5 text-wt-text-muted">
-                    {entry.reviewed_by ? <p>Reviewed by {entry.reviewed_by} · {entry.reviewed_at}</p>
+                    {entry.reviewed_by && entry.status !== "SUBMITTED" ? <p>Reviewed by {entry.reviewed_by} · {entry.reviewed_at}</p>
                       : entry.primary_manager_emails?.length ? <p>Manager · {entry.primary_manager_emails.join(", ")}</p> : null}
                   </div>
                   {entry.status === "SUBMITTED" && (

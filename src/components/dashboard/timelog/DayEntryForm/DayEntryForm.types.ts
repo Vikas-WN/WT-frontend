@@ -7,7 +7,6 @@ export type DayEntryFormProps = {
   dayEntries: DayTimelogEntry[];
   projectOptions: TimelogProjectOption[];
   actionLoading: boolean;
-  dayTotalHours: number;
   /** Longest single entry in hours (admin setting from GET /timelog/options). */
   maxEntryHours: number;
   selectedDate: string;

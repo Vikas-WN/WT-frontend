@@ -29,7 +29,8 @@ import type {
 import { buildTimelogEntryPayload, primaryManagerEmailsFromEntries } from "@/utils/timelog/entryManager";
 import { validateTimelogHours } from "@/utils/timelog/hoursValidation";
 import { hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
-import { isEmployeeTimelogEditable } from "@/utils/timelog/employeeEditability";
+import { isEmployeeTimelogEditable, isRejectedTimelog, isTimelogDraft } from "@/utils/timelog/employeeEditability";
+import { ADD_TIME_COPY } from "@/constants/addTimelog";
 import { useCompanyHolidays, type CompanyHolidays } from "@/hooks/timelog/useCompanyHolidays";
 
 const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -275,10 +276,6 @@ export function useDayTimelog() {
     : 0;
 
   const selectedDayEntries = useMemo(() => dayLogsQuery.data ?? [], [dayLogsQuery.data]);
-  const selectedDateTotal = useMemo(
-    () => selectedDayEntries.reduce((s, e) => s + e.hours, 0),
-    [selectedDayEntries],
-  );
 
   const projectOptions = useMemo(
     () => projectOptionsFromPayload(optionsQuery.data ?? null),
@@ -333,6 +330,12 @@ export function useDayTimelog() {
     setViewMonth(month);
   }, []);
 
+  /** Every list that shows entries, so a corrected entry changes status everywhere at once. */
+  const refreshLogs = useCallback(
+    () => Promise.all(["day-timelog-logs", "day-timelog-day", "timelog-table"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+    [queryClient],
+  );
+
   const runAction = useCallback(
     async (fn: () => Promise<unknown>) => {
       setActionLoading(true);
@@ -382,7 +385,7 @@ export function useDayTimelog() {
         }
         if (editingEntry) {
           if (!isEmployeeTimelogEditable(editingEntry.status)) {
-            throw new Error("Rejected or finalized timelog entries cannot be edited.");
+            throw new Error(ADD_TIME_COPY.saved.locked);
           }
           await hrmsService.updateTimelogEntry(editingEntry.id, entryPayload);
         } else {
@@ -391,23 +394,22 @@ export function useDayTimelog() {
             task_category: form.task_category || undefined,
           });
         }
-        await hrmsService.submitTimelogDate({
-          log_date: selectedDate,
-          date: selectedDate,
-          primaryManagerEmails: entryPayload.primaryManagerEmails,
-          primary_manager_emails: entryPayload.primary_manager_emails,
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-logs"],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-day"],
-        });
+        try {
+          await hrmsService.submitTimelogDate({
+            log_date: selectedDate,
+            date: selectedDate,
+            primaryManagerEmails: entryPayload.primaryManagerEmails,
+            primary_manager_emails: entryPayload.primary_manager_emails,
+          });
+        } finally {
+          // The entry is saved as a draft by now; if submitting failed, show it as one.
+          await refreshLogs();
+        }
         setShowEntryForm(false);
         setEditingEntry(null);
-        showSuccessToast("Entry submitted for approval.");
+        showSuccessToast(isRejectedTimelog(editingEntry?.status) ? ADD_TIME_COPY.saved.resubmitted : ADD_TIME_COPY.saved.submitted);
       }),
-    [selectedDate, handleAction, queryClient, editingEntry, maxEntryHours]
+    [selectedDate, handleAction, refreshLogs, editingEntry, maxEntryHours]
   );
 
   const addEntry = useCallback(
@@ -424,17 +426,12 @@ export function useDayTimelog() {
           ...buildTimelogEntryPayload(form, selectedDate, hours, times),
           task_category: form.task_category || undefined,
         });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-logs"],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-day"],
-        });
+        await refreshLogs();
         setShowEntryForm(false);
         setEditingEntry(null);
-        showSuccessToast("Draft saved.");
+        showSuccessToast(ADD_TIME_COPY.saved.draft);
       }),
-    [selectedDate, handleAction, queryClient, maxEntryHours],
+    [selectedDate, handleAction, refreshLogs, maxEntryHours],
   );
 
   const updateEntry = useCallback(
@@ -442,7 +439,7 @@ export function useDayTimelog() {
       handleAction(async () => {
         const existing = selectedDayEntries.find((entry) => entry.id === entryId);
         if (existing && !isEmployeeTimelogEditable(existing.status)) {
-          throw new Error("Rejected or finalized timelog entries cannot be edited.");
+          throw new Error(ADD_TIME_COPY.saved.locked);
         }
         const timesError = validateEntryTimes(form.start_time, form.end_time, maxEntryHours);
         if (timesError) throw new Error(timesError);
@@ -455,36 +452,26 @@ export function useDayTimelog() {
           entryId,
           buildTimelogEntryPayload(form, selectedDate, hours, times)
         );
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-logs"],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-day"],
-        });
+        await refreshLogs();
         setShowEntryForm(false);
         setEditingEntry(null);
-        showSuccessToast("Entry updated.");
+        showSuccessToast(isRejectedTimelog(existing?.status) ? ADD_TIME_COPY.saved.fixedDraft : ADD_TIME_COPY.saved.updated);
       }),
-    [selectedDate, selectedDayEntries, handleAction, queryClient, maxEntryHours],
+    [selectedDate, selectedDayEntries, handleAction, refreshLogs, maxEntryHours],
   );
 
   const deleteEntry = useCallback(
     (entryId: number) =>
       handleAction(async () => {
         const existing = selectedDayEntries.find((entry) => entry.id === entryId);
-        if (existing && !isEmployeeTimelogEditable(existing.status)) {
-          throw new Error("Rejected or finalized timelog entries cannot be deleted.");
+        if (existing && !isTimelogDraft(existing.status)) {
+          throw new Error(ADD_TIME_COPY.saved.cannotDelete);
         }
         await hrmsService.deleteTimelogEntry(entryId);
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-logs"],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-day"],
-        });
+        await refreshLogs();
         showSuccessToast("Entry deleted.");
       }),
-    [selectedDayEntries, handleAction, queryClient],
+    [selectedDayEntries, handleAction, refreshLogs],
   );
 
   const submitDay = useCallback(
@@ -503,15 +490,10 @@ export function useDayTimelog() {
           primaryManagerEmails: managers,
           primary_manager_emails: managers,
         });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-logs"],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: ["day-timelog-day"],
-        });
+        await refreshLogs();
         showSuccessToast("Entries submitted for approval.");
       }),
-    [selectedDate, selectedDayEntries, handleAction, queryClient]
+    [selectedDate, selectedDayEntries, handleAction, refreshLogs]
   );
 
   const openAddForm = useCallback(() => {
@@ -556,7 +538,6 @@ export function useDayTimelog() {
     // state the user never saw.
     hasDeepLinkedDate: Boolean(deepLinkedDate),
     selectedDayEntries,
-    selectedDateTotal,
     projectOptions,
     maxEntryHours,
     selectedUsualHours,
