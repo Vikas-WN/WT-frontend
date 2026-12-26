@@ -4108,6 +4108,10 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 <td><code>app/api/api_key.py</code>, <code>api_key_service.py</code>, models <code>api_keys</code>, <code>api_key_roles</code></td>
 </tr>
 <tr>
+<td>Sharing API keys</td>
+<td><code>app/api/api_key_share.py</code>, <code>api_key_share_service.py</code>, <code>domain/api_key_share_*.py</code>, model <code>api_key_shares</code></td>
+</tr>
+<tr>
 <td>Roles</td>
 <td><code>app/api/role.py</code>, <code>role_service.py</code>, <code>app/domain/session_roles.py</code></td>
 </tr>
@@ -4209,6 +4213,14 @@ HR/Admin <strong>Data management</strong> workspace (masters, review windows, ro
 <ol>
 <li><strong>Create</strong> with a name, description, roles and optional expiry. The full key is shown <strong>once</strong> (<code>RevealSecretDialog</code>).</li>
 <li><strong>Edit</strong> name, description, expiry; <strong>Replace roles</strong>; <strong>Rotate</strong> issues a new secret (old one stops working) and shows it once; <strong>Revoke</strong> disables the key.</li>
+<li><strong>Share key</strong> gives the key to someone else without anyone copying it:<ol>
+<li>Enter their name and email, choose how long the link works, and check <strong>Preview email</strong> if you like.</li>
+<li>Tick that you have checked the address, then <strong>Send link</strong>.</li>
+<li>Give them the <strong>access code</strong> by phone or in person. It is shown once and is never emailed.</li>
+<li>They open the link, accept the confidentiality and privacy notices and enter the code. They get a new key; the previous one stops at that moment.</li>
+<li>You are told when it is collected. The <strong>Sharing</strong> tab lists every link and lets you cancel one that is waiting.</li>
+</ol>
+</li>
 <li>Each request with the key updates <code>last_used_at</code>.</li>
 </ol>
 </div>

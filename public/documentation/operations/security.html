@@ -3818,6 +3818,7 @@
 <ul>
 <li>Rate-limit/lockout where implemented (auth/email flows).</li>
 <li>Use least-privilege API keys (<code>wtak_</code>) and rotate when needed. Turn off <strong>Full API access</strong> on older keys, and set allowed IP addresses (needs <code>TRUSTED_PROXY_IPS</code> behind a load balancer).</li>
+<li>Never send an API key by email, chat or ticket. Use <strong>Apps → Share key</strong>, which emails a one-time link, and give the access code by phone or in person. If a "Key collected" email is unexpected, revoke the key at once. The address it shows is only the recipient's own when <code>TRUSTED_PROXY_IPS</code> lists the frontend server and load balancer.</li>
 <li>Keep dependencies and runtime images patched.</li>
 </ul>
 

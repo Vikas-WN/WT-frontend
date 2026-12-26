@@ -1,31 +1,17 @@
 "use client";
 
 import { giveFeedback } from "@/lib/feedback";
-import { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { ApiError } from "@/api/error";
 import { QuickActionCard } from "@/components/quick-action/QuickActionCard";
 import { QuickActionResult, type ResultKind } from "@/components/quick-action/QuickActionResult";
-import { WebTrakBrand } from "@/components/shared/WebTrakBrand";
+import { PublicCardShell } from "@/components/shared/PublicCardShell";
 import { Button } from "@/components/ui/button";
 import { QUICK_ACTION_COPY as COPY } from "@/constants/quickAction";
 import { quickActionService } from "@/services/quickAction.service";
 import type { QuickActionDecision } from "@/types/quickAction";
-import { applyResolvedTheme, resolveThemePreference } from "@/utils/dashboard/theme";
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="grid min-h-dvh place-items-center bg-wt-page-bg px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <WebTrakBrand variant="header" />
-        </div>
-        <div className="overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)]">{children}</div>
-      </div>
-    </main>
-  );
-}
 
 function QuickActionFlow({ token }: { token: string }) {
   const preview = useQuery({
@@ -78,18 +64,9 @@ function QuickActionFlow({ token }: { token: string }) {
 
 /** Public confirm page behind the "Review & decide" button in approval emails. */
 export function QuickActionClient({ token }: { token: string }) {
-  const [client] = useState(() => new QueryClient());
-
-  // Follow the device's light/dark setting — there's no signed-in preference to read on a public page.
-  useEffect(() => {
-    applyResolvedTheme(resolveThemePreference("system"));
-  }, []);
-
   return (
-    <QueryClientProvider client={client}>
-      <Shell>
-        <QuickActionFlow token={token} />
-      </Shell>
-    </QueryClientProvider>
+    <PublicCardShell>
+      <QuickActionFlow token={token} />
+    </PublicCardShell>
   );
 }

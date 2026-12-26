@@ -34,6 +34,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-26-01",
+    releasedOn: "2026-12-26",
+    title: "Share app keys safely",
+    highlights: [
+      {
+        area: "Apps & keys",
+        title: "Send a key by one-time link",
+        description: "Admins can email someone a link that opens once and needs an access code. The key is never in the email, and you are told when it is collected.",
+      },
+    ],
+  },
+  {
     id: "2026-12-22-05",
     releasedOn: "2026-12-22",
     title: "See your time off take shape",
