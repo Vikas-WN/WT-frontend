@@ -509,6 +509,14 @@ export const endpoints = {
     byId: (id: number) => `${api}/admin/api-keys/${id}`,
     roles: (id: number) => `${api}/admin/api-keys/${id}/roles`,
     rotate: (id: number) => `${api}/admin/api-keys/${id}/rotate`,
+    shares: (id: number) => `${api}/admin/api-keys/${id}/shares`,
+    share: (id: number, shareId: number) => `${api}/admin/api-keys/${id}/shares/${shareId}`,
+    sharePreview: (id: number) => `${api}/admin/api-keys/${id}/shares/preview`,
+  },
+
+  keyShares: {
+    preview: `${api}/key-shares/preview`,
+    open: `${api}/key-shares/open`,
   },
 } as const;
 

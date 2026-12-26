@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Pencil, RotateCw, XCircle } from "lucide-react";
+import { ChevronLeft, Pencil, RotateCw, Send, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,10 +25,13 @@ import {
 } from "@/hooks/apps/useApps";
 import { AppFormDialog, type AppFormValue } from "@/components/dashboard/apps/AppFormDialog";
 import { AppAccessPanel } from "@/components/dashboard/apps/AppAccessPanel";
+import { KeySharesPanel } from "@/components/dashboard/apps/share/KeySharesPanel";
+import { ShareKeyDialog } from "@/components/dashboard/apps/share/ShareKeyDialog";
+import { SHARE_COPY } from "@/constants/keyShare";
 import { RevealSecretDialog } from "@/components/dashboard/apps/RevealSecretDialog";
 import { RevokeAppDialog } from "@/components/dashboard/apps/RevokeAppDialog";
 
-const TABS = ["details", "roles", "access"] as const;
+const TABS = ["details", "roles", "access", "sharing"] as const;
 type Tab = (typeof TABS)[number];
 
 export function AppDetailPageClient({ appId }: { appId: number }) {
@@ -47,6 +50,8 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
   const [editOpen, setEditOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revealKey, setRevealKey] = useState("");
+  // UI-only: whether the share dialog is open.
+  const [shareOpen, setShareOpen] = useState(false);
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
 
   useEffect(() => {
@@ -142,7 +147,7 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
       </Link>
 
       <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <h1 className="truncate text-2xl font-semibold text-wt-text">{app.name}</h1>
@@ -157,12 +162,15 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
               <p className="mt-2 text-sm text-wt-text-muted">{app.description}</p>
             ) : null}
           </div>
-          <div className="flex flex-shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => setEditOpen(true)}>
               <Pencil className="mr-1 h-4 w-4" /> Edit
             </Button>
+            <Button variant="brand" onClick={() => setShareOpen(true)} disabled={!app.is_active}>
+              <Send className="mr-1 h-4 w-4" /> {SHARE_COPY.action}
+            </Button>
             <Button
-              variant="brand"
+              variant="outline"
               onClick={() => void handleRotate()}
               disabled={!app.is_active || rotateApp.isPending}
             >
@@ -225,6 +233,8 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
         </div>
       ) : tab === "access" ? (
         <AppAccessPanel app={app} />
+      ) : tab === "sharing" ? (
+        <KeySharesPanel appId={app.id} />
       ) : (
         <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 shadow-sm">
           <p className="mb-3 text-sm text-wt-text-muted">
@@ -277,7 +287,13 @@ export function AppDetailPageClient({ appId }: { appId: number }) {
         open={revealKey.length > 0}
         fullKey={revealKey}
         onClose={() => setRevealKey("")}
+        onShare={() => {
+          setRevealKey("");
+          setShareOpen(true);
+        }}
       />
+
+      {shareOpen ? <ShareKeyDialog app={app} onClose={() => setShareOpen(false)} /> : null}
 
       <RevokeAppDialog
         open={revokeOpen}

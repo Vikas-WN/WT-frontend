@@ -4246,6 +4246,7 @@
 <li><strong>Session endpoints authenticated by their own cookies:</strong> <code>auth/refresh</code>, <code>auth/activity</code>, <code>auth/logout</code>.</li>
 <li><strong>Dev bypass:</strong> <code>oauth/bypass/{email}</code>.</li>
 <li><strong>Token-in-URL routes:</strong> the calendar ICS feed <code>calendar/feed/{token}.ics</code>, the exit-interview magic link (GET and POST), and the email quick-action links (GET, and POST <code>/decision</code>).</li>
+<li><strong>Token-in-body routes:</strong> collecting a shared app key (<code>POST key-shares/preview</code> and <code>key-shares/open</code>). The second also needs the access code.</li>
 <li><strong>Probes and docs:</strong> <code>integrations/health</code>, <code>/health</code>, <code>/livez</code>, <code>/readyz</code>, <code>/health/dependencies</code>, <code>/metrics</code> and the <code>/api-docs</code> redirect.</li>
 </ul>
 <div class="admonition tip">

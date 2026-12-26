@@ -4359,7 +4359,7 @@
 <div class="admonition tip">
 <p class="admonition-title">Quick start</p>
 <ol>
-<li>Ask a WebTrak <strong>Admin</strong> for an app key with the <strong>HR</strong> role (plus <strong>Staffing write</strong> if you create staffing requests). They create it on <strong>Admin → Apps</strong> (<code>/dashboard/apps</code>) and see the key once.</li>
+<li>Ask a WebTrak <strong>Admin</strong> for an app key with the <strong>HR</strong> role (plus <strong>Staffing write</strong> if you create staffing requests). They create it on <strong>Admin → Apps</strong> (<code>/dashboard/apps</code>) and send you a one-time link. Open it, enter the access code they give you separately, and copy the key: it is shown once.</li>
 <li>Store it in your secret manager (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager…) and read it into an environment variable at runtime. Never commit it.</li>
 <li>Call an endpoint:</li>
 </ol>
@@ -5065,6 +5065,18 @@
 <td><code>/api/v1/admin/api-keys/{id}/rotate</code></td>
 <td></td>
 <td>New <code>full_key</code>; the old one stops at once</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/admin/api-keys/{id}/shares</code></td>
+<td><code>{recipient_name, recipient_email, message?, link_hours: 1\|24\|72, acknowledged: true}</code></td>
+<td>Emails a one-time link and returns <code>access_code</code> <strong>once</strong></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/v1/admin/api-keys/{id}/shares/{share_id}</code></td>
+<td></td>
+<td>Link cancelled</td>
 </tr>
 <tr>
 <td>DELETE</td>

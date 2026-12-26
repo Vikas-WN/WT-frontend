@@ -4880,7 +4880,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>453 operations</strong> in <strong>54 areas</strong>.</p>
+<p><strong>459 operations</strong> in <strong>54 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -4907,7 +4907,7 @@
 </tr>
 <tr>
 <td><a href="#api-keys">api-keys</a></td>
-<td>7</td>
+<td>13</td>
 </tr>
 <tr>
 <td><a href="#assets">assets</a></td>
@@ -5457,6 +5457,42 @@
 <td><code>/api/v1/admin/api-keys/{api_key_id}/rotate</code></td>
 <td>Rotate API key</td>
 <td>Admin</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/admin/api-keys/{api_key_id}/shares</code></td>
+<td>List key shares</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/admin/api-keys/{api_key_id}/shares</code></td>
+<td>Share API key</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/admin/api-keys/{api_key_id}/shares/preview</code></td>
+<td>Preview the key share email</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/admin/api-keys/{api_key_id}/shares/{share_id}</code></td>
+<td>Cancel a key share</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/key-shares/open</code></td>
+<td>Collect a shared key, once</td>
+<td>Public — emailed one-time link; random token plus a separate access code, 5 tries</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/key-shares/preview</code></td>
+<td>What a key link is for</td>
+<td>Public — emailed one-time link; random token, shows only the app and sender names</td>
 </tr>
 </tbody>
 </table>

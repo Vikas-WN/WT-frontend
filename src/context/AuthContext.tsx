@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { KEY_SHARE_PATH } from "@/constants/keyShare";
 import { usePathname, useRouter } from "next/navigation";
 import { type AuthUser, fetchMe, fetchRoles, refreshSession, logout as authLogout, recordSessionActivity, initAuthClient, attemptTokenRefresh } from "@/lib/auth";
 import { normalizeRoles, pickPrimaryPortalRole } from "@/utils/roles";
@@ -307,7 +308,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const { extendSession } = useSessionTimeout(
-    status === "authenticated",
+    // Not on the page that shows a shared key once: signing out would cover it for good. Other tabs still sign out.
+    status === "authenticated" && pathname !== KEY_SHARE_PATH,
     handleSessionTimeout,
     handleIdleWarning,
     {

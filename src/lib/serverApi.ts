@@ -227,6 +227,10 @@ function buildSafeUpstreamResponseHeaders(upstream: Response): Headers {
   const contentDisposition = upstream.headers.get("content-disposition");
   if (contentDisposition) headers.set("content-disposition", contentDisposition);
 
+  // "no-store" on answers that hold a secret must reach the browser.
+  const cacheControl = upstream.headers.get("cache-control");
+  if (cacheControl) headers.set("cache-control", cacheControl);
+
   const getSetCookie = (upstream.headers as Headers & { getSetCookie?: () => string[] })
     .getSetCookie;
   const cookies = typeof getSetCookie === "function" ? getSetCookie.call(upstream.headers) : [];
