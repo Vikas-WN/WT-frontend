@@ -256,6 +256,8 @@ export function notificationCategoryLabel(
     case "BUG_REPORTED":
     case "BUG_UPDATED":
       return "Bug report";
+    case "API_KEY_SHARE_UPDATED":
+      return "App key";
     case "EVENT_INVITE":
     case "EVENT_UPDATED":
     case "EVENT_REMINDER":
@@ -484,6 +486,9 @@ export function resolveNotificationHref(
 
     case "EMPLOYEE_ID_UPDATED":
       return DASHBOARD_ROUTES.profile;
+
+    case "API_KEY_SHARE_UPDATED":
+      return DASHBOARD_ROUTES.apps;
 
     case "LOP_REPORT_READY": {
       const base = DASHBOARD_ROUTES["reports-lop"];

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, RotateCw, XCircle } from "lucide-react";
+import { Pencil, Plus, RotateCw, Send, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
@@ -37,7 +37,9 @@ import {
 import { AppFormDialog, type AppFormValue } from "@/components/dashboard/apps/AppFormDialog";
 import { RevealSecretDialog } from "@/components/dashboard/apps/RevealSecretDialog";
 import { RevokeAppDialog } from "@/components/dashboard/apps/RevokeAppDialog";
-import type { AppKeyResponse } from "@/types/apiKey";
+import { ShareKeyDialog } from "@/components/dashboard/apps/share/ShareKeyDialog";
+import { SHARE_COPY } from "@/constants/keyShare";
+import type { AppKeyCreatedResponse, AppKeyResponse } from "@/types/apiKey";
 
 const PAGE_SIZE = 20;
 
@@ -65,7 +67,9 @@ export function AppsPageClient() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<AppKeyResponse | null>(null);
-  const [revealKey, setRevealKey] = useState<string>("");
+  // The app whose new key is on screen, and the app being shared.
+  const [revealed, setRevealed] = useState<AppKeyCreatedResponse | null>(null);
+  const [shareTarget, setShareTarget] = useState<AppKeyResponse | null>(null);
 
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
@@ -82,7 +86,7 @@ export function AppsPageClient() {
         roles: value.roles,
       });
       setCreateOpen(false);
-      setRevealKey(result.full_key);
+      setRevealed(result);
       showSuccessToast("App created");
     } catch (err) {
       showErrorToast(err instanceof Error ? err.message : "Failed to create app");
@@ -92,7 +96,7 @@ export function AppsPageClient() {
   const handleRotate = async (app: AppKeyResponse) => {
     try {
       const result = await rotateApp.mutateAsync(app.id);
-      setRevealKey(result.full_key);
+      setRevealed(result);
       showSuccessToast(`Rotated ${app.name}`);
     } catch (err) {
       showErrorToast(err instanceof Error ? err.message : "Failed to rotate key");
@@ -169,7 +173,7 @@ export function AppsPageClient() {
                 <TableHead>Created</TableHead>
                 <TableHead>Created By</TableHead>
                 <TableHead>Last Used</TableHead>
-                <TableHead className="w-[140px] text-right">Actions</TableHead>
+                <TableHead className="w-[180px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -213,6 +217,17 @@ export function AppsPageClient() {
                     <TableCell>{formatApiDateDisplay(app.last_used_at)}</TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          title={SHARE_COPY.action}
+                          aria-label={SHARE_COPY.action}
+                          disabled={!app.is_active}
+                          onClick={() => setShareTarget(app)}
+                        >
+                          <Send className="h-4 w-4" />
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -271,10 +286,16 @@ export function AppsPageClient() {
       />
 
       <RevealSecretDialog
-        open={revealKey.length > 0}
-        fullKey={revealKey}
-        onClose={() => setRevealKey("")}
+        open={revealed !== null}
+        fullKey={revealed?.full_key ?? ""}
+        onClose={() => setRevealed(null)}
+        onShare={() => {
+          setShareTarget(revealed);
+          setRevealed(null);
+        }}
       />
+
+      {shareTarget ? <ShareKeyDialog app={shareTarget} onClose={() => setShareTarget(null)} /> : null}
 
       <RevokeAppDialog
         open={revokeTarget !== null}
