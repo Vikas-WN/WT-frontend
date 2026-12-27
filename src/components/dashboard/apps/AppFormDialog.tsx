@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useEffect, useState } from "react";
 import { WtFormDialog } from "@/components/allocation/WtFormDialog";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,7 @@ export function AppFormDialog({
     >
       <div className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="app-name">Name</Label>
+          <Label htmlFor="app-name">Name<RequiredMark /></Label>
           <Input
             id="app-name"
             value={name}

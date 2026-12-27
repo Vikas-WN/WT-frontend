@@ -2630,6 +2630,8 @@
       
         
       
+        
+      
     
     
     
@@ -2774,6 +2776,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3021,6 +3051,8 @@
       
         
       
+        
+      
     
     
     
@@ -3090,6 +3122,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4097,7 +4157,7 @@
 <li>The frontend talks to object storage directly for holiday-calendar files (<code>src/lib/linodeObjectStorage.ts</code>, BFF route <code>holiday-calendar-storage/[year]</code>).</li>
 </ul>
 <h2 id="backend-image-dockerfile">Backend image (<code>Dockerfile</code>)<a class="headerlink" href="#backend-image-dockerfile" title="Permanent link">&para;</a></h2>
-<p>The backend Dockerfile has a <strong>single stage</strong>:</p>
+<p>The backend Dockerfile has <strong>two stages</strong>. The first installs the packages with Poetry; the second takes only the result, so Poetry and its tools are not on the server:</p>
 <table>
 <thead>
 <tr>
@@ -4116,11 +4176,11 @@
 </tr>
 <tr>
 <td>Dependencies</td>
-<td><code>pip install --timeout 60 --retries 10 -r requirements.txt</code>. Long timeouts are used because slow PyPI links used to fail builds.</td>
+<td><code>poetry sync --only main</code>, the exact versions of <code>poetry.lock</code>. Long timeouts are used because slow PyPI links used to fail builds.</td>
 </tr>
 <tr>
 <td>Code</td>
-<td><code>alembic.ini</code>, <code>alembic/</code>, <code>app/</code>, then <code>COPY . .</code> (filtered by <code>.dockerignore</code>)</td>
+<td><code>COPY . .</code> (filtered by <code>.dockerignore</code>)</td>
 </tr>
 <tr>
 <td>User</td>

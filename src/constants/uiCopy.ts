@@ -16,6 +16,7 @@ export const UI_COPY = {
   noSearchResults: "No Results Match Your Search",
   adjustFilters: "Try adjusting your search or filters.",
   loading: "Loading…",
+  requiredField: "Required",
 } as const;
 
 export const IMAGE_CROP_COPY = {

@@ -2,6 +2,8 @@
 
 import { Knot } from "@/components/mascot/Knot";
 import { Button } from "@/components/ui/button";
+import { PrivacyCheckbox } from "@/components/dashboard/settings/PrivacyCheckbox";
+import { CELEBRATION_PRIVACY_COPY } from "@/constants/celebrationPosts";
 import { SkillRatingsListInput } from "@/components/dashboard/ui/SkillRatingsListInput";
 import {
   DateOfBirthConfirmField,
@@ -281,7 +283,7 @@ export function SelfOnboardingPanel({
       if (yoeValue !== null)       userData.yoe = yoeValue;
       userData.yoe_months = yoeMonthsValue;
       if (experience) userData.experience = experience;
-      
+
       userData.primary_skills = withNumericRatings(primarySkills);
       userData.secondary_skills = withNumericRatings(form.secondary_skills);
       if (form.local_address.trim()) userData.local_address = form.local_address.trim();
@@ -377,6 +379,9 @@ export function SelfOnboardingPanel({
           value={form.phone_number}
           onChange={(v) => setForm((p) => ({ ...p, phone_number: digitsOnly(v) }))}
         />
+        <div className="sm:col-span-2">
+          <PrivacyCheckbox name="share_phone" title={CELEBRATION_PRIVACY_COPY.phone} hint={CELEBRATION_PRIVACY_COPY.phoneHint} />
+        </div>
         <DateOfBirthConfirmField
           value={form.date_of_birth}
           onChange={(v) => setForm((p) => ({ ...p, date_of_birth: v }))}

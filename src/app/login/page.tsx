@@ -105,7 +105,7 @@ function safeInternalPath(value: string | null | undefined): string | null {
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
     return null;
   }
-  return /^\/(dashboard|onboarding)(\/|$|\?)/.test(value) ? value : null;
+  return /^\/(dashboard|onboarding|developers)(\/|$|\?)/.test(value) ? value : null;
 }
 
 function readPostLoginRedirectCookie(): string | null {

@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useState } from "react";
 import { Search, Trash2, UserPlus } from "lucide-react";
 
@@ -57,7 +58,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-end">
         <div className="relative">
-          <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="person-search">Employee</label>
+          <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="person-search">Employee <RequiredMark /></label>
           <Search className="pointer-events-none absolute left-3 top-[2.45rem] size-4 text-wt-text-faint" aria-hidden />
           <input
             id="person-search"

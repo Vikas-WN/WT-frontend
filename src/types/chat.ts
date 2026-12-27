@@ -94,3 +94,29 @@ export interface CreateChannelPayload {
   is_private: boolean;
   member_ids: number[];
 }
+
+/** One row of the list that opens on "@" or "/" while writing. */
+export interface ChatMenuOption {
+  id: string;
+  label: string;
+  /** Small text beside it: a department, or the command. */
+  detail?: string;
+  person?: ChatPerson;
+}
+
+export interface ChatMenu {
+  label: string;
+  options: ChatMenuOption[];
+  active: number;
+  /** Where the text being typed is on screen. */
+  anchor: { left: number; top: number; bottom: number } | null;
+  pick: (option: ChatMenuOption) => void;
+}
+
+/** What the link dialog starts from. */
+export interface ChatLinkDraft {
+  text: string;
+  href: string;
+  from: number;
+  to: number;
+}

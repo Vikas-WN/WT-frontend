@@ -11,7 +11,9 @@ import { ContentCard } from "@/components/dashboard/ui/ContentCard";
 import { PageSectionHeader } from "@/components/dashboard/ui/PageSectionHeader";
 import { INNER_PANEL_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
+import { ApprovedVersion } from "./ApprovedVersion";
 import { EscalatedTimeLogs } from "./EscalatedTimeLogs";
+import { useTimelogDecider } from "@/hooks/timelog/useTimelogDecider";
 import { OverworkAlertsPanel } from "@/components/dashboard/overwork/OverworkAlertsPanel";
 import { TeamTimeCalendar } from "@/components/dashboard/timelog/TeamTimeCalendar";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
@@ -41,7 +43,7 @@ import { isOffboardedUserStatus } from "@/utils/userStatus";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { TASK_CATEGORY_LABELS } from "@/utils/timelog/categories";
 import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
-import { isManagerTimelogDecisionActionable, remarkLabel } from "@/utils/timelog/employeeEditability";
+import { remarkLabel } from "@/utils/timelog/employeeEditability";
 import {
   formatApiDate,
   parseApiDate,
@@ -446,6 +448,7 @@ export function TimelogPageClient() {
     isProjectView,
   ]);
 
+  const canDecide = useTimelogDecider();
   const applyTimelogStatus = useCallback(
     async (
       entryId: number,
@@ -810,9 +813,7 @@ export function TimelogPageClient() {
                               entry.task_category;
 
                             const isActionable =
-                              isManagerTimelogDecisionActionable(
-                                entry.status
-                              );
+                              canDecide(entry);
 
                             return (
                               <TableRow
@@ -850,6 +851,7 @@ export function TimelogPageClient() {
                                     {entry.description ||
                                       "—"}
                                   </span>
+                                  <ApprovedVersion entry={entry} canDecide={isActionable} />
                                 </TableCell>
 
                                 <TableCell className="text-center tabular-nums">

@@ -9,7 +9,9 @@ import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
 import { cn } from "@/lib/utils";
 import { formatUiStatusLabel } from "@/utils/statusLabel";
 import { TASK_CATEGORY_LABELS, type TimelogProjectOption } from "@/utils/timelog/categories";
-import { isRejectedTimelog, isTimelogDraft } from "@/utils/timelog/employeeEditability";
+import {
+  isApprovedCorrection, isApprovedTimelog, isManagerTimelogDecisionActionable, isRejectedTimelog, isTimelogDraft,
+} from "@/utils/timelog/employeeEditability";
 import { projectManagerEmailFromEntry } from "@/utils/timelog/entryManager";
 import { formatDuration } from "@/utils/timelog/entryTimes";
 import { formatTimeRange12 } from "@/utils/timelog/timeInput";
@@ -54,6 +56,14 @@ export function DayEntryCard({ entry, index, fresh, waveFrom, removing, disabled
       <ManagerRemark status={entry.status} remark={entry.manager_comment} className="mt-2" />
       <div className="mt-2.5 flex min-h-7 items-center justify-between gap-2">
         <Badge variant="outline" className={cn("wt-entry-status border", timelogStatusBadgeClass(entry.status))}>{formatUiStatusLabel(entry.status)}</Badge>
+        {isApprovedTimelog(entry.status) ? (
+          <Button variant="ghost" size="xs" type="button" disabled={disabled} title={COPY.correctHint} onClick={() => onEdit(entry)}>
+            <Pencil className="size-3.5" aria-hidden /> {COPY.correct}
+          </Button>
+        ) : null}
+        {isManagerTimelogDecisionActionable(entry.status) && isApprovedCorrection(entry) ? (
+          <span className="text-xs text-wt-text-muted">{COPY.withHr}</span>
+        ) : null}
         {isRejectedTimelog(entry.status) ? (
           <Button variant="outline" size="xs" type="button" disabled={disabled} onClick={() => onEdit(entry)}>
             <RotateCcw className="size-3.5" aria-hidden /> {COPY.fix}

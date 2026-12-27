@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Check } from "lucide-react";
 
 import { DatePickerField, InputField, TextAreaField } from "@/components/dashboard/ui/forms";
@@ -124,7 +125,7 @@ export function QuestionField({
     <Wrapper error={error}>
       <p className="mb-2 text-sm font-medium text-wt-text">
         {label}
-        {question.required ? <span className="ml-1 text-rose-500" title={FORM_COPY.required}>*</span> : null}
+        {question.required ? <RequiredMark /> : null}
       </p>
       {control}
     </Wrapper>

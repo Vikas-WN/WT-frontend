@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -147,7 +148,7 @@ export function SkillRatingsListInput({
           <label className="flex items-center gap-1.5 text-sm font-semibold text-wt-text">
             <Sparkles className="size-3.5 text-[var(--wt-brand)]" />
             {label}
-            {required ? <span className="text-rose-500">*</span> : null}
+            {required ? <RequiredMark /> : null}
           </label>
           {hint || Number.isFinite(maxItems) ? (
             <p className="mt-0.5 text-[11px] text-wt-text-muted">

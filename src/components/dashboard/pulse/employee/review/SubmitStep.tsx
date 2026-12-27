@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { DropdownSelect } from "@/components/dashboard/ui/DropdownSelect";
 import type { ChecklistGroup, ChecklistItem } from "@/utils/pulseChecklist";
 import { SubmissionChecklist } from "@/components/dashboard/pulse/SubmissionChecklist";
@@ -26,7 +27,7 @@ export function SubmitStep({
       {ctx.reviewerOptions !== null ? (
         <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6">
           <p className="mb-1.5 text-sm font-medium text-wt-text">
-            {PULSE_COPY.reviewerFieldLabel} <span className="text-rose-600">*</span>
+            {PULSE_COPY.reviewerFieldLabel} <RequiredMark />
           </p>
           <DropdownSelect
             value={form.reviewer_id ? String(form.reviewer_id) : ""}

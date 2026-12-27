@@ -15,7 +15,7 @@ webtrak1.0 is a Python rewrite of a legacy Java/Spring backend. It keeps that ba
 
 | Codebase | Stack | Size (Sep 2026) |
 | --- | --- | --- |
-| WT-frontend | Next.js 16.2 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript | 34 dashboard modules, ~360-line endpoint registry |
+| WT-frontend | Next.js 16.5 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript | 34 dashboard modules, ~360-line endpoint registry |
 | webtrak1.0 | FastAPI, SQLAlchemy 2 (async, asyncpg), Pydantic, Alembic, APScheduler, httpx | 40 routers, ~323 routes, 56 models, 89 migrations, 146 test files |
 
 **Users and roles**
@@ -186,7 +186,7 @@ Reading it: arrows are foreign keys; the dotted line is a soft reference, becaus
 | Lifecycle | `attrition`, `exit_interview_response`, `exit_survey_token`, `background_verification`, `referral` |
 | Assets and documents | `asset`, `asset_assignment`, `document`, `policy_document`, `policy_recipient`, `wiki_page` |
 | Expenses | `expense_claims`, `expense_items`, `expense_events` |
-| Alerts and Chat | `overwork_alerts`, `google_chat_links`, `google_chat_cards` |
+| Alerts and Chat | `overwork_alerts`, `google_chat_links`, `google_chat_cards`, `google_chat_statuses`, `assistant_turns`, `assistant_usage`, `assistant_skill_use`, `assistant_keeps`, `google_accounts`, `security_flags`, `google_chat_spaces`, `celebration_channels`, `celebration_posts` |
 | Platform | `notification`, `api_key` |
 | Engagement | `celebration_reaction` — see `docs/EMPLOYEE_ENGAGEMENT_FEATURES.md` |
 
@@ -208,6 +208,7 @@ Each business area is a vertical slice: a dashboard route and page client on the
 | Timesheets | `timelog` | `timelog` | Weekly logging per project, manager approval, reminders for missing logs |
 | Expenses | `expenses` | `expense` | Claims with receipts, manager approval, then payment recorded by Finance; Excel export |
 | Google Chat app | — | `google_chat` | Time-off requests and approvals from Google Chat, over the same services |
+| AI assistant | — | `assistant/` | Answers work questions in Google Chat through OpenAI: picks skills, then uses their read-only lookups. Model, limits and skills come from `assistant_config/`, or live from `config_server/`. Traces go to Langfuse when set. Uses Drive, Chat, calendar, to-dos and mail only with the person's own Google sign-in, and sends or changes something only after they press a button |
 | Projects and allocation | `allocation`, `allocation-extension`, `my-allocations`, `clients` | `project`, `allocation`, `allocation_extension`, `client`, `opportunity` | Allocations with % capacity, bench / Talent Pool, extension requests, WK Business sync |
 | Learning | `learning-development` | `learning` | Trainings, sessions, attendance, assessments, withdrawals |
 | Assets | `assets`, `my-assets` | `assets` | Asset register, assignment, QR codes |
@@ -308,9 +309,9 @@ Each codebase ships as one Docker image (`webtrak-frontend`, `webtrak-backend`, 
 | Image | Build | Runtime |
 | --- | --- | --- |
 | Frontend | `node:22-alpine`, 3 stages (deps → builder → runner), pnpm 9.15.9, `pnpm build` (Next.js production build with TypeScript check) | `pnpm start` on port 3000 |
-| Backend | `python:3.12-slim`, `pip install -r requirements.txt`, runs as non-root `appuser` | `docker-entrypoint.sh`: `alembic upgrade head`, then `uvicorn app.main:app` on port 8080 |
+| Backend | `python:3.12-slim`, packages from `poetry.lock`, runs as non-root `appuser` | `docker-entrypoint.sh`: `alembic upgrade head`, then `uvicorn app.main:app` on port 8080 |
 
-**Environments:** develop (`webtrak.webknot-dev.in`, API `webtrak-api.webknot-dev.in`) and UAT, plus local dev. The compose file that builds the `:uat` images is not in either repo.
+**Environments:** production (`webtrak.webknot-dev.in`, API `webtrak-api.webknot-dev.in`) and UAT, plus local dev. The compose file that builds the `:uat` images is not in either repo.
 
 **Key configuration**
 
@@ -328,13 +329,13 @@ Each codebase ships as one Docker image (`webtrak-frontend`, `webtrak-backend`, 
 | `APP_TIMEZONE`, `SCHEDULER_TIMEZONE`, `ENABLE_SCHEDULER` | Backend | Business zone and job scheduling |
 | *(none — fixed in code)* | Both | Sessions end only after 4 hours of inactivity (`src/constants/sessionPolicy.ts`, mirrored by the backend's `session_policy.py`); there is no absolute session cap and no env setting for it |
 
-**Build pipeline:** there is no CI config in either repo. Type errors surface only during `pnpm build` in the Docker build (as in the UAT build failure fixed on 23 Sep 2026), and backend tests are not run before images are built.
+**Build pipeline:** every pull request runs `.github/workflows/checks.yml` in its repository: tests, types, builds, migrations, assistant skills, evals and security. See `docs/operations/pull-requests.md` in the backend.
 
 **Mismatch to fix:** the backend Dockerfile says `EXPOSE 8000`, but uvicorn listens on 8080.
 
 ## Quality, risks and roadmap
 
-The biggest risk is that nothing checks a change before it reaches a Docker build: there is no CI, backend tests don't run in the pipeline, and frontend lint isn't enforced.
+Since December 2026 every pull request is checked before it is merged. Green checks and an approval are only enforced once the owner of the repositories switches the branch rules on.
 
 **Testing today**
 
@@ -348,7 +349,6 @@ The biggest risk is that nothing checks a change before it reaches a Docker buil
 
 | Risk | Impact | Recommendation |
 | --- | --- | --- |
-| No CI pipeline | Type and test failures found at deploy time | Add CI: `tsc --noEmit`, `eslint`, `pnpm build`; `pytest` on Python 3.12 against a throwaway Postgres |
 | Shared DB with legacy Java backend | Schema or JSON-shape changes can break the other app | Record the shared tables and JSON contracts; retire the Java writers per module |
 | Pulse ratings stored as JSON text | KPI ids aren't foreign keys; weights are resolved at read time | Move to `submission_kpi_ratings` tables once Java no longer writes the row |
 | Scheduler runs in the API process | Jobs run on every replica if scaled out | Run jobs in one worker (or add a lock); check that only one `[scheduler] STARTED` line appears per deploy |
@@ -359,7 +359,7 @@ The biggest risk is that nothing checks a change before it reaches a Docker buil
 
 **Roadmap (suggested order)**
 
-1. CI for both repos, with branch protection on the deploy branch.
+1. Switch on the branch rules for both repos (`.github/rulesets/`).
 2. Fix the existing ESLint errors and make lint blocking.
 3. Pin the scheduler to one instance and to IST.
 4. Refresh `README.md` / `CODEBASE.md` and link this document from both.

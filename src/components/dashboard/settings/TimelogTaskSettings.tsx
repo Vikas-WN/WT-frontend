@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/httpClient";
@@ -57,7 +58,7 @@ export function TimelogTaskSettings() {
       {query.isLoading && <p>Loading…</p>}
       {query.isError && <p>Could not load task settings.</p>}
       <label className="grid gap-1 rounded-xl border border-wt-border p-3">
-        <span className="text-sm font-medium">Maximum hours per entry</span>
+        <span className="text-sm font-medium">Maximum hours per entry <RequiredMark /></span>
         <span className="text-xs text-wt-text-muted">
           Longer work must be split into separate entries. Default {DEFAULT_MAX_ENTRY_HOURS} hours; half-hour steps up to {MAX_HOURS_LIMIT}.
         </span>
@@ -68,11 +69,11 @@ export function TimelogTaskSettings() {
       </label>
       {tasks.map((task, index) => (
         <div key={index} className="grid gap-2 rounded-xl border border-wt-border p-3">
-          <label>Task key
+          <label>Task key <RequiredMark />
             <input className="block w-full rounded border p-2" value={task.key}
               onChange={(e) => update(index, { key: e.target.value.toUpperCase() })} />
           </label>
-          <label>Task name
+          <label>Task name <RequiredMark />
             <input className="block w-full rounded border p-2" value={task.label}
               onChange={(e) => update(index, { label: e.target.value })} />
           </label>

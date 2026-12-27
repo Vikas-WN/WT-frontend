@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import { TeamTimeDetails, type TimeSelection } from "./TeamTimeDetails";
 import { TeamTimeToolbar } from "./TeamTimeToolbar";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { TEAM_CALENDAR_COPY, TEAM_CALENDAR_KINDS, TEAM_CALENDAR_PENDING_CLASS } from "@/constants/teamTimeCalendar";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { useTeamTimeCalendar } from "@/hooks/timelog/useTeamTimeCalendar";
 import { cn } from "@/lib/utils";
 import { TimelogReportDialog } from "@/components/dashboard/timelog/TimelogReportDialog";
@@ -43,6 +45,8 @@ export function TeamTimeCalendar() {
     const everyone = data.people.map((p) => ({ email: p.email, label: [p.name || p.email, p.emp_id].filter(Boolean).join(" · ") }));
     return q ? everyone.filter((e) => e.label.toLowerCase().includes(q) || e.email.includes(q)) : everyone;
   }, [data.people, query]);
+  // A new search starts at the first page; changing the week or month keeps the same people on screen.
+  const pagination = useClientPagination(people, { resetKeys: [query] });
   const periodLabel = view === "month"
     ? anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
     : [start, data.days[6]].map((day) =>
@@ -132,7 +136,7 @@ export function TeamTimeCalendar() {
               </tr>
             </thead>
             <tbody>
-              {people.map((person) => {
+              {pagination.pageItems.map((person) => {
                 const hours = data.hoursByEmail[person.email];
                 const absences = data.absencesByEmail[person.email] ?? [];
                 const pendingTotal = data.days.reduce((sum, day) => sum + (data.pending[person.email]?.[day] ?? 0), 0);
@@ -190,6 +194,19 @@ export function TeamTimeCalendar() {
           </table>
         </div>
       )}
+      {!data.loading && pagination.showPagination ? (
+        <ListPagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          rangeStart={pagination.rangeStart}
+          rangeEnd={pagination.rangeEnd}
+          pageSize={pagination.pageSize}
+          pageSizeOptions={pagination.pageSizeOptions}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      ) : null}
       <p className="text-xs text-wt-text-muted">{TEAM_CALENDAR_COPY.hint}</p>
       {selection && <TeamTimeDetails selection={selection} onClose={() => select(null)} />}
       {/* Mounted only while open so the filters reset to the calendar's current month each time. */}

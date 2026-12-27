@@ -10,6 +10,7 @@ import "./globals.css";
 import "./workspace.css";
 import "./identity.css";
 import "./calm.css";
+import "./allocation.css";
 import { cn } from "@/lib/utils";
 
 // Self-hosted (latin subset, variable) rather than next/font/google: the Google

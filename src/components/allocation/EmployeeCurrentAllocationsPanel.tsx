@@ -1,35 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
+
+import { DeallocateConfirm } from "@/components/dashboard/allocation/DeallocateConfirm";
+import { PersonAllocationItem } from "@/components/dashboard/allocation/PersonAllocationItem";
 import { hrmsService } from "@/services/hrms.service";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
-import { formatApiDateDisplay } from "@/utils/apiDate";
-import {
-  allocationRowId,
-  isSystemProjectAllocationRow,
-  parseEmployeeAllocationsResponse,
-} from "@/utils/allocationList";
-import { formatAllocatedPercentDisplay, resolveAllocatedPercentFromRow } from "@/utils/allocationPercent";
-import { formatRoleDisplayValue } from "@/utils/roles";
-import { formatUiStatusLabel } from "@/utils/statusLabel";
-
-function formatDateLabel(value: unknown): string {
-  const text = String(value ?? "").trim();
-  if (!text) return "—";
-  return formatApiDateDisplay(text);
-}
+import type { AllocationItem } from "@/types/allocationView";
+import { toAllocationItems } from "@/utils/allocationItems";
+import { allocationRowId, isSystemProjectAllocationRow, parseEmployeeAllocationsResponse } from "@/utils/allocationList";
+import { resolveAllocatedPercentFromRow } from "@/utils/allocationPercent";
 
 export function EmployeeCurrentAllocationsPanel({
   email,
@@ -41,6 +21,8 @@ export function EmployeeCurrentAllocationsPanel({
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(false);
   const [deallocatingId, setDeallocatingId] = useState("");
+  // UI state: the allocation waiting for "Deallocate?" to be confirmed.
+  const [confirming, setConfirming] = useState<AllocationItem | null>(null);
   const cancelledRef = useRef(false);
 
   const loadAllocations = useCallback(async () => {
@@ -131,73 +113,18 @@ export function EmployeeCurrentAllocationsPanel({
           No active project allocations. This employee is fully in the talent pool (100%).
         </p>
       ) : (
-        <ScrollableTable maxHeightClass="max-h-[min(40vh,320px)]">
-          <WtTable>
-            <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Project</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Allocation %</TableHead>
-                <TableHead>Start Date</TableHead>
-                <TableHead>End Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-28 text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const allocationId = allocationRowId(row);
-                const projectCode = String(row.project_code ?? row.projectCode ?? "").trim();
-                const projectName = String(row.project_name ?? row.projectName ?? projectCode).trim();
-                const percent = resolveAllocatedPercentFromRow(row);
-                return (
-                  <TableRow key={allocationId || `${projectCode}-${String(row.start_date ?? row.startDate ?? "")}`}>
-                    <TableCell className="whitespace-nowrap">
-                      <p className="font-medium text-wt-text">{projectName || "—"}</p>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatRoleDisplayValue(row.role)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      {formatAllocatedPercentDisplay(row)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDateLabel(row.start_date ?? row.startDate)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDateLabel(row.end_date ?? row.endDate)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatUiStatusLabel(
-                        String(row.allocation_type ?? row.allocationType ?? "—")
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatUiStatusLabel(
-                        String(row.billing_status ?? row.billingStatus ?? "—")
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-rose-600 hover:bg-rose-500/10 hover:text-rose-700"
-                        disabled={!allocationId || deallocatingId === allocationId}
-                        onClick={() => void handleDeallocate(allocationId)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                        Deallocate
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </WtTable>
-        </ScrollableTable>
+        <ul className="space-y-3">
+          {toAllocationItems(rows).map((item) => (
+            <PersonAllocationItem key={item.id} item={item} highlighted={false} busy={Boolean(deallocatingId)} onDeallocate={() => setConfirming(item)} />
+          ))}
+        </ul>
       )}
+      <DeallocateConfirm
+        item={confirming}
+        busy={Boolean(deallocatingId)}
+        onCancel={() => setConfirming(null)}
+        onConfirm={(row) => void handleDeallocate(allocationRowId(row))}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ export const CHAT_QUERY_KEYS = {
   people: (q: string) => ["chat", "people", q] as const,
   browse: ["chat", "browse"] as const,
   reports: ["chat", "reports"] as const,
+  members: (id: number) => ["chat", "members", id] as const,
 };
 
 /** How often each view asks for news while the tab is visible (milliseconds). Messages arrive by polling. */
@@ -18,8 +19,10 @@ export const CHAT_POLL = {
 
 export const CHAT_LIMITS = {
   maxMessage: 4000,
+  maxCaption: 1000,
   pageSize: 50,
-  nearLimit: 3500,
+  /** The counter shows when this many characters are left. */
+  nearLimit: 500,
   /** Messages from the same person this close together share one name and avatar. */
   groupWithinMs: 5 * 60 * 1000,
 } as const;
@@ -65,6 +68,7 @@ export const CHAT_COPY = {
   report: "Report to HR",
   reportTitle: "Report this message",
   reportHint: "Chats are private. HR/Admin can only read a message that someone reports, and that access is logged.",
+  reportReason: "Reason",
   reportPlaceholder: "What's wrong with it?",
   reportSent: "Thanks — HR has been told.",
   members: (n: number) => `${n} ${n === 1 ? "member" : "members"}`,
@@ -96,6 +100,7 @@ export const CHAT_COPY = {
   fileSendError: "Couldn't send that file. Check your connection and try again.",
   download: "Download",
   unavailableFile: "This file is no longer available.",
+  saveError: "Couldn't save that change.",
   dropHere: "Drop a file to send it",
   pastedImage: "Pasted image",
 } as const;

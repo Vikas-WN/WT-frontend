@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3043,6 +3073,8 @@
       
         
       
+        
+      
     
     
     
@@ -3112,6 +3144,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4311,7 +4371,7 @@
 </table>
 <p>Out-of-range values are rejected with 422 by FastAPI's <code>Query(ge=…, le=…)</code>. Check the endpoint's schema in <code>/docs</code> for its exact shape.</p>
 <h3 id="incremental-sync-updatedsince">Incremental sync (<code>updatedSince</code>)<a class="headerlink" href="#incremental-sync-updatedsince" title="Permanent link">&para;</a></h3>
-<p>The integration list endpoints (<code>/integrations/projects</code>, <code>/integrations/allocations</code>, <code>/integrations/employees</code>) accept <code>updatedSince</code>. Only rows created or changed at or after that instant are returned. Closed projects and ended allocations are <strong>included</strong>, so a poller sees the change. Store the largest <code>updated_at</code> you received and pass it as the next <code>updatedSince</code>.</p>
+<p>The integration list endpoints (<code>/integrations/projects</code>, <code>/integrations/allocations</code>, <code>/integrations/employees</code>) accept <code>updatedSince</code>. Only rows created or changed at or after that instant are returned. Closed projects and ended allocations are <strong>included</strong>, so a poller sees the change. Pass the time your previous successful run <strong>started</strong>, not the largest <code>updated_at</code> you received: a record can change while you are paging. See the <a href="integrations.html#incremental-sync-updatedsince">recommended loop</a>.</p>
 <h2 id="sorting-and-filtering">Sorting and filtering<a class="headerlink" href="#sorting-and-filtering" title="Permanent link">&para;</a></h2>
 <ul>
 <li>No endpoint accepts a generic <code>sort</code> / <code>order</code> parameter. Sorting is fixed per endpoint in the repository query (for example newest first, or by name).</li>
@@ -4507,7 +4567,7 @@
 </ul>
 <p>In normal operation the browser calls the same-origin BFF, so CORS only matters for local development (<code>NEXT_PUBLIC_API_BASE_URL</code> pointing straight at FastAPI) and for tools calling the API from another origin.</p>
 <h2 id="rate-limits">Rate limits<a class="headerlink" href="#rate-limits" title="Permanent link">&para;</a></h2>
-<p>There is no global rate limiter. Per-feature limits return 429:</p>
+<p>There is no limit for all signed-in use. These limits return 429:</p>
 <table>
 <thead>
 <tr>
@@ -4517,6 +4577,11 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>App keys (<code>wtak_…</code>)</td>
+<td>120 requests a minute for each key by default, set per key, <code>Retry-After</code> header</td>
+<td><code>app/services/api_key_service.py</code></td>
+</tr>
 <tr>
 <td>Browser telemetry</td>
 <td>40 batches per 60 s per user and IP</td>

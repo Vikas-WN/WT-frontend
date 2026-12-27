@@ -1,15 +1,19 @@
 "use client";
 
-import { Check, Flag, Pencil, Trash2, X } from "lucide-react";
+import { Flag, Pencil, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { ChatAvatar } from "@/components/dashboard/chat/ChatAvatar";
+import { ChatMarkdown } from "@/components/dashboard/chat/ChatMarkdown";
 import { MessageAttachment } from "@/components/dashboard/chat/MessageAttachment";
 import { ReactionBar } from "@/components/dashboard/chat/ReactionBar";
-import { CHAT_CONFETTI_EMOJI, CHAT_COPY as COPY, CHAT_LIMITS } from "@/constants/chat";
+import { CHAT_CONFETTI_EMOJI, CHAT_COPY as COPY } from "@/constants/chat";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/types/chat";
 import { clockTime } from "@/utils/chatDisplay";
+
+const MessageEditor = dynamic(() => import("@/components/dashboard/chat/MessageEditor").then((m) => m.MessageEditor), { ssr: false });
 
 interface Props {
   message: ChatMessage;
@@ -71,9 +75,8 @@ function Actions({ mine, canEdit, onEdit, onDelete, onReport }: { mine: boolean;
 
 /** One message: grouped under a name and avatar when it opens a run, with edit / delete (yours) or report (theirs) on hover. */
 export function MessageBubble({ message, startsGroup, onEdit, onDelete, onReport, onReact, onMediaLoad }: Props) {
-  // UI state: whether this message is being edited, and the edited text; and whether the confetti is showing.
+  // UI state: whether this message is being edited, and whether the confetti is showing.
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(message.body);
   const [confetti, setConfetti] = useState(false);
 
   function react(emoji: string) {
@@ -83,15 +86,6 @@ export function MessageBubble({ message, startsGroup, onEdit, onDelete, onReport
       setConfetti(true);
       window.setTimeout(() => setConfetti(false), 1300);
     }
-  }
-
-  async function save() {
-    const text = draft.trim();
-    if (!text || text === message.body) {
-      setEditing(false);
-      return;
-    }
-    if (await onEdit(message.id, text)) setEditing(false);
   }
 
   const deleted = message.deleted;
@@ -108,39 +102,16 @@ export function MessageBubble({ message, startsGroup, onEdit, onDelete, onReport
           </p>
         ) : null}
         {editing ? (
-          <div className="mt-1 flex items-start gap-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              maxLength={CHAT_LIMITS.maxMessage}
-              rows={2}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void save();
-                }
-                if (e.key === "Escape") setEditing(false);
-              }}
-              className="min-h-[2.5rem] flex-1 resize-y rounded-lg border border-wt-border bg-wt-surface-1 px-2.5 py-1.5 text-sm text-wt-text outline-none focus:border-[var(--wt-brand)]"
-              aria-label={COPY.edit}
-            />
-            <button type="button" onClick={() => void save()} className="grid size-8 place-items-center rounded-lg bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" aria-label={COPY.send}>
-              <Check className="size-4" aria-hidden />
-            </button>
-            <button type="button" onClick={() => setEditing(false)} className="grid size-8 place-items-center rounded-lg border border-wt-border text-wt-text-muted" aria-label="Cancel">
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
+          <MessageEditor conversationId={message.conversation_id} body={message.body} onSave={(body) => onEdit(message.id, body)} onClose={() => setEditing(false)} />
         ) : deleted ? (
           <p className="text-sm italic text-wt-text-faint">{COPY.deletedMessage}</p>
         ) : (
           <>
             {message.body ? (
-              <p className={cn("whitespace-pre-wrap break-words text-sm text-wt-text", message.pending && "opacity-60")}>
-                {message.body}
-                {message.edited ? <span className="ml-1.5 text-[11px] text-wt-text-faint">({COPY.edited})</span> : null}
-              </p>
+              <>
+                <ChatMarkdown body={message.body} className={cn(message.pending && "opacity-60")} />
+                {message.edited ? <span className="text-[11px] text-wt-text-faint">({COPY.edited})</span> : null}
+              </>
             ) : null}
             {message.attachment ? <MessageAttachment attachment={message.attachment} uploading={message.pending} onMediaLoad={onMediaLoad} /> : null}
             {!message.pending ? <ReactionBar reactions={message.reactions ?? []} onReact={react} /> : null}
@@ -152,10 +123,7 @@ export function MessageBubble({ message, startsGroup, onEdit, onDelete, onReport
         <Actions
           mine={message.mine}
           canEdit={Boolean(message.body) || !message.attachment}
-          onEdit={() => {
-            setDraft(message.body);
-            setEditing(true);
-          }}
+          onEdit={() => setEditing(true)}
           onDelete={() => onDelete(message.id)}
           onReport={() => onReport(message.id)}
         />

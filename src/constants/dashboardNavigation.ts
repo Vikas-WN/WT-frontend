@@ -143,6 +143,13 @@ export const dashboardNavigation: NavItem[] = [
         icon: "calendarRange",
       },
       {
+        id: "celebrations",
+        label: "Celebrations",
+        // HR and Admin manage the Google Chat posts; managers write for their team's work anniversaries.
+        roles: ["ROLE_MANAGER", "ROLE_DM", "ROLE_AM", "ROLE_HR", "ROLE_ADMIN"],
+        icon: "calendarRange",
+      },
+      {
         id: "timelog-team",
         label: "Time Logs",
         // Delivery and Account Managers run the manager portal for the projects
@@ -348,6 +355,8 @@ export const dashboardNavigation: NavItem[] = [
     icon: "calendarCheck",
   },
   { kind: "link", id: "apps", label: "Apps", roles: ["ROLE_ADMIN"], icon: "code" },
+  // Everyone signed in may read the portal (Help & Guide links to it); the menu shows it to those who manage keys.
+  { kind: "link", id: "developers", label: "Developer Portal", roles: ["ROLE_ADMIN"], icon: "code" },
   // Rarely-needed destinations live together so the main menu stays short. Ids/routes are unchanged.
   {
     kind: "group",

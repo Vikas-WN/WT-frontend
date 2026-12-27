@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredHint } from "@/components/ui/required-mark";
 import { CalendarPlus, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,7 @@ export function WfhApplyForm({
           />
         </div>
         <div className="mt-6 flex items-center justify-end gap-3 border-t border-wt-border pt-5">
+          <RequiredHint className="mr-auto" />
           {editing ? (
             <Button variant="ghost" type="button" onClick={onCancelEdit} disabled={busy}>
               {WFH_COPY.cancelEdit}

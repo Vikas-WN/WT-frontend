@@ -5,7 +5,9 @@ import { EntryDecisionButtons } from "./EntryDecisionButtons";
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { ApprovedVersion } from "./ApprovedVersion";
 import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
+import { useTimelogDecider } from "@/hooks/timelog/useTimelogDecider";
 import { hrmsService } from "@/services/hrms.service";
 import { apiDateToInputValue, inputValueToApiDate } from "@/utils/apiDate";
 
@@ -20,6 +22,7 @@ export type TimeSelection = {
 
 export function TeamTimeDetails({ selection, onClose }: { selection: TimeSelection; onClose: () => void }) {
   const { email, label, start, end, context } = selection;
+  const canDecide = useTimelogDecider();
   const single = start === end;
   const title = single
     ? new Date(start + "T12:00:00").toLocaleDateString("en-GB", { dateStyle: "full" })
@@ -73,13 +76,14 @@ export function TeamTimeDetails({ selection, onClose }: { selection: TimeSelecti
                 <h3 className="font-medium">{entry.project_name} · {entry.project_code}</h3>
                 <p className="text-xs text-wt-text-muted">{[entry.task_category.replaceAll("_", " "), entry.sub_category].filter(Boolean).join(" · ")}</p>
                 <p className="whitespace-pre-wrap">{entry.description || "No description provided."}</p>
+                <ApprovedVersion entry={entry} canDecide={canDecide(entry)} />
                 {entry.manager_comment && <p className="rounded-lg bg-wt-surface-2 p-2">{entry.status === "SUBMITTED" ? "Earlier feedback, before this was corrected" : "Manager feedback"} · {entry.manager_comment}</p>}
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div className="text-xs leading-5 text-wt-text-muted">
                     {entry.reviewed_by && entry.status !== "SUBMITTED" ? <p>Reviewed by {entry.reviewed_by} · {entry.reviewed_at}</p>
                       : entry.primary_manager_emails?.length ? <p>Manager · {entry.primary_manager_emails.join(", ")}</p> : null}
                   </div>
-                  {entry.status === "SUBMITTED" && (
+                  {canDecide(entry) && (
                     <EntryDecisionButtons timelogId={entry.id} summary={`${entry.log_date} · ${entry.project_code} · ${entry.hours}h`} />
                   )}
                 </div>

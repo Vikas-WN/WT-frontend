@@ -2591,6 +2591,8 @@
       
         
       
+        
+      
     
     
     
@@ -2735,6 +2737,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2982,6 +3012,8 @@
       
         
       
+        
+      
     
     
     
@@ -3051,6 +3083,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4208,8 +4268,7 @@ processes or replicas does not duplicate emails or accruals. See <a href="schedu
 </ol>
 <p>The shutdown hook stops the scheduler and disposes the engine.</p>
 <h2 id="tech-stack">Tech stack<a class="headerlink" href="#tech-stack" title="Permanent link">&para;</a></h2>
-<p>Backend dependencies in <code>requirements.txt</code> are <strong>not version-pinned</strong>; the version installed is whatever pip resolves
-at image build time. The frontend pins through <code>package.json</code> and <code>pnpm-lock.yaml</code>.</p>
+<p>Backend dependencies are chosen in <code>pyproject.toml</code> and pinned in <code>poetry.lock</code> with checksums. The frontend pins through <code>package.json</code> and <code>pnpm-lock.yaml</code>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Backend</label><label for="__tabbed_1_2">Frontend</label><label for="__tabbed_1_3">Observability stack</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4461,7 +4520,7 @@ at image build time. The frontend pins through <code>package.json</code> and <co
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>├── docs/                  This site (mkdocs.yml at the repo root) and older design notes
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>├── Dockerfile, docker-entrypoint.sh
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>├── main.py                Local dev entry (uvicorn on :8080)
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>└── requirements.txt
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>└── pyproject.toml, poetry.lock  Packages and tools (Poetry)
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">

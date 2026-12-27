@@ -89,6 +89,7 @@ export function EditLeaveBalanceDialog({
         {BALANCE_FIELDS.map((field) => (
           <InputField
             key={field.key}
+            required
             label={field.label}
             type="number"
             inputMode="decimal"

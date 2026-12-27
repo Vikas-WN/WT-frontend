@@ -1,0 +1,51 @@
+/* Projects & capacity: rows of people, project cards and their timelines. */
+.wt-alloc-list { container-type: inline-size; }
+.wt-alloc-list > ul { border-top: 1px solid var(--wt-border); }
+.wt-alloc-row {
+  position: relative; display: grid; gap: 12px 24px; align-items: center; padding: 14px 16px;
+  border-bottom: 1px solid var(--wt-border); transition: background-color var(--wt-duration-fast) var(--wt-ease);
+  animation: wt-rise 380ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 28ms);
+}
+.wt-alloc-row:last-child { border-bottom: 0; }
+.wt-alloc-row:hover { background: color-mix(in srgb, var(--wt-brand) 4%, transparent); }
+.wt-alloc-row[data-over="true"] { color: var(--wt-text-muted); }
+/* On a phone the buttons sit beside the name; the row's own layer stays under them. */
+.wt-alloc-actions { position: absolute; z-index: 1; top: 14px; right: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.wt-alloc-row[data-actions="true"] > :first-child { padding-right: 84px; }
+@container (min-width: 720px) {
+  .wt-alloc-actions { position: relative; inset: auto; }
+  .wt-alloc-row[data-actions="true"] > :first-child { padding-right: 0; }
+  .wt-alloc-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 84px; }
+  .wt-alloc-row[data-project="true"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr) 76px; }
+}
+/* The name is the button; its layer covers the row, so anywhere on the row opens the person. */
+.wt-alloc-open-person { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 14px; font-weight: 600; color: var(--wt-text); cursor: pointer; }
+.wt-alloc-open-person::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.wt-alloc-open-person:focus-visible { outline: none; }
+.wt-alloc-open-person:focus-visible::after { outline: 2px solid var(--wt-brand); outline-offset: -2px; }
+
+@keyframes wt-alloc-grow { from { transform: scaleX(0); } }
+.wt-alloc-fill { transform-origin: left; animation: wt-alloc-grow 700ms 120ms var(--wt-ease-out) backwards; }
+@keyframes wt-alloc-sweep { from { stroke-dasharray: 0 100; } }
+.wt-alloc-ring { animation: wt-alloc-sweep 700ms 120ms var(--wt-ease-out) backwards; }
+/* No end date: a dashed line that runs on. */
+.wt-alloc-open { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--wt-brand) 45%, transparent) 0 8px, transparent 8px 14px); }
+
+/* A project opens downwards; its height is animated without measuring it. */
+.wt-alloc-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 320ms var(--wt-ease), visibility 320ms; }
+.wt-alloc-fold[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+.wt-alloc-fold > div { min-height: 0; overflow: hidden; }
+
+.wt-project-card { animation: wt-rise 420ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); transition: border-color 160ms, box-shadow 160ms, translate 220ms var(--wt-ease); }
+.wt-project-card:not(:disabled):hover { translate: 0 -2px; }
+
+@keyframes wt-alloc-panel { from { opacity: 0; transform: translateX(28px); } }
+.wt-alloc-panel { animation: wt-alloc-panel 320ms var(--wt-ease-out) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-alloc-row, .wt-alloc-fill, .wt-alloc-ring, .wt-project-card, .wt-alloc-panel { animation: none; }
+  .wt-alloc-fold, .wt-project-card { transition: none; }
+  .wt-project-card:not(:disabled):hover { translate: none; }
+}
+
+.wt-alloc-hero { background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--wt-brand) 9%, transparent), transparent 60%), var(--wt-surface-1); }

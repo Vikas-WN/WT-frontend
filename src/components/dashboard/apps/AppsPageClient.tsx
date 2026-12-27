@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, RotateCw, Send, XCircle } from "lucide-react";
+import { CodeXml, Pencil, Plus, RotateCw, Send, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
@@ -26,6 +27,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
+import { PORTAL_LINK_COPY } from "@/constants/developerPortal/copy";
+import { dashboardHref } from "@/constants/routes";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 import { formatRoleLabel } from "@/utils/roles";
 import {
@@ -134,7 +137,10 @@ export function AppsPageClient() {
         title="Apps"
         description="Issue and manage API bearer tokens (wtak_…) for external systems."
         headerAction={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" nativeButton={false} render={<Link href={dashboardHref("developers")} aria-label={PORTAL_LINK_COPY.aria} />}>
+              <CodeXml className="mr-1 h-4 w-4" /> {PORTAL_LINK_COPY.label}
+            </Button>
             <RefreshIconButton onClick={() => void refetch()} loading={isLoading || isFetching} />
             <Button variant="brand" onClick={() => setCreateOpen(true)}>
               <Plus className="mr-1 h-4 w-4" /> Create App

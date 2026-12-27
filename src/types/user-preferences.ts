@@ -13,6 +13,12 @@ export type UserPreferences = {
   haptic_feedback: boolean;
   /** Wear the seasonal look when HR has switched it on (people can opt out). */
   festive_look: boolean;
+  /** Be celebrated in the company's Google Chat spaces (people can opt out). */
+  celebrate_in_chat: boolean;
+  /** Show the phone number in the welcome post; off until the person says yes. */
+  share_phone: boolean;
+  /** Let approved leave and work from home set the person's Google Chat status. */
+  show_away_in_chat: boolean;
   email_notifications: boolean;
   desktop_notifications: boolean;
   week_starts_on: WeekStartPreference;
@@ -31,6 +37,9 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   sound_effects: false,
   haptic_feedback: false,
   festive_look: true,
+  celebrate_in_chat: true,
+  share_phone: false,
+  show_away_in_chat: true,
   email_notifications: true,
   desktop_notifications: true,
   week_starts_on: "monday",

@@ -1,3 +1,19 @@
+/** An entry as it was approved, kept while its correction waits for HR or an Admin. */
+export type ApprovedTimelogVersion = {
+  project_code: string;
+  project_name: string | null;
+  /** dd/mm/yyyy */
+  log_date: string;
+  hours: number;
+  start_time: string | null;
+  end_time: string | null;
+  task_category: string;
+  sub_category: string | null;
+  description: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+};
+
 export type DayTimelogEntry = {
   id: number;
   employee_email: string;
@@ -18,6 +34,8 @@ export type DayTimelogEntry = {
   manager_comment: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  /** Set while a correction of an approved entry is not approved yet. */
+  approved_version?: ApprovedTimelogVersion | null;
   created_at: string;
   updated_at: string;
 };

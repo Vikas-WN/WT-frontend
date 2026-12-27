@@ -26,6 +26,9 @@ export function parseUserPreferences(raw: unknown): UserPreferences {
     sound_effects: Boolean(row.sound_effects ?? row.soundEffects ?? DEFAULT_USER_PREFERENCES.sound_effects),
     haptic_feedback: Boolean(row.haptic_feedback ?? row.hapticFeedback ?? DEFAULT_USER_PREFERENCES.haptic_feedback),
     festive_look: Boolean(row.festive_look ?? row.festiveLook ?? DEFAULT_USER_PREFERENCES.festive_look),
+    celebrate_in_chat: Boolean(row.celebrate_in_chat ?? row.celebrateInChat ?? DEFAULT_USER_PREFERENCES.celebrate_in_chat),
+    share_phone: Boolean(row.share_phone ?? row.sharePhone ?? DEFAULT_USER_PREFERENCES.share_phone),
+    show_away_in_chat: Boolean(row.show_away_in_chat ?? row.showAwayInChat ?? DEFAULT_USER_PREFERENCES.show_away_in_chat),
     email_notifications: Boolean(
       row.email_notifications ?? row.emailNotifications ?? DEFAULT_USER_PREFERENCES.email_notifications
     ),

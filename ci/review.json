@@ -1,0 +1,86 @@
+{
+  "about": "its frontend, with Next.js, React, TypeScript, Tailwind and TanStack Query. It passes /api/v1 on to the FastAPI backend.",
+  "model": "gpt-6.1-terra",
+  "effort": "medium",
+  "usd_a_million_tokens": [
+    1.0,
+    5.0
+  ],
+  "promotions": {
+    "uat": "develop",
+    "prod": "uat"
+  },
+  "sections": [
+    "What changes and why",
+    "How I checked it",
+    "Risk and how to undo it"
+  ],
+  "claims": [
+    {
+      "when": "said",
+      "says": "\\b(added|adds|new|wrote|with) (unit |integration )?tests?\\b",
+      "paths": "^scripts/(tests|e2e)/",
+      "problem": "It says tests were added, but no test file changed."
+    },
+    {
+      "when": "changed",
+      "says": "packag|dependenc|upgrade|librar",
+      "paths": "^pnpm-lock\\.yaml$",
+      "problem": "It changes the installed packages, but the description doesn't mention it."
+    }
+  ],
+  "not_code": "^docs/|^public/|\\.md$|^pnpm-lock\\.yaml$|\\.(svg|png|gif|jpg|pdf)$",
+  "ai_skips": "^public/|^pnpm-lock\\.yaml$|\\.(svg|png|gif|jpg|pdf)$",
+  "tests": "^scripts/(tests|e2e)/",
+  "areas": {
+    "Tests": "^scripts/(tests|e2e)/",
+    "Sign-in and server routes": "^middleware\\.ts|^src/app/api/|^src/lib/(auth|serverApi)|^src/app/(login|auth)",
+    "Data and API": "^src/(api|services|hooks|types)/",
+    "Pages and components": "^src/(app|components)/",
+    "Shared code": "^src/",
+    "Checks and deployment": "^\\.github/|^ci/|^Dockerfile|^next\\.config|^package\\.json|^pnpm|^scripts/|^config/",
+    "Documentation": "^docs/|^public/documentation/|\\.md$",
+    "Pictures and files": "^public/"
+  },
+  "risk": [
+    {
+      "level": "high",
+      "why": "Touches sign-in, sessions or the way to the backend",
+      "paths": "^middleware\\.ts|^src/app/api/|^src/lib/(auth|serverApi)|^src/context/Auth"
+    },
+    {
+      "level": "high",
+      "why": "Changes the checks or the deployment itself",
+      "paths": "^\\.github/|^ci/|^Dockerfile|^next\\.config"
+    },
+    {
+      "level": "medium",
+      "why": "Changes installed packages",
+      "paths": "^package\\.json|^pnpm-"
+    },
+    {
+      "level": "medium",
+      "why": "Changes how data is sent or read",
+      "paths": "^src/(api|services|types)/"
+    },
+    {
+      "level": "medium",
+      "why": "Changes the application",
+      "paths": "^src/"
+    }
+  ],
+  "sections_from": {},
+  "check_names": {
+    "app": "Tests, types, lint and production build",
+    "security": "Security"
+  },
+  "house_rules": [
+    "Components hold no API calls or business logic, use no `any`, and take their texts and query keys from src/constants.",
+    "TanStack Query holds server data. Loading and error states are always shown.",
+    "The roles cookie isn't signed: the backend decides what someone may do.",
+    "API dates are dd/mm/yyyy, and datetimes dd/mm/yyyy HH:MM:SS.",
+    "The business time zone is Asia/Kolkata. Naive datetimes in the database mean UTC.",
+    "An employee must never see another employee's private data.",
+    "No secrets in code. Untrusted input is validated on the server."
+  ]
+}

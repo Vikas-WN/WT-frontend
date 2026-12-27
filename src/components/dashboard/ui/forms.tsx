@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { ImageCropDialog } from "@/components/dashboard/ui/ImageCropDialog";
 import { Button } from "@/components/ui/button";
 import { Children, isValidElement, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -55,9 +56,7 @@ export function FieldLabel({
     <ShadcnFieldLabel htmlFor={htmlFor} className={className}>
       {formatUILabel(label)}
       {required ? (
-        <span className="text-destructive" aria-hidden>
-          *
-        </span>
+        <RequiredMark />
       ) : null}
     </ShadcnFieldLabel>
   );
