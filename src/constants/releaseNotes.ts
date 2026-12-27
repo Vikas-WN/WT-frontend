@@ -34,6 +34,28 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-27-06",
+    releasedOn: "2026-12-27",
+    title: "Tidier Google Chat, and any space for celebrations",
+    highlights: [
+      {
+        area: "Google Chat",
+        title: "Private answers go away once used",
+        description: "In a space, an answer only you can see disappears after you press one of its buttons. Press Dismiss to put it away yourself.",
+      },
+      {
+        area: "Google Chat",
+        title: "Ask who is in a space",
+        description: "Write \"@WebTrak who is in this space?\" to see everyone in it and who manages it.",
+      },
+      {
+        area: "Celebrations",
+        title: "Choose any of your spaces",
+        description: "HR can pick any Google Chat space they are in. If WebTrak isn't there yet, it asks first and then adds itself.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-05",
     releasedOn: "2026-12-27",
     title: "Write chat messages the way you want",

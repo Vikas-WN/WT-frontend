@@ -7,6 +7,8 @@ export interface GoogleAccountStatus {
   chat: boolean;
   /** The names of the Google Chat spaces they are in. */
   spaces: boolean;
+  /** Add WebTrak, and nobody else, to a space they choose. */
+  add_app: boolean;
   /** Their own calendar. */
   calendar: boolean;
   /** Their own to-do list. */

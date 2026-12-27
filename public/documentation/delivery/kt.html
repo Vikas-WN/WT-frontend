@@ -3047,6 +3047,8 @@
       
         
       
+        
+      
     
     
     
@@ -3312,6 +3314,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -4232,9 +4262,24 @@
 <td>the newest few</td>
 </tr>
 <tr>
+<td><code>assistant_config/</code>, <code>config_server/</code></td>
+<td>The assistant's skills, tools, limits and settings per environment, and the server that hands them out</td>
+<td><code>assistant.yaml</code>, one skill folder</td>
+</tr>
+<tr>
+<td><code>evals/</code>, <code>ci/</code></td>
+<td>Questions that measure the assistant; the pull request checks</td>
+<td><code>evals/README.md</code>, <code>pr_review.py</code></td>
+</tr>
+<tr>
+<td><code>security/</code></td>
+<td>What a security reviewer must know</td>
+<td><code>review-context/controls/</code></td>
+</tr>
+<tr>
 <td><code>tests/</code></td>
-<td>Flat <code>test_&lt;feature&gt;.py</code>; no test database</td>
-<td><code>conftest.py</code>, <code>auth_helpers.py</code></td>
+<td>Flat <code>test_&lt;feature&gt;.py</code>. Those marked <code>integration</code> need a migrated database of their own</td>
+<td><code>conftest.py</code>, <code>auth_helpers.py</code>, <code>team_flow.py</code></td>
 </tr>
 </tbody>
 </table>
@@ -4290,7 +4335,7 @@
 </tr>
 </tbody>
 </table>
-<p>Coding rules are strict (see <code>WT-frontend/CLAUDE.md</code> and <code>rules.md</code>): presentational components under ~200 lines, logic in hooks, no hardcoded strings or query keys in components, no <code>any</code>, TanStack Query for server state. The <code>referral/</code> module is the reference structure. More: <a href="../architecture/frontend.html">Frontend architecture</a>.</p>
+<p>Coding rules are strict (see <code>WT-frontend/AGENTS.md</code> and <code>rules.md</code>): presentational components under ~200 lines, logic in hooks, no hardcoded strings or query keys in components, no <code>any</code>, TanStack Query for server state. The <code>referral/</code> module is the reference structure. More: <a href="../architecture/frontend.html">Frontend architecture</a>.</p>
 <h2 id="4-flows-to-understand-before-changing-anything">4. Flows to understand before changing anything<a class="headerlink" href="#4-flows-to-understand-before-changing-anything" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4340,6 +4385,21 @@
 <td><strong>Email and notifications</strong></td>
 <td><code>email_service.py</code>, <code>notification_service.py</code></td>
 <td>Non-prod email is redirected to the SMTP sender. Some decisions send email inline, which makes those requests slow (seconds) when SMTP is slow. <a href="../architecture/notifications-email.html">Notifications and email</a></td>
+</tr>
+<tr>
+<td><strong>Google Chat</strong></td>
+<td><code>google_chat_service.py</code>, <code>google_chat_client.py</code>, <code>domain/google_chat_cards.py</code></td>
+<td>Google signs each event, and the person comes from there. In a space, answers are private and go away once used. Your own chat and a chat between two people look alike: only <code>singleUserBotDm</code> tells them apart. <a href="../operations/google-chat.html">Google Chat</a></td>
+</tr>
+<tr>
+<td><strong>The AI assistant</strong></td>
+<td><code>services/assistant/</code>, <code>assistant_config/</code></td>
+<td>Plain questions never reach the model. Skills are chosen by their description. It only prepares; a person presses the button. <a href="../modules/assistant.html">Assistant</a></td>
+</tr>
+<tr>
+<td><strong>Celebration posts</strong></td>
+<td><code>celebration_post_service.py</code>; frontend <code>components/dashboard/celebrations/</code></td>
+<td>Posts go to a whole space, once. HR chooses it; a space outsiders can join is refused. <a href="../operations/google-chat.html#celebrations-in-shared-spaces">Celebrations</a></td>
 </tr>
 <tr>
 <td><strong>Startup</strong></td>
@@ -4422,7 +4482,7 @@
 </tr>
 </tbody>
 </table>
-<p>Before any merge: backend <code>pytest -m "not integration"</code>; frontend <code>pnpm lint</code>, <code>pnpm exec tsc --noEmit</code>, <code>pnpm test:unit</code>, <code>pnpm build</code>. See <a href="../getting-started/testing.html">Tests and quality checks</a>.</p>
+<p>Before any merge: what <code>AGENTS.md</code> lists for your change, at least backend <code>pytest</code>; frontend <code>pnpm lint</code>, <code>pnpm exec tsc --noEmit</code>, <code>pnpm test:unit</code>, <code>pnpm build</code>. See <a href="../getting-started/testing.html">Tests and quality checks</a>.</p>
 <h2 id="8-known-issues-and-sharp-edges">8. Known issues and sharp edges<a class="headerlink" href="#8-known-issues-and-sharp-edges" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>alembic upgrade head</code> on an empty database fails (<code>type "training_category_enum" does not exist</code>); <code>core/alembic_bootstrap.py</code> handles the startup path.</li>

@@ -2835,6 +2835,8 @@
       
         
       
+        
+      
     
     
     
@@ -3100,6 +3102,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -3841,6 +3871,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adr-026-which-of-intuits-open-source-projects-we-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-026 — Which of Intuit's open source projects we use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-027-one-guide-for-every-ai-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-027 — One guide for every AI tool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-028-a-private-chat-message-goes-away-after-its-use-not-after-being-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-028 — A private Chat message goes away after its use, not after being read
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4432,6 +4495,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#adr-026-which-of-intuits-open-source-projects-we-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-026 — Which of Intuit's open source projects we use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-027-one-guide-for-every-ai-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-027 — One guide for every AI tool
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-028-a-private-chat-message-goes-away-after-its-use-not-after-being-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-028 — A private Chat message goes away after its use, not after being read
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4827,6 +4923,91 @@ The server image gets only the server packages, and not Poetry itself.</p>
 <p><strong>Alternatives.</strong> pip-tools (what we had: two files for each purpose). uv (faster, but the team asked for Poetry).</p>
 <p><strong>Consequences.</strong> + One command sets up a machine. + No more discussion about formatting. − One large commit that only
 formats; <code>.git-blame-ignore-revs</code> hides it from <code>git blame</code>.</p>
+<h2 id="adr-026-which-of-intuits-open-source-projects-we-use">ADR-026 — Which of Intuit's open source projects we use<a class="headerlink" href="#adr-026-which-of-intuits-open-source-projects-we-use" title="Permanent link">&para;</a></h2>
+<p><strong>Context (Dec 2026).</strong> We looked through Intuit's public repositories for anything that makes WebTrak better.</p>
+<p><strong>Decision.</strong> We use <strong>NightFalcon</strong> (Apache-2.0), as an optional tool for developers: a deep security review with our own
+rules in <code>security/review-context/</code>. The version is pinned to a commit we read, and it never runs in WebTrak or in the
+pull request checks. We add none of the others.</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>What it is</th>
+<th>Why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stunt-double</td>
+<td>Stand-ins for an AI agent's tools</td>
+<td>Made for LangGraph, which we don't use. Our mock mode already goes through every step for free</td>
+</tr>
+<tr>
+<td>fasteval</td>
+<td>Tests for AI answers</td>
+<td>Beta, and does what <code>evals/</code> does. It would bring two more packages and a second way to do the same</td>
+</tr>
+<tr>
+<td>auto</td>
+<td>Releases from pull request labels</td>
+<td>For published packages. We release by promoting branches</td>
+</tr>
+<tr>
+<td>commently</td>
+<td>Keeps one comment on a pull request up to date</td>
+<td><code>ci/pr_review.py</code> does</td>
+</tr>
+<tr>
+<td>mcp-readiness-audit</td>
+<td>Checks MCP servers</td>
+<td>WebTrak has none</td>
+</tr>
+<tr>
+<td>arch-skills-kit, bodyguard</td>
+<td>Architecture and security assistants</td>
+<td>Early, hardly used yet, and <code>AGENTS.md</code> and the docs cover our need</td>
+</tr>
+<tr>
+<td>judo, infigraph</td>
+<td>Command line tests, a graph of the code</td>
+<td>GitHub finds no standard open source licence</td>
+</tr>
+<tr>
+<td>accessibility-snippets</td>
+<td>Text snippets for editors</td>
+<td>Last changed in 2023</td>
+</tr>
+<tr>
+<td>QuickBooks SDKs and plugins</td>
+<td>Intuit's accounting product</td>
+<td>Useful only if Finance uses QuickBooks. Then approved expense claims could be sent there</td>
+</tr>
+<tr>
+<td>The Android, iOS, Java, Kotlin and AWS projects</td>
+<td></td>
+<td>Another platform</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequences.</strong> + A second, adversarial look at the code before big releases. + Nothing new runs in production.
+− Someone has to start it and read the report. − Its hooks run on the developer's computer, so each new version must be read.</p>
+<h2 id="adr-027-one-guide-for-every-ai-tool">ADR-027 — One guide for every AI tool<a class="headerlink" href="#adr-027-one-guide-for-every-ai-tool" title="Permanent link">&para;</a></h2>
+<p><strong>Context (Dec 2026).</strong> <code>CLAUDE.md</code> had the full guide, <code>.cursorrules</code> a short copy, and <code>AGENTS.md</code> was missing. Copies
+drift apart, and each tool reads another file.</p>
+<p><strong>Decision.</strong> <code>AGENTS.md</code> holds the rules. <code>CLAUDE.md</code> imports it and adds only what is special to Claude Code.
+<code>.cursor/rules/*.mdc</code> holds short rules for the kind of file being edited; <code>.cursorrules</code> stays for older versions of
+Cursor. Tests check that every file and folder the guides name exists.</p>
+<p><strong>Alternatives.</strong> A full copy for each tool (they contradict each other after a month). Links between the files (not kept
+on every system).</p>
+<p><strong>Consequences.</strong> + A rule is changed in one place. − The short Cursor rules repeat a few essentials.</p>
+<h2 id="adr-028-a-private-chat-message-goes-away-after-its-use-not-after-being-read">ADR-028 — A private Chat message goes away after its use, not after being read<a class="headerlink" href="#adr-028-a-private-chat-message-goes-away-after-its-use-not-after-being-read" title="Permanent link">&para;</a></h2>
+<p><strong>Context (Dec 2026).</strong> In a space, answers only the person sees stayed there for good and piled up.</p>
+<p><strong>Decision.</strong> The click that finishes a message deletes it, and every private message has a <strong>Dismiss</strong> button. A message
+that is drawn again, or whose action failed, stays.</p>
+<p><strong>Alternatives.</strong> Deleting after some minutes (takes away what people still read, and WebTrak can't see whether they did).
+Keeping them (what people complained about).</p>
+<p><strong>Consequences.</strong> + Spaces stay tidy. − Someone who only reads an answer has to press Dismiss. If Google refuses to delete
+a message, it is emptied instead.</p>
 
 
 

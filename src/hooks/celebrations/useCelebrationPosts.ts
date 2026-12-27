@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CELEBRATION_COPY as COPY, CELEBRATION_DIALOG_COPY as DIALOG, CELEBRATION_QUERY_KEYS as KEYS } from "@/constants/celebrationPosts";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { celebrationPostsService as service } from "@/services/celebrationPosts.service";
-import type { CelebrationChannel, CelebrationOccasion } from "@/types/celebrationPosts";
+import type { CelebrationChannel, CelebrationChannelChange, CelebrationOccasion } from "@/types/celebrationPosts";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
 const showFailure = (error: unknown) => showErrorToast(toUserFriendlyApiErrorMessage(error, COPY.failed));
@@ -51,7 +51,7 @@ export function usePreviewCelebration() {
 export function useSaveChannel(before: CelebrationChannel) {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: service.saveChannel,
+    mutationFn: (after: CelebrationChannelChange) => service.saveChannel(after),
     onSuccess: (_, after) => showSuccessToast(after.enabled === before.enabled ? COPY.spaceSaved : after.enabled ? COPY.startsTomorrow : COPY.turnedOff),
     onError: showFailure,
     onSettled: refresh,
