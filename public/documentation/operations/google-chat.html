@@ -2837,6 +2837,8 @@
       
         
       
+        
+      
     
     
     
@@ -3140,6 +3142,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-messages-in-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private messages in a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-it-is-secured" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3318,6 +3331,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -3988,6 +4029,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#private-messages-in-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Private messages in a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-it-is-secured" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4313,9 +4365,45 @@
 <li>A space that people outside the company can join can't be chosen.</li>
 <li>People are tagged only if they have opened WebTrak in Google Chat. Otherwise their name is in bold.</li>
 </ul>
-<p>To start: finish the setup below, including <a href="#3-let-webtrak-write-first">step 3</a>. Then, in each space, choose <strong>Apps &amp; integrations → Add apps → WebTrak</strong>. Open <strong>Celebrations</strong> in WebTrak, choose the space for each kind, try it with <strong>Test in the space</strong> (everyone there sees it, marked as a test) or <strong>Test in my own chat</strong>, and turn it on.</p>
-<p><strong>Which spaces are listed.</strong> WebTrak asks Google which spaces it is in each time the page opens. Google never shows an app a space it isn't in. To also see your other spaces, connect your Google account in Settings: they appear with a link, and can be chosen once WebTrak was added there.</p>
+<p>To start: finish the setup below, including <a href="#3-let-webtrak-write-first">step 3</a>. Then, in each space, choose <strong>Apps &amp; integrations → Add apps → WebTrak</strong>. Or skip that: choose any of your spaces on the page, and WebTrak offers to add itself. Open <strong>Celebrations</strong> in WebTrak, choose the space for each kind, try it with <strong>Test in the space</strong> (everyone there sees it, marked as a test) or <strong>Test in my own chat</strong>, and turn it on.</p>
+<p><strong>Which spaces are listed.</strong> WebTrak asks Google which spaces it is in each time the page opens. Google never shows an app a space it isn't in. To choose from all your own spaces, connect your Google account in <strong>Settings → My Google account</strong>: they are all in the list then.</p>
+<p><strong>A space WebTrak isn't in yet</strong> can be chosen too. WebTrak first asks whether it may be added, because everyone in the space sees that. It uses your own Google permission <code>chat.memberships.app</code>, which can add or remove WebTrak and nobody else. If you connected your account before this existed, press <strong>Allow more</strong> once. If Google refuses, for example because only managers of that space may add apps, a manager of the space adds it under <strong>Apps &amp; integrations</strong>.</p>
 <p>The GIFs are our own drawings, made by <code>scripts/make_celebration_gifs.py</code>. The backend serves them from <code>app/data/chat_pictures</code> at <code>/api/v1/integrations/google-chat/pictures/</code>, without a sign-in, because Google loads them from there. WebTrak first checks that Google could load them. If not, for example behind a free ngrok address, the post goes out without a picture instead of a broken one.</p>
+<h2 id="private-messages-in-a-space">Private messages in a space<a class="headerlink" href="#private-messages-in-a-space" title="Permanent link">&para;</a></h2>
+<p>In a space or group, WebTrak's answers are "Only visible to you". They don't pile up: <strong>once you used one, it goes away</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>You do this</th>
+<th>The private message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Press <strong>Dismiss</strong>, <strong>Helpful</strong> or <strong>Not helpful</strong></td>
+<td>Goes away</td>
+</tr>
+<tr>
+<td>Press <strong>Menu</strong> or another button that opens a new answer</td>
+<td>Goes away; the new answer takes its place</td>
+</tr>
+<tr>
+<td>Send a form, cancel, or confirm something it prepared</td>
+<td>Goes away once it was done. If it didn't work, it stays, so nothing you wrote is lost</td>
+</tr>
+<tr>
+<td>Approve, reject or undo in a list</td>
+<td>Is drawn again with what is left</td>
+</tr>
+<tr>
+<td>Open a form or a step and close it</td>
+<td>Stays</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing disappears just because you read it: WebTrak can't see that, and you may still need it. In your own chat with WebTrak, everything stays. The code is <code>_used_up</code> in <code>app/services/google_chat_service.py</code>.</p>
+<p><strong>Who is in this space?</strong> WebTrak answers that from Google's own list, without AI, and only about the space you ask in. People added through a Google Group aren't listed one by one. The code is <code>app/services/space_people.py</code>.</p>
+<p>Messages without a mention never reach WebTrak in a space: Google sends an app only what mentions it. So write <code>@WebTrak who is in this space?</code></p>
 <h2 id="how-it-is-secured">How it is secured<a class="headerlink" href="#how-it-is-secured" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

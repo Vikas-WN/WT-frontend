@@ -1,5 +1,5 @@
 # WebTrak website: rules for AI editors
-Next.js (App Router), React 19, TypeScript strict, Tailwind 4, TanStack Query. CLAUDE.md has the full guide; read it first. The API is in ../webtrak1.0.
+Next.js (App Router), React 19, TypeScript strict, Tailwind 4, TanStack Query. AGENTS.md has the full guide; read it first. Newer versions of Cursor use .cursor/rules/ instead of this file. The API is in ../webtrak1.0.
 This repository is public: no internal addresses, names, customer data or secrets.
 
 ## Structure

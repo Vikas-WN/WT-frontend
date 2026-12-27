@@ -42,7 +42,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       },
       {
         title: "Use the sidebar",
-        body: "The left sidebar groups features into Employee, Projects, and Personal areas. Expand a group to see child links. Collapse the sidebar on desktop using the chevron at the top.",
+        body: "The left sidebar groups features into Me, Team, Work, Grow, Workplace and, for HR and Admin, Admin. Expand a group to see child links. Collapse the sidebar on desktop using the chevron at the top.",
         tip: "On mobile, open the menu from the header hamburger icon.",
       },
       {
@@ -65,7 +65,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open Profile",
-        body: "Go to Personal → Profile (or use the account menu in the sidebar footer). New invites must complete onboarding before Leave and other modules unlock.",
+        body: "Go to Me → Profile (or use the account menu in the sidebar footer). New invites must complete onboarding before Leave and other modules unlock.",
       },
       {
         title: "Fill required fields",
@@ -88,7 +88,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Create a request",
-        body: "Open Personal → Leave Requests. Choose the request type (Leave, WFH, Optional, etc.), dates, and reason. Primary and secondary managers are routed automatically from your profile.",
+        body: "Open Me → Leave. Choose the request type (Leave, WFH, Optional, etc.), dates, and reason. Primary and secondary managers are routed automatically from your profile.",
       },
       {
         title: "Check balances",
@@ -128,7 +128,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Select the week",
-        body: "Open Personal → Time Logs. Use the week picker to view or edit a specific week.",
+        body: "Open Me → Time logs. Use the week picker to view or edit a specific week.",
       },
       {
         title: "Enter hours",
@@ -149,7 +149,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open My Allocations",
-        body: "Personal → My Allocations lists active project assignments with percentage, role, and last working day on the project.",
+        body: "Me → My allocations lists active project assignments with percentage, role, and last working day on the project.",
       },
       {
         title: "Plan around end dates",
@@ -189,7 +189,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Start onboarding",
-        body: "Employee → Onboarding. Click to add a new employee. Enter work email, user type (Full-Time, Intern, Consultant), department, band (where applicable), and designation.",
+        body: "Admin → Onboarding. Click to add a new employee. Enter work email, user type (Full-Time, Intern, Consultant), department, band (where applicable), and designation.",
       },
       {
         title: "Primary skills",
@@ -212,7 +212,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Find employees",
-        body: "Employee → Directory. Search by name, email, or role. Filter by presence, user type, primary skill, or secondary skill.",
+        body: "Team → People. Search by name, email, or role. Filter by presence, user type, primary skill, or secondary skill.",
       },
       {
         title: "Open a profile",
@@ -238,7 +238,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open Holiday Calendar",
-        body: "Employee → Holiday Calendar. Review existing calendars and holidays.",
+        body: "Admin → Holiday setup. Review existing calendars and holidays.",
       },
       {
         title: "Add or edit holidays",
@@ -256,7 +256,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Select employee",
-        body: "Employee → Offboarding. Choose an eligible active or invited employee from the dropdown.",
+        body: "Admin → Offboarding. Choose an eligible active or invited employee from the dropdown.",
       },
       {
         title: "Full-Time exits",
@@ -309,7 +309,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Clients and projects",
-        body: "Projects → Clients maintains client records. Projects → Project Allocation assigns employees with role, percentage, and end date.",
+        body: "Work → Clients maintains client records. Work → Projects assigns employees with role, percentage, and end date.",
       },
       {
         title: "Create allocation",
@@ -317,7 +317,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       },
       {
         title: "Talent pool",
-        body: "Projects → Talent Pool shows unallocated or bench resources for staffing decisions.",
+        body: "Work → Talent pool shows unallocated or bench resources for staffing decisions.",
       },
       {
         title: "Ending allocations",
@@ -335,7 +335,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open team inbox",
-        body: "Employee → Leave Requests (team view). Filter by request type including Optional leave and Comp Off Credit.",
+        body: "Team → Requests. Filter by request type including Optional leave and Comp Off Credit.",
       },
       {
         title: "Approve or reject",
@@ -356,7 +356,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open team time logs",
-        body: "Employee → Time Logs (team). Select project or employee views as available.",
+        body: "Team → Team time. Select project or employee views as available.",
       },
       {
         title: "Review submissions",
@@ -444,7 +444,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open your inbox",
-        body: "Employee → Leave Requests. You see requests where you are primary or secondary manager.",
+        body: "Team → Requests. You see requests where you are primary or secondary manager.",
       },
       {
         title: "Optional leave",
@@ -484,7 +484,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Select project or week",
-        body: "Employee → Time Logs. Drill into submitted weeks for your reports.",
+        body: "Team → Team time. Drill into submitted weeks for your reports.",
       },
       {
         title: "Approve or send back",
@@ -502,7 +502,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       {
         title: "Open extension requests",
-        body: "Projects → Extend Project Allocation. Select project and employees needing extended end dates.",
+        body: "Work → Extensions. Select project and employees needing extended end dates.",
       },
       {
         title: "Submit for approval",

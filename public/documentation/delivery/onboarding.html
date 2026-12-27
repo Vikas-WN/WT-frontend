@@ -1533,6 +1533,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#your-first-day-whichever-part-you-work-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your first day, whichever part you work on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-backend-engineer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1548,6 +1559,17 @@
     <span class="md-ellipsis">
       
         New frontend engineer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-on-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working on the assistant
       
     </span>
   </a>
@@ -2931,6 +2953,8 @@
       
         
       
+        
+      
     
     
     
@@ -3196,6 +3220,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -3827,6 +3879,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#your-first-day-whichever-part-you-work-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your first day, whichever part you work on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#new-backend-engineer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3842,6 +3905,17 @@
     <span class="md-ellipsis">
       
         New frontend engineer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-on-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working on the assistant
       
     </span>
   </a>
@@ -3889,21 +3963,36 @@
 
 <h1 id="onboarding-guides">Onboarding guides<a class="headerlink" href="#onboarding-guides" title="Permanent link">&para;</a></h1>
 <p>These paths are the fastest way to become productive with the documentation portal.</p>
+<h2 id="your-first-day-whichever-part-you-work-on">Your first day, whichever part you work on<a class="headerlink" href="#your-first-day-whichever-part-you-work-on" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Access:</strong> ask for the repositories and the environment values (<a href="../getting-started/index.html#before-you-start-get-access">who to ask</a>). Values come from a person or the secret manager, never from a repository or a chat with an AI.</li>
+<li><strong>Put both repositories next to each other</strong>: <code>webtrak1.0</code> and <code>WT-frontend</code>. Tools and docs expect that.</li>
+<li><strong>Read <code>AGENTS.md</code></strong> in the repository you start with. It is the short version of everything: commands, where things go, what to do when you change what, and when a change is done. Claude Code, Cursor and Codex read the same file.</li>
+<li><strong>Run it:</strong> <a href="../getting-started/backend-setup.html">backend</a>, then <a href="../getting-started/frontend-setup.html">frontend</a>. Without an OpenAI key, set <code>MOCK_DOWNSTREAM=true</code> and the assistant answers with examples.</li>
+<li><strong>Follow one feature through the code</strong>, for example <a href="../modules/expenses.html">expense claims</a>: page → hook → service → route → service → repository → table.</li>
+<li><strong>Make a small change</strong> from <code>develop</code>, and open a <a href="../operations/pull-requests.html">pull request</a>. Its checks explain themselves.</li>
+<li>If you take WebTrak over from someone, work through the <a href="kt.html">KT guide</a> with them.</li>
+</ol>
 <h2 id="new-backend-engineer">New backend engineer<a class="headerlink" href="#new-backend-engineer" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Read <a href="../getting-started/docs-site.html">Docs site setup</a>.</li>
-<li>Install docs dependencies with <code>poetry install --with docs</code>.</li>
-<li>Run <code>python -m mkdocs serve</code> and open the local site.</li>
-<li>Read <a href="../architecture/index.html">Architecture</a>, <a href="../architecture/backend-layers.html">Backend layers</a> and <a href="../api/index.html">API overview</a>.</li>
-<li>When changing routes, run <code>python scripts/gen_api_reference.py</code>.</li>
+<li><code>poetry sync --with dev,docs,ci</code>, then <code>pre-commit install</code>.</li>
+<li>Read <a href="../architecture/backend-layers.html">Backend layers</a>, <a href="../architecture/authorization.html">Authorization</a> and <a href="../architecture/data-model.html">Data model</a>.</li>
+<li>Read the <a href="../design/09-decision-records.html">decision records</a> before you propose another way: they say what was tried.</li>
+<li>When you change a route, run <code>python scripts/gen_api_reference.py</code>. For these docs, see <a href="../getting-started/docs-site.html">Docs site setup</a>.</li>
 </ol>
 <h2 id="new-frontend-engineer">New frontend engineer<a class="headerlink" href="#new-frontend-engineer" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Read <a href="../architecture/frontend.html">Frontend architecture</a>.</li>
-<li>Note that <code>/documentation/</code> is a protected static-site route served from <code>public/documentation/</code>.</li>
-<li>Check <code>middleware.ts</code> before changing public paths.</li>
-<li>Read the <a href="tdd.html">TDD</a> for the exact URL and build contract.</li>
-<li>After local changes, run <code>pnpm lint</code>, <code>pnpm test:unit</code> and <code>pnpm build</code>.</li>
+<li><code>pnpm install</code>, then read <a href="../architecture/frontend.html">Frontend architecture</a>.</li>
+<li>The celebrations page is a small, recent example of the structure: <code>src/components/dashboard/celebrations/</code>, its hooks, service, types and constants.</li>
+<li><code>/documentation/</code> is built from the backend's <code>docs/</code> and is behind the sign-in. Check <code>middleware.ts</code> before you change public paths.</li>
+<li>Before you finish: <code>pnpm exec tsc --noEmit</code>, <code>pnpm lint</code>, <code>pnpm test:unit</code>, <code>pnpm build</code>.</li>
+</ol>
+<h2 id="working-on-the-assistant">Working on the assistant<a class="headerlink" href="#working-on-the-assistant" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Read <a href="../modules/assistant.html">The AI assistant</a> and <a href="../operations/google-chat.html">the Google Chat app</a>.</li>
+<li>Work with <code>MOCK_DOWNSTREAM=true</code>: every step runs, nothing is sent to OpenAI, and it is free.</li>
+<li>To add or change a skill, follow <a href="../modules/assistant.html#skills">Skills</a>: a <code>skill.yaml</code> with its references, a focused <code>SKILL.md</code>, the detail in <code>references/</code>, and an eval case. Then <code>python -m ci.skill_audit</code>.</li>
+<li>The rules that never bend are in <code>AGENTS.md</code>, under security and privacy.</li>
 </ol>
 <h2 id="support-and-hr-operations">Support and HR operations<a class="headerlink" href="#support-and-hr-operations" title="Permanent link">&para;</a></h2>
 <ol>
