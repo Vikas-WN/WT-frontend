@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/hooks/useClientPagination";
 import { hrmsService } from "@/services/hrms.service";
 import {
@@ -47,7 +47,7 @@ export function useTalentPoolTables(enabled: boolean) {
   });
 
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

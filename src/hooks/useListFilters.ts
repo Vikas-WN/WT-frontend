@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { LIST_PAGE_SIZE, LIST_SEARCH_DELAY_MS } from "@/constants/contentCategories";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { LIST_PAGE_SIZE } from "@/constants/contentCategories";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 
 /**
  * Search text, a category and the current page for a paged list. Changing the search or category jumps back to the
@@ -14,7 +14,7 @@ export function useListFilters() {
   const [search, setSearchRaw] = useState("");
   const [category, setCategoryRaw] = useState("");
   const [page, setPage] = useState(0);
-  const debounced = useDebouncedValue(search.trim(), LIST_SEARCH_DELAY_MS);
+  const debounced = useSearchTerm(search);
 
   return {
     search,

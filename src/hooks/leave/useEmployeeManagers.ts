@@ -22,9 +22,10 @@ export function useEmployeeManagers(search?: string, enabled = true) {
     gcTime: 600_000,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
-    queryFn: async (): Promise<LeaveManagerOption[]> => {
+    queryFn: async ({ signal }): Promise<LeaveManagerOption[]> => {
       const res = await hrmsService.getLeaveManagerOptions(
-        normalizedSearch ? { search: normalizedSearch } : undefined
+        normalizedSearch ? { search: normalizedSearch } : undefined,
+        signal
       );
       const items = unwrapLeaveOptionItems<{
         email: string;

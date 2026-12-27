@@ -15,9 +15,10 @@ const JSON_BODY = { contentType: "application/json" } as const;
 
 export const announcementService = {
   /** Announcements sent to me, pinned first. */
-  feed(params: ListParams & { unread?: boolean } = {}) {
+  feed(params: ListParams & { unread?: boolean } = {}, signal?: AbortSignal) {
     return apiClient.get<ApiEnvelope<Paged<Announcement>>>(endpoints.announcements.root, {
       query: listQuery({ ...params, page: params.page ?? 0, size: params.size ?? LIST_PAGE_SIZE }),
+      signal,
     });
   },
 
@@ -26,9 +27,10 @@ export const announcementService = {
   },
 
   /** What I posted (HR/Admin: everything), with reach. */
-  managed(params: ListParams = {}) {
+  managed(params: ListParams = {}, signal?: AbortSignal) {
     return apiClient.get<ApiEnvelope<Paged<Announcement>>>(endpoints.announcements.managed, {
       query: listQuery({ ...params, page: params.page ?? 0, size: params.size ?? LIST_PAGE_SIZE }),
+      signal,
     });
   },
 

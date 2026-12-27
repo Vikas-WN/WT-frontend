@@ -220,7 +220,7 @@ export function useSubmissionCycles() {
 export function useWindowCandidates(query: string) {
   return useQuery({
     queryKey: PULSE_QUERY_KEYS.candidates(query),
-    queryFn: () => hrmsService.searchPulseWindowCandidates(query),
+    queryFn: ({ signal }) => hrmsService.searchPulseWindowCandidates(query, signal),
     staleTime: 60_000,
   });
 }

@@ -1361,6 +1361,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#google-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Chat app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#smtp-email" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2321,6 +2332,8 @@
       
         
       
+        
+      
     
     
     
@@ -2437,6 +2450,34 @@
     
   
     Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
   
 
     
@@ -3138,6 +3179,8 @@
       
         
       
+        
+      
     
     
     
@@ -3291,6 +3334,34 @@
     
   
     Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
   
 
     
@@ -4144,6 +4215,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#google-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Chat app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#smtp-email" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4370,6 +4452,14 @@
 <td><code>app/services/auth_service.py</code></td>
 <td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>, <code>GOOGLE_OAUTH_REDIRECT_URIS</code></td>
 <td>Sign-in fails; existing sessions keep working</td>
+</tr>
+<tr>
+<td>Google Chat app</td>
+<td>Both</td>
+<td>HTTPS JSON, Google-signed tokens</td>
+<td><code>app/api/google_chat.py</code>, <code>app/services/google_chat_*.py</code></td>
+<td><code>GOOGLE_CHAT_ENABLED</code>, <code>GOOGLE_CHAT_AUDIENCE</code>, <code>GOOGLE_CHAT_SERVICE_ACCOUNT_JSON</code></td>
+<td>Off by default; a failed message is logged and never blocks the request or decision behind it</td>
 </tr>
 <tr>
 <td>SMTP</td>
@@ -4675,6 +4765,8 @@
 <p>Sign-in uses Google's OAuth 2.0 authorisation-code flow. <code>app/services/auth_service.py</code> builds the consent URL (<code>accounts.google.com/o/oauth2/v2/auth</code>), exchanges the code at <code>oauth2.googleapis.com/token</code>, and verifies the ID token with <code>google.oauth2.id_token</code>. Only addresses in <code>COMPANY_EMAIL_DOMAIN</code> are accepted.</p>
 <p>Settings: <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>, <code>GOOGLE_OAUTH_REDIRECT_URIS</code> (extra allowed redirect URIs), <code>COMPANY_EMAIL_DOMAIN</code>, <code>OAUTH_AUTO_CREATE_USER</code>.</p>
 <p>On failure, sign-in is refused with an explanatory error; existing sessions are unaffected because WebTrak issues its own session tokens. Details: <a href="auth-and-sessions.html">Authentication and sessions</a>.</p>
+<h2 id="google-chat-app">Google Chat app<a class="headerlink" href="#google-chat-app" title="Permanent link">&para;</a></h2>
+<p>People ask for time off and managers decide from Google Chat. Google posts each message and button press to <code>POST /api/v1/integrations/google-chat/events</code>; WebTrak checks the Google-signed token, then calls the same services as the website. Setup, security and troubleshooting: <a href="../operations/google-chat.html">Google Chat app</a>.</p>
 <h2 id="smtp-email">SMTP email<a class="headerlink" href="#smtp-email" title="Permanent link">&para;</a></h2>
 <p><code>app/services/email_service.py</code> sends all mail with <code>smtplib</code> (STARTTLS, or implicit TLS via <code>SMTP_SSL</code> on port 465 unless <code>SMTP_USE_SSL</code> overrides). Each send goes through the <code>smtp</code> circuit breaker, a per-operation timeout (<code>SMTP_TIMEOUT</code>) and a total retry budget (<code>SMTP_TOTAL_BUDGET_SECONDS</code>). Outside <code>prod</code>, recipients are redirected to <code>SMTP_DEV_REDIRECT_EMAIL</code> while <code>SMTP_REDIRECT_NON_PROD=true</code>.</p>
 <p>Settings: <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_USE_TLS</code>, <code>SMTP_USE_SSL</code>, <code>SMTP_SENDER</code>, <code>SMTP_SENDER_NAME</code>, <code>SMTP_DEV_REDIRECT_EMAIL</code>, <code>SMTP_REDIRECT_NON_PROD</code>, <code>SMTP_TIMEOUT</code>, <code>SMTP_TOTAL_BUDGET_SECONDS</code>.</p>

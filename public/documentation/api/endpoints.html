@@ -1954,6 +1954,8 @@
       
         
       
+        
+      
     
     
     
@@ -2070,6 +2072,34 @@
     
   
     Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
   
 
     
@@ -2986,10 +3016,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#expenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        expenses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#forms" class="md-nav__link">
     <span class="md-ellipsis">
       
         forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#google-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        google-chat
       
     </span>
   </a>
@@ -3133,6 +3185,17 @@
     <span class="md-ellipsis">
       
         optional-leave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overwork" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overwork
       
     </span>
   </a>
@@ -3417,6 +3480,8 @@
       
         
       
+        
+      
     
     
     
@@ -3570,6 +3635,34 @@
     
   
     Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
   
 
     
@@ -4488,10 +4581,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#expenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        expenses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#forms" class="md-nav__link">
     <span class="md-ellipsis">
       
         forms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#google-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        google-chat
       
     </span>
   </a>
@@ -4635,6 +4750,17 @@
     <span class="md-ellipsis">
       
         optional-leave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overwork" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overwork
       
     </span>
   </a>
@@ -4880,7 +5006,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>459 operations</strong> in <strong>54 areas</strong>.</p>
+<p><strong>474 operations</strong> in <strong>57 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -4974,8 +5100,16 @@
 <td>12</td>
 </tr>
 <tr>
+<td><a href="#expenses">expenses</a></td>
+<td>12</td>
+</tr>
+<tr>
 <td><a href="#forms">forms</a></td>
 <td>9</td>
+</tr>
+<tr>
+<td><a href="#google-chat">google-chat</a></td>
+<td>1</td>
 </tr>
 <tr>
 <td><a href="#handbook">handbook</a></td>
@@ -5028,6 +5162,10 @@
 <tr>
 <td><a href="#optional-leave">optional-leave</a></td>
 <td>4</td>
+</tr>
+<tr>
+<td><a href="#overwork">overwork</a></td>
+<td>2</td>
 </tr>
 <tr>
 <td><a href="#policy">policy</a></td>
@@ -6490,6 +6628,91 @@
 </tr>
 </tbody>
 </table>
+<h2 id="expenses">expenses<a class="headerlink" href="#expenses" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/expenses</code></td>
+<td>List expense claims</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses</code></td>
+<td>Send an expense claim to my manager</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/expenses/export</code></td>
+<td>Download claims as a spreadsheet (Finance)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/expenses/meta</code></td>
+<td>What the expense form needs</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses/receipts</code></td>
+<td>Upload a receipt (PNG, JPG, WEBP or PDF, up to 5MB)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/expenses/{claim_id}</code></td>
+<td>One expense claim</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/expenses/{claim_id}</code></td>
+<td>Correct a claim and send it again</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses/{claim_id}/approve</code></td>
+<td>Approve as the manager</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/expenses/{claim_id}/items/{item_id}/receipt</code></td>
+<td>Open a receipt</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses/{claim_id}/pay</code></td>
+<td>Record the payment (Finance)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses/{claim_id}/reject</code></td>
+<td>Reject, as the manager or Finance</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/expenses/{claim_id}/withdraw</code></td>
+<td>Withdraw my claim</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="forms">forms<a class="headerlink" href="#forms" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -6553,6 +6776,25 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/forms/{form_id}/submit</code></td>
 <td>Submit (or edit) my answers</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="google-chat">google-chat<a class="headerlink" href="#google-chat" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/integrations/google-chat/status</code></td>
+<td>Whether Google Chat is set up, and connected for me</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
@@ -7449,6 +7691,31 @@
 <td><code>/api/v1/optional-leave-pairs/{pair_id}</code></td>
 <td>Delete optional leave pair</td>
 <td>HR, Admin</td>
+</tr>
+</tbody>
+</table>
+<h2 id="overwork">overwork<a class="headerlink" href="#overwork" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/overwork-alerts</code></td>
+<td>People in my team who may be working too much</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/overwork-alerts/{alert_id}/acknowledge</code></td>
+<td>Say what was done about an alert</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>

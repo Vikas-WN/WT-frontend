@@ -18,7 +18,7 @@ import {
   type UtilizationMetric,
 } from "@/constants/utilizationHeatmap";
 import { useWeeklyUtilization } from "@/hooks/reports/useWeeklyUtilization";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { formatApiDate, parseApiDate } from "@/utils/apiDate";
 import { bandCounts, mondayOf, shortDay, startOfViewWeek } from "@/utils/utilizationDisplay";
 
@@ -38,7 +38,7 @@ export function UtilizationHeatmapPageClient() {
   const [searchInput, setSearchInput] = useState("");
   const [shift, setShift] = useState(0);
   const [selected, setSelected] = useState<SelectedCell | null>(null);
-  const search = useDebouncedValue(searchInput, 350);
+  const search = useSearchTerm(searchInput);
 
   const today = useMemo(() => new Date(), []);
   const start = formatApiDate(startOfViewWeek(today, UTILIZATION_WEEKS_BEFORE_NOW, shift));

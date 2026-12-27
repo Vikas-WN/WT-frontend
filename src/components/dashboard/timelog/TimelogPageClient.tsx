@@ -12,6 +12,7 @@ import { PageSectionHeader } from "@/components/dashboard/ui/PageSectionHeader";
 import { INNER_PANEL_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
 import { EscalatedTimeLogs } from "./EscalatedTimeLogs";
+import { OverworkAlertsPanel } from "@/components/dashboard/overwork/OverworkAlertsPanel";
 import { TeamTimeCalendar } from "@/components/dashboard/timelog/TeamTimeCalendar";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
@@ -607,6 +608,9 @@ export function TimelogPageClient() {
             {hasAmRole ? (
               <HrReviewNoticeBanner />
             ) : null}
+
+            {/* The server decides who sees these. A reporting manager without a manager role has no team page, so theirs show here. */}
+            {isTeamView || isProjectView || !canSeeTeamTab ? <OverworkAlertsPanel /> : null}
 
             {!isTeamView && !isProjectView ? (
               <>

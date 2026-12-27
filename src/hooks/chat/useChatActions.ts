@@ -72,7 +72,7 @@ export function useChatPeople(query: string) {
   const term = query.trim();
   return useQuery({
     queryKey: CHAT_QUERY_KEYS.people(term),
-    queryFn: async (): Promise<ChatPerson[]> => (await chatService.people(term)).data ?? [],
+    queryFn: async ({ signal }): Promise<ChatPerson[]> => (await chatService.people(term, signal)).data ?? [],
     enabled: term.length >= 1,
     staleTime: 30_000,
   });

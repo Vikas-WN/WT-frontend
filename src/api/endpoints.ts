@@ -514,6 +514,25 @@ export const endpoints = {
     sharePreview: (id: number) => `${api}/admin/api-keys/${id}/shares/preview`,
   },
 
+  expenses: {
+    base: `${api}/expenses`,
+    meta: `${api}/expenses/meta`,
+    receipts: `${api}/expenses/receipts`,
+    export: `${api}/expenses/export`,
+    byId: (id: number) => `${api}/expenses/${id}`,
+    action: (id: number, action: string) => `${api}/expenses/${id}/${action}`,
+    receipt: (id: number, itemId: number) => `${api}/expenses/${id}/items/${itemId}/receipt`,
+  },
+
+  overwork: {
+    base: `${api}/overwork-alerts`,
+    acknowledge: (id: number) => `${api}/overwork-alerts/${id}/acknowledge`,
+  },
+
+  googleChat: {
+    status: `${api}/integrations/google-chat/status`,
+  },
+
   keyShares: {
     preview: `${api}/key-shares/preview`,
     open: `${api}/key-shares/open`,

@@ -15,16 +15,18 @@ const JSON_BODY = { contentType: "application/json" } as const;
 
 export const formService = {
   /** Forms sent to me: to-do first, done last. */
-  mine(params: ListParams & { status?: "all" | "todo" | "done" } = {}) {
+  mine(params: ListParams & { status?: "all" | "todo" | "done" } = {}, signal?: AbortSignal) {
     return apiClient.get<ApiEnvelope<Paged<FormSummary>>>(endpoints.forms.root, {
       query: listQuery({ ...params, page: params.page ?? 0, size: params.size ?? LIST_PAGE_SIZE }),
+      signal,
     });
   },
 
   /** Forms I sent (HR/Admin: all), with how many have answered. */
-  managed(params: ListParams = {}) {
+  managed(params: ListParams = {}, signal?: AbortSignal) {
     return apiClient.get<ApiEnvelope<Paged<FormSummary>>>(endpoints.forms.managed, {
       query: listQuery({ ...params, page: params.page ?? 0, size: params.size ?? LIST_PAGE_SIZE }),
+      signal,
     });
   },
 

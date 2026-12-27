@@ -23,7 +23,7 @@ import {
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
 import { useAuth } from "@/context/AuthContext";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
 import { formatApiDateDisplay } from "@/utils/apiDate";
@@ -51,7 +51,7 @@ export function AppsPageClient() {
   const queriesEnabled = authStatus === "authenticated" && canView;
 
   const [search, setSearch] = useState("");
-  const debounced = useDebouncedValue(search, 300);
+  const debounced = useSearchTerm(search);
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching, refetch } = useAppsList(

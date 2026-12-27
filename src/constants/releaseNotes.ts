@@ -34,6 +34,28 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-26-02",
+    releasedOn: "2026-12-26",
+    title: "Expense claims and faster search",
+    highlights: [
+      {
+        area: "Expenses",
+        title: "Claim back what you spent for work",
+        description: "Add your receipts and send one claim. Your manager approves it, Finance pays it, and you are told at each step.",
+      },
+      {
+        area: "Team time",
+        title: "A heads-up when someone's weeks run long",
+        description: "Managers are told when a person on their team logs more than 45 hours a week for three weeks, and can note what they did about it.",
+      },
+      {
+        area: "Search",
+        title: "Results as you type, everywhere",
+        description: "Assets, wiki pages and leave balances now search while you type, with no need to press Enter.",
+      },
+    ],
+  },
+  {
     id: "2026-12-26-01",
     releasedOn: "2026-12-26",
     title: "Share app keys safely",

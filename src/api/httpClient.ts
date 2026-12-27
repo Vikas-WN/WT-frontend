@@ -41,6 +41,8 @@ export interface ApiRequestOptions {
    * save while leaving. Browsers cap such a body at 64 KB, so only use it for small payloads.
    */
   keepalive?: boolean;
+  /** Cancel the request, e.g. TanStack Query's signal when a newer search replaces this one. Works alongside `timeoutMs`. */
+  signal?: AbortSignal;
   /** Internal: set when a request is being retried after a silent token refresh. */
   __isRetry?: boolean;
 }
@@ -177,6 +179,7 @@ export class HttpClient {
       skipAuth = false,
       timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
       keepalive = false,
+      signal,
       __isRetry = false,
     } = options;
 
@@ -207,17 +210,20 @@ export class HttpClient {
     const startedAt = performance.now();
     let finalStatus = 0;
     let requestId: string | undefined;
-    const timeoutController = timeoutMs > 0 ? new AbortController() : null;
+    // One controller for both reasons to stop: it took too long, or the caller no longer wants the answer.
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
     let timedOut = false;
-    const timeoutHandle = timeoutController
-      ? setTimeout(() => {
-          timedOut = true;
-          timeoutController.abort();
-        }, timeoutMs)
-      : null;
-    if (timeoutController && !request.init.signal) {
-      request.init = { ...request.init, signal: timeoutController.signal };
-    }
+    const timeoutHandle =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, timeoutMs)
+        : null;
+    if (signal?.aborted) cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    if (!request.init.signal) request.init = { ...request.init, signal: controller.signal };
 
     try {
       let response = await fetch(request.url, request.init);
@@ -301,6 +307,8 @@ export class HttpClient {
       if (method !== "GET") announceDataChange();
       return result;
     } catch (error) {
+      // Not a failure: the caller cancelled it. Nothing to report.
+      if (signal?.aborted && !timedOut) throw error;
       let nextError: unknown = error;
       if (timedOut && error instanceof Error && error.name === "AbortError") {
         nextError = new ApiError(
@@ -329,8 +337,9 @@ export class HttpClient {
       throw nextError;
     } finally {
       if (timeoutHandle) clearTimeout(timeoutHandle);
+      signal?.removeEventListener("abort", cancel);
       // Remember the call for bug reports (path template only — no query, no bodies). Telemetry's own calls are left out.
-      if (!path.includes("/telemetry/")) {
+      if (!path.includes("/telemetry/") && !signal?.aborted) {
         recordCall({ method, path, status: finalStatus, ms: Math.round(performance.now() - startedAt), requestId });
       }
     }
