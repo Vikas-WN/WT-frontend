@@ -9,7 +9,7 @@ import { InputField } from "@/components/dashboard/ui/forms";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useChangeCycle, useWindowCandidates } from "@/hooks/pulse/usePulse";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { notifyError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { formatApiDateTime } from "@/utils/apiDate";
@@ -26,7 +26,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
   const [picked, setPicked] = useState<EmployeeSummary | null>(null);
   const [end, setEnd] = useState("");
   const [removing, setRemoving] = useState<SubmissionCycleItem | null>(null);
-  const debounced = useDebouncedValue(query, 300);
+  const debounced = useSearchTerm(query);
   const candidates = useWindowCandidates(debounced);
   const showList = query.trim().length > 0 && !picked;
 

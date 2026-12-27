@@ -39,7 +39,7 @@ import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { ClientDetailDialog } from "@/components/dashboard/clients/ClientDetailDialog";
 import { useClientsPage } from "@/hooks/clients/useClients";
 import { WkBusinessSyncStatusBar } from "@/components/dashboard/wk-business/WkBusinessSyncStatusBar";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import type { ClientRecord } from "@/types/client";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -140,7 +140,7 @@ export function ClientsPageClient() {
   const queriesEnabled = authStatus === "authenticated" && canView;
 
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);

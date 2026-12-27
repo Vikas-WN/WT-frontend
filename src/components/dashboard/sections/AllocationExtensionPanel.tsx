@@ -28,7 +28,7 @@ import {
     DEFAULT_PAGE_SIZE,
     PAGE_SIZE_OPTIONS,
 } from "@/hooks/useClientPagination";
-import {useDebouncedValue} from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import {formatApiDateDisplay, inputValueToApiDate} from "@/utils/apiDate";
 import {RequestStatusBadge} from "@/components/dashboard/ui/WtStatusBadge";
 import {SectionLoading} from "@/components/dashboard/ui/SectionLoading";
@@ -87,7 +87,7 @@ export function AllocationExtensionPanel() {
 
     // Lists (HR list + Manager status)
     const [search, setSearch] = useState("");
-    const debouncedSearch = useDebouncedValue(search, 300);
+    const debouncedSearch = useSearchTerm(search);
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 

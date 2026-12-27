@@ -5,6 +5,7 @@ import { type LeaveManagerOption } from "@/services/hrms.service";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FieldLabel } from "@/components/ui/field";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useEmployeeManagers } from "@/hooks/leave/useEmployeeManagers";
 import { filterEligibleLeaveManagers } from "@/utils/leaveManagerEligibility";
 import { resolveEmployeeNamesByEmail } from "@/utils/compOff/resolveEmployeeDisplayNames";
@@ -47,15 +48,7 @@ export function LeaveManagerSelector({
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(query.trim());
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [open, query]);
+  const debouncedQuery = useSearchTerm(query);
 
   const managersQ = useEmployeeManagers(
     externalOptions ? undefined : debouncedQuery,

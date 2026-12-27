@@ -23,7 +23,7 @@ import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { useAllocationProjectEmployees } from "@/hooks/useAllocationProjectEmployees";
 import { useClientOpportunities } from "@/hooks/clients/useClientOpportunities";
 import { ApiError } from "@/api/error";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { hrmsService } from "@/services/hrms.service";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { formatApiDateDisplay } from "@/utils/apiDate";
@@ -78,7 +78,7 @@ export function ProjectEmployeesDetailDialog({
 }) {
   const [search, setSearch] = useState("");
   const [deallocatingId, setDeallocatingId] = useState<number | null>(null);
-  const debouncedSearch = useDebouncedValue(search, 250);
+  const debouncedSearch = useSearchTerm(search);
   const code = projectCode.trim();
   const wkClientId = String(clientExternalId ?? "").trim() || null;
   const linkedOppIds = useMemo(

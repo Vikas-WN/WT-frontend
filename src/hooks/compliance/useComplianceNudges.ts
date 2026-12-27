@@ -21,13 +21,13 @@ export function useComplianceNudges({
   return useQuery({
     queryKey: ["compliance", "nudges", category, page, pageSize, search ?? ""],
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const res = await hrmsService.getComplianceNudges({
         category,
         page,
         pageSize,
         q: search,
-      });
+      }, signal);
       return res.data ?? null;
     },
     staleTime: 30_000,

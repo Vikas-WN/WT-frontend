@@ -158,6 +158,28 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     ],
   },
   {
+    id: "expenses",
+    audience: "shared",
+    title: "Expense claims",
+    summary: "Claim back what you spent for work: your manager approves it, then Finance pays it.",
+    relatedHref: DASHBOARD_ROUTES.expenses,
+    steps: [
+      {
+        title: "Send a claim",
+        body: "Open Me → Expenses and choose New claim. Add each expense with its date, category, amount and receipt, then send it for approval.",
+        tip: "You can claim expenses from the last 90 days. Each one needs its own receipt: a photo or a PDF, up to 5 MB.",
+      },
+      {
+        title: "Follow it",
+        body: "The status shows who has it: your manager, then Finance. If it is sent back, open it to read the reason, change it and send it again.",
+      },
+      {
+        title: "Approve your team's claims",
+        body: "Managers have a Team approvals tab. Open a claim, check each receipt, then approve it or send it back with a reason.",
+      },
+    ],
+  },
+  {
     id: "hr-onboarding",
     audience: "hr",
     title: "Employee onboarding (HR)",

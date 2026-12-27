@@ -7,7 +7,7 @@ import { hrmsService } from "@/services/hrms.service";
 import type { HrOffboardListItem } from "@/types/offboard";
 import { pickRowField } from "@/utils/compOff";
 import { toPagedRows } from "@/utils/apiRows";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import {
   isEligibleOffboardCandidateStatus,
   isServingNoticeUserStatus,
@@ -238,7 +238,7 @@ export function useOffboardingPanelQueries() {
   const [listPage, setListPage] = useState(0);
   const [listPageSize, setListPageSizeState] = useState(OFFBOARDING_LIST_PAGE_SIZE);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [filterFromDate, setFilterFromDate] = useState(
     () => defaultOffboardingLwdWindow().from,
   );

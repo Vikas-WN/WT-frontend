@@ -258,6 +258,13 @@ export function notificationCategoryLabel(
       return "Bug report";
     case "API_KEY_SHARE_UPDATED":
       return "App key";
+    case "EXPENSE_SUBMITTED":
+    case "EXPENSE_NEEDS_PAYMENT":
+    case "EXPENSE_REJECTED":
+    case "EXPENSE_PAID":
+      return "Expense";
+    case "OVERWORK_ALERT":
+      return "Long weeks";
     case "EVENT_INVITE":
     case "EVENT_UPDATED":
     case "EVENT_REMINDER":
@@ -296,7 +303,10 @@ export function notificationGroupLabel(categoryLabel: string): string {
     case "Comp Off":
       return "Leave & Time Off";
     case "Time Log":
+    case "Long weeks":
       return "Time Logs";
+    case "Expense":
+      return "Expenses";
     case "Allocation":
     case "Extend Project Allocation":
       return "Allocations";
@@ -328,6 +338,7 @@ export function notificationGroupLabel(categoryLabel: string): string {
 export const NOTIFICATION_GROUP_ORDER = [
   "Leave & Time Off",
   "Time Logs",
+  "Expenses",
   "Allocations",
   "Announcements",
   "Employee Lifecycle",
@@ -413,6 +424,15 @@ export function resolveNotificationHref(
         notificationSenderEmail(row),
         parseTimelogSubmittedPeriod(readNotificationMessage(row))
       );
+
+    case "OVERWORK_ALERT":
+      return DASHBOARD_ROUTES["timelog-team"];
+
+    case "EXPENSE_SUBMITTED":
+    case "EXPENSE_NEEDS_PAYMENT":
+    case "EXPENSE_REJECTED":
+    case "EXPENSE_PAID":
+      return DASHBOARD_ROUTES.expenses;
 
     case "NO_TIME_LOGS":
       return DASHBOARD_ROUTES.timelog;

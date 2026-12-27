@@ -1954,6 +1954,8 @@
       
         
       
+        
+      
     
     
     
@@ -2070,6 +2072,34 @@
     
   
     Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
   
 
     
@@ -2773,6 +2803,8 @@
       
         
       
+        
+      
     
     
     
@@ -2936,6 +2968,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-26-expense-claims-overwork-alerts-google-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-26 — Expense claims, overwork alerts, Google Chat app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-12-21-documentation-portal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3009,6 +3052,34 @@
     
   
     Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
   
 
     
@@ -3707,6 +3778,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-26-expense-claims-overwork-alerts-google-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-26 — Expense claims, overwork alerts, Google Chat app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-12-21-documentation-portal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3753,6 +3835,15 @@
 <li><strong>Deployment record:</strong> the environment's frontend deployment log.</li>
 </ul>
 <p>This page records changes that matter to operators and documentation readers. It is not a replacement for the in-app release-notes entries.</p>
+<h2 id="2026-12-26-expense-claims-overwork-alerts-google-chat-app">2026-12-26 — Expense claims, overwork alerts, Google Chat app<a class="headerlink" href="#2026-12-26-expense-claims-overwork-alerts-google-chat-app" title="Permanent link">&para;</a></h2>
+<p>Status: pending deployment to UAT and prod.</p>
+<ul>
+<li>Deploy the backend first: migrations <code>20261226_02</code> to <code>20261226_04</code> add tables only.</li>
+<li>Give the Finance team <code>ROLE_FINANCE</code>, and check that people have a reporting manager, before announcing <a href="../modules/expenses.html">expense claims</a>.</li>
+<li><a href="../modules/timelogs.html#overwork-alerts">Overwork alerts</a> start on the first Tuesday after the deployment.</li>
+<li>The <a href="google-chat.html">Google Chat app</a> stays off until its setup is complete.</li>
+<li>Every search box waits 250 ms after the last key press and cancels the request it replaces.</li>
+</ul>
 <h2 id="2026-12-21-documentation-portal">2026-12-21 — Documentation portal<a class="headerlink" href="#2026-12-21-documentation-portal" title="Permanent link">&para;</a></h2>
 <p>Status: pending deployment to UAT and prod.</p>
 <ul>

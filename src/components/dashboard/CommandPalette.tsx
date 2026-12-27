@@ -14,6 +14,10 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Search, Users, FolderKanban, Building2, ArrowRight, X, Megaphone, CalendarHeart, ClipboardList } from "lucide-react";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { GLOBAL_SEARCH_MIN_LENGTH, GLOBAL_SEARCH_QUERY_KEY } from "@/constants/search";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useAuth } from "@/context/AuthContext";
 import { UserAvatar } from "@/components/dashboard/ui/profile";
 import { hrmsService, type SearchHit } from "@/services/hrms.service";
@@ -139,12 +143,9 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [fetched, setFetched] = useState<SearchHit[]>([]);
-  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const reqSeq = useRef(0);
 
   const pages = useMemo(() => {
     const roles = userRoles.map((r) => r.toUpperCase());
@@ -159,8 +160,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(() => {
     setQuery("");
-    setFetched([]);
-    setStatus("idle");
     setActiveIndex(0);
     setIsOpen(true);
   }, []);
@@ -175,8 +174,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         setIsOpen((v) => {
           if (!v) {
             setQuery("");
-            setFetched([]);
-            setStatus("idle");
             setActiveIndex(0);
           }
           return !v;
@@ -193,38 +190,22 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t);
   }, [isOpen]);
 
-  // Debounced remote search. State is only touched inside the async callback,
-  // so nothing runs synchronously in the effect body.
-  useEffect(() => {
-    if (!isOpen) return;
-    const q = query.trim();
-    if (q.length < 2) return;
-    const seq = ++reqSeq.current;
-    const t = window.setTimeout(async () => {
-      setStatus("loading");
-      try {
-        const res = await hrmsService.globalSearch(q);
-        if (seq !== reqSeq.current) return;
-        const data = res?.data;
-        setFetched([
-          ...(data?.employees ?? []),
-          ...(data?.projects ?? []),
-          ...(data?.clients ?? []),
-          ...(data?.announcements ?? []),
-          ...(data?.events ?? []),
-          ...(data?.forms ?? []),
-        ]);
-        setStatus("done");
-      } catch {
-        if (seq !== reqSeq.current) return;
-        setFetched([]);
-        setStatus("error");
-      }
-    }, 200);
-    return () => window.clearTimeout(t);
-  }, [query, isOpen]);
-
   const q = query.trim();
+  const term = useSearchTerm(query);
+  const canSearch = isOpen && term.length >= GLOBAL_SEARCH_MIN_LENGTH;
+  // Cached per term, so going back a letter is instant; a newer term cancels the request before it.
+  const search = useQuery({
+    queryKey: [GLOBAL_SEARCH_QUERY_KEY, term],
+    enabled: canSearch,
+    queryFn: async ({ signal }) => (await hrmsService.globalSearch(term, signal)).data ?? null,
+    // While a longer version of the same word loads, keep the shorter one's results on screen.
+    placeholderData: (previous, previousQuery) => {
+      const before = String(previousQuery?.queryKey[1] ?? "");
+      return before && term.startsWith(before) ? previous : undefined;
+    },
+    staleTime: 30_000,
+  });
+  const status = !canSearch ? "idle" : search.isError ? "error" : search.isFetching || term !== q ? "loading" : "done";
 
   const pagesShown = useMemo(() => {
     const needle = q.toLowerCase();
@@ -232,10 +213,11 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     return pages.filter((p) => p.label.toLowerCase().includes(needle)).slice(0, 6);
   }, [pages, q]);
 
-  const results = useMemo(
-    () => (q.length >= 2 ? fetched : []),
-    [q, fetched]
-  );
+  const results = useMemo((): SearchHit[] => {
+    if (q.length < GLOBAL_SEARCH_MIN_LENGTH || !search.data) return [];
+    const { employees, projects, clients, announcements, events, forms } = search.data;
+    return [employees, projects, clients, announcements, events, forms].flatMap((hits) => hits ?? []);
+  }, [q, search.data]);
 
   const items: PaletteItem[] = useMemo(
     () => [

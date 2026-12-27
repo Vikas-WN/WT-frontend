@@ -19,7 +19,7 @@ export function useMyForms(params: ListParams & { status?: "all" | "todo" | "don
   return useQuery({
     queryKey: FORM_QUERY_KEYS.minePage(params),
     placeholderData: keepPreviousData,
-    queryFn: async () => (await formService.mine(params)).data ?? EMPTY_PAGE,
+    queryFn: async ({ signal }) => (await formService.mine(params, signal)).data ?? EMPTY_PAGE,
     staleTime: 30_000,
     refetchInterval: FORM_REFRESH_MS,
     refetchOnWindowFocus: "always",
@@ -31,7 +31,7 @@ export function useManagedForms(enabled: boolean, params: ListParams = {}) {
     queryKey: FORM_QUERY_KEYS.managedPage(params),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async () => (await formService.managed(params)).data ?? EMPTY_PAGE,
+    queryFn: async ({ signal }) => (await formService.managed(params, signal)).data ?? EMPTY_PAGE,
     staleTime: 30_000,
   });
 }

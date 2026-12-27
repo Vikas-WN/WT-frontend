@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useAuth } from "@/context/AuthContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
@@ -32,7 +32,7 @@ export function ReferralPageClient() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
 
-  const debouncedQ = useDebouncedValue(searchQuery, 300);
+  const debouncedQ = useSearchTerm(searchQuery);
 
   // Back to page 1 when the search changes (React's "adjust state while rendering" pattern, no ref needed).
   const [prevQ, setPrevQ] = useState(debouncedQ);

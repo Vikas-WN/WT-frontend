@@ -35,7 +35,7 @@ import { FieldLabel, SelectField } from "@/components/dashboard/ui/forms";
 import { FilterDisclosure } from "@/components/dashboard/ui/FilterDisclosure";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import {
   cleanEmployeeName,
   extractSkillNames,
@@ -114,7 +114,7 @@ export function EmployeeDirectoryPageClient() {
   const { user: authUser } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [userTypeFilter, setUserTypeFilter] = useState("");
   const [primarySkillFilter, setPrimarySkillFilter] = useState("");
   const [secondarySkillFilter, setSecondarySkillFilter] = useState("");

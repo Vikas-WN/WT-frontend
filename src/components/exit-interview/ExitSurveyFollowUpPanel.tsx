@@ -17,7 +17,7 @@ import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { ApiError } from "@/api/error";
 import { exitInterviewService } from "@/services/exitInterview.service";
 import type { ExitSurveyBulkResendItemResult } from "@/types/exit-interview";
@@ -86,7 +86,7 @@ export function ExitSurveyFollowUpPanel() {
   const [lwdSortId, setLwdSortId] = useState(DEFAULT_EXIT_SURVEY_LWD_SORT_ID);
 
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [filterFromDate, setFilterFromDate] = useState(
     () => defaultExitSurveyFollowUpDateRange().from,
   );

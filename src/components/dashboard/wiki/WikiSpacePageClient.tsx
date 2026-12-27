@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ApiError } from "@/api/error";
 import { useAuth } from "@/context/AuthContext";
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { hrmsService } from "@/services/hrms.service";
 import type { WikiPageDetail, WikiPageSummary, WikiSpace } from "@/types/wiki";
 import { normalizeRoles } from "@/utils/roles";
@@ -24,29 +26,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 import { formatApiDateTimeDisplay } from "@/utils/apiDate";
 
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
 
-/** File-local copy of the small async-fetch hook used across dashboard
- *  pages — see HomePageClient's own copy for why it isn't shared. */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
 
 type View = "list" | "detail" | "form";
 
@@ -70,13 +50,13 @@ export function WikiSpacePageClient({
   const canWrite = isHrOrAdmin;
 
   const [view, setView] = useState<View>("list");
-  const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const search = useSearchTerm(searchInput);
   const [category, setCategory] = useState("");
   const [listTick, setListTick] = useState(0);
 
   const listQuery = useLoad(
-    () => hrmsService.listWikiPages({ space, size: 100, category: category || undefined, search: search || undefined }),
+    (signal) => hrmsService.listWikiPages({ space, size: 100, category: category || undefined, search: search || undefined }, signal),
     [space, category, search, listTick]
   );
   const categoriesQuery = useLoad(() => hrmsService.listWikiCategories(space), [space, listTick]);
@@ -235,10 +215,6 @@ export function WikiSpacePageClient({
                 <Input
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") setSearch(searchInput.trim());
-                  }}
-                  onBlur={() => setSearch(searchInput.trim())}
                   placeholder="Search title or content…"
                   className="pl-9"
                 />

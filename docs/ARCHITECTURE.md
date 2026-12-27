@@ -185,6 +185,8 @@ Reading it: arrows are foreign keys; the dotted line is a soft reference, becaus
 | Learning | `training`, `training_session`, `training_participant`, `training_attendance`, `training_assessment`, `training_material`, `training_trainer`, `training_withdrawal_request` |
 | Lifecycle | `attrition`, `exit_interview_response`, `exit_survey_token`, `background_verification`, `referral` |
 | Assets and documents | `asset`, `asset_assignment`, `document`, `policy_document`, `policy_recipient`, `wiki_page` |
+| Expenses | `expense_claims`, `expense_items`, `expense_events` |
+| Alerts and Chat | `overwork_alerts`, `google_chat_links`, `google_chat_cards` |
 | Platform | `notification`, `api_key` |
 | Engagement | `celebration_reaction` — see `docs/EMPLOYEE_ENGAGEMENT_FEATURES.md` |
 
@@ -204,6 +206,8 @@ Each business area is a vertical slice: a dashboard route and page client on the
 | Onboarding and directory | `employee-directory`, `employee`, `profile`, `colleague`, `uploads` | `employee`, `role` | Onboard invite, bulk CSV upload, profile edits, user-type transitions (Intern / Consultant / Full-time) with band and designation checks, can be future-dated |
 | Leave, WFH, comp-off | `leave`, `comp-off`, `whos-out`, `annual-calendar`, `holiday-calendars` | `leave_request`, `user_request`, `wfh`, `comp_off`, `optional_leave`, `holiday_calendar(_storage)`, `annual_calendar`, `whos_out` | Primary and secondary manager approval, balances and accrual, LOP, optional holidays, holiday calendars stored in Linode |
 | Timesheets | `timelog` | `timelog` | Weekly logging per project, manager approval, reminders for missing logs |
+| Expenses | `expenses` | `expense` | Claims with receipts, manager approval, then payment recorded by Finance; Excel export |
+| Google Chat app | — | `google_chat` | Time-off requests and approvals from Google Chat, over the same services |
 | Projects and allocation | `allocation`, `allocation-extension`, `my-allocations`, `clients` | `project`, `allocation`, `allocation_extension`, `client`, `opportunity` | Allocations with % capacity, bench / Talent Pool, extension requests, WK Business sync |
 | Learning | `learning-development` | `learning` | Trainings, sessions, attendance, assessments, withdrawals |
 | Assets | `assets`, `my-assets` | `assets` | Asset register, assignment, QR codes |
