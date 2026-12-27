@@ -1,11 +1,17 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
 /* ------------------------------------------------------------------ */
 /* Design Tokens                                                         */
 /* ------------------------------------------------------------------ */
 :root {
+  color-scheme: light;
+
   /* Brand palette */
-  --wt-indigo-50:  #eef2ff;
+  --wt-indigo-50: #eef2ff;
   --wt-indigo-100: #e0e7ff;
   --wt-indigo-200: #c7d2fe;
   --wt-indigo-400: #818cf8;
@@ -17,90 +23,266 @@
   --wt-violet-400: #a78bfa;
   --wt-violet-500: #8b5cf6;
 
-  /* Primary action — WebTrak logo blue (muted) */
-  --wt-brand:         #355095;
-  --wt-brand-hover:   #2d4369;
-  --wt-brand-active:  #243754;
-  --wt-brand-text:    #ffffff;
+  /* Primary action — WebTrak brand blue */
+  --wt-brand: #3a56d4;
+  --wt-brand-hover: #2e46b8;
+  --wt-brand-active: #263a9c;
+  /* The deep navy of the sign-in panel and the profile banner (WebTrak redesign). */
+  --wt-navy: #182159;
+  --wt-brand-text: #ffffff;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 9%, white);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 16%, transparent);
 
-  /* Surface */
-  --wt-bg:         #f4f7fb;
-  --wt-surface-1:  #ffffff;
-  --wt-surface-2:  #f8fafc;
-  --wt-surface-3:  #eef2f7;
+  /* Surface — a calm, low-saturation canvas so white cards lift off it with a
+     hairline + soft shadow instead of tint. (Was a saturated blue-gray that,
+     with the page-top brand gradient on top, read as a muddy blue band.) */
+  --wt-bg: #f6f6f7;
+  --wt-page-bg: #f6f6f7;
+  --wt-surface-1: #ffffff;
+  --wt-surface-2: #f9f9fa;
+  --wt-surface-3: #efeff2;
 
-  /* Text */
-  --wt-text:       #0f172a;
-  --wt-text-muted: #475569;
-  --wt-text-faint: #64748b;
+  /* Sidebar — light and sectioned (WebTrak redesign): a quiet grey rail, the active page a white pill with a hairline and a soft
+     shadow. The dark theme redefines these below. */
+  --wt-sidebar-bg: #fbfbfc;
+  --wt-sidebar-surface-2: #ffffff;
+  --wt-sidebar-border: rgba(15, 23, 42, 0.08);
+  --wt-sidebar-text: #0f1115;
+  --wt-sidebar-text-muted: #52525b;
+  --wt-sidebar-text-faint: #6b6b76;
+  --wt-sidebar-hover-bg: rgba(15, 17, 21, 0.05);
+  --wt-sidebar-active-bg: color-mix(in srgb, var(--wt-brand) 9%, white);
+  --wt-sidebar-active-bg-collapsed: color-mix(in srgb, var(--wt-brand) 9%, white);
 
-  /* Border */
-  --wt-border:     rgba(15, 23, 42, 0.08);
-  --wt-border-md:  rgba(15, 23, 42, 0.14);
+  /* Text — every step clears WCAG AA (4.5:1) on both white cards and the canvas.
+     Faint was #64748b, which dipped just under on the gray canvas. */
+  --wt-text: #0f1115;
+  --wt-text-muted: #52525b;
+  --wt-text-faint: #6b6b76;
 
-  /* Accent glow */
-  --wt-glow-indigo: 0 8px 24px rgba(99,102,241,0.2);
-  --wt-glow-violet: 0 10px 32px rgba(139,92,246,0.14);
+  /* Border — hairlines with enough weight to define a card edge on the canvas */
+  --wt-border: rgba(15, 17, 21, 0.09);
+  --wt-border-md: rgba(15, 17, 21, 0.16);
 
-  /* Radius */
-  --radius-sm:  6px;
-  --radius-md:  12px;
-  --radius-lg:  20px;
-  --radius-xl:  28px;
-  --radius-2xl: 40px;
+  /* Elevation — neutral, layered and soft. Cards rest on a hairline plus a 1px
+     contact shadow; overlays get a long, low-opacity ambient shadow. */
+  --wt-shadow-sm: 0 1px 1px rgba(16, 17, 21, 0.03);
+  --wt-shadow-md: 0 1px 2px rgba(16, 17, 21, 0.05), 0 4px 12px -2px rgba(16, 17, 21, 0.07);
+  --wt-shadow-lg: 0 2px 4px -1px rgba(16, 24, 40, 0.05), 0 20px 40px -12px rgba(16, 24, 40, 0.16);
+
+  /* Accent glow — brand-tinted (not indigo/violet) */
+  --wt-glow-indigo: 0 4px 14px rgba(53, 80, 149, 0.18);
+  --wt-glow-violet: 0 6px 18px rgba(53, 80, 149, 0.12);
+
+  /* Radius — single scale; @theme derives rounded-* from --radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
 
   /* Font */
   --font-sans: var(--font-inter), system-ui, sans-serif;
 
+  /* Motion — soft, consistent easing across the app */
+  --wt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --wt-duration-fast: 140ms;
+  --wt-duration: 220ms;
+  --wt-duration-slow: 420ms;
+
   /* Sticky table headers below dashboard page title bar */
-  --wt-dashboard-header-offset: 4.75rem;
+  --wt-dashboard-header-offset: 5rem;
+  --background: oklch(0.985 0.004 250);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: var(--wt-brand);
+  --primary-foreground: var(--wt-brand-text);
+  --secondary: oklch(0.97 0.004 250);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0.004 250);
+  --muted-foreground: oklch(0.5 0.02 250);
+  --accent: oklch(0.97 0.004 250);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.006 250);
+  --input: oklch(0.92 0.006 250);
+  --ring: var(--wt-brand);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  /* Base radius → Tailwind rounded-* via @theme (8px → crisp Modern-SaaS controls/cards,
+     tightened from the previous 12px "soft/roomy" scale) */
+  --radius: 0.5rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
 }
 
-[data-theme="dark"] {
-  --wt-bg:         #0f0e17;
-  --wt-surface-1:  #16151f;
-  --wt-surface-2:  #1d1c2a;
-  --wt-surface-3:  #252436;
+:is(.dark, [data-theme="dark"]) {
+  color-scheme: dark;
 
-  --wt-text:       #f0eeff;
-  --wt-text-muted: #9490b8;
-  --wt-text-faint: #504d6e;
+  --wt-sidebar-bg: #0e1118;
+  --wt-sidebar-surface-2: #131c2e;
+  --wt-sidebar-border: rgba(255, 255, 255, 0.08);
+  --wt-sidebar-text: #f1f5f9;
+  --wt-sidebar-text-muted: #94a3b8;
+  --wt-sidebar-text-faint: #7a8699;
+  --wt-sidebar-hover-bg: rgba(255, 255, 255, 0.07);
+  --wt-sidebar-active-bg: #1b2231;
+  --wt-sidebar-active-bg-collapsed: #1b2231;
 
-  --wt-border:     rgba(255,255,255,0.07);
-  --wt-border-md:  rgba(255,255,255,0.12);
+  /* Graphite canvas (not pure black): a cool, slightly blue-grey ladder — canvas → card → raised → hover — where each
+     step is visibly lighter, so cards read as surfaces and borders as hairlines instead of everything melting into void. */
+  --wt-bg: #0b0d12;
+  --wt-page-bg: #0b0d12;
+  --wt-surface-1: #12151c;
+  --wt-surface-2: #181c25;
+  --wt-surface-3: #1f242f;
 
-  --wt-glow-indigo: 0 0 40px rgba(99,102,241,0.35);
-  --wt-glow-violet: 0 0 60px rgba(139,92,246,0.25);
+  --wt-text: #eef0f4;
+  --wt-text-muted: #a0a8b6;
+  --wt-text-faint: #77808f;
 
-  --wt-brand:        #4a6fa5;
-  --wt-brand-hover:  #3d5f96;
-  --wt-brand-active: #355095;
-  --wt-brand-text:   #ffffff;
+  --wt-border: rgba(255, 255, 255, 0.085);
+  --wt-border-md: rgba(255, 255, 255, 0.15);
+
+  --wt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --wt-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
+  --wt-shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+
+  --wt-glow-indigo: none;
+  --wt-glow-violet: none;
+
+  --wt-brand: #7d9fdb;
+  --wt-brand-hover: #92b0e4;
+  --wt-brand-active: #6b8fcd;
+  --wt-brand-text: #0a1226;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 18%, transparent);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 24%, transparent);
+
+  --ring: var(--wt-brand);
+
+  --background: #0b0d12;
+  --foreground: #eef0f4;
+  --card: #12151c;
+  --card-foreground: #eef0f4;
+  --popover: #181c25;
+  --popover-foreground: #eef0f4;
+  --primary: var(--wt-brand);
+  --primary-foreground: var(--wt-brand-text);
+  --secondary: #181c25;
+  --secondary-foreground: #eef0f4;
+  --muted: #181c25;
+  --muted-foreground: #a0a8b6;
+  --accent: #1f242f;
+  --accent-foreground: #eef0f4;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgba(255, 255, 255, 0.085);
+  --input: rgba(255, 255, 255, 0.1);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: #0b0d12;
+  --sidebar-foreground: #eef0f4;
+  --sidebar-primary: var(--wt-brand);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #181c25;
+  --sidebar-accent-foreground: #eef0f4;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: var(--wt-brand);
 }
 
 /* ------------------------------------------------------------------ */
 /* Tailwind theme integration                                            */
 /* ------------------------------------------------------------------ */
+/* Extra breakpoint between lg (64rem) and xl (80rem): laptops from 1200px, incl. Windows at 125% scaling (~1229px).
+   A named one so it sorts correctly against lg/xl (an arbitrary min-[1200px] lost to lg in the generated CSS). */
+@theme {
+  --breakpoint-laptop: 75rem;
+}
+
 @theme inline {
-  --color-wt-bg:        var(--wt-bg);
+  --color-wt-bg: var(--wt-bg);
+  --color-wt-page-bg: var(--wt-page-bg);
   --color-wt-surface-1: var(--wt-surface-1);
   --color-wt-surface-2: var(--wt-surface-2);
   --color-wt-surface-3: var(--wt-surface-3);
-  --color-wt-text:      var(--wt-text);
-  --color-wt-text-muted:var(--wt-text-muted);
-  --color-wt-text-faint:var(--wt-text-faint);
+  --color-wt-text: var(--wt-text);
+  --color-wt-text-muted: var(--wt-text-muted);
+  --color-wt-text-faint: var(--wt-text-faint);
+  --color-wt-brand: var(--wt-brand);
+  --color-wt-brand-hover: var(--wt-brand-hover);
+  --color-wt-brand-soft: var(--wt-brand-soft);
   --color-wt-indigo-50: var(--wt-indigo-50);
-  --color-wt-indigo-100:var(--wt-indigo-100);
-  --color-wt-indigo-200:var(--wt-indigo-200);
-  --color-wt-indigo-400:var(--wt-indigo-400);
-  --color-wt-indigo-500:var(--wt-indigo-500);
-  --color-wt-indigo-600:var(--wt-indigo-600);
-  --color-wt-indigo-700:var(--wt-indigo-700);
-  --color-wt-violet-400:var(--wt-violet-400);
-  --color-wt-violet-500:var(--wt-violet-500);
-  --color-wt-border:    var(--wt-border);
+  --color-wt-indigo-100: var(--wt-indigo-100);
+  --color-wt-indigo-200: var(--wt-indigo-200);
+  --color-wt-indigo-400: var(--wt-indigo-400);
+  --color-wt-indigo-500: var(--wt-indigo-500);
+  --color-wt-indigo-600: var(--wt-indigo-600);
+  --color-wt-indigo-700: var(--wt-indigo-700);
+  --color-wt-violet-400: var(--wt-violet-400);
+  --color-wt-violet-500: var(--wt-violet-500);
+  --color-wt-border: var(--wt-border);
   --color-wt-border-md: var(--wt-border-md);
-  --font-sans:          var(--font-sans);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+
+  /* App-wide easing default for Tailwind's transition-* utilities — one
+     decelerating curve so hover/focus/colour states glide instead of snapping.
+     Duration is deliberately left at Tailwind's default; components keep their
+     own explicit durations/easings where set. */
+  --default-transition-timing-function: var(--wt-ease);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* ------------------------------------------------------------------ */
@@ -110,6 +292,19 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* One knob for the size of the whole interface: everything is in rem, so the root size scales text, cards, buttons and
+   spacing together. 14px is the everyday size (what the WebTrak design uses); very large screens get 15px. */
+html {
+  /* 15px root: text-sm is ~13px and text-xs ~11px (the sizes design tools use), and nothing falls below 11px. Density comes
+     from the component sizes (36px controls, 32px nav rows), not from shrinking the type. */
+  font-size: 15px;
+}
+@media (min-width: 1920px) {
+  html {
+    font-size: 16px;
+  }
 }
 
 html {
@@ -122,6 +317,11 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+/* Tabular figures: dates, percentages and counts line up down a column. */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 body {
   background-color: var(--wt-bg);
   color: var(--wt-text);
@@ -131,10 +331,73 @@ body {
   -moz-osx-font-smoothing: grayscale;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--wt-brand) 18%, transparent);
+  color: var(--wt-text);
+}
+
+:is(.dark, [data-theme="dark"]) ::selection {
+  background: color-mix(in srgb, var(--wt-brand) 32%, transparent);
+  color: #fff;
 }
 
 body::-webkit-scrollbar {
   display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* iOS / Android edge-to-edge safe areas                                 */
+/* The viewport is `viewport-fit=cover`, so the page paints under the    */
+/* notch / Dynamic Island, the home indicator and the rounded corners.  */
+/*                                                                      */
+/* Contract: `.wt-*` hooks own env(safe-area-inset-*) only. They must  */
+/* not set design spacing (px / py / p-3 / 1rem). Visual padding lives */
+/* on an inner bar (TS layout tokens) or is added with calc() when CSS */
+/* already exclusively owns that padding axis. Never use               */
+/* max(env, 0px) or max(design, env) on a node that also has Tailwind  */
+/* padding — max replaces; it does not add.                            */
+/* ------------------------------------------------------------------ */
+@supports (padding: max(0px)) {
+  .wt-app-shell {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* Surface only — inner bar in AppChromeHeader owns py-*. */
+  .wt-app-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .wt-page-scroll {
+    scroll-padding-bottom: env(safe-area-inset-bottom);
+  }
+  .wt-page-scroll > * {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Dialogs: keep the panel (and its footer buttons) off the home bar.
+     Unlayered CSS replaces Tailwind p-4 on this axis, so include 1rem. */
+  .wt-modal-overlay {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Sticky bottom action bars — env only; pair with an inner padded row. */
+  .wt-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@supports (padding: max(0px)) {
+  @media (max-width: 1023.98px) {
+    /* Off-canvas nav drawer — CSS replaces p-3 on this axis at this
+       breakpoint, so keep 0.75rem and add the notch / home-indicator inset. */
+    .wt-mobile-drawer {
+      padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -161,7 +424,8 @@ body::-webkit-scrollbar {
   overscroll-behavior-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 40%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 40%, transparent)
+    transparent;
 }
 
 .wt-scroll-chain::-webkit-scrollbar {
@@ -184,7 +448,8 @@ body::-webkit-scrollbar {
   overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 40%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 40%, transparent)
+    transparent;
 }
 
 .wt-scroll-both-chain::-webkit-scrollbar {
@@ -273,49 +538,138 @@ body::-webkit-scrollbar {
 /* Horizontal + vertical scroll (e.g. wide tables), scrollbar hidden */
 .wt-scroll-both {
   overflow: auto;
-  overscroll-behavior: contain;
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  overscroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.wt-scroll-both::-webkit-scrollbar {
-  display: none;
+/* Horizontal scroll with visible scrollbar for wide data tables */
+.wt-scroll-x-visible {
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 45%, transparent) transparent;
+}
+
+.wt-scroll-x-visible::-webkit-scrollbar {
+  display: block;
+  height: 8px;
+  width: 8px;
+}
+
+.wt-scroll-x-visible::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--wt-text-muted) 45%, transparent);
+  border-radius: 999px;
+}
+
+.wt-scroll-x-visible::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Dropdown option list (combobox/select): always-visible scroll affordance.
+   Thin classic scrollbar + edge fades so users can tell when more options exist
+   (overlay OS scrollbars alone are easy to miss). */
+.wt-combobox-scroll {
+  --wt-dropdown-scroll-fade: #ffffff;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color:
+    color-mix(in oklab, var(--wt-text-muted) 75%, transparent)
+    color-mix(in oklab, var(--wt-text-muted) 16%, transparent);
+  /*
+    Set only the background *image* layers here — never the `background`
+    shorthand, and never `background-color`.
+
+    This class sits outside any cascade layer while Tailwind's utilities live in
+    the `utilities` layer, and unlayered rules beat layered ones regardless of
+    specificity. So the `background` shorthand (which resets background-color to
+    transparent) plus the explicit `background-color: transparent` silently
+    overrode the `bg-wt-surface-2` / `bg-white` utility on every popup carrying
+    this class — the rows-per-page menu and every Select/Combobox dropdown —
+    leaving them see-through, with the table showing straight through the open
+    menu (BUG_ID_337). Painting only the image layers lets each popup's own
+    background utility supply the opaque panel behind them.
+  */
+  background-image:
+    /* Cover content under the edge fades while scrolling */
+    linear-gradient(var(--wt-dropdown-scroll-fade) 35%, transparent),
+    linear-gradient(transparent, var(--wt-dropdown-scroll-fade) 65%),
+    /* Persistent shadow hints that more options are above/below */
+    radial-gradient(
+      farthest-side at 50% 0,
+      color-mix(in oklab, var(--wt-text) 22%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      farthest-side at 50% 100%,
+      color-mix(in oklab, var(--wt-text) 22%, transparent),
+      transparent
+    );
+  background-position: center top, center bottom, center top, center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 2rem, 100% 2rem, 100% 0.7rem, 100% 0.7rem;
+  background-attachment: local, local, scroll, scroll;
+}
+
+:is(.dark, [data-theme="dark"]) .wt-combobox-scroll {
+  --wt-dropdown-scroll-fade: var(--wt-surface-1);
+}
+
+.wt-combobox-scroll::-webkit-scrollbar {
+  -webkit-appearance: none;
+  display: block;
+  width: 10px;
+}
+
+.wt-combobox-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--wt-text-muted) 70%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 2.5rem;
+}
+
+.wt-combobox-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--wt-text-muted) 90%, transparent);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+.wt-combobox-scroll::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--wt-text-muted) 12%, transparent);
+  border-radius: 999px;
+  margin-block: 4px;
 }
 
 /* Sticky headers for all data tables */
-.wt-scrollable-table {
-  width: 100%;
+.wt-scrollable-table,
+[data-slot="table"] {
+  /* Grow to the natural width of the content so wide tables overflow their
+     scroll shell and scroll horizontally on mobile, instead of squeezing
+     every column until the text is clipped. `min-width: 100%` still makes
+     short tables fill the shell on desktop. This rule is unlayered, so a
+     `min-w-[…]` utility on the table cannot override it — the width comes
+     from the content (and any `min-w-*` on the cells) instead. */
+  width: max-content;
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
 }
 
-.wt-scrollable-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background-color: var(--wt-surface-2);
-  background-clip: padding-box;
-  box-shadow: 0 1px 0 var(--wt-border);
+/* A table that opts into fixed layout (equal columns from its colgroup / first
+   row) should stay pinned to the shell width, not grow to content. */
+.wt-scrollable-table.table-fixed,
+[data-slot="table"].table-fixed {
+  width: 100%;
 }
 
-/* Table scroll shells — headers stick to the shell top (overrides page offset) */
-.wt-page-scroll main .wt-scroll-both .wt-scrollable-table thead th,
-.wt-page-scroll main .wt-scroll-both-chain .wt-scrollable-table thead th,
-.wt-page-scroll main .wt-scroll-chain .wt-scrollable-table thead th,
+/* Sticky headers — only inside bounded scroll shells (never on page scroll) */
 .wt-scroll-both .wt-scrollable-table thead th,
+.wt-scroll-both [data-slot="table"] thead th,
 .wt-scroll-both-chain .wt-scrollable-table thead th,
-.wt-scroll-chain .wt-scrollable-table thead th {
-  top: 0;
-  z-index: 3;
-}
-
-/* Page scroll — headers stay visible below the sticky dashboard title bar */
-.wt-page-scroll main .wt-scrollable-table thead th {
-  top: var(--wt-dashboard-header-offset);
-  z-index: 5;
-}
-
+.wt-scroll-both-chain [data-slot="table"] thead th,
+.wt-scroll-chain .wt-scrollable-table thead th,
+.wt-scroll-chain [data-slot="table"] thead th,
 .wt-table-sticky-head th {
   position: sticky;
   top: 0;
@@ -325,13 +679,107 @@ body::-webkit-scrollbar {
   box-shadow: 0 1px 0 var(--wt-border);
 }
 
+.wt-table-sticky-head th::after,
+.wt-scroll-both .wt-scrollable-table thead th::after,
+.wt-scroll-both [data-slot="table"] thead th::after,
+.wt-scroll-both-chain .wt-scrollable-table thead th::after,
+.wt-scroll-both-chain [data-slot="table"] thead th::after,
+.wt-scroll-chain .wt-scrollable-table thead th::after,
+.wt-scroll-chain [data-slot="table"] thead th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wt-brand) 60%, transparent),
+    transparent 55%
+  );
+  opacity: 0.9;
+}
+
+:is(.dark, [data-theme="dark"]) .wt-scroll-both .wt-scrollable-table thead th,
+:is(.dark, [data-theme="dark"]) .wt-scroll-both [data-slot="table"] thead th,
+:is(.dark, [data-theme="dark"]) .wt-scroll-both-chain .wt-scrollable-table thead th,
+:is(.dark, [data-theme="dark"]) .wt-scroll-both-chain [data-slot="table"] thead th,
+:is(.dark, [data-theme="dark"]) .wt-scroll-chain .wt-scrollable-table thead th,
+:is(.dark, [data-theme="dark"]) .wt-scroll-chain [data-slot="table"] thead th,
+:is(.dark, [data-theme="dark"]) .wt-table-sticky-head th {
+  background-color: var(--wt-surface-2);
+}
+
+/* Profile inline tables — static headers so body rows are not covered while scrolling */
+.wt-profile-table thead th,
+.wt-page-scroll main .wt-profile-table thead th {
+  position: static;
+  top: auto;
+  z-index: auto;
+  box-shadow: none;
+}
+
+[data-slot="table"] [data-slot="table-cell"] {
+  border-color: var(--border);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--wt-text-muted);
+}
+
+[data-slot="table"] [data-slot="table-head"] {
+  border-color: var(--border);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--wt-text-muted);
+}
+
+.wt-profile-table [data-slot="table-cell"] {
+  color: var(--wt-text);
+}
+
 /* Dashboard main pane: always scrollable; thin scrollbar for discoverability */
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+.wt-surface-card {
+  box-shadow: var(--wt-shadow-sm);
+  transition:
+    border-color var(--wt-duration) var(--wt-ease),
+    box-shadow var(--wt-duration) var(--wt-ease),
+    background-color var(--wt-duration) var(--wt-ease);
+}
+
+.wt-surface-card:hover {
+  border-color: var(--wt-border-md);
+}
+
+:is(.dark, [data-theme="dark"]) .wt-surface-card {
+  box-shadow: none;
+  background: var(--wt-surface-1);
+}
+
+:is(.dark, [data-theme="dark"]) .wt-surface-card:hover {
+  box-shadow: none;
+  border-color: var(--wt-border-md);
+  transform: none;
+}
+
+/* A flat canvas (the redesign has no tinted wash behind the pages). */
 .wt-page-scroll {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: auto;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in oklab, var(--wt-text-muted) 45%, transparent)
+    transparent;
+  background: var(--wt-page-bg);
+}
+
+:is(.dark, [data-theme="dark"]) .wt-page-scroll {
+  background: var(--wt-page-bg);
 }
 
 .wt-page-scroll::-webkit-scrollbar {
@@ -379,7 +827,10 @@ body::-webkit-scrollbar {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color var(--wt-duration-fast) var(--wt-ease),
+    box-shadow var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
   position: relative;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
@@ -421,13 +872,21 @@ body::-webkit-scrollbar {
   border: 1px solid var(--wt-border-md);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color var(--wt-duration-fast) var(--wt-ease),
+    border-color var(--wt-duration-fast) var(--wt-ease),
+    box-shadow var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--wt-surface-2);
-  border-color: color-mix(in oklab, var(--wt-indigo-400) 35%, var(--wt-border-md));
+  border-color: color-mix(
+    in oklab,
+    var(--wt-indigo-400) 35%,
+    var(--wt-border-md)
+  );
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
@@ -453,7 +912,10 @@ body::-webkit-scrollbar {
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color var(--wt-duration-fast) var(--wt-ease),
+    box-shadow var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
@@ -485,7 +947,11 @@ body::-webkit-scrollbar {
   border: 1px solid rgba(53, 80, 149, 0.28);
   background: rgba(53, 80, 149, 0.08);
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    background var(--wt-duration-fast) var(--wt-ease),
+    border-color var(--wt-duration-fast) var(--wt-ease),
+    color var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
 }
 
 .btn-action-icon:hover:not(:disabled) {
@@ -517,7 +983,11 @@ body::-webkit-scrollbar {
   border: 1px solid var(--wt-border-md);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    background var(--wt-duration-fast) var(--wt-ease),
+    border-color var(--wt-duration-fast) var(--wt-ease),
+    color var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -539,8 +1009,16 @@ body::-webkit-scrollbar {
   border: 1px solid var(--wt-border-md);
   border-radius: var(--radius-sm);
   font-size: 0.9375rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color var(--wt-duration-fast) var(--wt-ease),
+    box-shadow var(--wt-duration-fast) var(--wt-ease),
+    background-color var(--wt-duration-fast) var(--wt-ease);
   outline: none;
+  box-sizing: border-box;
+}
+
+select.input-field {
+  min-height: 2.5rem;
 }
 
 .input-field::placeholder {
@@ -548,8 +1026,13 @@ body::-webkit-scrollbar {
 }
 
 .input-field:focus {
-  border-color: var(--wt-indigo-400);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  border-color: var(--wt-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wt-brand) 22%, transparent);
+}
+
+:is(.dark, [data-theme="dark"]) .input-field {
+  background: var(--wt-surface-2);
+  border-color: var(--wt-border-md);
 }
 
 /* Native date input — hide default icon; DatePickerField provides its own */
@@ -581,7 +1064,9 @@ body::-webkit-scrollbar {
 
 /* Spinner */
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .spinner {
@@ -604,30 +1089,509 @@ body::-webkit-scrollbar {
   animation: spin 0.7s linear infinite;
 }
 
-/* Fade-in */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
+.spinner-dark-sm {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in oklab, var(--wt-text) 18%, transparent);
+  border-top-color: var(--wt-text);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
 }
 
+/* Fade-in
+ * `to` ends at `transform: none` (not `translateY(0)`, which renders
+ * identically but is still a non-`none` transform value) — with
+ * `animation-fill-mode: both`, elements using this keyframe (e.g.
+ * `.wt-page-enter` on every DashboardPageShell `<main>`) keep whatever
+ * the `to` transform is indefinitely, and any non-`none` transform makes
+ * that element a new containing block for `position: fixed` descendants —
+ * which silently confines every non-portaled `fixed inset-0` modal nested
+ * inside it (all of this app's modals) to that element's box instead of
+ * the viewport, clipping the dialog and pushing its footer out of view. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Not found page (space) ─────────────────────────────────────── */
+@keyframes wt-not-found-nebula {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.05);
+  }
+}
+
+@keyframes wt-space-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wt-space-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wt-space-sat-counter {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
+}
+
+@keyframes wt-space-star {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes wt-space-code-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 24px color-mix(in srgb, var(--wt-brand) 28%, transparent);
+  }
+  50% {
+    text-shadow: 0 0 42px color-mix(in srgb, var(--wt-brand) 48%, transparent);
+  }
+}
+
+.wt-not-found-nebula {
+  animation: wt-not-found-nebula 10s ease-in-out infinite;
+}
+
+.wt-space-ring--outer {
+  animation: wt-space-ring-spin 28s linear infinite;
+}
+
+.wt-space-ring--inner {
+  animation: wt-space-ring-spin 18s linear infinite reverse;
+}
+
+.wt-space-orbit {
+  animation: wt-space-orbit 9s linear infinite;
+}
+
+.wt-space-sat {
+  /* kept upright while parent orbit spins */
+  animation: wt-space-sat-counter 9s linear infinite;
+}
+
+.wt-space-star {
+  animation: wt-space-star 2.6s ease-in-out infinite;
+}
+
+.wt-space-star--2 {
+  animation-delay: 0.35s;
+}
+.wt-space-star--3 {
+  animation-delay: 0.7s;
+}
+.wt-space-star--4 {
+  animation-delay: 1.05s;
+}
+.wt-space-star--5 {
+  animation-delay: 1.4s;
+}
+.wt-space-star--6 {
+  animation-delay: 1.75s;
+}
+
+.wt-space-code {
+  animation: wt-space-code-glow 4s ease-in-out infinite;
+}
+
+.wt-not-found-enter {
+  animation: fadeUp 0.65s var(--wt-ease-out) both;
+}
+
+.wt-not-found-enter--1 {
+  animation-delay: 40ms;
+}
+.wt-not-found-enter--2 {
+  animation-delay: 110ms;
+}
+.wt-not-found-enter--3 {
+  animation-delay: 200ms;
+}
+.wt-not-found-enter--4 {
+  animation-delay: 280ms;
+}
+.wt-not-found-enter--5 {
+  animation-delay: 360ms;
+}
+
+/* A side panel (native <dialog>) that slides in from the right and back out, with its backdrop fading alongside.
+   `translate` is used so nothing else's `transform` is disturbed. Browsers without `overlay` transitions simply close
+   it at once. */
+.wt-drawer {
+  translate: 100% 0;
+  transition:
+    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.wt-drawer[open] {
+  translate: 0 0;
+}
+
+.wt-drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.32s ease,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.wt-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .wt-drawer[open] {
+    translate: 100% 0;
+  }
+
+  .wt-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Data tables on phones: each row becomes a small card, each cell labelled by `data-label`, so nothing scrolls sideways.
+   `data-wide` cells take the whole row. */
+@media (max-width: 639.98px) {
+  .wt-stack-table,
+  .wt-stack-table tbody {
+    display: block;
+  }
+
+  .wt-stack-table thead {
+    display: none;
+  }
+
+  .wt-stack-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 0.75rem;
+    padding: 0.875rem 0.75rem;
+  }
+
+  .wt-stack-table tbody :is(td, th) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .wt-stack-table tbody [data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .wt-stack-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--wt-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-not-found-nebula,
+  .wt-space-ring--outer,
+  .wt-space-ring--inner,
+  .wt-space-orbit,
+  .wt-space-sat,
+  .wt-space-star,
+  .wt-space-code,
+  .wt-not-found-enter {
+    animation: none !important;
+  }
+}
+
+/* No fill-mode: a zero-delay animation already paints its `from` keyframe on
+ * first frame (no "backwards" gap to cover), and NOT holding the `to`
+ * keyframe after it finishes (via `both`/`forwards`) matters here — see the
+ * `fadeUp` keyframe comment above for why an indefinitely-held `transform`
+ * on `.wt-page-enter` (present on every DashboardPageShell `<main>`) breaks
+ * every non-portaled `fixed` modal nested inside it. */
 .fade-up {
-  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp var(--wt-duration-slow) var(--wt-ease);
+}
+
+.wt-page-enter {
+  animation: fadeUp var(--wt-duration-slow) var(--wt-ease);
+}
+
+.wt-status-badge-motion {
+  transition:
+    background-color var(--wt-duration-fast) var(--wt-ease),
+    border-color var(--wt-duration-fast) var(--wt-ease),
+    color var(--wt-duration-fast) var(--wt-ease),
+    box-shadow var(--wt-duration-fast) var(--wt-ease),
+    transform var(--wt-duration-fast) var(--wt-ease);
+}
+
+/* `to` ends at `transform: none` — see the `fadeUp` comment above for why
+ * a non-`none` end transform on an animation using `both` fill-mode breaks
+ * fixed-position modals nested anywhere inside a `.wt-soft-in` element. */
+@keyframes wt-soft-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wt-soft-in {
+  animation: wt-soft-in var(--wt-duration-slow) var(--wt-ease-out);
+}
+
+/* Access Restricted page animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp var(--wt-duration-slow) var(--wt-ease-out) both;
+}
+
+.animate-fade-in-up.delay-100 {
+  animation-delay: 100ms;
+}
+
+.animate-fade-in-up.delay-200 {
+  animation-delay: 200ms;
+}
+
+.animate-fade-in-up.delay-300 {
+  animation-delay: 300ms;
+}
+
+.animate-fade-in-up.delay-400 {
+  animation-delay: 400ms;
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9) rotate(-5deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-scale-in {
+  animation: scaleIn var(--wt-duration-slow) var(--wt-ease-out) both;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate(20px, -20px) scale(1.1);
+    opacity: 0.5;
+  }
+}
+
+.animate-float {
+  animation: float 8s ease-in-out infinite;
+}
+
+.animate-float.delay-1000 {
+  animation-delay: 1s;
+}
+
+@keyframes pulseSlow {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(1.05);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulseSlow 4s ease-in-out infinite;
+}
+
+/* Expand/collapse animations for accordion sections */
+@keyframes expand {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+@keyframes collapse {
+  from {
+    height: auto;
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.animate-expand,
+.animate-collapse {
+  overflow: hidden;
+  /* Scoped here (not on :root) so only these accordion sections get height:auto
+     keyframe interpolation — keeps the blast radius small. */
+  interpolate-size: allow-keyframes;
+}
+
+.animate-expand {
+  animation: expand var(--wt-duration) var(--wt-ease-out) forwards;
+}
+
+.animate-collapse {
+  animation: collapse var(--wt-duration) var(--wt-ease-out) forwards;
 }
 
 /* Pulse dot */
 @keyframes pulseDot {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.35; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .pulse-dot {
   animation: pulseDot 1.4s ease-in-out infinite;
 }
 
+/* Birthday avatar flourishes (directory) */
+@keyframes wt-birthday-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(8deg);
+  }
+}
+
+@keyframes wt-birthday-pop {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(0.85) rotate(12deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate(2px, -3px) scale(1.15) rotate(-8deg);
+    opacity: 1;
+  }
+}
+
+@keyframes wt-birthday-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, #f59e0b 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, #f59e0b 18%, transparent);
+  }
+}
+
+.wt-birthday-avatar {
+  animation: wt-birthday-ring 1.6s ease-in-out infinite;
+}
+
+.wt-birthday-badge {
+  pointer-events: none;
+  position: absolute;
+  inset: -6px -4px auto auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  line-height: 1;
+}
+
+.wt-birthday-cake {
+  display: inline-block;
+  font-size: 12px;
+  animation: wt-birthday-bob 1.1s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+.wt-birthday-popper {
+  display: inline-block;
+  margin-top: -2px;
+  margin-right: -2px;
+  font-size: 10px;
+  animation: wt-birthday-pop 1.25s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-birthday-avatar,
+  .wt-birthday-cake,
+  .wt-birthday-popper {
+    animation: none;
+  }
+}
+
 /* Shimmer loader */
 @keyframes shimmer {
-  0%   { background-position: -400% 0; }
-  100% { background-position: 400% 0; }
+  0% {
+    background-position: -400% 0;
+  }
+  100% {
+    background-position: 400% 0;
+  }
 }
 
 .shimmer {
@@ -639,21 +1603,6 @@ body::-webkit-scrollbar {
   );
   background-size: 400% 100%;
   animation: shimmer 1.8s ease infinite;
-}
-
-.toast-slide-in {
-  animation: toastSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes toastSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(16px) translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0) translateY(0);
-  }
 }
 
 .noise::before {
@@ -719,10 +1668,11 @@ body::-webkit-scrollbar {
   color: #52525b;
 }
 
+.wt-status-badge--serving-notice,
 .wt-status-badge--in-notice {
-  border-color: #52525b;
-  background-color: #3f3f46;
-  color: #fafafa;
+  border-color: #f59e0b;
+  background-color: #fef3c7;
+  color: #b45309;
 }
 
 .wt-status-badge--neutral {
@@ -749,20 +1699,82 @@ body::-webkit-scrollbar {
   color: #e4e4e7;
 }
 
+[data-theme="dark"] .wt-status-badge--serving-notice,
 [data-theme="dark"] .wt-status-badge--in-notice {
-  border-color: #71717a;
-  background-color: #3f3f46;
-  color: #f4f4f5;
+  border-color: #d97706;
+  background-color: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
 }
 
-/* Black loader (fetch / submit / refresh) */
+/* Brand pulse + orbit ring — smoother than a plain spinner */
+@keyframes wt-loader-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wt-loader-breathe {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes wt-loader-dot {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.45;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 .wt-loader {
+  position: relative;
   display: inline-block;
   flex-shrink: 0;
+  border: none;
   border-radius: 50%;
-  border: 2px solid rgba(15, 23, 42, 0.14);
-  border-top-color: #0f172a;
-  animation: spin 0.7s linear infinite;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--wt-brand) 55%, white),
+    var(--wt-brand)
+  );
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--wt-brand) 28%, transparent);
+  animation: wt-loader-breathe 1.15s ease-in-out infinite;
+}
+
+.wt-loader::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--wt-brand);
+  border-right-color: color-mix(in srgb, var(--wt-brand) 35%, transparent);
+  animation: wt-loader-orbit 0.95s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.wt-loader::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28%;
+  height: 28%;
+  margin: -14% 0 0 -14%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wt-brand) 18%, white);
+  animation: wt-loader-dot 1.15s ease-in-out infinite;
 }
 
 .wt-loader--sm {
@@ -770,21 +1782,57 @@ body::-webkit-scrollbar {
   height: 1rem;
 }
 
+.wt-loader--sm::before {
+  inset: -3px;
+  border-width: 1.5px;
+}
+
 .wt-loader--md {
   width: 1.75rem;
   height: 1.75rem;
-  border-width: 2.5px;
 }
 
 .wt-loader--lg {
   width: 2.75rem;
   height: 2.75rem;
-  border-width: 3px;
+}
+
+.wt-loader--lg::before {
+  inset: -7px;
+  border-width: 2.5px;
 }
 
 [data-theme="dark"] .wt-loader {
-  border-color: rgba(248, 250, 252, 0.18);
-  border-top-color: #f8fafc;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--wt-brand) 70%, white),
+    var(--wt-brand)
+  );
+}
+
+[data-theme="dark"] .wt-loader::after {
+  background: color-mix(in srgb, var(--wt-brand) 35%, #0b1220);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-loader,
+  .wt-loader::before,
+  .wt-loader::after,
+  .spinner,
+  .spinner-dark,
+  .spinner-dark-sm {
+    animation: none;
+  }
+
+  .wt-loader {
+    opacity: 0.85;
+  }
+
+  .wt-loader::before {
+    border-top-color: var(--wt-brand);
+    border-right-color: var(--wt-brand);
+    opacity: 0.55;
+  }
 }
 
 .wt-loading-overlay {
@@ -794,11 +1842,1033 @@ body::-webkit-scrollbar {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(1px);
+  background: rgba(255, 255, 255, 0.55);
   pointer-events: all;
 }
 
 [data-theme="dark"] .wt-loading-overlay {
-  background: rgba(15, 14, 23, 0.45);
+  background: rgba(0, 0, 0, 0.72);
 }
+
+.wt-sidebar {
+  isolation: isolate;
+  overflow: hidden;
+  /* Fixed dark in light mode too: every sidebar component is built for the dark
+     --wt-sidebar-* tokens (near-white text). The old light surface gradient left the
+     brand wordmark and account name white-on-white. */
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--wt-brand) 16%, var(--wt-sidebar-bg)) 0%,
+      var(--wt-sidebar-bg) 36%
+    );
+  animation: wt-sidebar-shell-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Only take part in normal flow on desktop. Below lg the sidebar is an
+   off-canvas overlay via Tailwind's `max-lg:fixed`; an unconditional
+   `position: relative` here (same specificity, later in the cascade) was
+   overriding that, so the collapsed drawer kept reserving its width and
+   pushed every page's content off-screen on phones and tablets. */
+@media (min-width: 1024px) {
+  .wt-sidebar {
+    position: relative;
+  }
+}
+
+.wt-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--wt-brand) 72%, transparent),
+    color-mix(in oklch, var(--wt-brand) 18%, transparent) 55%,
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+:is(.dark, [data-theme="dark"]) .wt-sidebar {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--wt-brand) 8%, #050505) 0%,
+      #000000 32%
+    );
+  border-color: var(--wt-border);
+}
+
+:is(.dark, [data-theme="dark"]) .wt-sidebar::before {
+  opacity: 0.75;
+}
+
+@keyframes wt-sidebar-shell-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.wt-brand-wordmark {
+  font-family: var(--font-brand), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sonner toasts: one message, one capsule, top centre under the header,
+   on desktop and phone alike.   */
+/* Motion uses `translate`/`scale` so Sonner keeps `transform` for      */
+/* stacking the capsules.                                               */
+/* ------------------------------------------------------------------ */
+@property --wt-ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+[data-sonner-toaster].wt-toaster {
+  font-family: var(--font-sans) !important;
+  --width: min(30rem, calc(100vw - 1.5rem)) !important;
+  --wt-toast-duration: 3.6s;
+}
+
+/* When a right-side timelog panel (day entries / entry form / entry review)
+   is open, centre the toasts in the space left of it. */
+@media (min-width: 64rem) {
+  body:has(.day-entries-overlay, .day-entry-form-overlay, .entry-review-overlay)
+    [data-sonner-toaster].wt-toaster {
+    left: calc((100vw - 28rem) / 2) !important;
+  }
+}
+
+/* Phones: clear the notch and the sticky app header. */
+@media (max-width: 40rem) {
+  [data-sonner-toaster].wt-toaster {
+    top: calc(env(safe-area-inset-top, 0px) + 3.75rem) !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    transform: none !important;
+  }
+}
+
+[data-sonner-toast].wt-toast {
+  left: 0 !important;
+  right: 0 !important;
+  margin-inline: auto;
+  width: fit-content !important;
+  max-width: 100%;
+  min-height: 3.25rem;
+  border-radius: 1.625rem !important;
+  border: 1px solid color-mix(in oklch, var(--wt-toast-accent, var(--wt-brand)) 28%, var(--wt-border-md)) !important;
+  background:
+    radial-gradient(120% 180% at 0% 50%, color-mix(in srgb, var(--wt-toast-accent, var(--wt-brand)) 14%, transparent), transparent 55%),
+    var(--wt-surface-1) !important;
+  color: var(--wt-text) !important;
+  box-shadow:
+    0 14px 34px rgba(15, 23, 42, 0.14),
+    0 3px 10px rgba(15, 23, 42, 0.06) !important;
+  padding: 0.55rem 3rem 0.55rem 0.6rem !important;
+  gap: 0.75rem !important;
+  font-size: 0.875rem !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.01em;
+  animation: wt-toast-drop 0.55s cubic-bezier(0.34, 1.45, 0.5, 1) backwards;
+}
+
+:is(.dark, [data-theme="dark"]) [data-sonner-toast].wt-toast {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+[data-sonner-toast].wt-toast[data-removed="true"] {
+  animation: wt-toast-lift 0.2s ease-in forwards;
+}
+
+[data-sonner-toast].wt-toast [data-icon] {
+  position: relative;
+  justify-content: center;
+  width: 2rem !important;
+  height: 2rem !important;
+  margin: 0 !important;
+}
+
+[data-sonner-toast].wt-toast [data-icon] > * {
+  margin: 0;
+}
+
+/* The countdown: a ring around the icon that unwinds over the toast's own time. */
+[data-sonner-toast].wt-toast [data-icon]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: conic-gradient(var(--wt-toast-accent, var(--wt-brand)) calc(var(--wt-ring) * 1turn), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  pointer-events: none;
+  animation: wt-toast-ring var(--duration, var(--wt-toast-duration)) linear forwards;
+}
+
+/* A repeated toast restarts its ring: alternating between two identical animations does that. */
+[data-sonner-toast].wt-toast.wt-toast--rev0 [data-icon]::after {
+  animation-name: wt-toast-ring-again;
+}
+
+/* The timer pauses while the stack is hovered, so the ring pauses with it. */
+[data-sonner-toaster]:hover [data-sonner-toast].wt-toast [data-icon]::after {
+  animation-play-state: paused;
+}
+
+[data-sonner-toast].wt-toast--success {
+  --wt-toast-accent: #059669;
+}
+
+[data-sonner-toast].wt-toast--error {
+  --wt-toast-accent: #e11d48;
+}
+
+[data-sonner-toast].wt-toast--info,
+[data-sonner-toast].wt-toast--loading {
+  --wt-toast-accent: var(--wt-brand);
+}
+
+[data-sonner-toast].wt-toast--warning {
+  --wt-toast-accent: #d97706;
+}
+
+[data-sonner-toast] .wt-toast__content {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  min-width: 0;
+}
+
+/* Some messages carry their own line breaks (a form's missing fields). */
+[data-sonner-toast] .wt-toast__title {
+  font-weight: 500 !important;
+  color: var(--wt-text) !important;
+  white-space: pre-line;
+}
+
+/* The only description is the repeat count. */
+[data-sonner-toast] .wt-toast__description {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wt-toast-accent, var(--wt-brand)) 18%, transparent);
+  padding: 0.05rem 0.45rem;
+  color: var(--wt-text) !important;
+  font-size: 0.75rem;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-sonner-toast].wt-toast .wt-toast__close {
+  position: absolute !important;
+  top: 50% !important;
+  right: 0.7rem !important;
+  left: auto !important;
+  transform: translateY(-50%) !important;
+  width: 1.65rem !important;
+  height: 1.65rem !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--wt-text-muted) !important;
+  opacity: 0.55;
+}
+
+[data-sonner-toast].wt-toast .wt-toast__close:hover,
+[data-sonner-toast].wt-toast .wt-toast__close:focus-visible {
+  background: var(--wt-surface-3) !important;
+  color: var(--wt-text) !important;
+  opacity: 1;
+}
+
+@keyframes wt-toast-drop {
+  from {
+    opacity: 0;
+    translate: 0 -140%;
+    scale: 0.7 1;
+  }
+}
+
+@keyframes wt-toast-lift {
+  to {
+    opacity: 0;
+    translate: 0 -40%;
+    scale: 0.85;
+  }
+}
+
+@keyframes wt-toast-ring {
+  from {
+    --wt-ring: 1;
+  }
+  to {
+    --wt-ring: 0;
+  }
+}
+
+@keyframes wt-toast-ring-again {
+  from {
+    --wt-ring: 1;
+  }
+  to {
+    --wt-ring: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-up,
+  .wt-page-enter,
+  .wt-soft-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  [data-sonner-toast].wt-toast,
+  [data-sonner-toast].wt-toast[data-removed="true"],
+  [data-sonner-toast].wt-toast [data-icon]::after {
+    animation: none !important;
+  }
+}
+
+/* User preference: reduce motion (stored on profile) */
+html.wt-reduce-motion *,
+html.wt-reduce-motion *::before,
+html.wt-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.wt-reduce-motion .fade-up,
+html.wt-reduce-motion .wt-page-enter,
+html.wt-reduce-motion .wt-soft-in,
+html.wt-reduce-motion .wt-account-menu {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Density preference cascades into list shells */
+html[data-density="compact"] {
+  --wt-page-pad: 0.85rem;
+}
+
+html[data-density="comfortable"] {
+  --wt-page-pad: 1.25rem;
+}
+
+html[data-density="compact"] .wt-page-enter {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+@keyframes wt-account-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wt-account-menu {
+  animation: wt-account-menu-in var(--wt-duration) var(--wt-ease-out) both;
+  transform-origin: top right;
+}
+
+.wt-account-footer {
+  transition:
+    border-color var(--wt-duration) var(--wt-ease),
+    background-color var(--wt-duration) var(--wt-ease);
+}
+
+.wt-account-footer:hover {
+  background-color: var(--wt-sidebar-hover-bg);
+}
+
+.wt-sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--wt-sidebar-text-muted) 30%, transparent) transparent;
+}
+
+.wt-sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.wt-sidebar-nav::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--wt-sidebar-text-muted) 30%, transparent);
+}
+
+.wt-sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Sidebar nav — calm hover/active, no bounce. Text and background colours are owned by
+   the --wt-sidebar-* utilities in sidebarLayout.ts; do not set them here (unlayered CSS
+   would beat those utilities, including on the active item). */
+.wt-sidebar-nav .wt-sidebar-nav-item svg {
+  transition: color var(--wt-duration) var(--wt-ease), opacity var(--wt-duration) var(--wt-ease);
+}
+
+.wt-sidebar-nav .wt-sidebar-nav-item:hover svg {
+  color: color-mix(in srgb, var(--wt-brand) 55%, white);
+  opacity: 1;
+}
+
+.wt-sidebar-nav .wt-sidebar-nav-item::selection {
+  background: color-mix(in oklch, var(--wt-brand) 22%, transparent);
+}
+
+.wt-sidebar-nav .wt-sidebar-nav-item::before,
+.wt-sidebar-nav .wt-sidebar-nav-item::after {
+  pointer-events: none;
+}
+
+
+html.wt-reduce-motion .wt-sidebar {
+  animation: none !important;
+}
+
+:is(.dark, [data-theme="dark"]) [data-slot="table-head"] {
+  color: var(--wt-text-muted);
+}
+
+:is(.dark, [data-theme="dark"]) [data-slot="table-cell"] {
+  color: var(--wt-text);
+}
+
+:is(.dark, [data-theme="dark"]) .wt-profile-table [data-slot="table-cell"] {
+  color: var(--wt-text);
+}
+
+:is(.dark, [data-theme="dark"]) [data-slot="tabs-trigger"] {
+  color: var(--wt-text-muted);
+}
+
+:is(.dark, [data-theme="dark"]) [data-slot="tabs-trigger"][data-active] {
+  color: var(--wt-text);
+}
+
+:is(.dark, [data-theme="dark"]) input::placeholder,
+:is(.dark, [data-theme="dark"]) textarea::placeholder {
+  color: var(--wt-text-faint);
+}
+
+/* Consistent focus ring for keyboard navigation */
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--wt-brand) 65%, white);
+  outline-offset: 2px;
+}
+
+/* Text fields already signal focus via their border color. The generic
+   offset outline above rendered as a detached blue box around the field,
+   so suppress it for text-like inputs, textareas, and selects (checkboxes,
+   radios, and range inputs keep the ring for accessibility). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}
+
+/* Buttons keep the generic :focus-visible outline above (design keyboard
+   focus). Do not stack a second soft ring — ui/button no longer uses
+   focus-visible:ring-*. */
+
+/* Mouse/touch focus must not keep an outline after click. */
+button:focus:not(:focus-visible),
+[data-slot="button"]:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+/* Home tiles: when a tile is shorter than its content, the content scrolls inside it with the scrollbar hidden. */
+@media (min-width: 1024px) {
+  .wt-tile-body {
+    scrollbar-width: none;
+  }
+  .wt-tile-body::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── UI polish pass ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* Brand-tinted text selection. */
+::selection {
+  background: color-mix(in srgb, var(--wt-brand) 28%, transparent);
+}
+
+/* One consistent, visible keyboard focus ring for every interactive element that doesn't draw its own. */
+:where(a, button, [role="button"], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--wt-brand);
+  outline-offset: 2px;
+}
+
+/* Buttons feel pressed: a tiny scale on mouse-down, only where hover exists (not on touch). */
+@media (hover: hover) {
+  :where(button, [role="button"], a[data-slot="button"]):not(:disabled):active {
+    transform: scale(0.985);
+  }
+}
+
+/* Slim, quiet scrollbars in the main page area. */
+.wt-page-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--wt-text-muted, #64748b) 35%, transparent) transparent;
+}
+
+/* Page content eases in; people who ask for less motion get none of it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Motion primitives (reused across the app) ──────────────────────────────────────────────────────────────────── */
+@keyframes wt-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wt-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes wt-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes wt-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wt-ring-color, var(--wt-brand)) 40%, transparent); }
+  100% { box-shadow: 0 0 0 18px color-mix(in srgb, var(--wt-ring-color, var(--wt-brand)) 0%, transparent); }
+}
+.wt-fade-up { animation: wt-fade-up 420ms var(--wt-ease) both; }
+.wt-pop { animation: wt-pop 520ms var(--wt-ease) both; }
+.wt-draw { stroke-dasharray: 32; stroke-dashoffset: 32; animation: wt-draw 520ms 180ms var(--wt-ease) forwards; }
+.wt-ring { animation: wt-ring 900ms 120ms var(--wt-ease-out) 1; }
+/* Stagger children: set --i on each child (0, 1, 2…). */
+.wt-stagger > * { animation: wt-fade-up 420ms var(--wt-ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
+
+/* ── Designer-grade motion & depth ──────────────────────────────────────────────────────────────────────────────── */
+
+/* Skeletons shimmer instead of blinking: a soft highlight sweeps across every placeholder. */
+.animate-pulse:not(.rounded-full) {
+  animation: none;
+  position: relative;
+  overflow: hidden;
+}
+.animate-pulse:not(.rounded-full)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wt-text) 7%, transparent), transparent);
+  animation: wt-sweep 1.5s var(--wt-ease) infinite;
+}
+@keyframes wt-sweep {
+  to { transform: translateX(100%); }
+}
+
+/* Dialogs rise and settle; the backdrop fades. Ends at the resting state, so it never leaves a transform behind. */
+@keyframes wt-overlay-in { from { opacity: 0; } }
+@keyframes wt-modal-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.975); }
+}
+.wt-modal-overlay { animation: wt-overlay-in 200ms var(--wt-ease) backwards; }
+.wt-modal-panel { animation: wt-modal-in 340ms var(--wt-ease) backwards; }
+
+/* Page content arrives in a gentle cascade (first eight blocks), not all at once. */
+@keyframes wt-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.wt-page-enter > :nth-child(n + 2):nth-child(-n + 9) { animation: wt-rise 520ms var(--wt-ease) backwards; }
+.wt-page-enter > :nth-child(3) { animation-delay: 40ms; }
+.wt-page-enter > :nth-child(4) { animation-delay: 80ms; }
+.wt-page-enter > :nth-child(5) { animation-delay: 120ms; }
+.wt-page-enter > :nth-child(6) { animation-delay: 160ms; }
+.wt-page-enter > :nth-child(7) { animation-delay: 200ms; }
+.wt-page-enter > :nth-child(8) { animation-delay: 240ms; }
+.wt-page-enter > :nth-child(9) { animation-delay: 280ms; }
+
+/* Interactive cards lift a touch under the pointer and settle when pressed. */
+@media (hover: hover) {
+  .wt-lift {
+    transition: transform var(--wt-duration) var(--wt-ease), box-shadow var(--wt-duration) var(--wt-ease), border-color var(--wt-duration) var(--wt-ease);
+  }
+  .wt-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--wt-shadow-md);
+    border-color: var(--wt-border-md);
+  }
+  .wt-lift:active {
+    transform: translateY(0) scale(0.995);
+  }
+}
+
+/* Primary buttons catch the light: a soft sheen sweeps across on hover. */
+.wt-sheen { position: relative; overflow: hidden; isolation: isolate; }
+.wt-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transition: transform 700ms var(--wt-ease);
+}
+@media (hover: hover) {
+  .wt-sheen:hover:not(:disabled)::before { transform: translateX(120%); }
+}
+
+/* Route-change progress bar (top of the screen). */
+.wt-route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 400;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--wt-brand), color-mix(in srgb, var(--wt-brand) 55%, white));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--wt-brand) 60%, transparent);
+}
+.wt-route-progress[data-state="running"] { animation: wt-route-run 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+.wt-route-progress[data-state="done"] { animation: wt-route-done 380ms var(--wt-ease) forwards; }
+@keyframes wt-route-run { from { transform: scaleX(0); opacity: 1; } to { transform: scaleX(0.92); opacity: 1; } }
+@keyframes wt-route-done { from { transform: scaleX(0.92); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
+
+/* Numbers don't jitter as they count. */
+.wt-num { font-variant-numeric: tabular-nums; }
+
+/* Sidebar items nudge their icon on hover. */
+@media (hover: hover) {
+  .wt-sidebar-nav-item svg { transition: transform var(--wt-duration) var(--wt-ease); }
+  .wt-sidebar-nav-item:hover svg { transform: translateX(1px) scale(1.08); }
+}
+
+/* Table rows respond to the pointer; form controls acknowledge hover before focus. */
+tbody tr { transition: background-color var(--wt-duration-fast) var(--wt-ease); }
+@media (hover: hover) {
+  tbody tr:hover { background-color: color-mix(in srgb, var(--wt-text) 3.5%, transparent); }
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(:focus, :disabled):hover {
+    border-color: var(--wt-border-md);
+  }
+}
+
+/* Quiet tables (e.g. the directory): per-row editors look like plain text until you hover the row or focus them,
+   so a page of 100 people reads as a list, not a wall of form fields. */
+.wt-table-quiet tbody td [data-slot="input-group"],
+.wt-table-quiet tbody td [data-slot="select-trigger"],
+.wt-table-quiet tbody td select {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  transition: border-color var(--wt-duration-fast) var(--wt-ease), background-color var(--wt-duration-fast) var(--wt-ease);
+}
+.wt-table-quiet tbody tr:hover td [data-slot="input-group"],
+.wt-table-quiet tbody tr:hover td [data-slot="select-trigger"],
+.wt-table-quiet tbody tr:hover td select {
+  border-color: var(--wt-border);
+}
+.wt-table-quiet tbody td [data-slot="input-group"]:focus-within,
+.wt-table-quiet tbody td [data-slot="select-trigger"][aria-expanded="true"],
+.wt-table-quiet tbody td select:focus {
+  border-color: var(--wt-brand);
+  background-color: var(--wt-surface-1);
+}
+
+/* ───────── Seasonal looks (Diwali · Holi · Christmas · cricket season) ─────────
+   Subtle on purpose: a thin ribbon across the very top, a tinted greeting and a gently different accent on the
+   greeting icon. Switched on per date by the server (HR's setting) via `data-season` on <html>. */
+html[data-season]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  background: var(--wt-season-ribbon);
+  background-size: 200% 100%;
+  animation: wt-season-flow 14s linear infinite;
+}
+html[data-season="diwali"] {
+  --wt-season-ribbon: linear-gradient(90deg, #f59e0b, #f97316, #fbbf24, #f59e0b);
+  --wt-season-tint: #f59e0b;
+}
+html[data-season="holi"] {
+  --wt-season-ribbon: linear-gradient(90deg, #ec4899, #8b5cf6, #22c1c3, #f5c451, #ec4899);
+  --wt-season-tint: #ec4899;
+}
+html[data-season="christmas"] {
+  --wt-season-ribbon: linear-gradient(90deg, #dc2626, #16a34a, #dc2626, #16a34a);
+  --wt-season-tint: #16a34a;
+}
+html[data-season="cricket"] {
+  --wt-season-ribbon: linear-gradient(90deg, #16a34a, #2563eb, #16a34a);
+  --wt-season-tint: #16a34a;
+}
+.wt-season-greeting {
+  border-color: color-mix(in srgb, var(--wt-season-tint, var(--wt-brand)) 28%, var(--wt-border));
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--wt-season-tint, var(--wt-brand)) 10%, var(--wt-surface-1)),
+    var(--wt-surface-1) 70%
+  );
+}
+.wt-season-icon {
+  background: color-mix(in srgb, var(--wt-season-tint, var(--wt-brand)) 16%, transparent);
+  color: var(--wt-season-tint, var(--wt-brand));
+}
+@keyframes wt-season-flow {
+  to {
+    background-position: 200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-season]::before {
+    animation: none;
+  }
+}
+html.wt-reduce-motion[data-season]::before {
+  animation: none;
+}
+
+/* ───────── Festive artwork (see components/seasonal/SeasonalDecor.tsx) ───────── */
+.wt-deco-lights {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 30px;
+  color: color-mix(in srgb, var(--wt-text-muted, #64748b) 70%, transparent);
+}
+.wt-deco-wire {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 22px;
+}
+.wt-deco-bulb {
+  position: absolute;
+  width: 8px;
+  height: 11px;
+  margin-left: -4px;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--bulb);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--bulb) 70%, transparent);
+  animation: wt-deco-twinkle 2.4s ease-in-out infinite;
+}
+.wt-deco-sway {
+  transform-origin: 50% 0;
+  animation: wt-deco-sway 5s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.18));
+}
+.wt-deco-flame {
+  transform-origin: 42px 32px;
+  animation: wt-deco-flicker 1.3s ease-in-out infinite;
+}
+.wt-deco-glow {
+  animation: wt-deco-twinkle 2.6s ease-in-out infinite;
+}
+.wt-deco-powder {
+  opacity: 0.38;
+  filter: blur(4px);
+  animation: wt-deco-breathe 9s ease-in-out infinite;
+}
+.wt-deco-float {
+  opacity: 0.6;
+  animation: wt-deco-drift 8s ease-in-out infinite;
+}
+.wt-deco-snow {
+  background: #dbeafe;
+  box-shadow: 0 0 0 1px rgb(147 197 253 / 0.7), 0 0 6px rgb(147 197 253 / 0.8);
+  animation: wt-deco-fall linear infinite;
+}
+.wt-deco-twinkle {
+  animation: wt-deco-twinkle 1.8s ease-in-out infinite;
+}
+.wt-deco-bounce {
+  animation: wt-deco-bounce 1.6s cubic-bezier(0.3, 0.1, 0.4, 1) infinite;
+}
+.wt-deco-pitch {
+  background: linear-gradient(to top, color-mix(in srgb, #16a34a 22%, transparent), transparent);
+}
+@keyframes wt-deco-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes wt-deco-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes wt-deco-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  35% { transform: scale(0.93, 1.07) rotate(-2deg); }
+  70% { transform: scale(1.05, 0.96) rotate(2deg); }
+}
+@keyframes wt-deco-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.12); opacity: 0.45; }
+}
+@keyframes wt-deco-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(10px, -16px); }
+}
+@keyframes wt-deco-fall {
+  from { transform: translate(0, -10px); }
+  to { transform: translate(24px, 108vh); }
+}
+@keyframes wt-deco-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-34px); }
+  60% { transform: translateY(-30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-deco-layer * { animation: none !important; }
+}
+html.wt-reduce-motion .wt-deco-layer * { animation: none !important; }
+
+/* ───────── Knot, the desk pet ───────── */
+.wt-pet { -webkit-tap-highlight-color: transparent; outline: none; }
+.wt-pet:active { cursor: grabbing !important; }
+.wt-pet:focus-visible .wt-pet-inner { filter: drop-shadow(0 0 0 2px var(--wt-brand)); outline: 2px solid var(--wt-brand); outline-offset: 4px; border-radius: 24px; }
+.wt-pet-inner { will-change: transform; } /* the body's springs write its transform every frame, so no CSS transition (it would lag behind them) */
+.wt-pet-bubble { animation: wt-pet-pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.wt-pet-heart { color: #fb7185; animation: wt-pet-float-up 1.2s ease-out forwards; }
+@keyframes wt-pet-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes wt-pet-float-up {
+  from { transform: translateY(0) scale(0.7); opacity: 1; }
+  to { transform: translateY(-46px) scale(1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-pet-bubble, .wt-pet-heart { animation: none !important; }
+}
+
+/* Chat: confetti when someone reacts with 🎉. Reduced-motion users get the global near-zero animation duration. */
+@keyframes wt-confetti-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg) scale(0.6); }
+}
+.wt-confetti {
+  animation: wt-confetti-burst 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+/* The generic page title (DashboardChrome) is hidden whenever the page renders its own heading (any other h1), and on the full-bleed chat. */
+.wt-page-scroll:has([data-page-hero]) .wt-chrome-title,
+.wt-page-scroll:has(:not(.wt-chrome-title) > h1) .wt-chrome-title,
+.wt-page-scroll:has([data-chat-page]) .wt-chrome-title {
+  display: none;
+}
+
+/* ── Add time logs ──────────────────────────────────────────────────────────────────────────────────────────────────
+ * Motion explains what changed: hours fill, the month slides the way you moved, a new entry arrives highlighted.
+ * Entrances fill backwards only, so no transform is left behind. Reduced motion is handled by the global rule above. */
+@keyframes wt-cal-in { from { opacity: 0; transform: translateX(var(--from-x, 0)); } }
+.wt-cal-month { animation: wt-cal-in 360ms var(--wt-ease) backwards; }
+.wt-cal-month[data-from="right"] { --from-x: 28px; }
+.wt-cal-month[data-from="left"] { --from-x: -28px; }
+
+@keyframes wt-cell-in { from { opacity: 0; } }
+.wt-cal-cell { animation: wt-cell-in 280ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 18ms); }
+
+.wt-fill-w { transition: width 620ms var(--wt-ease); }
+.wt-fill-h { transition: height 620ms var(--wt-ease); }
+.wt-hours-arc { stroke-linecap: butt; transition: stroke-dasharray 760ms var(--wt-ease), stroke 320ms var(--wt-ease); }
+@keyframes wt-grow-y { from { transform: scaleY(0); } }
+.wt-week-fill { transform-origin: bottom; animation: wt-grow-y 620ms var(--wt-ease) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+
+@keyframes wt-grow-x { from { opacity: 0; transform: scaleX(0); } }
+.wt-timeline-block {
+  transform-origin: left;
+  animation: wt-grow-x 460ms var(--wt-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition: left 320ms var(--wt-ease), width 320ms var(--wt-ease), background-color 200ms var(--wt-ease);
+}
+
+.wt-entry-card {
+  animation: wt-rise 380ms var(--wt-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+  transition: opacity 220ms var(--wt-ease), transform 220ms var(--wt-ease);
+}
+@keyframes wt-entry-arrive {
+  0%, 35% { background-color: var(--wt-brand-soft); border-color: var(--wt-brand); }
+}
+.wt-entry-card[data-fresh] { animation: wt-rise 460ms var(--wt-ease) backwards, wt-entry-arrive 1.8s var(--wt-ease); animation-delay: 0ms; }
+.wt-entry-card[data-removing] { opacity: 0.35; transform: scale(0.98); }
+
+@keyframes wt-unfold { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+.wt-unfold { display: grid; grid-template-rows: 1fr; animation: wt-unfold 380ms var(--wt-ease); }
+
+@keyframes wt-nudge {
+  25% { transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+}
+.wt-nudge { display: inline-block; animation: wt-nudge 260ms ease-in-out; }
+
+@media (max-width: 639px) {
+  @keyframes wt-sheet-in { from { transform: translateY(100%); } }
+  .wt-modal-panel.wt-sheet-panel { animation: wt-sheet-in 380ms var(--wt-ease) backwards; }
+}
+
+/* Submit wave: entries change colour one after another, then the ring, the calendar day and the week bar follow.
+ * The entrance stays first in each list, so taking the wave off again does not replay it. */
+@keyframes wt-wave-block { from { background-color: var(--wave-from); } }
+@keyframes wt-wave-card {
+  from { border-color: var(--wave-from); background-color: color-mix(in srgb, var(--wave-from) 12%, var(--wt-surface-1)); }
+  45% { border-color: var(--color-indigo-500); background-color: color-mix(in srgb, var(--color-indigo-500) 10%, var(--wt-surface-1)); }
+}
+@keyframes wt-wave-status { from { opacity: 0; transform: scale(0.8); } }
+@keyframes wt-wave-pulse {
+  from { outline: 2px solid var(--color-indigo-500); outline-offset: 0; }
+  to { outline: 2px solid transparent; outline-offset: 7px; }
+}
+[data-wave] { --wave-from: var(--color-amber-400); --wave-step: calc(min(var(--i, 0), 6) * 80ms); }
+[data-wave="rejected"] { --wave-from: var(--color-rose-400); }
+.wt-timeline-block[data-wave] {
+  animation: wt-grow-x 460ms var(--wt-ease) backwards, wt-wave-block 320ms var(--wt-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms), var(--wave-step);
+}
+.wt-entry-card[data-wave] {
+  animation: wt-rise 380ms var(--wt-ease) backwards, wt-wave-card 900ms var(--wt-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 45ms), var(--wave-step);
+}
+.wt-entry-card[data-wave] .wt-entry-status { animation: wt-wave-status 280ms var(--wt-ease) var(--wave-step) backwards; }
+.wt-hours-ring[data-wave] .wt-hours-arc { transition-delay: 260ms; }
+.wt-cal-cell[data-wave] {
+  animation: wt-cell-in 280ms var(--wt-ease) backwards, wt-wave-pulse 700ms var(--wt-ease) 560ms;
+  transition-delay: 480ms;
+}
+.wt-cal-cell[data-wave] .wt-fill-w { transition-delay: 480ms; }
+.wt-week-day[data-wave] { animation: wt-wave-pulse 700ms var(--wt-ease) 860ms; }
+.wt-week-day[data-wave] .wt-fill-h { transition-delay: 760ms; }
+
+/* The entry on the form's timeline follows the pointer in short steps, and settles softly when let go. */
+.wt-timeline-edit { transition: left 280ms var(--wt-ease), width 280ms var(--wt-ease), background-color 200ms var(--wt-ease), box-shadow 200ms var(--wt-ease); }
+.wt-timeline-edit[data-dragging] { transition-duration: 90ms; box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--wt-brand) 55%, transparent); }
+
+/* The entry card and the form become each other (src/lib/entryMorph.ts). */
+.wt-modal-panel[data-morphed] { animation: none !important; }
+.wt-modal-overlay:has(> [data-morphed]) { animation: none; }
+::view-transition-group(wt-entry-morph), ::view-transition-group(wt-remark-morph) { animation-duration: 340ms; animation-timing-function: var(--wt-ease); }
+::view-transition-group(wt-remark-morph) { z-index: 1; }
+::view-transition-image-pair(wt-entry-morph) { overflow: clip; border-radius: 1rem; }
+::view-transition-old(wt-entry-morph), ::view-transition-new(wt-entry-morph) { height: 100%; object-fit: cover; object-position: top; animation-duration: 240ms; }
+/* The card's text is gone early, so it never shows through the form (or the other way round). */
+::view-transition-old(wt-entry-morph) { animation-duration: 110ms; }
+
+/* The global rule shortens animations but not their delays; without this, staggered parts would pop in one by one. */
+@media (prefers-reduced-motion: reduce) {
+  .wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card, .wt-entry-status, .wt-week-day { animation-delay: 0s !important; }
+  [data-wave], [data-wave] * { transition-delay: 0s !important; }
+}
+html.wt-reduce-motion :is(.wt-cal-cell, .wt-week-fill, .wt-timeline-block, .wt-entry-card, .wt-entry-status, .wt-week-day) { animation-delay: 0s !important; }
+html.wt-reduce-motion :is([data-wave], [data-wave] *) { transition-delay: 0s !important; }
+
+/* ── Leave, comp-off and work-from-home requests ────────────────────────────────────────────────────────────────────
+ * Each form pictures what is being asked for: the sun travels over the days off, the house glides to the day at home,
+ * the day worked turns over into a day off. Once the server accepts it, the request flies to the list. */
+.wt-scene { --tone: var(--color-amber-400); border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--wt-border)); border-radius: 0.875rem; padding: 0.875rem 1.125rem; background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 13%, var(--wt-surface-1)), var(--wt-surface-1) 72%); transition: border-color 400ms var(--wt-ease); }
+.wt-scene-wfh { --tone: var(--wt-brand); }
+.wt-scene[data-empty] { border-style: dashed; }
+.wt-scene[data-empty] .wt-emblem { opacity: 0.45; filter: saturate(0.4); }
+.wt-emblem { display: block; overflow: visible; transition: opacity 400ms var(--wt-ease), filter 400ms var(--wt-ease); }
+
+@keyframes wt-tile-in { from { opacity: 0; transform: translateY(10px) scale(0.7); } 60% { transform: translateY(-2px) scale(1.05); } }
+.wt-day-tile { position: relative; display: flex; width: 2.5rem; height: 3rem; flex: none; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--wt-border)); border-radius: 0.625rem; background: var(--wt-surface-1); color: var(--wt-text); line-height: 1.15; animation: wt-tile-in 420ms var(--wt-ease) backwards; animation-delay: calc(min(var(--i, 0), 9) * 32ms); }
+.wt-day-tile[data-off] { border-style: dashed; border-color: var(--wt-border-md); color: var(--wt-text-muted); background: transparent; }
+@keyframes wt-fill-up { from { height: 0; } }
+.wt-day-fill { position: absolute; inset: auto 0 0; background: color-mix(in srgb, var(--tone) 42%, transparent); transition: height 480ms var(--wt-ease); animation: wt-fill-up 560ms var(--wt-ease) backwards; animation-delay: calc(120ms + min(var(--i, 0), 9) * 45ms); }
+
+/* A tile is 2.5rem wide with a 0.375rem gap, so the traveller sits over the middle of tile `--at`. */
+.wt-traveller { position: absolute; top: 0.25rem; left: 0; margin-left: -1.125rem; transform: translateX(calc(var(--at) * 2.875rem - 0.1875rem)); transition: transform 720ms cubic-bezier(0.34, 1.35, 0.5, 1); }
+@keyframes wt-sun-turn { to { transform: rotate(360deg); } }
+.wt-sun-rays { transform-origin: 20px 20px; animation: wt-sun-turn 16s linear infinite; }
+.wt-window { fill: color-mix(in srgb, var(--wt-surface-1) 35%, var(--wt-brand)); transition: fill 420ms var(--wt-ease) 380ms; }
+.wt-window[data-lit] { fill: var(--color-amber-300); }
+
+@keyframes wt-count-in { from { opacity: 0; transform: translateY(7px); } }
+.wt-count-in { display: inline-block; animation: wt-count-in 320ms var(--wt-ease) backwards; }
+.wt-notice-in { animation: wt-rise 380ms var(--wt-ease) backwards; }
+
+.wt-coin { display: block; width: 3.25rem; height: 3.25rem; flex: none; perspective: 420px; }
+.wt-coin-turn { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 1000ms cubic-bezier(0.3, 1.25, 0.5, 1); }
+.wt-coin[data-ready] .wt-coin-turn { transform: rotateY(540deg); }
+.wt-coin-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--color-amber-500) 60%, transparent); background: var(--wt-surface-1); color: var(--wt-text); font-size: 1rem; font-weight: 700; backface-visibility: hidden; }
+.wt-coin-back { transform: rotateY(180deg); border: 3px solid var(--color-amber-300); background: radial-gradient(circle at 32% 28%, var(--color-amber-200), var(--color-amber-400) 62%, var(--color-amber-500)); color: var(--color-amber-950); box-shadow: 0 5px 14px -5px var(--color-amber-600); }
+
+/* The part of the balance the request being written would use. */
+.wt-balance-planned { position: absolute; inset: 0 0 0 auto; background: repeating-linear-gradient(115deg, var(--color-amber-400) 0 4px, color-mix(in srgb, var(--color-amber-400) 45%, var(--wt-surface-1)) 4px 8px); transition: width 700ms var(--wt-ease); }
+
+/* The request in flight (src/lib/requestFlight.ts). Above the busy shield, which is just leaving. */
+.wt-flight { position: fixed; inset: 0; z-index: 10000; overflow: hidden; pointer-events: none; }
+.wt-flight > * { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform; }
+.wt-flight-pass { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; border: 1px solid var(--wt-border); border-radius: 1rem; background: var(--wt-surface-1); padding: 0.75rem 1.25rem 0.75rem 0.875rem; color: var(--wt-text); font-size: 0.875rem; font-weight: 600; box-shadow: 0 18px 44px -14px color-mix(in srgb, var(--wt-brand) 55%, transparent); }
+.wt-flight-pass .wt-count-in { animation: none; }
+.wt-flight-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--wt-brand); }
+
+/* The tab that holds a request you have not seen there yet. */
+@keyframes wt-dot-in { from { transform: scale(0); } 60% { transform: scale(1.5); } }
+[data-request-target] { border-radius: 0.5rem; }
+[data-request-target][data-waiting]::before { content: ""; position: absolute; top: 0.4rem; right: 0.2rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--wt-brand); animation: wt-dot-in 420ms var(--wt-ease) backwards; }
+
+/* Once the request has landed, its row is highlighted and the status is stamped. */
+@keyframes wt-row-arrive { 12%, 60% { background-color: var(--wt-brand-soft); } }
+@keyframes wt-stamp { from { opacity: 0; transform: scale(2.1) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.92) rotate(2deg); } }
+tr[data-fresh] { animation: wt-row-arrive 1.9s var(--wt-ease); }
+tr[data-fresh] .wt-request-status { transform-origin: left center; animation: wt-stamp 460ms var(--wt-ease) backwards; }
+
+/* A decision the server accepted: the status is stamped and its colour washes over the row. */
+@keyframes wt-row-decided { from { background-color: color-mix(in srgb, var(--decided) 24%, transparent); } }
+tr[data-decided] { --decided: var(--color-emerald-500); animation: wt-row-decided 1.5s var(--wt-ease) 120ms backwards; }
+tr[data-decided="REJECTED"] { --decided: var(--color-rose-500); }
+tr[data-decided] .wt-request-status { transform-origin: left center; animation: wt-stamp 480ms var(--wt-ease) 120ms backwards; }
+
+/* As above: the global rule shortens durations, not delays, and an endless turn must stop altogether. */
+@media (prefers-reduced-motion: reduce) {
+  .wt-day-tile, .wt-day-fill, tr[data-fresh], tr[data-decided], .wt-request-status, [data-request-target]::before { animation: none !important; }
+  .wt-sun-rays { animation: none !important; }
+  .wt-traveller, .wt-window, .wt-coin-turn, .wt-balance-planned { transition: none !important; }
+}
+html.wt-reduce-motion :is(.wt-day-tile, .wt-day-fill, tr[data-fresh], tr[data-decided], .wt-request-status, .wt-sun-rays) { animation: none !important; }
+html.wt-reduce-motion [data-request-target]::before { animation: none !important; }
+html.wt-reduce-motion :is(.wt-traveller, .wt-window, .wt-coin-turn, .wt-balance-planned) { transition: none !important; }

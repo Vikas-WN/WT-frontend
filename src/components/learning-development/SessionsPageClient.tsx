@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,6 +11,8 @@ import { DataTable, InputField, SelectField } from "@/components/learning-develo
 import { SESSION_SORT_OPTIONS } from "@/utils/listSort";
 import { hrmsService } from "@/services/hrms.service";
 import { createEmptySessionForm } from "@/utils/learningFormState";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { notifyError } from "@/lib/notify";
 
 export function SessionsPageClient() {
   const { user } = useAuth();
@@ -36,6 +39,7 @@ export function SessionsPageClient() {
   });
 
   return (
+    <LearningPageShell>
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -45,7 +49,7 @@ export function SessionsPageClient() {
         {trainingId ? (
           <Link
             href={`/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}?tab=sessions`}
-            className="text-sm font-medium text-indigo-600 hover:underline"
+            className="text-sm font-medium text-[var(--wt-brand)] hover:underline"
           >
             Open in training detail
           </Link>
@@ -72,14 +76,10 @@ export function SessionsPageClient() {
             <InputField label="Venue" value={sessionForm.venue} onChange={(v) => setSessionForm((p) => ({ ...p, venue: v }))} />
             <InputField label="Meeting link" value={sessionForm.meeting_link} onChange={(v) => setSessionForm((p) => ({ ...p, meeting_link: v }))} />
           </div>
-          <button
-            type="button"
-            className="btn-primary px-4 py-2 text-sm"
-            disabled={sessionMut.isPending || !trainingId.trim()}
-            onClick={() => sessionMut.mutate(undefined, { onError: (e) => alert(String(e)) })}
+          <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" disabled={sessionMut.isPending || !trainingId.trim()} onClick={() => sessionMut.mutate(undefined, { onError: (e) => notifyError(String(e)) })}
           >
             Add Session
-          </button>
+          </Button>
         </section>
       ) : (
         <p className="text-sm text-wt-text-muted">Session creation is limited to HR/Admin.</p>
@@ -95,5 +95,6 @@ export function SessionsPageClient() {
         />
       </section>
     </div>
+    </LearningPageShell>
   );
 }

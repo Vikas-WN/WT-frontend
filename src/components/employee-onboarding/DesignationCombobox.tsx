@@ -2,12 +2,19 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/api/error";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { hrmsService } from "@/services/hrms.service";
 import type { Designation } from "@/types/masters";
 import { parseDesignation, parseDesignationList } from "@/utils/masters";
 import { FieldLabel } from "@/components/dashboard/ui/forms";
-
-const SEARCH_DEBOUNCE_MS = 300;
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import {
+  MAX_DESIGNATION_LENGTH,
+  designationLengthError,
+} from "@/utils/dashboard/validation";
+import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
 export function DesignationCombobox({
   bandId,
@@ -17,7 +24,9 @@ export function DesignationCombobox({
   disabled = false,
   required = false,
   canCreate = false,
+  error,
   onError,
+  onCreated,
 }: {
   bandId: number;
   department: string;
@@ -26,8 +35,13 @@ export function DesignationCombobox({
   disabled?: boolean;
   required?: boolean;
   canCreate?: boolean;
+  /** External validation message (e.g. "Designation is required.") shown below the field. */
+  error?: string | null;
   onError?: (message: string) => void;
+  /** Fired after a designation is resolved via the "add new" flow (freshly created, or matched to an existing row on a 400). */
+  onCreated?: (designation: Designation) => void;
 }) {
+  const inputId = useId();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -35,12 +49,15 @@ export function DesignationCombobox({
   const [options, setOptions] = useState<Designation[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [lengthError, setLengthError] = useState<string | null>(null);
 
+  const searchTerm = useSearchTerm(query);
   const prerequisitesMet = bandId > 0 && Boolean(department.trim());
   const isDisabled = disabled || !prerequisitesMet;
 
   useEffect(() => {
     setQuery(value);
+    setLengthError(designationLengthError(value));
   }, [value]);
 
   useEffect(() => {
@@ -48,32 +65,32 @@ export function DesignationCombobox({
       setOptions([]);
       return;
     }
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        setIsSearching(true);
-        try {
-          const res = await hrmsService.searchDesignations({
-            band_id: bandId,
-            department: department.trim(),
-            search: query.trim() || undefined,
-          });
-          setOptions(parseDesignationList(res));
-        } catch (error) {
-          setOptions([]);
-          const message =
-            error instanceof ApiError
+    // A newer search cancels this one, so an old answer can never replace a newer list.
+    const controller = new AbortController();
+    void (async () => {
+      setIsSearching(true);
+      try {
+        const res = await hrmsService.searchDesignations(
+          { band_id: bandId, department: department.trim(), search: searchTerm || undefined },
+          controller.signal
+        );
+        if (!controller.signal.aborted) setOptions(parseDesignationList(res));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setOptions([]);
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error
               ? error.message
-              : error instanceof Error
-                ? error.message
-                : "Could not load designations.";
-          onError?.(message);
-        } finally {
-          setIsSearching(false);
-        }
-      })();
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
-  }, [bandId, department, query, prerequisitesMet, onError]);
+              : "Could not load designations.";
+        onError?.(message);
+      } finally {
+        if (!controller.signal.aborted) setIsSearching(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [bandId, department, searchTerm, prerequisitesMet, onError]);
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -99,19 +116,33 @@ export function DesignationCombobox({
     Boolean(trimmedQuery) &&
     !hasExactMatchInList &&
     !isSearching &&
+    searchTerm === trimmedQuery &&
     prerequisitesMet;
 
   const selectDesignation = useCallback(
     (name: string) => {
+      const error = designationLengthError(name);
+      if (error) {
+        setLengthError(error);
+        onError?.(error);
+        return;
+      }
+      setLengthError(null);
       onChange(name);
       setQuery(name);
       setIsOpen(false);
     },
-    [onChange]
+    [onChange, onError]
   );
 
   const handleCreate = async () => {
     if (!trimmedQuery || !prerequisitesMet) return;
+    const error = designationLengthError(trimmedQuery);
+    if (error) {
+      setLengthError(error);
+      onError?.(error);
+      return;
+    }
     setIsCreating(true);
     try {
       const res = await hrmsService.createDesignation({
@@ -128,13 +159,16 @@ export function DesignationCombobox({
         if (prev.some((p) => p.id === created.id)) return prev;
         return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
       });
+      onCreated?.(created);
     } catch (error) {
-      const message =
+      const message = toUserFriendlyApiErrorMessage(
+        error,
         error instanceof ApiError
           ? error.message
           : error instanceof Error
             ? error.message
-            : "Could not create designation.";
+            : "Could not create designation."
+      );
       if (error instanceof ApiError && error.status === 400) {
         try {
           const res = await hrmsService.searchDesignations({
@@ -149,6 +183,7 @@ export function DesignationCombobox({
           );
           if (hit) {
             selectDesignation(hit.name);
+            onCreated?.(hit);
             return;
           }
         } catch {
@@ -166,12 +201,12 @@ export function DesignationCombobox({
     : "Search or select designation";
 
   return (
-    <label className="text-xs text-wt-text-muted flex flex-col gap-1">
-      <FieldLabel label="Designation" required={required} />
+    <Field className="flex flex-col gap-1.5">
+      <FieldLabel label="Designation" required={required} htmlFor={inputId} />
       <div ref={rootRef} className="relative">
-        <input
+        <Input
+          id={inputId}
           type="text"
-          className="input-field px-3 py-2 text-sm w-full"
           value={query}
           disabled={isDisabled}
           required={required}
@@ -180,15 +215,27 @@ export function DesignationCombobox({
           aria-controls={listId}
           aria-autocomplete="list"
           placeholder={placeholder}
+          maxLength={MAX_DESIGNATION_LENGTH}
           onFocus={() => {
             if (!isDisabled) setIsOpen(true);
           }}
           onChange={(e) => {
-            setQuery(e.target.value);
-            onChange(e.target.value);
+            const next = e.target.value;
+            setQuery(next);
+            setLengthError(designationLengthError(next));
+            onChange(next);
             setIsOpen(true);
           }}
         />
+        {lengthError ? (
+          <p className="mt-1 text-xs text-destructive" role="alert">
+            {lengthError}
+          </p>
+        ) : error ? (
+          <p className="mt-1 text-xs text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
         {isOpen && !isDisabled ? (
           <ul
             id={listId}
@@ -205,36 +252,38 @@ export function DesignationCombobox({
             ) : null}
             {options.map((item) => (
               <li key={item.id}>
-                <button
+                <Button
                   type="button"
                   role="option"
+                  variant="ghost"
                   aria-selected={value === item.name}
-                  className={`block w-full px-3 py-2 text-left hover:bg-wt-surface-2 ${
+                  className={`block h-auto w-full justify-start rounded-none px-3 py-2 font-normal hover:bg-wt-surface-2 ${
                     value === item.name ? "bg-wt-surface-2 font-medium" : ""
                   }`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => selectDesignation(item.name)}
                 >
                   {item.name}
-                </button>
+                </Button>
               </li>
             ))}
             {showAddOption ? (
               <li className="border-t border-wt-border">
-                <button
+                <Button
                   type="button"
-                  className="block w-full px-3 py-2 text-left text-indigo-700 hover:bg-indigo-50 disabled:opacity-60"
+                  variant="ghost"
+                  className="block h-auto w-full justify-start rounded-none px-3 py-2 text-[var(--wt-brand)] hover:bg-[var(--wt-brand-soft)]"
                   disabled={isCreating}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void handleCreate()}
                 >
                   {isCreating ? "Adding…" : `Add "${trimmedQuery}" as new designation`}
-                </button>
+                </Button>
               </li>
             ) : null}
           </ul>
         ) : null}
       </div>
-    </label>
+    </Field>
   );
 }

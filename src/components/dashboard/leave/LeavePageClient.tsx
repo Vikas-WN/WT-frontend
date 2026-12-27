@@ -1,13 +1,34 @@
 "use client";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { PageHero } from "@/components/dashboard/ui/PageHero";
+
+import { lastMonthToThisMonthRange } from "@/utils/leaveRequestRange";
+import { REASON_COPY, REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
+import { giveFeedback } from "@/lib/feedback";
+import { Button } from "@/components/ui/button";
+
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import { Skeleton } from "@/components/ui/skeleton";
+import { showErrorToast, showSuccessToast, showMissingFieldsToast } from "@/lib/toast";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { apiClient, type ApiEnvelope } from "@/api/httpClient";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
+import { apiClient } from "@/api/httpClient";
 import { endpoints } from "@/api/endpoints";
-import { hrmsService, type PagedData } from "@/services/hrms.service";
-import { useOverviewData } from "@/hooks/useOverviewData";
+import { hrmsService } from "@/services/hrms.service";
+import { useMyLeaveRequests, unfilteredLeaveRequestRange } from "@/hooks/leave/useMyLeaveRequests";
 import { ApiError } from "@/api/error";
 import { toRows, toPagedRows } from "@/utils/apiRows";
 import {
@@ -19,18 +40,13 @@ import {
   USER_REQUEST_FILTER_TYPE_OPTIONS,
   USER_REQUEST_TYPE_SELECT_OPTIONS,
 } from "@/utils/actionToast";
-import { AllocationExtensionPanel } from "@/components/dashboard/sections/AllocationExtensionPanel";
-import { EmployeeAttendancePanel } from "@/components/dashboard/sections/EmployeeAttendancePanel";
-import { AccountManagerSelect } from "@/components/allocation/AccountManagerSelect";
 import {
   normalizePickerEmail,
   requestRowEmail,
 } from "@/utils/learning/onboardOptions";
 import { useAccountManagerEmails } from "@/hooks/useAccountManagerEmails";
 import { HrReviewNoticeBanner } from "@/components/hr-review/HrReviewNoticeBanner";
-import { hasDmRole, isAccountManagerEmployeeUser, isDeliveryManagerUser } from "@/utils/roles";
-import { loadSelfProfileState } from "@/utils/selfProfile";
-import { AttritionRetentionReports } from "@/components/reports/AttritionRetentionReports";
+import { hasDmRole, isAccountManagerEmployeeUser } from "@/utils/roles";
 import {
   HARDCODED_DEPARTMENT_OPTIONS,
   MAX_ONBOARD_FILE_BYTES,
@@ -73,14 +89,16 @@ import {
   managerTeamEmails,
   managerTeamRowsForProject,
 } from "@/utils/dashboard/projects";
-import { MetricCard } from "@/components/dashboard/ui/MetricCard";
-import { InputField, SelectField, TextAreaField, FileField, UploadTile } from "@/components/dashboard/ui/forms";
+import { InputField, SelectField, FileField, UploadTile } from "@/components/dashboard/ui/forms";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   ProfilePhotoAvatar,
   ProfileField,
   formatSecondarySkillsForProfile,
 } from "@/components/dashboard/ui/profile";
-import { DataTable } from "@/components/dashboard/ui/DataTable";
+import { Badge } from "@/components/ui/badge";
+import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
+import { LeaveRequestStatusBadge } from "@/components/dashboard/leave/LeaveRequestStatusBadge";
 import { TableSortHeader } from "@/components/dashboard/ui/TableSortHeader";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
@@ -90,63 +108,124 @@ import {
   LEAVE_REQUEST_SORT_OPTIONS,
   toggleColumnSort,
 } from "@/utils/listSort";
-import { IconUser, IconPencil, IconTrash, IconRefresh } from "@/components/dashboard/ui/icons";
+import { Calendar, Clock, Home, Users, Building2, Wallet } from "lucide-react";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
+import { WtLoadingOverlay } from "@/components/dashboard/ui/WtLoader";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
 import {
   compareApiDates,
   formatApiDate,
   normalizeToApiDate,
   parseApiDate,
-  todayApiDate,
 } from "@/utils/apiDate";
 import {
-  approvalStageTone,
+  canSecondaryManagerApproveOnLeave,
+  canSecondaryManagerRejectOnLeave,
+  canPrimaryManagerApproveOnLeave,
+  canPrimaryManagerRejectOnLeave,
+  filterTeamRequestsForPrimaryManager,
+  hasSecondaryLeaveManagers,
+  leaveDecidedBySecondary,
+  isLeaveRequestClosedForManagerAction,
+  pickManagerEmailList,
+  requestSecondaryManagerStatus,
+} from "@/utils/leaveManagerDisplay";
+import {
   canHrShowTeamRequestActions,
+  canManagerActOnCompOffEarn,
   canManagerActOnRequest,
   canManagerRejectRequest,
   extractStatusUpdateData,
   formatApprovalStageLabel,
   formatStageRejectionReason,
+  isCompOffEarnRequestType,
+  isEmployeeEditableUserRequest,
   listScopedUserRequests,
-  listSelfUserRequests,
+  fetchAllScopedUserRequests,
   mergeStatusUpdateIntoRow,
+  applyLeaveTeamRequestDecisions,
+  patchLeaveTeamRequestStatus,
   requestFinalStatus,
   requestHrStatus,
   requestManagerStatus,
+  resolveUserRequestId,
+  isAlreadyDecidedUserRequestError,
+  isDeletedUserRequestError,
+  cancelUserRequest,
+  revokeOwnedUserRequest,
   hrTeamActionBlockedHint,
+  updateOwnedUserRequest,
   updateUserRequestStatus,
   type UserRequestStatusValue,
 } from "@/utils/userRequest";
+import { formatLeaveDaysCount } from "@/utils/leaveRequestDisplay";
+import { useNonOptionalHolidayDates } from "@/hooks/leave/useNonOptionalHolidayDates";
+import { useSelfProfile } from "@/hooks/useSelfProfile";
 import { buildUserRequestBody } from "@/utils/leaveRequestPayload";
 import { activeAllocationsRequireClientApproval } from "@/utils/leaveAllocations";
+import { RequestReversalActions } from "@/components/dashboard/leave/RequestReversalActions";
+import { emailsNeedingNameLookup, mapWithConcurrency, NAME_LOOKUP_CONCURRENCY } from "@/utils/requestNameLookups";
+import { useLeaveAttachmentRequirement } from "@/hooks/leave/useLeaveAttachmentRequirement";
+import { leaveAttachmentService } from "@/services/leaveAttachment.service";
+import { LEAVE_ATTACHMENT_COPY, leaveAttachmentRequired } from "@/utils/leaveAttachmentRules";
+import { LEAVE_DECIDED_BY_SECONDARY_LABEL } from "@/constants/leaveRequest";
+import { REQUEST_REVERSAL_COPY } from "@/constants/requestReversal";
+import { LeaveHowItWorks } from "@/components/dashboard/leave/LeaveHowItWorks";
+import { useDecisionStamp } from "@/hooks/requests/useDecisionStamp";
+import { useRequestSend } from "@/hooks/requests/useRequestSend";
+import { morphRequestIntoForm } from "@/lib/entryMorph";
 import { LeaveBalanceSummary } from "@/components/dashboard/leave/LeaveBalanceSummary";
 import { HrLeaveBalancesPanel } from "@/components/dashboard/leave/HrLeaveBalancesPanel";
-import { ManagerTeamOnLeavePanel } from "@/components/dashboard/leave/ManagerTeamOnLeavePanel";
-import { LeaveWorkflowNotice } from "@/components/dashboard/leave/LeaveWorkflowNotice";
+import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
+import { LEAVE_QUERY_ROOT } from "@/constants/leaveQueryKeys";
+import { CONTENT_CARD_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { cn } from "@/lib/utils";
+
+
 import {
   calendarDaysInclusive,
+  mapEarnListRow,
   normalizeCompOffRequestType,
   pickRowField,
+  sameDayCompOffEarnDatesInUsageRange,
+  sameDayCompOffUsageErrorMessage,
+  sameDayOptionalLeaveEarnErrorMessage,
 } from "@/utils/compOff";
 import { compOffService } from "@/services/compOff.service";
 import { UserRequestRejectDialog } from "@/components/dashboard/leave/UserRequestRejectDialog";
-import { CompOffPageClient } from "@/components/comp-off/CompOffPageClient";
+import {
+  LeaveRequestDetailDialog,
+  type LeaveRequestDetailView,
+} from "@/components/dashboard/leave/LeaveRequestDetailDialog";
+import { CompOffCreditsDialog } from "@/components/dashboard/leave/CompOffCreditsDialog";
+import { createDefaultLeaveRequestForm } from "@/utils/leaveRequestForm";
+import type { LeaveConfirmState } from "@/types/leaveRequestForm";
+import dynamic from "next/dynamic";
+import { LeaveRequestForm } from "@/components/dashboard/leave/LeaveRequestForm";
+import { MyLeaveRequestsView } from "@/components/dashboard/leave/MyLeaveRequestsView";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-function createDefaultLeaveRequestForm() {
-  const today = todayApiDate();
-  return {
-    request_from_date: today,
-    request_to_date: today,
-    request_type: "LEAVE",
-    comments: "",
-    is_half_day: false,
-    client_approval: false,
-  };
-}
+const CompOffPageClient = dynamic(
+  () =>
+    import("@/components/comp-off/CompOffPageClient").then((m) => ({
+      default: m.CompOffPageClient,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-4 rounded-2xl border border-wt-border/70 bg-wt-surface-1 p-6">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    ),
+  }
+);
+
+const LEAVE_REQUESTS_TABLE_MIN_HEIGHT = "min-h-[320px]";
+const MY_LEAVE_TABLE_COL_COUNT = 8;
 
 function leaveRequestMatchesSearch(row: Record<string, unknown>, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -191,15 +270,122 @@ export function LeavePageClient() {
       .toLowerCase()
       .includes("manager");
   const { user, refresh: refreshSession } = useAuth();
+  const holidayDates = useNonOptionalHolidayDates();
   const userEmail = useMemo(() => String(user?.email ?? "").trim(), [user?.email]);
-  const leaveRequestsLoadInFlight = useRef(false);
-  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { metrics, loading, refresh } = useOverviewData();
-  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const isTeamLeaveRoute = pathname.includes("/dashboard/leave/team");
+  const tabFromQuery = String(searchParams.get("tab") ?? "").trim().toLowerCase();
+  const deepLinkRequestId = String(searchParams.get("requestId") ?? "").trim();
+  const deepLinkFrom = String(searchParams.get("from") ?? "").trim();
+  const deepLinkTo = String(searchParams.get("to") ?? "").trim();
+  const deepLinkRequestType = String(searchParams.get("requestType") ?? "")
+    .trim()
+    .toUpperCase();
+  const router = useRouter();
+  // Work from home has its own page now; old links (bookmarks, earlier notifications) to the tab move there.
+  useEffect(() => {
+    if (tabFromQuery !== "wfh" || isTeamLeaveRoute) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", "view");
+    router.replace(`${DASHBOARD_ROUTES.wfh}?${params.toString()}`);
+  }, [tabFromQuery, isTeamLeaveRoute, searchParams, router]);
+  const [highlightRequestId, setHighlightRequestId] = useState("");
+  const deepLinkAppliedKeyRef = useRef("");
+  const [leaveSubTab, setLeaveSubTab] = useState<
+    "my" | "team" | "org" | "comp-off" | "wfh" | "balances"
+  >(() => {
+    if (tabFromQuery === "comp-off" && !isTeamLeaveRoute) return "comp-off";
+    // Balances lives on Employee → Leave Requests (team route) for HR — not Personal leave.
+    if (tabFromQuery === "balances" && !isTeamLeaveRoute) return "my";
+    if (
+      tabFromQuery === "wfh" ||
+      tabFromQuery === "balances" ||
+      tabFromQuery === "team" ||
+      tabFromQuery === "org" ||
+      tabFromQuery === "my"
+    ) {
+      return tabFromQuery;
+    }
+    return isTeamLeaveRoute ? "team" : "my";
+  });
+  useEffect(() => {
+    // `wfh-exceptions` was a removed tab (custom-WFH requests now appear in Team
+    // Requests / All Employee Requests) — a stale ?tab=wfh-exceptions link lands
+    // on the default team/personal view instead of a dead tab.
+    if (
+      tabFromQuery === "comp-off" ||
+      tabFromQuery === "wfh" ||
+      tabFromQuery === "balances" ||
+      tabFromQuery === "team" ||
+      tabFromQuery === "org" ||
+      tabFromQuery === "my"
+    ) {
+      // Comp Off Credit lives on personal leave only.
+      if (tabFromQuery === "comp-off" && isTeamLeaveRoute) {
+        setLeaveSubTab("team");
+        return;
+      }
+      // Balances is team/HR leave only.
+      if (tabFromQuery === "balances" && !isTeamLeaveRoute) {
+        setLeaveSubTab("my");
+        return;
+      }
+      if (tabFromQuery === "wfh" && isTeamLeaveRoute) {
+        setLeaveSubTab("team");
+        return;
+      }
+      setLeaveSubTab(tabFromQuery);
+      return;
+    }
+    if (isTeamLeaveRoute) {
+      setLeaveSubTab((prev) => {
+        if (prev === "balances" || prev === "team" || prev === "org") {
+          return prev;
+        }
+        return "team";
+      });
+    } else if (pathname.includes("/dashboard/leave")) {
+      setLeaveSubTab((prev) => {
+        if (prev === "team" || prev === "org" || prev === "balances") {
+          return "my";
+        }
+        if (prev === "comp-off" || prev === "wfh") return prev;
+        return "my";
+      });
+    }
+  }, [isTeamLeaveRoute, pathname, tabFromQuery]);
+  const myLeaveTabActive = leaveSubTab === "my" || leaveSubTab === "wfh";
+  const teamLeaveTabActive = leaveSubTab === "team" || leaveSubTab === "org";
+  const queryClient = useQueryClient();
+  // Balance, monthly plan, forecast and request preview all hang off the "leave" key, so one
+  // call after a request is created, decided or withdrawn refreshes every one of them.
+  const invalidateLeaveBalance = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: LEAVE_QUERY_ROOT });
+  }, [queryClient]);
+
+  // UI state: the Previous Requests date filters. They start at last month → this month; a notification deep link to one
+  // request starts empty (the wide range) so an older request is not filtered out.
+  const [myRequestsFromDate, setMyRequestsFromDate] = useState(() =>
+    deepLinkRequestId ? "" : lastMonthToThisMonthRange(new Date()).from
+  );
+  const [myRequestsToDate, setMyRequestsToDate] = useState(() =>
+    deepLinkRequestId ? "" : lastMonthToThisMonthRange(new Date()).to
+  );
+  const myLeaveRequestsQ = useMyLeaveRequests(
+    userEmail,
+    myLeaveTabActive,
+    myRequestsFromDate,
+    myRequestsToDate
+  );
+  const myLeaveRequests = myLeaveRequestsQ.rows;
+  const myLeaveRequestsLoading = myLeaveRequestsQ.isFetching;
+  const loadMyLeaveRequests = useCallback(async () => {
+    if (myLeaveRequestsQ.refetch) await myLeaveRequestsQ.refetch();
+  }, [myLeaveRequestsQ.refetch]);
+
   const [actionLoading, setActionLoading] = useState(false);
-  const [employeeProfile, setEmployeeProfile] = useState<Record<string, unknown> | null>(null);
-  const [inviteOnboardingRows, setInviteOnboardingRows] = useState<Array<Record<string, unknown>>>([]);
+  const [actionBusyLabel, setActionBusyLabel] = useState<string | null>(null);
   const [invitedListFromDate, setInvitedListFromDate] = useState(
     () => defaultInvitedEmployeesDateRange().from
   );
@@ -212,8 +398,11 @@ export function LeavePageClient() {
   } | null>(null);
   const invitedListFromDateRef = useRef(invitedListFromDate);
   const invitedListToDateRef = useRef(invitedListToDate);
-  invitedListFromDateRef.current = invitedListFromDate;
-  invitedListToDateRef.current = invitedListToDate;
+  // Keep the latest value readable from callbacks; a ref must not be written while rendering.
+  useEffect(() => {
+    invitedListFromDateRef.current = invitedListFromDate;
+    invitedListToDateRef.current = invitedListToDate;
+  });
   const [allocations, setAllocations] = useState<Array<Record<string, unknown>>>([]);
   const [allocationForecastRows, setAllocationForecastRows] = useState<Array<Record<string, unknown>>>([]);
   const allocationRecordsRef = useRef<HTMLDivElement>(null);
@@ -234,6 +423,9 @@ export function LeavePageClient() {
   const [profileAssignedProjects, setProfileAssignedProjects] = useState<
     Array<Record<string, unknown>>
   >([]);
+  const [myActiveAllocations, setMyActiveAllocations] = useState<
+    Array<Record<string, unknown>>
+  >([]);
   const [profileAssignedProjectsLoading, setProfileAssignedProjectsLoading] = useState(false);
   const [timelogs, setTimelogs] = useState<Array<Record<string, unknown>>>([]);
   const [managerEmailsForHr, setManagerEmailsForHr] = useState<string[]>([]);
@@ -247,8 +439,21 @@ export function LeavePageClient() {
     /** HR/Admin: optional — submit timelog for this employee when the API accepts it */
     subject_employee_email: "",
   });
-  const [myLeaveRequests, setMyLeaveRequests] = useState<Array<Record<string, unknown>>>([]);
+  const [teamRequestsLoading, setTeamRequestsLoading] = useState(false);
   const [employeeRequests, setEmployeeRequests] = useState<Array<Record<string, unknown>>>([]);
+  const [teamTotalPages, setTeamTotalPages] = useState(0);
+  const [teamTotalElements, setTeamTotalElements] = useState(0);
+  // True when the list hit the load cap, so the table is showing the newest rows rather than all of them.
+  const [teamRequestsTruncated, setTeamRequestsTruncated] = useState(false);
+  const teamCacheRef = useRef<Map<string, {
+    rows: Array<Record<string, unknown>>;
+    totalPages: number;
+    totalElements: number;
+    truncated?: boolean;
+  }>>(new Map());
+  const teamDecisionsRef = useRef<
+    Map<string, { status: UserRequestStatusValue; reason?: string }>
+  >(new Map());
   const [kpis, setKpis] = useState<Array<Record<string, unknown>>>([]);
   const [headcountBreakdown, setHeadcountBreakdown] = useState<Array<Record<string, unknown>>>([]);
   const [roleBillingRows, setRoleBillingRows] = useState<Array<Record<string, unknown>>>([]);
@@ -325,7 +530,10 @@ export function LeavePageClient() {
   const [roleAssignUsers, setRoleAssignUsers] = useState<Array<{ name: string; email: string }>>([]);
 
   const [leaveRequestForm, setLeaveRequestForm] = useState(createDefaultLeaveRequestForm);
+  const [selectedLeaveManagerEmails, setSelectedLeaveManagerEmails] = useState<string[]>([]);
+  const [selectedAdditionalRecipientEmails, setSelectedAdditionalRecipientEmails] = useState<string[]>([]);
   const [editingLeaveRequestId, setEditingLeaveRequestId] = useState<string>("");
+  const [requestViewTab, setRequestViewTab] = useState<"request" | "view">("request");
   const [employeeRequestFilters, setEmployeeRequestFilters] = useState({
     fromDate: "",
     toDate: "",
@@ -335,12 +543,76 @@ export function LeavePageClient() {
   const [teamLeaveSortId, setTeamLeaveSortId] = useState(LEAVE_REQUEST_SORT_OPTIONS[0].id);
   const [myLeaveSearch, setMyLeaveSearch] = useState("");
   const [teamLeaveSearch, setTeamLeaveSearch] = useState("");
+  const [compOffCreditsOpen, setCompOffCreditsOpen] = useState(false);
   const [pendingReject, setPendingReject] = useState<{
     requestId: string;
     requestType: unknown;
   } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [teamStatusUpdatingId, setTeamStatusUpdatingId] = useState<string | null>(null);
+  const [detailView, setDetailView] = useState<LeaveRequestDetailView | null>(null);
+  const [confirmState, setConfirmState] = useState<LeaveConfirmState | null>(null);
+
+  // Notification deep-link: open the matching leave request regardless of prior date filters.
+  useEffect(() => {
+    if (!deepLinkRequestId && !deepLinkFrom && !deepLinkTo && !deepLinkRequestType) return;
+    const key = `${deepLinkRequestId}|${deepLinkFrom}|${deepLinkTo}|${deepLinkRequestType}|${tabFromQuery}|${pathname}`;
+    if (deepLinkAppliedKeyRef.current === key) return;
+    deepLinkAppliedKeyRef.current = key;
+
+    let effectiveSubTab: "my" | "team" | "org" | "wfh" = "my";
+    if (
+      tabFromQuery === "team" ||
+      tabFromQuery === "org" ||
+      tabFromQuery === "my" ||
+      tabFromQuery === "wfh" ||
+      isTeamLeaveRoute
+    ) {
+      if (tabFromQuery === "wfh") effectiveSubTab = "wfh";
+      else if (tabFromQuery === "my") effectiveSubTab = "my";
+      else if (tabFromQuery === "org") effectiveSubTab = "org";
+      else effectiveSubTab = isTeamLeaveRoute || tabFromQuery === "team" ? "team" : "my";
+      setLeaveSubTab(effectiveSubTab);
+    }
+
+    // The "my"/"wfh" sections have their own inner Apply/History tab, which
+    // defaults to "Apply for Leave". A deep-linked request lives in the
+    // History ("view") tab, so switch to it — otherwise the outer tab/filters
+    // above land correctly but the user still sees a blank Apply form instead
+    // of their highlighted request.
+    if (deepLinkRequestId) {
+      if (effectiveSubTab === "my") setRequestViewTab("view");
+    }
+
+    // Always use a wide unfiltered range so every leave request stays visible for review.
+    // Legacy URLs may still carry from/to; ignore them for filtering once a requestId is present.
+    // Also reset the Request Type filter to ALL unless the notification names one: a
+    // Team Requests filter left over from an earlier visit (e.g. "Comp Off Credit")
+    // would otherwise silently filter the deep-linked row straight out of the table.
+    setEmployeeRequestFilters((prev) => ({
+      ...prev,
+      fromDate: "",
+      toDate: "",
+      requestType: deepLinkRequestType || "ALL",
+    }));
+    setMyRequestsFromDate("");
+    setMyRequestsToDate("");
+
+    setTeamLeaveSearch("");
+    setMyLeaveSearch("");
+    if (deepLinkRequestId) {
+      setHighlightRequestId(deepLinkRequestId);
+    }
+  }, [
+    deepLinkFrom,
+    deepLinkRequestId,
+    deepLinkRequestType,
+    deepLinkTo,
+    isTeamLeaveRoute,
+    pathname,
+    tabFromQuery,
+    setRequestViewTab,
+  ]);
 
   const [onboardForm, setOnboardForm] = useState({
     emp_id: "",
@@ -414,7 +686,6 @@ export function LeavePageClient() {
     const n = Number.parseFloat(raw);
     return Number.isFinite(n) && n > 0;
   }, [selfProfileForm.yoe]);
-  const [isSelfOnboarded, setIsSelfOnboarded] = useState<boolean>(user?.status === "ACTIVE");
   const [projectForm, setProjectForm] = useState({
     project_name: "",
     project_type: "IN_HOUSE" as "IN_HOUSE" | "STAFFING" | "PRODUCT",
@@ -452,53 +723,107 @@ export function LeavePageClient() {
     "project"
   );
   const [timelogSubTab, setTimelogSubTab] = useState<"my" | "team">("my");
-  const pathname = usePathname();
-  const [leaveSubTab, setLeaveSubTab] = useState<"my" | "team" | "comp-off" | "wfh" | "balances">(
-    pathname.includes("/dashboard/leave/team") ? "team" : "my"
-  );
-  useEffect(() => {
-    if (pathname.includes("/dashboard/leave/team")) setLeaveSubTab("team");
-    else if (pathname.includes("/dashboard/leave")) setLeaveSubTab("my");
-  }, [pathname]);
   const userRoles = user?.roles ?? [];
   const hasHrAccess = userRoles.includes("ROLE_HR") || userRoles.includes("ROLE_ADMIN");
   const hasAdminAccess = userRoles.includes("ROLE_ADMIN");
   const hasManagerAccess = userRoles.includes("ROLE_MANAGER");
   const hasDmAccess = hasDmRole(userRoles);
-  const isDmOnlyUser = isDeliveryManagerUser(userRoles);
-  const canViewTeamLeave = hasManagerAccess || hasHrAccess || hasDmAccess;
-  const teamLeaveTabLabel = isDmOnlyUser ? "Manager leave requests" : "Team requests";
+  // Account Managers can be named as a primary manager on a leave / WFH /
+  // comp-off request (the backend's approver picker accepts them), so they get
+  // the same routed team inbox as a Project or Delivery Manager. Leaving them
+  // out meant an AM was notified about a request they had nowhere to action.
+  const hasAmAccess = userRoles.includes("ROLE_AM");
+
+  const [hasPrimaryLeaveInbox, setHasPrimaryLeaveInbox] = useState(false);
+
+  useEffect(() => {
+    if (hasManagerAccess || hasHrAccess || hasDmAccess || hasAmAccess || !userEmail) {
+      setHasPrimaryLeaveInbox(false);
+      return;
+    }
+    let cancelled = false;
+    const selfEmail = userEmail.trim().toLowerCase();
+    void (async () => {
+      try {
+        const now = new Date();
+        const from = formatApiDate(new Date(now.getFullYear() - 1, 0, 1));
+        const to = formatApiDate(new Date(now.getFullYear() + 1, 11, 31));
+        const rows = await listScopedUserRequests({
+          fromDate: from,
+          toDate: to,
+          requestType: "LEAVE",
+          size: 5,
+        });
+        const optionalRows = await listScopedUserRequests({
+          fromDate: from,
+          toDate: to,
+          requestType: "OPTIONAL",
+          size: 5,
+        });
+        // Without manager role, /userRequest may fall back to the actor's own leave —
+        // only treat other employees' leave as a primary-manager inbox.
+        const inboxRows = [...rows, ...optionalRows].filter((row) => {
+          const email = requestRowEmail(row).trim().toLowerCase();
+          return Boolean(email) && email !== selfEmail;
+        });
+        if (!cancelled) setHasPrimaryLeaveInbox(inboxRows.length > 0);
+      } catch {
+        if (!cancelled) setHasPrimaryLeaveInbox(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userEmail, hasManagerAccess, hasHrAccess, hasDmAccess, hasAmAccess]);
+
+  const canViewTeamLeave =
+    hasManagerAccess || hasHrAccess || hasDmAccess || hasAmAccess || hasPrimaryLeaveInbox;
+  // All Employee Requests holds the project-allocated side of the split. Managers see it
+  // scoped to the allocated employees routed to them; HR sees every allocated employee.
+  const canViewOrgLeaveRequests = hasHrAccess || hasManagerAccess || hasDmAccess || hasAmAccess;
   const firstLineStatusColumnLabel = hasHrAccess
     ? "Manager/DM status"
     : hasDmAccess && !hasManagerAccess
       ? "DM status"
       : "Manager status";
   const submitsToHrForReview = isAccountManagerEmployeeUser(userRoles);
-  const { data: accountManagerEmails = new Set<string>() } = useAccountManagerEmails();
+  const { data: accountManagerEmails = new Set<string>() } = useAccountManagerEmails(
+    teamLeaveTabActive
+  );
   /** HR without manager portfolio — no allocated projects; use Team timelogs for org view */
   const timelogHrNoSelfProject =
     userRoles.includes("ROLE_HR") && !hasManagerAccess;
   const canExportTimelog = hasHrAccess || hasManagerAccess;
   const isEmployee = userRoles.includes("ROLE_EMPLOYEE");
-  const restrictForPendingOnboarding =
-    isEmployee && !hasHrAccess && !hasManagerAccess;
-  const requiresSelfOnboarding = restrictForPendingOnboarding && !isSelfOnboarded;
+  const { requiresSelfOnboarding } = useDashboardAccess();
   /** Self-service profile + onboarding (non-HR employees only) */
-  const employeeSelfServeProfile = isEmployee && !hasHrAccess;
-  const canApplyCompOff = !hasHrAccess && !hasManagerAccess;
+  const employeeSelfServeProfile = isEmployee || hasHrAccess;
   const teamRequestType = employeeRequestFilters.requestType || "ALL";
-  const showCompOffTab = canApplyCompOff || hasManagerAccess || hasHrAccess || hasDmAccess;
-  const compOffForcedTab: "my" | "team" = canApplyCompOff ? "my" : "team";
+  /** Personal leave page only — team leave keeps Approvals without the Comp Off Credit tab. */
+  const showCompOffTab = !isTeamLeaveRoute;
+  const showLeaveSubTabBar = showCompOffTab || hasHrAccess || !isTeamLeaveRoute;
+
+  const { data: myLeaveBalance } = useMyLeaveBalance({
+    enabled: !isTeamLeaveRoute && leaveSubTab === "my",
+  });
+  const availableCompOffCredits = Number(myLeaveBalance?.comp_off_balance ?? 0);
+  const hasAvailableCompOffCredits =
+    Number.isFinite(availableCompOffCredits) && availableCompOffCredits > 0;
+
+  const { data: selfProfile } = useSelfProfile(!isTeamLeaveRoute && leaveSubTab === "my");
 
   const leaveRequestTypeOptions = useMemo(() => {
     const base = USER_REQUEST_TYPE_SELECT_OPTIONS.filter((opt) => opt.value !== "WFH");
-    if (!canApplyCompOff) return base;
-    return [...base, { value: "COMP_OFF" as const, label: "Comp off" }];
-  }, [canApplyCompOff]);
+    const editingCompOff =
+      normalizeUserRequestType(leaveRequestForm.request_type) === "COMP_OFF";
+    // Show Comp Off usage only when the employee has usable credits (or is editing one).
+    if (!hasAvailableCompOffCredits && !editingCompOff) return base;
+    return [...base, { value: "COMP_OFF" as const, label: "Comp Off" }];
+  }, [hasAvailableCompOffCredits, leaveRequestForm.request_type]);
 
   const myAllocationRowsForLeave = useMemo(
-    () => (assignedProjects.length ? assignedProjects : profileAssignedProjects),
-    [assignedProjects, profileAssignedProjects]
+    () => myActiveAllocations,
+    [myActiveAllocations]
   );
 
   const requiresClientApproval = useMemo(
@@ -506,26 +831,41 @@ export function LeavePageClient() {
     [myAllocationRowsForLeave]
   );
 
-  const leaveWorkflowVariant = useMemo((): Parameters<typeof LeaveWorkflowNotice>[0]["variant"] => {
-    if (hasHrAccess && userRoles.includes("ROLE_HR") && !hasAdminAccess) {
-      return "hr-dual-required";
-    }
-    if (hasHrAccess) return "hr";
-    if (hasDmAccess && !hasManagerAccess) return "dm";
-    if (hasManagerAccess) return "manager";
-    return "employee";
-  }, [hasAdminAccess, hasDmAccess, hasHrAccess, hasManagerAccess, userRoles]);
+  // On-site employees attach the client's approval email to every leave request (the server owns the rule).
+  const leaveAttachmentRequirementQ = useLeaveAttachmentRequirement();
+  // UI state: the client-approval email chosen in the form, uploaded when the request is submitted.
+  const [leaveAttachmentFile, setLeaveAttachmentFile] = useState<File | null>(null);
+  const leaveAttachmentNeeded = leaveAttachmentRequired(
+    leaveAttachmentRequirementQ.data,
+    leaveRequestForm.request_type
+  );
+
+
   useEffect(() => {
     if (leaveSubTab === "wfh") {
       setLeaveRequestForm((prev) =>
         prev.request_type === "WFH" ? prev : { ...prev, request_type: "WFH" }
       );
     } else if (leaveSubTab === "my") {
-      setLeaveRequestForm((prev) =>
-        prev.request_type === "WFH" ? { ...prev, request_type: "LEAVE" } : prev
-      );
+      setLeaveRequestForm((prev) => {
+        const type = normalizeUserRequestType(prev.request_type);
+        if (type === "LEAVE" || type === "OPTIONAL" || type === "COMP_OFF") {
+          return prev;
+        }
+        return { ...prev, request_type: "LEAVE" };
+      });
     }
   }, [leaveSubTab]);
+
+  useEffect(() => {
+    if (!editingLeaveRequestId && leaveSubTab === "my" && selfProfile?.reporting_manager) {
+      const reportingManager = String(selfProfile.reporting_manager).trim();
+      if (reportingManager && reportingManager.includes("@")) {
+        setSelectedLeaveManagerEmails([reportingManager.toLowerCase()]);
+      }
+    }
+  }, [editingLeaveRequestId, leaveSubTab, selfProfile?.reporting_manager]);
+
   const canAccessProfile = Boolean(user);
   useEffect(() => {
     if (!hasManagerAccess && !hasHrAccess && timelogSubTab === "team") {
@@ -533,7 +873,16 @@ export function LeavePageClient() {
     }
   }, [hasManagerAccess, hasHrAccess, timelogSubTab]);
   useEffect(() => {
-    if (!canViewTeamLeave && leaveSubTab === "team") {
+    if (leaveSubTab === "balances" && !hasHrAccess) {
+      setLeaveSubTab("team");
+    }
+    if (leaveSubTab === "org" && !canViewOrgLeaveRequests) {
+      setLeaveSubTab("team");
+    }
+  }, [leaveSubTab, hasHrAccess, canViewOrgLeaveRequests]);
+
+  useEffect(() => {
+    if (!canViewTeamLeave && (leaveSubTab === "team" || leaveSubTab === "org")) {
       setLeaveSubTab("my");
     }
   }, [canViewTeamLeave, leaveSubTab]);
@@ -571,466 +920,47 @@ export function LeavePageClient() {
     [hasManagerAccess, managerProjects, managerPortfolioRows]
   );
 
-  const loadAllProjectsForHr = useCallback(async () => {
-    const res = await hrmsService.getProjects({ page: "0", size: "500" });
-    const rows = toRows(res.data);
-    if (rows.length) return rows;
-    const fallback = await hrmsService.getAllProjects({});
-    return toRows(fallback.data ?? fallback);
-  }, []);
-
-  const priorEmploymentDocsRequired = useMemo(() => {
-    const raw = String(selfOnboardForm.yoe ?? "").trim().replace(",", ".");
-    if (!raw) return false;
-    const n = Number.parseFloat(raw);
-    return Number.isFinite(n) && n > 0;
-  }, [selfOnboardForm.yoe]);
   useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2800);
-    return () => window.clearTimeout(id);
-  }, [toast]);
-
-  const loadMyProfile = useCallback(async () => {
-    const { profile, isSelfOnboarded: onboarded } = await loadSelfProfileState(userRoles, user);
-    setEmployeeProfile(profile);
-    setIsSelfOnboarded(onboarded);
-  }, [user, userRoles]);
-  useEffect(() => {
-    if (!user) return;
-    const id = window.setTimeout(() => {
-      void loadMyProfile();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [user, loadMyProfile]);
-  useEffect(() => {
-    if (requiresSelfOnboarding) return;
+    if (!canAccessProfile || requiresSelfOnboarding) return;
+    if (leaveSubTab !== "my" && leaveSubTab !== "wfh") return;
     const id = window.setTimeout(() => {
       void (async () => {
         setProfileAssignedProjectsLoading(true);
-        try {
-          const [assignedRes, myAllocationsRes] = await Promise.all([
-            hrmsService.getAssignedProjects(),
-            hrmsService.getMyAllocations(),
-          ]);
-          const normalizedProjects = normalizeAssignedProjects(
-            toPagedRows(assignedRes.data ?? assignedRes)
-          );
-          const myAllocations = toPagedRows(myAllocationsRes.data ?? myAllocationsRes);
-          setProfileAssignedProjects(
-            mergeProjectAndAllocationData(normalizedProjects, myAllocations)
-          );
-        } catch {
-          setProfileAssignedProjects([]);
-        } finally {
-          setProfileAssignedProjectsLoading(false);
-        }
+        // Each is read on its own: the assigned-projects list failing must not hide the person's allocations, because the
+        // allocations decide whether the manager pickers are shown.
+        const [assignedResult, allocationsResult] = await Promise.allSettled([
+          hrmsService.getAssignedProjects(),
+          hrmsService.getMyAllocations(),
+        ]);
+        const myAllocations =
+          allocationsResult.status === "fulfilled"
+            ? toPagedRows(allocationsResult.value.data ?? allocationsResult.value)
+            : [];
+        const normalizedProjects =
+          assignedResult.status === "fulfilled"
+            ? normalizeAssignedProjects(toPagedRows(assignedResult.value.data ?? assignedResult.value))
+            : [];
+        setMyActiveAllocations(myAllocations);
+        setProfileAssignedProjects(mergeProjectAndAllocationData(normalizedProjects, myAllocations));
+        setProfileAssignedProjectsLoading(false);
       })();
     }, 0);
     return () => window.clearTimeout(id);
-  }, [canAccessProfile, requiresSelfOnboarding]);
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const [bandsRes, departmentsRes] = await Promise.all([
-            hrmsService.getBands(),
-            hrmsService.getDepartments(),
-          ]);
-          const rows = toRows(bandsRes);
-          setOnboardBands(rows);
+  }, [canAccessProfile, requiresSelfOnboarding, leaveSubTab]);
 
-          let departments = Array.from(
-            new Set(
-              toPagedRows((departmentsRes as { data?: unknown }).data ?? departmentsRes)
-                .map((row) =>
-                  String(
-                    row.department ??
-                      row.department_name ??
-                      row.departmentName ??
-                      row.name ??
-                      row.value ??
-                      ""
-                  ).trim()
-                )
-                .filter((value) => Boolean(value))
-            )
-          ).sort();
-
-          // Fallback only if departments API returns nothing.
-          if (!departments.length) {
-            departments = Array.from(
-              new Set(
-                rows
-                  .map((row) => String(row.stream ?? row.department ?? "").trim())
-                  .filter((value) => Boolean(value))
-              )
-            ).sort();
-          }
-          if (!departments.length) {
-            const kpiRes = await hrmsService.getKpis({ limit: "200", offset: "0" });
-            const kpiRows = toRows((kpiRes as { data?: unknown }).data ?? kpiRes);
-            departments = Array.from(
-              new Set(
-                kpiRows
-                  .map((row) => String(row.department ?? "").trim())
-                  .filter((value) => Boolean(value))
-              )
-            ).sort();
-          }
-          setOnboardDepartments(
-            Array.from(
-              new Set([...HARDCODED_DEPARTMENT_OPTIONS, ...departments])
-            ).sort()
-          );
-        } catch {
-          setOnboardDepartments(HARDCODED_DEPARTMENT_OPTIONS);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, []);
-  useEffect(() => {
-    if (!onboardForm.band_id) {
-      return;
-    }
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const bandId = String(onboardForm.band_id);
-          const departmentsToQuery = onboardDepartments;
-          if (!departmentsToQuery.length) {
-            setBandDeptRoleMap({});
-            return;
-          }
-          const deptResults = await Promise.allSettled(
-            departmentsToQuery.map(async (department) => {
-              const response = await hrmsService.getDesignations({
-                band_id: bandId,
-                department,
-              });
-              const rows = toRows(response);
-              const roles = Array.from(
-                new Set(
-                  rows
-                    .map((row) =>
-                      String(row.designation ?? row.role ?? row.name ?? "").trim()
-                    )
-                    .filter((value) => Boolean(value))
-                )
-              ).sort();
-              return { department, roles };
-            })
-          );
-          const deptEntries = deptResults
-            .filter(
-              (
-                result
-              ): result is PromiseFulfilledResult<{ department: string; roles: string[] }> =>
-                result.status === "fulfilled"
-            )
-            .map((result) => result.value);
-
-          const nextMap = deptEntries.reduce<Record<string, string[]>>((acc, item) => {
-            acc[item.department] = item.roles;
-            return acc;
-          }, {});
-
-          setBandDeptRoleMap(nextMap);
-          const resolvedDepartment = departmentsToQuery.includes(onboardForm.department)
-            ? onboardForm.department
-            : departmentsToQuery[0] ?? "";
-          const resolvedRoles = nextMap[resolvedDepartment] ?? [];
-
-          if (
-            resolvedDepartment !== onboardForm.department ||
-            (onboardForm.role && !resolvedRoles.includes(onboardForm.role))
-          ) {
-            setOnboardForm((prev) => ({
-              ...prev,
-              department: resolvedDepartment,
-              role: resolvedRoles.includes(prev.role) ? prev.role : resolvedRoles[0] ?? "",
-            }));
-          }
-        } catch {
-          setBandDeptRoleMap({});
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [onboardForm.band_id, onboardForm.department, onboardForm.role, onboardDepartments]);
-  useEffect(() => {
-    const hasAllocationAccess =
-      (user?.roles ?? []).includes("ROLE_HR") || (user?.roles ?? []).includes("ROLE_ADMIN");
-    if (!hasAllocationAccess) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const [response, onboardRes, projectRes] = await Promise.all([
-            hrmsService.getAllocationRoles({}),
-            hrmsService.getOnboardList({
-              page: "0",
-              size: "500",
-              onboardingStatus: "ACTIVE",
-            }),
-            hrmsService.getProjects({ page: "0", size: "10" }),
-          ]);
-          const rows = toRows(response.data ?? response);
-          const roles = Array.from(
-            new Set(
-              rows
-                .map((row) => String(row.name ?? row.role ?? "").trim())
-                .filter(Boolean)
-            )
-          ).sort();
-          setAllocationRoles(roles);
-          const isActiveOnboardRow = (row: Record<string, unknown>) =>
-            String(row.status ?? "").trim().toUpperCase() === "ACTIVE";
-          let userRows = toPagedRows(onboardRes.data ?? onboardRes).filter(isActiveOnboardRow);
-          if (!userRows.length) {
-            const fallbackOnboard = await hrmsService.getOnboardList({ page: "0", size: "500" });
-            userRows = toPagedRows(fallbackOnboard.data ?? fallbackOnboard).filter(isActiveOnboardRow);
-          }
-          const users = Array.from(
-            new Map(
-              userRows
-                .map((row) => {
-                  const email = String(row.email ?? "").trim();
-                  const name = String(row.name ?? email).trim();
-                  const role = String(
-                    row.role ?? row.designation ?? row.designation_name ?? row.designationName ?? ""
-                  ).trim();
-                  if (!email) return null;
-                  return [email.toLowerCase(), { name, email, ...(role ? { role } : {}) }] as const;
-                })
-                .filter(
-                  (x): x is readonly [string, { name: string; email: string; role?: string }] => Boolean(x)
-                )
-            ).values()
-          );
-          setAllocationUsers(users);
-          let projectRows = toRows(projectRes.data);
-          if (!projectRows.length) {
-            const fallback = await hrmsService.getAllProjects({});
-            projectRows = toRows(fallback.data ?? fallback);
-          }
-          const projects = Array.from(
-            new Map(
-              projectRows
-                .map((row) => {
-                  const code = String(row.project_code ?? row.projectCode ?? "").trim();
-                  const name = String(row.project_name ?? row.projectName ?? code).trim();
-                  if (!code) return null;
-                  const project_type = String(row.project_type ?? row.projectType ?? "").trim();
-                  return [code, { code, name, project_type }] as [
-                    string,
-                    { code: string; name: string; project_type: string },
-                  ];
-                })
-                .filter(
-                  (x): x is [string, { code: string; name: string; project_type: string }] => x != null
-                )
-            ).values()
-          ).sort((a, b) => a.name.localeCompare(b.name));
-          setAllocationProjects(projects);
-          const onboardEmailToName = buildEmailToNameMap(userRows);
-          const projectDisplayByCode = buildProjectCodeDisplayMap(projectRows);
-
-          try {
-            const forecastRes = await hrmsService.getAllocationForecasting({ days: 14 });
-            const forecastRows = toPagedRows((forecastRes as { data?: unknown }).data ?? forecastRes);
-            setAllocationForecastRows(
-              normalizeForecastRows(forecastRows, {
-                emailToName: onboardEmailToName,
-                projectDisplayByCode,
-              })
-            );
-          } catch {
-            setAllocationForecastRows([]);
-          }
-        } catch {
-          setAllocationRoles([]);
-          setAllocationUsers([]);
-          setAllocationProjects([]);
-          setAllocationForecastRows([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [user?.roles]);
-  useEffect(() => {
-    if (!(userRoles.includes("ROLE_ADMIN") || userRoles.includes("ROLE_HR"))) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await hrmsService.getOnboardList({ page: "0", size: "200" });
-          const rows = toPagedRows((res as { data?: unknown }).data ?? res);
-          const users = Array.from(
-            new Map(
-              rows
-                .map((row) => {
-                  const email = String(row.email ?? "").trim();
-                  if (!email) return null;
-                  const name = String(row.name ?? email).trim();
-                  return [email.toLowerCase(), { name, email }] as const;
-                })
-                .filter((entry): entry is readonly [string, { name: string; email: string }] => Boolean(entry))
-            ).values()
-          ).sort((a, b) => a.name.localeCompare(b.name));
-          setRoleAssignUsers(users);
-        } catch {
-          setRoleAssignUsers([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [userRoles]);
-  useEffect(() => {
-    if (hasManagerAccess) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const [assignedRes, myAllocationsRes] = await Promise.all([
-            hrmsService.getAssignedProjects(),
-            hrmsService.getMyAllocations(),
-          ]);
-          const normalizedProjects = normalizeAssignedProjects(
-            toPagedRows(assignedRes.data ?? assignedRes)
-          );
-          const myAllocations = toPagedRows(myAllocationsRes.data ?? myAllocationsRes);
-          setAssignedProjects(mergeProjectAndAllocationData(normalizedProjects, myAllocations));
-        } catch {
-          setAssignedProjects([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasManagerAccess]);  useEffect(() => {
-    if (!hasHrAccess) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const onboardRes = await hrmsService.getOnboardList({ page: "0", size: "200" });
-          const rows = toPagedRows(onboardRes.data ?? onboardRes);
-          const emails = Array.from(
-            new Set(
-              rows
-                .map((row) =>
-                  String(row.email ?? row.user_email ?? row.userEmail ?? "").trim().toLowerCase()
-                )
-                .filter(Boolean)
-            )
-          ).sort();
-          setHrTimelogDirectoryEmails(emails);
-        } catch {
-          setHrTimelogDirectoryEmails([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, requiresSelfOnboarding]);
-  useEffect(() => {
-    if (timelogSubTab !== "team" || !hasManagerAccess) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          await loadManagerData();
-        } catch {
-          setManagerProjects([]);
-          setManagerPortfolioRows([]);
-          setSelectedManagerProjectCode("");
-          managerDataLoadedRef.current = false;
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [timelogSubTab, hasManagerAccess, loadManagerData]);
-  useEffect(() => {
-    if (!hasManagerAccess) return;
-    if (timelogSubTab !== "team") return;
-    const code = selectedManagerProjectCode.trim();
-    if (!code) {
-      setManagerProjectAllocations([]);
-      return;
-    }
-
-    const cacheKey = code.toLowerCase();
-    const cached = managerAllocationsCacheRef.current[cacheKey];
-    if (cached) {
-      setManagerProjectAllocations(cached);
-      return;
-    }
-
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await hrmsService.getAllocations({
-            page: "0",
-            size: "200",
-            projectCode: code,
-          });
-          const rows = toPagedRows(res.data ?? res);
-          managerAllocationsCacheRef.current[cacheKey] = rows;
-          setManagerProjectAllocations(rows);
-        } catch {
-          setManagerProjectAllocations([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [timelogSubTab, hasManagerAccess, selectedManagerProjectCode]);
-  const loadMyLeaveRequests = useCallback(async () => {
-    if (!userEmail) {
-      setMyLeaveRequests([]);
-      return;
-    }
-    if (leaveRequestsLoadInFlight.current) return;
-    leaveRequestsLoadInFlight.current = true;
-    try {
-      const today = new Date();
-      const future = new Date(today);
-      future.setFullYear(future.getFullYear() + 2);
-      const merged = await listSelfUserRequests({
-        fromDate: "01/01/2000",
-        toDate: formatApiDate(future),
-        requestType: "ALL",
-        empEmail: userEmail,
-      });
-      const deduped = Array.from(
-        new Map(
-          merged.map((row) => {
-            const key = String(row.user_request_id ?? row.userRequestId ?? row.id ?? Math.random());
-            return [key, row] as const;
-          })
-        ).values()
-      );
-      setMyLeaveRequests(deduped);
-    } finally {
-      leaveRequestsLoadInFlight.current = false;
-    }
-  }, [userEmail]);
-
-  useEffect(() => {
-    void loadMyLeaveRequests().catch(() => {
-      setMyLeaveRequests([]);
-    });
-  }, [loadMyLeaveRequests]);
-  function applyTheme(nextTheme: "light" | "dark" | "system") {
-    const root = document.documentElement;
-    if (nextTheme === "system") {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.setAttribute("data-theme", prefersDark ? "dark" : "light");
-    } else {
-      root.setAttribute("data-theme", nextTheme);
-    }
-    window.localStorage.setItem("wt-theme", nextTheme);
-  }
-
-  async function runAction(label: string, fn: () => Promise<unknown>) {
+  async function runAction(
+    label: string,
+    fn: () => Promise<unknown>
+  ) {
     setActionLoading(true);
+    setActionBusyLabel(label);
     try {
-      await fn();
-      setToast({ type: "success", message: formatActionSuccessMessage(label) });
+      const result = await fn();
+      if(result == false){
+        return;
+      }
+
+      showSuccessToast(formatActionSuccessMessage(label));
     } catch (error) {
       const backendMessage =
         error instanceof ApiError
@@ -1038,14 +968,23 @@ export function LeavePageClient() {
           : error instanceof Error
             ? error.message
             : "";
-      setToast({
-        type: "error",
-        message: formatActionErrorMessage(label, backendMessage),
-      });
+      showErrorToast(formatActionErrorMessage(label, backendMessage));
     } finally {
+      setActionBusyLabel(null);
       setActionLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!actionLoading) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [actionLoading]);
+
 
   function buildUserIdToNameMap(users: Array<Record<string, unknown>>) {
     const map: Record<string, string> = {};
@@ -1070,1004 +1009,20 @@ export function LeavePageClient() {
     return map;
   }
 
-  function allocationRowEmail(row: Record<string, unknown>) {
-    return String(
-      row.employee_email ??
-        row.employeeEmail ??
-        row.user_email ??
-        row.userEmail ??
-        row.email ??
-        ""
-    )
-      .trim()
-      .toLowerCase();
-  }
+  const scopeEmployeesRef = useRef<{
+    idToName: Record<string, string>;
+    emailToName: Record<string, string>;
+    userIdToEmail: Record<string, string>;
+    emailCsv: string;
+  }>({ idToName: {}, emailToName: {}, userIdToEmail: {}, emailCsv: "" });
 
-  /** Raw project code from allocation row (may be empty). */
-  function allocationProjectCode(row: Record<string, unknown>): string {
-    const direct =
-      row.project_code ??
-      row.projectCode ??
-      row.project_id ??
-      row.projectId ??
-      row.proj_code ??
-      row.projCode;
-    if (direct != null && direct !== "") return String(direct).trim();
-    for (const key of Object.keys(row)) {
-      const norm = key.toLowerCase().replace(/-/g, "_");
-      if (
-        norm === "project_code" ||
-        norm === "project_id" ||
-        norm === "projectcode" ||
-        norm === "projectid"
-      ) {
-        const v = row[key];
-        if (v != null && v !== "") return String(v).trim();
-      }
-    }
-    return "";
-  }
-
-  function allocationProjectTitleFromRow(row: Record<string, unknown>) {
-    return String(
-      row.project_name ?? row.projectName ?? row.project_title ?? row.projectTitle ?? ""
-    ).trim();
-  }
-
-  function buildProjectCodeDisplayMap(projectRows: Array<Record<string, unknown>>) {
-    const map: Record<string, string> = {};
-    for (const p of projectRows) {
-      const code = String(p.project_code ?? p.projectCode ?? "").trim();
-      if (!code) continue;
-      const name = String(p.project_name ?? p.projectName ?? "").trim();
-      map[code] = name ? `${code} — ${name}` : code;
-    }
-    return map;
-  }
-
-  function enrichAllocationRowsForDisplay(
-    rows: Array<Record<string, unknown>>,
-    ctx: {
-      userIdToName: Record<string, string>;
-      emailToName: Record<string, string>;
-      projectDisplayByCode: Record<string, string>;
-    }
-  ) {
-    const { userIdToName, emailToName, projectDisplayByCode } = ctx;
-    return rows.map((row) => {
-      const uidRaw = row.user_id ?? row.userId ?? row.userID;
-      const uid = uidRaw != null && uidRaw !== "" ? String(uidRaw).trim() : "";
-      const email = allocationRowEmail(row);
-
-      const fromRow = String(
-        row.employee_name ??
-          row.employeeName ??
-          row.user_name ??
-          row.userName ??
-          ""
-      ).trim();
-
-      let employee_name =
-        (uid && userIdToName[uid]) || (email && emailToName[email]) || fromRow;
-      if (!employee_name && email) employee_name = email;
-      if (!employee_name && uid) employee_name = `Employee #${uid}`;
-      if (!employee_name) employee_name = "Employee (unresolved)";
-
-      const code = allocationProjectCode(row);
-      const titleOnRow = allocationProjectTitleFromRow(row);
-      let allocated_project = "";
-      if (code) {
-        allocated_project =
-          projectDisplayByCode[code] ?? (titleOnRow ? `${code} — ${titleOnRow}` : code);
-      } else if (titleOnRow) {
-        allocated_project = titleOnRow;
-      } else {
-        allocated_project = "Project (no code on record)";
-      }
-
-      return { ...row, employee_name, allocated_project };
-    });
-  }
-
-  function normalizeForecastRows(
-    rows: Array<Record<string, unknown>>,
-    ctx: {
-      emailToName: Record<string, string>;
-      projectDisplayByCode: Record<string, string>;
-    }
-  ) {
-    const { emailToName, projectDisplayByCode } = ctx;
-    return rows.map((row) => {
-      const email = allocationRowEmail(row);
-      const employeeName = String(
-        row.employee_name ??
-          row.employeeName ??
-          row.user_name ??
-          row.userName ??
-          (email ? emailToName[email] : "") ??
-          ""
-      ).trim();
-
-      const code = allocationProjectCode(row) || String(row.project_code ?? row.projectCode ?? "").trim();
-      const titleOnRow = allocationProjectTitleFromRow(row);
-      const mapped = code ? projectDisplayByCode[code] ?? "" : "";
-      const mappedName = mapped.includes("—")
-        ? mapped.split("—").slice(1).join("—").trim()
-        : mapped.trim();
-      const projectName = String(
-        row.project_name ?? row.projectName ?? titleOnRow ?? mappedName ?? ""
-      ).trim();
-
-      return {
-        ...row,
-        project_code: code || "—",
-        project_name: projectName || "—",
-        employee_name: employeeName || "—",
-        employee_email: email || "—",
-        role: String(row.role ?? row.project_role ?? row.projectRole ?? row.designation ?? "—").trim() || "—",
-        billing_status: String(row.billing_status ?? row.billingStatus ?? "—").trim() || "—",
-        end_date: String(row.end_date ?? row.endDate ?? "—").trim() || "—",
-      } as Record<string, unknown>;
-    });
-  }
-
-  function normalizeAssignedProjects(rows: Array<Record<string, unknown>>) {
-    return rows.map((row) => {
-      const isManagerRaw = row.is_manager ?? null;
-      const isManager =
-        isManagerFlagTruthy(isManagerRaw) || isManagerRoleLabel(row.role ?? row.designation)
-          ? "Yes"
-          : "No";
-
-      return {
-        project_code: row.project_code ?? row.projectCode ?? row.code ?? "—",
-        project_name: row.project_name ?? row.projectName ?? row.name ?? "—",
-        project_type: row.project_type ?? row.projectType ?? "—",
-        role: row.role ?? row.designation ?? "—",
-        allocated_hours: row.allocated_hours ?? row.allocatedHours ?? row.hours ?? "—",
-        billing_status: row.billing_status ?? row.billingStatus ?? "—",
-        is_manager: isManager,
-        start_date: row.start_date ?? row.startDate ?? "—",
-        end_date: row.end_date ?? row.endDate ?? "—",
-      } as Record<string, unknown>;
-    });
-  }
-
-  function mergeProjectAndAllocationData(
-    projectsRows: Array<Record<string, unknown>>,
-    allocationRows: Array<Record<string, unknown>>
-  ) {
-    const allocationByProject = allocationRows.reduce<Record<string, Record<string, unknown>>>(
-      (acc, row) => {
-        const key = String(row.project_code ?? row.projectCode ?? "").trim();
-        if (!key) return acc;
-        const existing = acc[key];
-        if (!existing) {
-          acc[key] = row;
-          return acc;
-        }
-        const existingIsManager =
-          isManagerFlagTruthy(existing.is_manager) ||
-          isManagerRoleLabel(existing.role ?? existing.designation);
-        const nextIsManager =
-          isManagerFlagTruthy(row.is_manager) ||
-          isManagerRoleLabel(row.role ?? row.designation);
-        // Prefer a manager allocation row when multiple users share a project code.
-        acc[key] = nextIsManager && !existingIsManager ? row : existing;
-        return acc;
-      },
-      {}
-    );
-
-    return projectsRows.map((row) => {
-      const projectKey = String(row.project_code ?? "").trim();
-      const allocation = allocationByProject[projectKey] ?? {};
-      return {
-        ...row,
-        role: row.role === "—" ? allocation.role ?? allocation.designation ?? "—" : row.role,
-        allocated_hours:
-          row.allocated_hours === "—"
-            ? allocation.allocated_hours ?? allocation.allocatedHours ?? allocation.hours ?? "—"
-            : row.allocated_hours,
-        billing_status:
-          row.billing_status === "—"
-            ? allocation.billing_status ?? allocation.billingStatus ?? "—"
-            : row.billing_status,
-        is_manager:
-          row.is_manager === "No" &&
-          (allocation.is_manager !== undefined || isManagerRoleLabel(allocation.role ?? allocation.designation))
-            ? (() => {
-                const raw = allocation.is_manager;
-                return isManagerFlagTruthy(raw) || isManagerRoleLabel(allocation.role ?? allocation.designation);
-              })()
-              ? "Yes"
-              : "No"
-            : row.is_manager,
-        start_date:
-          row.start_date === "—"
-            ? allocation.start_date ?? allocation.startDate ?? "—"
-            : row.start_date,
-        end_date:
-          row.end_date === "—"
-            ? allocation.end_date ?? allocation.endDate ?? "—"
-            : row.end_date,
-      } as Record<string, unknown>;
-    });
-  }
-
-  function managerProjectCode(row: Record<string, unknown>) {
-    const nestedProject = row.project as Record<string, unknown> | undefined;
-    return String(
-      row.project_code ??
-        row.projectCode ??
-        row.project_code_id ??
-        row.projectCodeId ??
-        row.allocated_project ??
-        row.code ??
-        nestedProject?.project_code ??
-        nestedProject?.projectCode ??
-        nestedProject?.code ??
-        row.project_id ??
-        row.projectId ??
-        ""
-    ).trim();
-  }
-
-  function managerProjectName(row: Record<string, unknown>) {
-    const nestedProject = row.project as Record<string, unknown> | undefined;
-    return String(
-      row.project_name ??
-        row.projectName ??
-        row.name ??
-        row.allocated_project_name ??
-        nestedProject?.project_name ??
-        nestedProject?.projectName ??
-        nestedProject?.name ??
-        ""
-    ).trim();
-  }
-
-  function managerTeamEmails(rows: Array<Record<string, unknown>>) {
-    return Array.from(
-      new Set(
-        rows
-          .flatMap((row) => {
-            const direct = String(
-              row.employee_email ?? row.email ?? row.user_email ?? row.userEmail ?? ""
-            )
-              .trim()
-              .toLowerCase();
-            const nestedEmployees = Array.isArray(row.employees)
-              ? (row.employees as Array<Record<string, unknown>>)
-                  .map((emp) =>
-                    String(emp.email ?? emp.user_email ?? emp.userEmail ?? "")
-                      .trim()
-                      .toLowerCase()
-                  )
-                  .filter(Boolean)
-              : [];
-            return [direct, ...nestedEmployees];
-          })
-          .filter(Boolean)
-      )
-    );
-  }
-
-  function managerTeamRowsForProject(
-    rows: Array<Record<string, unknown>>,
-    projectCode: string
-  ) {
-    const normalizedCode = projectCode.trim().toLowerCase();
-    if (!normalizedCode) return [];
-    return rows
-      .filter((row) => managerProjectCode(row).trim().toLowerCase() === normalizedCode)
-      .flatMap((row) => {
-        const nestedEmployees = Array.isArray(row.employees)
-          ? (row.employees as Array<Record<string, unknown>>)
-          : [];
-        const nestedUser =
-          (row.user as Record<string, unknown> | undefined) ??
-          (row.employee as Record<string, unknown> | undefined) ??
-          (row.member as Record<string, unknown> | undefined) ??
-          (row.user_master as Record<string, unknown> | undefined) ??
-          (row.userMaster as Record<string, unknown> | undefined);
-        const projectName = managerProjectName(row);
-        const projectType = String(
-          row.project_type ??
-            row.projectType ??
-            row.type ??
-            (row.project as Record<string, unknown> | undefined)?.project_type ??
-            (row.project as Record<string, unknown> | undefined)?.projectType ??
-            "—"
-        ).trim();
-        const employeeFromRow = String(
-          row.employee_name ??
-            row.employeeName ??
-            row.emp_name ??
-            row.empName ??
-            row.name ??
-            row.user_name ??
-            row.userName ??
-            nestedUser?.name ??
-            nestedUser?.employee_name ??
-            nestedUser?.employeeName ??
-            row.email ??
-            row.user_email ??
-            ""
-        ).trim();
-        const emailFromRow = String(
-          row.email ??
-            row.user_email ??
-            row.userEmail ??
-            row.employee_email ??
-            row.employeeEmail ??
-            row.emp_email ??
-            row.empEmail ??
-            nestedUser?.email ??
-            nestedUser?.user_email ??
-            nestedUser?.userEmail ??
-            ""
-        ).trim();
-        const roleFromRow = String(
-          row.role ??
-            row.designation ??
-            row.employee_role ??
-            row.employeeRole ??
-            nestedUser?.role ??
-            nestedUser?.designation ??
-            "—"
-        ).trim();
-        if (nestedEmployees.length) {
-          return nestedEmployees.map((emp) => ({
-            project_code: managerProjectCode(row) || "—",
-            project_name: projectName || "—",
-            project_type: projectType || "—",
-            employee: String(emp.name ?? emp.employee_name ?? emp.employeeName ?? "—").trim() || "—",
-            email: String(emp.email ?? emp.user_email ?? emp.userEmail ?? "—").trim() || "—",
-            role: String(emp.project_role ?? emp.role ?? emp.designation ?? "—").trim() || "—",
-            allocated_hours: formatAllocatedHoursPercentLabel(
-              emp.allocated_hours ?? emp.allocatedHours ?? row.allocated_hours
-            ),
-            allocation_type: String(emp.allocation_type ?? emp.allocationType ?? row.allocation_type ?? "—").trim(),
-            is_manager: String(emp.is_manager ?? emp.isManager ?? row.is_manager ?? "—").trim(),
-            start_date: String(emp.start_date ?? emp.startDate ?? row.start_date ?? "—").trim(),
-            end_date: String(emp.end_date ?? emp.endDate ?? row.end_date ?? "—").trim(),
-          }));
-        }
-        return [{
-          project_code: managerProjectCode(row) || "—",
-          project_name: projectName || "—",
-          project_type: projectType || "—",
-          employee: employeeFromRow || "—",
-          email: emailFromRow || "—",
-          role: roleFromRow || "—",
-          allocated_hours: formatAllocatedHoursPercentLabel(
-            row.allocated_hours ?? row.allocatedHours ?? row.hours
-          ),
-          allocation_type: String(row.allocation_type ?? row.allocationType ?? "—").trim(),
-          is_manager: String(row.is_manager ?? row.isManager ?? "—").trim(),
-          start_date: String(row.start_date ?? row.startDate ?? "—").trim(),
-          end_date: String(row.end_date ?? row.endDate ?? "—").trim(),
-        }];
-      })
-      .filter((row) => row.employee !== "—" || row.email !== "—");
-  }
-
-  const availableOnboardRoles = bandDeptRoleMap[onboardForm.department] ?? [];
-  const internBandId = useMemo(() => resolveInternBandId(onboardBands), [onboardBands]);
-  useEffect(() => {
-    if (onboardForm.user_type !== "INTERN") return;
-    setOnboardForm((prev) =>
-      prev.band_id === internBandId ? prev : { ...prev, band_id: internBandId }
-    );
-  }, [onboardForm.user_type, internBandId]);
-  const defaultConsultantBandId = useMemo(() => {
-    const first = onboardBands[0];
-    const id = first?.id != null ? Number(first.id) : NaN;
-    return Number.isFinite(id) && id > 0 ? id : 1;
-  }, [onboardBands]);
-  const allocationEmployeesPickerFiltered = useMemo(() => {
-    const q = allocationEmployeePickerQuery.trim().toLowerCase();
-    if (!q) return allocationUsers;
-    return allocationUsers.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        Boolean(u.role && u.role.toLowerCase().includes(q))
-    );
-  }, [allocationUsers, allocationEmployeePickerQuery]);
-  const allocationEmployeeSelectLabel = useMemo(() => {
-    const email = allocationForm.employee_email.trim().toLowerCase();
-    if (!email) return "Select employee";
-    const hit = allocationUsers.find((u) => u.email.toLowerCase() === email);
-    if (!hit) return allocationForm.employee_email.trim();
-    return hit.role
-      ? `${hit.name} | ${hit.role} (${hit.email})`
-      : `${hit.name} (${hit.email})`;
-  }, [allocationUsers, allocationForm.employee_email]);
-  const assignedProjectsWithAllocationPct = useMemo(
-    () =>
-      assignedProjects.map((row) => ({
-        ...row,
-        allocated_hours: formatAllocatedHoursPercentLabel(
-          row.allocated_hours ?? row.allocatedHours ?? row.hours
-        ),
-      })),
-    [assignedProjects]
-  );
-  const profileAssignedProjectsForTable = useMemo(
-    () =>
-      profileAssignedProjects.map((row) => ({
-        ...row,
-        allocated_hours: formatAllocatedHoursPercentLabel(
-          row.allocated_hours ?? row.allocatedHours ?? row.hours
-        ),
-      })),
-    [profileAssignedProjects]
-  );
-  const utilizationBenchRowsWithInvestment = useMemo(() => {
-    const seen = new Set(
-      benchAgingRows.map((r) => String(r.email ?? "").trim().toLowerCase()).filter(Boolean)
-    );
-    const extras: Array<Record<string, unknown>> = [];
-    for (const row of allocations) {
-      if (String(row.billing_status ?? row.billingStatus ?? "").toUpperCase() !== "INVESTMENT") continue;
-      const email = String(
-        row.employee_email ?? row.email ?? row.user_email ?? row.userEmail ?? ""
-      )
-        .trim()
-        .toLowerCase();
-      if (!email || seen.has(email)) continue;
-      seen.add(email);
-      extras.push({
-        emp_id: String(row.emp_id ?? row.employee_id ?? row.employeeId ?? row.id ?? "—"),
-        email,
-        name: String(row.employee_name ?? row.name ?? "—"),
-        department: String(row.department ?? row.role ?? row.designation ?? "—"),
-        bench_days: "Investment allocation",
-      });
-    }
-    return [...benchAgingRows, ...extras];
-  }, [benchAgingRows, allocations]);  useEffect(() => {
-    const code = allocationForm.project_code.trim();
-    if (!code) return;
-    const fromProjects = projects.find(
-      (p) =>
-        String(p.project_code ?? p.projectCode ?? "")
-          .trim()
-          .toLowerCase() === code.toLowerCase()
-    );
-    const fromAllocList = allocationProjects.find((p) => p.code.toLowerCase() === code.toLowerCase());
-    const pt = String(
-      fromProjects?.project_type ??
-        fromProjects?.projectType ??
-        fromAllocList?.project_type ??
-        ""
-    ).toUpperCase();
-    if (pt === "PRODUCT") {
-      setAllocationForm((prev) =>
-        prev.billing_status === "INVESTMENT" ? prev : { ...prev, billing_status: "INVESTMENT" }
-      );
-    }
-  }, [allocationForm.project_code, projects, allocationProjects]);
-  useEffect(() => {
-    if (!allocationEmployeePickerOpen) return;
-    const onPointerDown = (e: MouseEvent | PointerEvent) => {
-      const root = allocationEmployeeComboboxRef.current;
-      if (root && !root.contains(e.target as Node)) {
-        setAllocationEmployeePickerOpen(false);
-        setAllocationEmployeePickerQuery("");
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [allocationEmployeePickerOpen]);
-  useEffect(() => {
-    const flex = designationAllowsFlexibleHours(allocationForm.role);
-    const hrs = Number(allocationForm.allocated_hours);
-    if (flex) {
-      if (!Number.isFinite(hrs) || hrs < 1 || hrs > 8 || !Number.isInteger(hrs)) {
-        setAllocationForm((p) => ({ ...p, allocated_hours: "8" }));
-      }
-    } else if (hrs !== 4 && hrs !== 8) {
-      setAllocationForm((p) => ({ ...p, allocated_hours: "8" }));
-    }
-  }, [allocationForm.role, allocationForm.allocated_hours]);
-
-  const offboardingNoticeLabel = useMemo(() => {
-    const r = offboardingForm.resignation_date.trim();
-    const l = offboardingForm.last_working_day.trim();
-    if (!r || !l) return null;
-    const a = new Date(r);
-    const b = new Date(l);
-    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) {
-      return "Resignation date must be on or before last working day.";
-    }
-    const days = Math.round((b.getTime() - a.getTime()) / 86400000);
-    return `Notice period (resignation → last working day): ${Math.max(0, days)} calendar day(s).`;
-  }, [offboardingForm.resignation_date, offboardingForm.last_working_day]);
-  const normalizeBandValue = (value: unknown) => {
-    const raw = String(value ?? "").trim();
-    if (!raw) return "";
-    const parsed = Number.parseInt(raw, 10);
-    if (Number.isFinite(parsed)) return String(parsed);
-    const digitMatch = raw.match(/\d+/);
-    return digitMatch?.[0] ?? raw.toUpperCase();
-  };
-  const normalizeRoleToken = (value: unknown) =>
-    String(value ?? "")
-      .trim()
-      .toLowerCase()
-      .replace(/^role_/, "")
-      .replace(/_/g, " ");
-  const pickBandFromRecord = (record: Record<string, unknown>) => {
-    const nestedBand = record.band_master as Record<string, unknown> | undefined;
-    const nestedBandAlt = record.bandMaster as Record<string, unknown> | undefined;
-    return normalizeBandValue(
-      record.band_id ??
-        record.bandId ??
-        record.band ??
-        record.band_name ??
-        record.bandName ??
-        nestedBand?.band_id ??
-        nestedBand?.band ??
-        nestedBandAlt?.band_id ??
-        nestedBandAlt?.band
-    );
-  };
-  const pickDesignationFromRecord = (record: Record<string, unknown>) =>
-    String(
-      record.designation ??
-        record.designation_name ??
-        record.designationName ??
-        ""
-    )
-      .trim()
-      .toLowerCase();
-  const pickRoleTokensFromRecord = (record: Record<string, unknown>) =>
-    new Set(
-      [
-        record.role,
-        record.user_role,
-        record.userRole,
-        record.role_name,
-        record.roleName,
-      ]
-        .map(normalizeRoleToken)
-        .filter(Boolean)
-    );
-  const userBandId = useMemo(() => {
-    return normalizeBandValue(
-      employeeProfile?.band_id ??
-        employeeProfile?.bandId ??
-        employeeProfile?.band ??
-        (employeeProfile?.band_master as Record<string, unknown> | undefined)?.band_id ??
-        (employeeProfile?.bandMaster as Record<string, unknown> | undefined)?.band_id
-    );
-  }, [employeeProfile]);
-  const userDesignation = useMemo(
-    () =>
-      String(
-        employeeProfile?.designation ??
-          employeeProfile?.designation_name ??
-          employeeProfile?.designationName ??
-          employeeProfile?.role ??
-          ""
-      )
-        .trim()
-        .toLowerCase(),
-    [employeeProfile]
-  );
-  const userRoleTokens = useMemo(() => {
-    const roleFromProfile = String(employeeProfile?.role ?? "").trim();
-    const roleNameFromProfile = String(employeeProfile?.role_name ?? employeeProfile?.roleName ?? "").trim();
-    const authRoles = (user?.roles ?? []).map((r) => String(r).trim());
-    return new Set(
-      [roleFromProfile, roleNameFromProfile, ...authRoles]
-        .map(normalizeRoleToken)
-        .filter(Boolean)
-    );
-  }, [employeeProfile, user?.roles]);
-  const canViewAllKpis = useMemo(
-    () => (user?.roles ?? []).some((r) => r === "ROLE_HR" || r === "ROLE_ADMIN"),
-    [user?.roles]
-  );
-  const filteredKpis = useMemo(() => {
-    if (!kpis.length) return [];
-    if (canViewAllKpis) return kpis;
-    const hasBandAwareRows = kpis.some((row) => Boolean(pickBandFromRecord(row)));
-    const hasDesignationAwareRows = kpis.some((row) => Boolean(pickDesignationFromRecord(row)));
-    const hasRoleAwareRows = kpis.some((row) => pickRoleTokensFromRecord(row).size > 0);
-
-    if (hasBandAwareRows && !userBandId) return [];
-    if (hasDesignationAwareRows && !userDesignation) return [];
-    if (hasRoleAwareRows && userRoleTokens.size === 0) return [];
-
-    return kpis.filter((row) => {
-      const normalizedBand = pickBandFromRecord(row);
-      const rowDesignation = pickDesignationFromRecord(row);
-      const rowRoleTokens = pickRoleTokensFromRecord(row);
-
-      const bandMatches = !hasBandAwareRows || normalizedBand === userBandId;
-      const designationMatches =
-        !hasDesignationAwareRows ||
-        rowDesignation === userDesignation ||
-        rowDesignation.includes(userDesignation) ||
-        userDesignation.includes(rowDesignation);
-      const roleMatches =
-        !hasRoleAwareRows ||
-        Array.from(rowRoleTokens).some((token) => userRoleTokens.has(token));
-
-      return Boolean(bandMatches && designationMatches && roleMatches);
-    });
-  }, [kpis, canViewAllKpis, userBandId, userDesignation, userRoleTokens]);
-  const loadTimelogsForCurrentRole = useCallback(async function loadTimelogsForCurrentRole(
-    targetEmployeeEmail?: string
-  ) {
-    const parseManagerFlag = (value: unknown): boolean => {
-      if (typeof value === "boolean") return value;
-      if (typeof value === "number") return value === 1;
-      const normalized = String(value ?? "").trim().toLowerCase();
-      if (!normalized) return false;
-      if (["true", "yes", "y", "1", "manager"].includes(normalized)) return true;
-      if (["false", "no", "n", "0"].includes(normalized)) return false;
-      return false;
-    };
-
-    let timelogRows: Array<Record<string, unknown>> = [];
-    if (hasHrAccess) {
-      const normalizedTarget = String(targetEmployeeEmail ?? "")
-        .trim()
-        .toLowerCase();
-      if (normalizedTarget) {
-        try {
-          const focusedRes = await hrmsService.getTimelogs({
-            page: "0",
-            size: "200",
-            view: "ALL",
-            employee_email: normalizedTarget,
-            employeeEmail: normalizedTarget,
-          } as Record<string, string>);
-          const focusedRows = toPagedRows((focusedRes as { data?: unknown }).data ?? focusedRes).filter((row) => {
-            const email = String(
-              row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-            )
-              .trim()
-              .toLowerCase();
-            return email === normalizedTarget;
-          });
-          if (focusedRows.length) {
-            setTimelogs(focusedRows);
-            return focusedRows;
-          }
-        } catch {
-          /* fall through to org-wide load */
-        }
-      }
-      try {
-        const hrView = await hrmsService.getTimelogs({ page: "0", size: "200", view: "ALL" });
-        timelogRows = toPagedRows((hrView as { data?: unknown }).data ?? hrView);
-      } catch {
-        timelogRows = [];
-      }
-    }
-    if (!timelogRows.length) {
-      const fallback = await hrmsService.getTimelogs({ page: "0", size: "200" });
-      timelogRows = toPagedRows((fallback as { data?: unknown }).data ?? fallback);
-    }
-
-    if (!hasHrAccess) {
-      if (hasManagerAccess) {
-        let teamRows: Array<Record<string, unknown>> = [];
-        try {
-          const loaded = await loadManagerData();
-          teamRows = loaded.detailRows;
-        } catch {
-          teamRows = [];
-        }
-        const teamEmailToName: Record<string, string> = {};
-        for (const row of teamRows) {
-          const directEmail = String(
-            row.employee_email ?? row.email ?? row.user_email ?? row.userEmail ?? ""
-          )
-            .trim()
-            .toLowerCase();
-          const directName = String(
-            row.employee_name ?? row.employeeName ?? row.name ?? row.user_name ?? row.userName ?? ""
-          ).trim();
-          if (directEmail && directName) teamEmailToName[directEmail] = directName;
-          const nestedEmployees = Array.isArray(row.employees)
-            ? (row.employees as Array<Record<string, unknown>>)
-            : [];
-          for (const emp of nestedEmployees) {
-            const email = String(emp.email ?? emp.user_email ?? emp.userEmail ?? "")
-              .trim()
-              .toLowerCase();
-            const name = String(emp.name ?? emp.employee_name ?? emp.employeeName ?? "").trim();
-            if (email && name) teamEmailToName[email] = name;
-          }
-        }
-        const teamEmailSet = new Set(managerTeamEmails(teamRows));
-        if (teamEmailSet.size) {
-          const normalizedTarget = String(targetEmployeeEmail ?? "")
-            .trim()
-            .toLowerCase();
-          if (normalizedTarget && teamEmailSet.has(normalizedTarget)) {
-            const focusedRes = await hrmsService.getTimelogs({
-              page: "0",
-              size: "200",
-              employee_email: normalizedTarget,
-              employeeEmail: normalizedTarget,
-            });
-            const focusedRows = toPagedRows((focusedRes as { data?: unknown }).data ?? focusedRes).filter((row) => {
-              const email = String(
-                row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-              )
-                .trim()
-                .toLowerCase();
-              return email === normalizedTarget;
-            });
-            if (focusedRows.length) {
-              setManagerEmailsForHr([]);
-              setTimelogs(focusedRows);
-              return focusedRows;
-            }
-          }
-
-          // Preferred path: query timelog endpoint by employee email (works in this backend).
-          const directResponses = await Promise.allSettled(
-            Array.from(teamEmailSet).map((email) =>
-              hrmsService.getTimelogs({
-                page: "0",
-                size: "200",
-                view: "ALL",
-                employee_email: email,
-                employeeEmail: email,
-              } as Record<string, string>)
-            )
-          );
-          const directRows = directResponses
-            .filter(
-              (
-                item
-              ): item is PromiseFulfilledResult<ApiEnvelope<PagedData<unknown>>> =>
-                item.status === "fulfilled"
-            )
-            .flatMap((item) => toPagedRows((item.value as { data?: unknown }).data ?? item.value))
-            .filter((row) => {
-              const email = String(
-                row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-              )
-                .trim()
-                .toLowerCase();
-              return Boolean(email) && teamEmailSet.has(email);
-            });
-
-          if (directRows.length) {
-            const dedupedDirectRows = Array.from(
-              new Map(
-                directRows.map((row) => {
-                  const key = String(
-                    row.timelog_id ??
-                      row.timeLogId ??
-                      row.id ??
-                      `${row.employee_email ?? row.email}-${row.project_code}-${row.log_date}-${row.hours}`
-                  );
-                  const email = String(
-                    row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-                  )
-                    .trim()
-                    .toLowerCase();
-                  const resolvedName = String(
-                    row.employee_name ?? row.employeeName ?? row.name ?? (email ? teamEmailToName[email] : "") ?? ""
-                  ).trim();
-                  return [key, { ...row, employee_name: resolvedName || "—" }] as const;
-                })
-              ).values()
-            );
-            setManagerEmailsForHr([]);
-            setTimelogs(dedupedDirectRows);
-            return dedupedDirectRows;
-          }
-
-          const today = new Date();
-          const dates: string[] = [];
-          // Wider fallback window so future planned logs are visible.
-          for (let i = -30; i < 90; i += 1) {
-            const d = new Date(today);
-            d.setDate(today.getDate() - i);
-            dates.push(d.toISOString().slice(0, 10));
-          }
-          const legacyResponses = await Promise.allSettled(
-            Array.from(teamEmailSet).flatMap((email) =>
-              dates.map((logDate) =>
-                apiClient.get(endpoints.timelog.legacyGetByDate(email, logDate), {
-                  query: { page: "0", size: "200" },
-                })
-              )
-            )
-          );
-          const teamTimelogRows = legacyResponses
-            .filter(
-              (
-                item
-              ): item is PromiseFulfilledResult<unknown> => item.status === "fulfilled"
-            )
-            .flatMap((item) => toPagedRows((item.value as { data?: unknown }).data ?? item.value));
-          const merged = [...timelogRows, ...teamTimelogRows];
-          const deduped = Array.from(
-            new Map(
-              merged.map((row) => {
-                const key = String(
-                  row.timelog_id ??
-                    row.timeLogId ??
-                    row.id ??
-                    `${row.employee_email ?? row.email}-${row.project_code}-${row.log_date}-${row.hours}`
-                );
-                const email = String(
-                  row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-                )
-                  .trim()
-                  .toLowerCase();
-                const resolvedName = String(
-                  row.employee_name ?? row.employeeName ?? row.name ?? (email ? teamEmailToName[email] : "") ?? ""
-                ).trim();
-                return [key, { ...row, employee_name: resolvedName || "—" }] as const;
-              })
-            ).values()
-          );
-          setManagerEmailsForHr([]);
-          setTimelogs(deduped);
-          return deduped;
-        }
-      }
-      setManagerEmailsForHr([]);
-      setTimelogs(timelogRows);
-      return timelogRows;
-    }
-
-    let allocationRows: Array<Record<string, unknown>> = [];
-    let onboardRows: Array<Record<string, unknown>> = [];
-    try {
-      const allocRes = await hrmsService.getAllocations({ page: "0", size: "200", view: "ALL" });
-      allocationRows = toPagedRows((allocRes as { data?: unknown }).data ?? allocRes);
-      if (!allocationRows.length) {
-        const allocFallback = await hrmsService.getAllocations({ page: "0", size: "200" });
-        allocationRows = toPagedRows((allocFallback as { data?: unknown }).data ?? allocFallback);
-      }
-    } catch {
-      allocationRows = [];
-    }
-    try {
-      const onboardRes = await hrmsService.getOnboardList({ page: "0", size: "200" });
-      onboardRows = toPagedRows((onboardRes as { data?: unknown }).data ?? onboardRes);
-    } catch {
-      onboardRows = [];
-    }
-
-    const managerEmailSet = new Set<string>();
-    const onboardUserIdToEmail: Record<string, string> = {};
-    const onboardEmailToName: Record<string, string> = {};
-    for (const row of onboardRows) {
-      const uid = String(
-        row.user_id ?? row.userId ?? row.userID ?? row.id ?? row.emp_id ?? ""
-      ).trim();
-      const email = String(row.email ?? row.user_email ?? row.userEmail ?? "")
-        .trim()
-        .toLowerCase();
-      const name = String(row.name ?? "").trim();
-      if (uid && email) onboardUserIdToEmail[uid] = email;
-      if (email && name) onboardEmailToName[email] = name;
-    }
-    for (const row of allocationRows) {
-      const isManager =
-        parseManagerFlag(row.is_manager) ||
-        isManagerRoleLabel(row.role ?? row.designation);
-      if (!isManager) continue;
-      const email = String(
-        row.employee_email ?? row.email ?? row.user_email ?? row.userEmail ?? ""
-      )
-        .trim()
-        .toLowerCase();
-      if (email) {
-        managerEmailSet.add(email);
-        continue;
-      }
-      const uid = String(row.user_id ?? row.userId ?? row.userID ?? row.id ?? "").trim();
-      const mappedEmail = onboardUserIdToEmail[uid];
-      if (mappedEmail) managerEmailSet.add(mappedEmail);
-    }
-    for (const row of onboardRows) {
-      const isManager =
-        isManagerRoleLabel(row.role ?? row.designation ?? row.department ?? row.name);
-      if (!isManager) continue;
-      const email = String(row.email ?? row.user_email ?? row.userEmail ?? "")
-        .trim()
-        .toLowerCase();
-      if (email) managerEmailSet.add(email);
-    }
-
-    // /timelog returns own logs only in many environments; for HR, fallback to
-    // legacy manager-email/date endpoint to collect manager timelogs.
-    if (!timelogRows.length && managerEmailSet.size) {
-      const today = new Date();
-      const dates: string[] = [];
-      // Include recent past plus a small forward window (future-dated entries can exist).
-      for (let i = -3; i < 14; i += 1) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        dates.push(d.toISOString().slice(0, 10));
-      }
-      const legacyResponses = await Promise.allSettled(
-        Array.from(managerEmailSet).flatMap((email) =>
-          dates.map((logDate) =>
-            apiClient.get(endpoints.timelog.legacyGetByDate(email, logDate), {
-              query: { page: "0", size: "200" },
-            })
-          )
-        )
-      );
-      const legacyRows = legacyResponses
-        .filter(
-          (
-            item
-          ): item is PromiseFulfilledResult<unknown> => item.status === "fulfilled"
-        )
-        .flatMap((item) => toPagedRows((item.value as { data?: unknown }).data ?? item.value));
-      if (legacyRows.length) {
-        timelogRows = legacyRows;
-      }
-    }
-    setManagerEmailsForHr(Array.from(managerEmailSet));
-
-    const normalizedRows = timelogRows.map((row) => {
-      const existingManagerFlag = parseManagerFlag(row.is_manager);
-      const email = String(
-        row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-      )
-        .trim()
-        .toLowerCase();
-      const employeeName = String(
-        row.employee_name ??
-          row.employeeName ??
-          row.name ??
-          (email ? onboardEmailToName[email] : "") ??
-          ""
-      ).trim();
-      if (existingManagerFlag) {
-        return {
-          ...row,
-          employee_name: employeeName || "—",
-        };
-      }
-      if (!email || !managerEmailSet.has(email)) {
-        return {
-          ...row,
-          employee_name: employeeName || "—",
-        };
-      }
-      return {
-        ...row,
-        is_manager: true,
-        employee_name: employeeName || "—",
-      };
-    });
-    setTimelogs(normalizedRows);
-    return normalizedRows;
-  }, [hasHrAccess, hasManagerAccess, loadManagerData]);
-  const loadEmployeeRequestsForApprover = useCallback(async () => {
-    const today = new Date();
-    const future = new Date(today);
-    future.setFullYear(future.getFullYear() + 2);
-    const from = employeeRequestFilters.fromDate || `${today.getFullYear()}-01-01`;
-    const to = employeeRequestFilters.toDate || future.toISOString().slice(0, 10);
-    const requestType = employeeRequestFilters.requestType || "ALL";
+  const loadScopeEmployees = useCallback(async (scope: "team" | "org") => {
     let onboardRows: Array<Record<string, unknown>> = [];
     let scopedManagerRows: Array<Record<string, unknown>> = [];
-    if (hasHrAccess) {
+    if (scope === "team" && hasHrAccess) {
       const onboardRes = await hrmsService.getOnboardList({ page: "0", size: "200" });
       onboardRows = toPagedRows(onboardRes.data ?? onboardRes);
-    } else if (hasManagerAccess) {
+    } else if (scope === "team" && hasManagerAccess) {
       if (managerPortfolioRows.length) {
         scopedManagerRows = managerPortfolioRows;
       } else {
@@ -2075,7 +1030,7 @@ export function LeavePageClient() {
         scopedManagerRows = loaded.detailRows;
       }
     }
-    const scopeRows = hasHrAccess ? onboardRows : scopedManagerRows;
+    const scopeRows = scope === "team" && hasHrAccess ? onboardRows : scopedManagerRows;
     const expandedScopeRows = scopeRows.flatMap((row) => {
       const nestedEmployees = Array.isArray(row.employees)
         ? (row.employees as Array<Record<string, unknown>>)
@@ -2111,83 +1066,157 @@ export function LeavePageClient() {
       )
       .filter(Boolean)
       .join(",");
-    const collectedRows: Array<Record<string, unknown>> = [];
-    if (emailCsv) {
-      collectedRows.push(
-        ...(await listScopedUserRequests({
-          fromDate: from,
-          toDate: to,
-          requestType,
-          empEmails: emailCsv,
-        }))
-      );
+    scopeEmployeesRef.current = { idToName, emailToName, userIdToEmail, emailCsv };
+  }, [hasHrAccess, hasManagerAccess, managerPortfolioRows, loadManagerData]);
+
+  const loadEmployeeRequestsForApprover = useCallback(
+    async (
+      scope: "team" | "org" = "team",
+      // Both scopes fetch a single wide page and paginate client-side.
+      _page: number = 0,
+      size: number = 10,
+      skipScopeLoad = false
+    ) => {
+    const selectedFrom = employeeRequestFilters.fromDate.trim();
+    const selectedTo = employeeRequestFilters.toDate.trim();
+    const fallbackRange = unfilteredLeaveRequestRange();
+    const hasDateFilter = Boolean(selectedFrom && selectedTo);
+    const from = hasDateFilter ? selectedFrom : fallbackRange.fromDate;
+    const to = hasDateFilter ? selectedTo : fallbackRange.toDate;
+    const requestType = employeeRequestFilters.requestType || "ALL";
+    const isCompOffEarnFilter =
+      normalizeCompOffRequestType(requestType) === "COMP_OFF_EARN";
+
+    if (!skipScopeLoad) {
+      await loadScopeEmployees(scope);
     }
-    if (hasHrAccess) {
-      collectedRows.push(
-        ...(await listScopedUserRequests({
+    const { idToName, emailToName, userIdToEmail } = scopeEmployeesRef.current;
+
+    let rows: Array<Record<string, unknown>> = [];
+    let totalPages = 1;
+    let totalElements = 0;
+    let truncated = false;
+
+    // Earn requests are not listed on /userRequest (API returns 400). Use /comp-off/earn.
+    if (isCompOffEarnFilter) {
+      const managerOnly =
+        !hasHrAccess && (hasManagerAccess || hasDmAccess || hasAmAccess || hasPrimaryLeaveInbox);
+      try {
+        const earnRes = await compOffService.listEarnRequests({
           fromDate: from,
           toDate: to,
-          requestType,
-        }))
+          page: 0,
+          size: Math.max(size, 200),
+          managerOnly: scope === "team" ? managerOnly : false,
+        });
+        rows = compOffService.parseRequestRows(earnRes).map(mapEarnListRow);
+      } catch {
+        rows = [];
+      }
+      rows = applyListSort(rows, "created_desc", LEAVE_REQUEST_SORT_OPTIONS);
+      totalElements = rows.length;
+      totalPages = Math.max(1, Math.ceil(totalElements / Math.max(size, 1)) || 1);
+    } else if (scope === "team") {
+      const normalizedType = String(requestType || "ALL").trim().toUpperCase();
+      const requestRowKey = (row: Record<string, unknown>) =>
+        String(
+          row.user_request_id ??
+            row.userRequestId ??
+            row.request_id ??
+            row.requestId ??
+            row.id ??
+            Math.random()
+        );
+
+      // For HR, "Team Requests" is the unallocated / talent-pool side of the split
+      // (hrTeamScope). For a manager/DM without HR access it is their *entire*
+      // assigned inbox — a request routed to them must show here whether or not the
+      // employee is allocated to a client project — so no scope flag is sent and the
+      // backend returns the full manager scope.
+      const teamUsesHrScope = hasHrAccess;
+      const teamTypes =
+        normalizedType === "ALL"
+          ? (["LEAVE", "OPTIONAL", "WFH", "COMP_OFF", "WFH_EXCEPTION"] as const)
+          : ([normalizedType] as const);
+      const results = await Promise.all(
+        teamTypes.map((type) =>
+          fetchAllScopedUserRequests({
+            fromDate: from,
+            toDate: to,
+            requestType: type,
+            hrTeamScope: teamUsesHrScope,
+          })
+        )
       );
-    } else if (hasDmAccess) {
-      collectedRows.push(
-        ...(await listScopedUserRequests({
-          fromDate: from,
-          toDate: to,
-          requestType,
-        }))
-      );
-    }
-    let rows = collectedRows;
-    rows = Array.from(
-      new Map(
-        rows.map((row) => {
-          const key = String(
-            row.user_request_id ?? row.userRequestId ?? row.request_id ?? row.requestId ?? row.id ?? Math.random()
-          );
-          return [key, row] as const;
-        })
-      ).values()
-    );
-    const unresolvedEmails = [
-      ...new Set(
-        rows
-          .map((row) =>
-            String(
-              row.emp_email ??
-                row.empEmail ??
-                row.email ??
-                row.user_email ??
-                row.userEmail ??
-                row.employee_email ??
-                row.employeeEmail ??
-                ""
-            )
-              .trim()
-              .toLowerCase()
-          )
-          .filter((email) => Boolean(email) && !emailToName[email])
-      ),
-    ];
-    await Promise.all(
-      unresolvedEmails.map(async (email) => {
+      truncated = results.some((result) => result.truncated);
+      const merged = results.flatMap((result) => result.rows);
+      rows = Array.from(new Map(merged.map((row) => [requestRowKey(row), row] as const)).values());
+      rows = filterTeamRequestsForPrimaryManager(rows, {
+        actorEmail: userEmail,
+        hasHrAccess,
+      });
+      rows = applyListSort(rows, "created_desc", LEAVE_REQUEST_SORT_OPTIONS);
+      totalElements = rows.length;
+      totalPages = Math.max(1, Math.ceil(totalElements / Math.max(size, 1)) || 1);
+
+      if (normalizedType === "ALL" && (hasManagerAccess || hasDmAccess || hasAmAccess || hasPrimaryLeaveInbox)) {
         try {
-          const userRes = await hrmsService.getUser({ email });
-          const payload = ((userRes as { data?: unknown }).data ?? userRes) as
-            | Record<string, unknown>
-            | null;
-          if (!payload || typeof payload !== "object") return;
-          const nested =
-            (payload.user as Record<string, unknown> | undefined)?.name ??
-            (payload.profile as Record<string, unknown> | undefined)?.name;
-          const name = String(payload.name ?? nested ?? "").trim();
-          if (name) emailToName[email] = name;
+          const earnRes = await compOffService.listEarnRequests({
+            fromDate: from,
+            toDate: to,
+            page: 0,
+            size: Math.max(size, 200),
+            managerOnly: true,
+          });
+          const earnRows = compOffService.parseRequestRows(earnRes).map(mapEarnListRow);
+          if (earnRows.length) {
+            const withEarn = [...rows, ...earnRows];
+            rows = Array.from(
+              new Map(withEarn.map((row) => [requestRowKey(row), row] as const)).values()
+            );
+            rows = applyListSort(rows, "created_desc", LEAVE_REQUEST_SORT_OPTIONS);
+            totalElements = rows.length;
+            totalPages = Math.max(1, Math.ceil(totalElements / Math.max(size, 1)) || 1);
+          }
         } catch {
-          /* ignore lookup misses */
+          /* keep leave/WFH rows */
         }
-      })
-    );
+      }
+    } else if (canViewOrgLeaveRequests) {
+      // All Employee Requests: the project-allocated side of the split. Managers see only
+      // the allocated employees whose requests are routed to them; HR sees all of them.
+      const result = await fetchAllScopedUserRequests({
+        fromDate: from,
+        toDate: to,
+        requestType,
+        orgScope: true,
+      });
+      truncated = result.truncated;
+      rows = applyListSort(result.rows, "created_desc", LEAVE_REQUEST_SORT_OPTIONS);
+      totalElements = rows.length;
+      totalPages = Math.max(1, Math.ceil(totalElements / Math.max(size, 1)) || 1);
+    }
+
+    // Rows already carry employee_name; only look up people with no name anywhere, a few at a time (doc 10:
+    // looking up every employee in parallel made All Employee Requests take seconds to appear).
+    const unresolvedEmails = emailsNeedingNameLookup(rows, emailToName);
+    const nameMap = { ...emailToName };
+    await mapWithConcurrency(unresolvedEmails, NAME_LOOKUP_CONCURRENCY, async (email) => {
+      try {
+        const userRes = await hrmsService.getUser({ email });
+        const payload = ((userRes as { data?: unknown }).data ?? userRes) as
+          | Record<string, unknown>
+          | null;
+        if (!payload || typeof payload !== "object") return;
+        const nested =
+          (payload.user as Record<string, unknown> | undefined)?.name ??
+          (payload.profile as Record<string, unknown> | undefined)?.name;
+        const name = String(payload.name ?? nested ?? "").trim();
+        if (name) nameMap[email] = name;
+      } catch {
+        /* ignore lookup misses */
+      }
+    });
     const enriched = rows.map((row) => {
       const email = String(
         row.email ??
@@ -2219,37 +1248,206 @@ export function LeavePageClient() {
       const emailFromUid = uid ? userIdToEmail[uid] ?? "" : "";
       const employee_display =
         nameFromRow ||
-        (email && emailToName[email]) ||
-        (emailFromUid && emailToName[emailFromUid]) ||
+        (email && nameMap[email]) ||
+        (emailFromUid && nameMap[emailFromUid]) ||
         (uid && idToName[uid]) ||
         email ||
         emailFromUid ||
         (uid ? `User #${uid}` : "—");
       return { ...row, employee_display };
     });
-    setEmployeeRequests(enriched);
-  }, [employeeRequestFilters, hasHrAccess, hasManagerAccess, hasDmAccess, managerPortfolioRows, loadManagerData]);  useEffect(() => {
-    if (leaveSubTab !== "team") return;
-    if (!canViewTeamLeave) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          await loadEmployeeRequestsForApprover();
-        } catch {
-          setEmployeeRequests([]);
+    const withDecisions = applyLeaveTeamRequestDecisions(
+      enriched,
+      teamDecisionsRef.current,
+      userEmail
+    );
+    setEmployeeRequests(withDecisions);
+    setTeamTotalPages(totalPages);
+    setTeamTotalElements(totalElements);
+    setTeamRequestsTruncated(truncated);
+    const cacheKey = `${scope}:${employeeRequestFilters.fromDate}:${employeeRequestFilters.toDate}:${employeeRequestFilters.requestType}:0:200`;
+    teamCacheRef.current.set(cacheKey, {
+      rows: withDecisions,
+      totalPages,
+      totalElements,
+      truncated,
+    });
+  },
+    [
+      canViewOrgLeaveRequests,
+      employeeRequestFilters,
+      hasHrAccess,
+      hasManagerAccess,
+      hasDmAccess,
+      hasPrimaryLeaveInbox,
+      loadScopeEmployees,
+      userEmail,
+    ]
+  );
+
+  const showTeamActionsColumn = true;
+  const teamTableColCount = showTeamActionsColumn ? 5 : 4;
+
+  const fetchTeamRequests = useCallback(
+    async (
+      scope: "team" | "org",
+      page: number = 0,
+      size: number = 200,
+      force = false
+    ) => {
+      setTeamRequestsLoading(true);
+      try {
+        const cacheKey = `${scope}:${employeeRequestFilters.fromDate}:${employeeRequestFilters.toDate}:${employeeRequestFilters.requestType}:0:200`;
+        if (!force) {
+          const cached = teamCacheRef.current.get(cacheKey);
+          if (cached) {
+            const withDecisions = applyLeaveTeamRequestDecisions(
+              cached.rows,
+              teamDecisionsRef.current,
+              userEmail
+            );
+            setEmployeeRequests(withDecisions);
+            setTeamTotalPages(cached.totalPages);
+            setTeamTotalElements(cached.totalElements);
+            setTeamRequestsTruncated(Boolean(cached.truncated));
+            return;
+          }
         }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [leaveSubTab, canViewTeamLeave, loadEmployeeRequestsForApprover]);
+        await loadEmployeeRequestsForApprover(scope, page, size);
+      } catch {
+        setEmployeeRequests([]);
+      } finally {
+        setTeamRequestsLoading(false);
+      }
+    },
+    [employeeRequestFilters, loadEmployeeRequestsForApprover, userEmail]
+  );
+
+  const invalidateTeamCache = useCallback(() => {
+    teamCacheRef.current.clear();
+  }, []);
+
+  // Notification deep-link: refetch after filter reset so new inbox rows appear without a manual refresh.
+  useEffect(() => {
+    if (!deepLinkRequestId && !(deepLinkFrom && deepLinkTo)) return;
+    if (!canViewTeamLeave) return;
+    if (leaveSubTab !== "team" && leaveSubTab !== "org") return;
+    if (employeeRequestFilters.fromDate || employeeRequestFilters.toDate) return;
+    if (deepLinkRequestType && employeeRequestFilters.requestType !== deepLinkRequestType) {
+      return;
+    }
+
+    invalidateTeamCache();
+    void fetchTeamRequests(leaveSubTab === "org" ? "org" : "team", 0, 200, true);
+  }, [
+    canViewTeamLeave,
+    deepLinkFrom,
+    deepLinkRequestId,
+    deepLinkRequestType,
+    deepLinkTo,
+    employeeRequestFilters.fromDate,
+    employeeRequestFilters.requestType,
+    employeeRequestFilters.toDate,
+    fetchTeamRequests,
+    invalidateTeamCache,
+    leaveSubTab,
+  ]);
+
+  function applyLocalTeamRequestStatus(
+    requestId: string,
+    status: UserRequestStatusValue,
+    reason?: string
+  ) {
+    teamDecisionsRef.current.set(requestId, { status, reason });
+    setEmployeeRequests((prev) =>
+      applyLeaveTeamRequestDecisions(
+        prev.map((row) => {
+          const rowId = String(
+            row.user_request_id ??
+              row.userRequestId ??
+              row.request_id ??
+              row.requestId ??
+              row.id ??
+              ""
+          ).trim();
+          return rowId === requestId
+            ? patchLeaveTeamRequestStatus(row, status, { reason, actorEmail: userEmail })
+            : row;
+        }),
+        teamDecisionsRef.current,
+        userEmail
+      )
+    );
+  }
+
+  const { stamp: stampDecision, stampOf } = useDecisionStamp();
 
   async function updateEmployeeRequestStatus(
     requestId: string,
     status: UserRequestStatusValue,
-    options?: { reason?: string; requireReasonOnReject?: boolean }
+    options?: { reason?: string; requireReasonOnReject?: boolean; requestType?: unknown }
   ) {
-    const res = await updateUserRequestStatus(Number(requestId), status, options);
+    const isEarn = isCompOffEarnRequestType(options?.requestType);
+
+    // The request is no longer actionable on the server — another reviewer already
+    // decided it, or the employee deleted it — while this manager's list is stale.
+    // Re-pull the list so the row updates (or drops) and its Approve/Reject buttons
+    // disappear, then re-surface the error so the toast still appears.
+    const refreshOnStaleDecision = async (error: unknown): Promise<never> => {
+      if (
+        isAlreadyDecidedUserRequestError(error) ||
+        isDeletedUserRequestError(error)
+      ) {
+        invalidateTeamCache();
+        invalidateLeaveBalance();
+        await loadEmployeeRequestsForApprover(
+          leaveSubTab === "org" ? "org" : "team",
+          0,
+          200,
+          true
+        );
+      }
+      throw error;
+    };
+
+    if (isEarn) {
+      await compOffService
+        .updateEarnRequestStatus(
+          Number(requestId),
+          status === "REJECTED" ? "REJECTED" : "APPROVED",
+          options?.reason
+        )
+        .catch((error): Promise<never> => refreshOnStaleDecision(error));
+      const reason = options?.reason?.trim();
+      applyLocalTeamRequestStatus(requestId, status, reason);
+      stampDecision(requestId, status);
+      setEmployeeRequests((prev) =>
+        prev.map((row) => {
+          const rowId = String(
+            row.user_request_id ??
+              row.userRequestId ??
+              row.request_id ??
+              row.requestId ??
+              row.id ??
+              ""
+          ).trim();
+          if (rowId !== requestId) return row;
+          return patchLeaveTeamRequestStatus(row, status, { reason, actorEmail: userEmail });
+        })
+      );
+      return;
+    }
+
+    const res = await updateUserRequestStatus(
+      Number(requestId),
+      status,
+      options
+    ).catch((error): Promise<never> => refreshOnStaleDecision(error));
     const updated = extractStatusUpdateData(res);
+    giveFeedback(status === "APPROVED" ? "approve" : "reject");
+    const reason = options?.reason?.trim();
+    applyLocalTeamRequestStatus(requestId, status, reason);
+    stampDecision(requestId, status);
     if (updated) {
       setEmployeeRequests((prev) =>
         prev.map((row) => {
@@ -2261,7 +1459,11 @@ export function LeavePageClient() {
               row.id ??
               ""
           ).trim();
-          return rowId === requestId ? mergeStatusUpdateIntoRow(row, updated) : row;
+          if (rowId !== requestId) return row;
+          return mergeStatusUpdateIntoRow(
+            patchLeaveTeamRequestStatus(row, status, { reason, actorEmail: userEmail }),
+            updated
+          );
         })
       );
     }
@@ -2277,1024 +1479,54 @@ export function LeavePageClient() {
     setRejectReason("");
   }
 
+  /** Approve a team/org request from the request detail dialog. Mirrors the
+   *  inline row Approve handlers (status update + cache refresh). */
+  function approveTeamRequest(requestId: string, requestType: unknown) {
+    return runAction(userRequestActionLabel(requestType, "approve"), async () => {
+      setTeamStatusUpdatingId(requestId);
+      try {
+        await updateEmployeeRequestStatus(requestId, "APPROVED", {
+          requireReasonOnReject: false,
+          requestType,
+        });
+        invalidateTeamCache();
+        invalidateLeaveBalance();
+        void loadEmployeeRequestsForApprover(
+          leaveSubTab === "org" ? "org" : "team",
+          0,
+          200,
+          true
+        );
+      } finally {
+        setTeamStatusUpdatingId(null);
+      }
+    });
+  }
+
   async function confirmRejectRequest() {
     if (!pendingReject) return;
     const reason = rejectReason.trim();
     if (!reason) {
       throw new Error("Reason is required when rejecting a request.");
     }
-    await updateEmployeeRequestStatus(pendingReject.requestId, "REJECTED", {
-      reason,
-      requireReasonOnReject: true,
-    });
-    closeRejectDialog();
-    await loadEmployeeRequestsForApprover();
-  }
-  const loadInviteOnboardingPreview = useCallback(
-    async (range?: { from?: string; to?: string }) => {
-      const from = (range?.from ?? invitedListFromDateRef.current).trim();
-      const to = (range?.to ?? invitedListToDateRef.current).trim();
-      if (!from || !to) {
-        throw new Error("From date and To date are required.");
-      }
-      if (from > to) {
-        throw new Error("From date must be on or before To date.");
-      }
-
-      const res = await hrmsService.getInvitedUsers({
-        fromDate: from,
-        toDate: to,
-        page: "0",
-        size: "200",
-      });
-      const payload = ((res as { data?: unknown }).data ?? res) as Record<string, unknown>;
-      const respFrom = String(payload.from_date ?? "").trim().slice(0, 10);
-      const respTo = String(payload.to_date ?? "").trim().slice(0, 10);
-      const rawRows = toPagedRows(payload.items ?? payload);
-      const filteredRows = filterInvitedRowsByCreatedAtRange(rawRows, from, to);
-      const serverRangeMismatch =
-        Boolean(respFrom && respTo) && (respFrom !== from || respTo !== to);
-      setInvitedApiServerRange(
-        serverRangeMismatch ? { from: respFrom, to: respTo } : null
-      );
-      setInviteOnboardingRows(formatInvitedEmployeeTableRows(filteredRows));
-    },
-    []
-  );
-
-  const loadAllocationsForHr = useCallback(async () => {
-    let rows: Array<Record<string, unknown>> = [];
+    const requestId = pendingReject.requestId;
+    setTeamStatusUpdatingId(requestId);
     try {
-      rows = await hrmsService.fetchAllActiveNonBenchAllocations(200);
-    } catch {
-      rows = [];
+      await updateEmployeeRequestStatus(requestId, "REJECTED", {
+        reason,
+        requireReasonOnReject: true,
+        requestType: pendingReject.requestType,
+      });
+      closeRejectDialog();
+      const scope = leaveSubTab === "org" ? "org" : "team";
+      // Local row is already patched; refresh lists in the background.
+      invalidateTeamCache();
+      invalidateLeaveBalance();
+      void loadEmployeeRequestsForApprover(scope, 0, 200, true);
+    } finally {
+      setTeamStatusUpdatingId(null);
     }
-    if (!rows.length) {
-      const res = await hrmsService.getAllocations({ page: "0", size: "200", view: "ALL" });
-      const primary = (res as { data?: unknown }).data ?? res;
-      rows = toPagedRows(primary);
-      if (!rows.length) {
-        const fallback = await hrmsService.getAllocations({ page: "0", size: "200" });
-        const fbPayload = (fallback as { data?: unknown }).data ?? fallback;
-        rows = toPagedRows(fbPayload);
-      }
-    }
-
-    let onboardUsers: Array<Record<string, unknown>> = [];
-    let projectRows: Array<Record<string, unknown>> = [];
-    await Promise.all([
-      (async () => {
-        try {
-          const onboardRes = await hrmsService.getOnboardList({ page: "0", size: "500" });
-          const onboardPayload = (onboardRes as { data?: unknown }).data ?? onboardRes;
-          onboardUsers = toRows(onboardPayload);
-        } catch {
-          onboardUsers = [];
-        }
-      })(),
-      (async () => {
-        try {
-          projectRows = await loadAllProjectsForHr();
-        } catch {
-          projectRows = [];
-        }
-      })(),
-    ]);
-
-    const userIdToName = buildUserIdToNameMap(onboardUsers);
-    const emailToName = buildEmailToNameMap(onboardUsers);
-    const projectDisplayByCode = buildProjectCodeDisplayMap(projectRows);
-
-    const emailsToResolve = [
-      ...new Set(
-        rows.flatMap((r) => {
-          const em = allocationRowEmail(r);
-          if (!em) return [];
-          const uid = String(r.user_id ?? r.userId ?? r.userID ?? "").trim();
-          if (uid && userIdToName[uid]) return [];
-          if (emailToName[em]) return [];
-          return [em];
-        })
-      ),
-    ];
-
-    await Promise.all(
-      emailsToResolve.map(async (email) => {
-        try {
-          const userRes = await hrmsService.getUser({ email });
-          const raw = (userRes as { data?: unknown })?.data;
-          const payload =
-            raw && typeof raw === "object"
-              ? (raw as Record<string, unknown>)
-              : userRes && typeof userRes === "object"
-                ? (userRes as unknown as Record<string, unknown>)
-                : null;
-          const nested =
-            (payload?.user as Record<string, unknown> | undefined)?.name ??
-            (payload?.profile as Record<string, unknown> | undefined)?.name;
-          const name = String(payload?.name ?? nested ?? "").trim();
-          if (name) emailToName[email] = name;
-        } catch {
-          /* ignore */
-        }
-      })
-    );
-
-    setAllocations(
-      enrichAllocationRowsForDisplay(rows, {
-        userIdToName,
-        emailToName,
-        projectDisplayByCode,
-      })
-    );
-  }, [loadAllProjectsForHr]);
-  useEffect(() => {
-    if (!hasHrAccess) return;
-    if (requiresSelfOnboarding) return;
-    const id = window.setTimeout(() => {
-      void loadAllocationsForHr().catch(() => {
-        setAllocations([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, requiresSelfOnboarding, loadAllocationsForHr]);
-  const filteredProjects = useMemo(() => {
-    const search = projectFilters.search.trim().toLowerCase();
-    return projects.filter((project) => {
-      const typeOk =
-        projectFilters.project_type === "ALL" ||
-        String(project.project_type ?? "").toUpperCase() === projectFilters.project_type;
-      const searchOk =
-        !search ||
-        String(project.project_code ?? "").toLowerCase().includes(search) ||
-        String(project.project_name ?? "").toLowerCase().includes(search);
-      return typeOk && searchOk;
-    });
-  }, [projects, projectFilters]);
-  const normalizedManagerProjects = useMemo(() => {
-    const sourceRows = managerProjects.length ? managerProjects : managerPortfolioRows;
-    return Array.from(
-      new Map(
-        sourceRows
-          .map((row) => {
-            const code = managerProjectCode(row);
-            if (!code) return null;
-            const name = managerProjectName(row) || code;
-            const type = String(row.project_type ?? row.projectType ?? "—").trim();
-            return [code.toLowerCase(), { project_code: code, project_name: name, project_type: type }] as const;
-          })
-          .filter(
-            (value): value is readonly [string, { project_code: string; project_name: string; project_type: string }] =>
-              Boolean(value)
-          )
-      ).values()
-    );
-  }, [managerProjects, managerPortfolioRows]);
-  const managerProjectTeamRows = useMemo(() => {
-    // Source-of-truth for "who is allocated to this project" is allocations.
-    // Some manager endpoints only return the manager row (not full team), so allocations are safer.
-    const source = managerProjectAllocations.length ? managerProjectAllocations : managerPortfolioRows;
-    return managerTeamRowsForProject(source, selectedManagerProjectCode);
-  }, [managerProjectAllocations, managerPortfolioRows, selectedManagerProjectCode]);
-  const managerTeamEmailList = useMemo(
-    () => managerTeamEmails(managerPortfolioRows),
-    [managerPortfolioRows]
-  );
-  const teamTimelogEmployeeOptions = useMemo(() => {
-    if (hasHrAccess && hrTimelogDirectoryEmails.length) return hrTimelogDirectoryEmails;
-    return managerTeamEmailList;
-  }, [hasHrAccess, hrTimelogDirectoryEmails, managerTeamEmailList]);
-  const managerTeamTimelogs = useMemo(() => {
-    const normalizedFilter = teamTimelogEmailFilter.trim().toLowerCase();
-    if (normalizedFilter && normalizedFilter !== "all") {
-      return timelogs.filter((row) => {
-        const email = String(
-          row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-        )
-          .trim()
-          .toLowerCase();
-        return Boolean(email) && email === normalizedFilter;
-      });
-    }
-    if (hasHrAccess) {
-      return timelogs;
-    }
-    if (!managerTeamEmailList.length) return timelogs;
-    const teamEmailSet = new Set(managerTeamEmailList);
-    return timelogs.filter((row) => {
-      const email = String(
-        row.employee_email ?? row.user_email ?? row.userEmail ?? row.email ?? ""
-      )
-        .trim()
-        .toLowerCase();
-      return Boolean(email) && teamEmailSet.has(email);
-    });
-  }, [timelogs, managerTeamEmailList, teamTimelogEmailFilter, hasHrAccess]);  useEffect(() => {
-    if (teamTimelogEmailFilter === "ALL") return;
-    const exists = teamTimelogEmployeeOptions.some(
-      (email) => email.toLowerCase() === teamTimelogEmailFilter.trim().toLowerCase()
-    );
-    if (!exists) {
-      setTeamTimelogEmailFilter("ALL");
-    }
-  }, [teamTimelogEmployeeOptions, teamTimelogEmailFilter]);  useEffect(() => {
-    if (timelogSubTab !== "team") return;
-    const selected = teamTimelogEmailFilter.trim();
-    if (!selected || selected.toUpperCase() === "ALL") return;
-    void loadTimelogsForCurrentRole(selected).catch(() => {
-      /* ignore focused refresh errors */
-    });
-  }, [timelogSubTab, teamTimelogEmailFilter, loadTimelogsForCurrentRole]);
-  // (learning loaders moved above useEffects to avoid TDZ)
-  const loadWorkforceOverviewReports = useCallback(async () => {
-    const params = {
-      page: 0,
-      size: 10,
-      search: undefined,
-    };
-    const [headcountRes, billingRes, expRes] = await Promise.all([
-      hrmsService.getWorkforceHeadcountDistribution(params),
-      hrmsService.getWorkforceRoleBilling(params),
-      hrmsService.getWorkforceExperienceBands(params),
-    ]);
-    const headcountPayload = ((headcountRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const billingPayload = ((billingRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const expPayload = ((expRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    setHeadcountBreakdown(
-      toRows(headcountPayload.data ?? (headcountPayload as { data?: unknown }).data).map((row) => ({
-        ...row,
-        billing_type: row.billing_type ?? row.billingType ?? row.department_type ?? row.departmentType ?? "—",
-      }))
-    );
-    setRoleBillingRows(toRows(billingPayload.data ?? (billingPayload as { data?: unknown }).data));
-    setExperienceBandRows(toRows(expPayload.data ?? (expPayload as { data?: unknown }).data));
-  }, []);
-  const loadUtilizationReports = useCallback(async () => {
-    const parsedPage = Number.parseInt(utilizationFilters.page, 10);
-    const parsedSize = Number.parseInt(utilizationFilters.size, 10);
-    const params = {
-      page: Number.isFinite(parsedPage) && parsedPage >= 0 ? parsedPage : 0,
-      size: Number.isFinite(parsedSize) && parsedSize > 0 ? Math.min(parsedSize, 500) : 10,
-      search: utilizationFilters.search.trim() || undefined,
-      as_of: utilizationFilters.as_of.trim() || undefined,
-    };
-    const [utilizationRes, benchRes] = await Promise.all([
-      hrmsService.getUtilizationByDepartment(params),
-      hrmsService.getBenchAging(params),
-    ]);
-    const utilizationPayload = ((utilizationRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const benchPayload = ((benchRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    setUtilizationByDepartmentRows(toRows(utilizationPayload.data ?? (utilizationPayload as { data?: unknown }).data));
-    setBenchAgingRows(toRows(benchPayload.data ?? (benchPayload as { data?: unknown }).data));
-  }, [utilizationFilters.as_of, utilizationFilters.page, utilizationFilters.search, utilizationFilters.size]);
-  const loadAttritionReports = useCallback(async () => {
-    const parsedFy = Number.parseInt(attritionFyStartYear, 10);
-    const fy_start_year =
-      Number.isFinite(parsedFy) && parsedFy >= 2000 && parsedFy <= 2100 ? parsedFy : new Date().getFullYear();
-    const params = { fy_start_year };
-    const [overallRes, viRes, roleRes, managerRes, skillRes, regrettedRes, tenureRes] = await Promise.all([
-      hrmsService.getAttritionOverallPercent(params),
-      hrmsService.getAttritionVoluntaryInvoluntary(params),
-      hrmsService.getAttritionRoleWise(params),
-      hrmsService.getAttritionManagerWise(params),
-      hrmsService.getAttritionCriticalSkill(params),
-      hrmsService.getAttritionRegretted(params),
-      hrmsService.getAttritionAverageTenure(params),
-    ]);
-    const overallPayload = ((overallRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const viPayload = ((viRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const rolePayload = ((roleRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const managerPayload = ((managerRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const skillPayload = ((skillRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const regrettedPayload = ((regrettedRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const tenurePayload = ((tenureRes as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-
-    setAttritionOverallRows([{
-      fy_start_year: overallPayload.fy_start_year ?? fy_start_year,
-      fy_april_start: overallPayload.fy_april_start ?? "—",
-      fy_march_end: overallPayload.fy_march_end ?? "—",
-      number_of_exits: overallPayload.number_of_exits ?? 0,
-      attrition_percent: overallPayload.attrition_percent ?? 0,
-    }]);
-    setAttritionVoluntaryRows([{
-      voluntary_count: viPayload.voluntary_count ?? 0,
-      involuntary_count: viPayload.involuntary_count ?? 0,
-      total_count: viPayload.total_count ?? 0,
-    }]);
-    setAttritionRoleWiseRows(toRows(rolePayload.rows ?? rolePayload.data));
-    setAttritionManagerWiseRows(toRows(managerPayload.rows ?? managerPayload.data));
-    setAttritionCriticalSkillRows(toRows(skillPayload.rows ?? skillPayload.data));
-    setAttritionRegrettedRows([{
-      total_regretted_exits: regrettedPayload.total_regretted_exits ?? 0,
-      percent_of_total_attrition: regrettedPayload.percent_of_total_attrition ?? 0,
-    }]);
-    setAttritionAverageTenureBuckets(toRows(tenurePayload.buckets ?? tenurePayload.data));
-    setAttritionAverageTenureSummaryRows([{
-      average_tenure_days: tenurePayload.average_tenure_days ?? 0,
-      tenure_unknown_employees: tenurePayload.tenure_unknown_employees ?? 0,
-    }]);
-  }, [attritionFyStartYear]);
-  const loadSkillInventoryReport = useCallback(async () => {
-    const res = await hrmsService.getSkillInventory({ page: 0, size: 10 });
-    const payload = ((res as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const rows = toRows(payload.data ?? payload).map((row) => {
-      const primarySkillsRaw = row.primary_skills ?? row.primarySkills;
-      const secondarySkillsRaw = row.secondary_skills ?? row.secondarySkills;
-      const certsRaw = row.certifications ?? row.certs;
-      const primarySkills = Array.isArray(primarySkillsRaw)
-        ? primarySkillsRaw.map((item) => String(item ?? "").trim()).filter(Boolean).join(", ")
-        : String(primarySkillsRaw ?? "—").trim() || "—";
-      const secondarySkills = Array.isArray(secondarySkillsRaw)
-        ? secondarySkillsRaw
-            .map((item) => {
-              if (item && typeof item === "object") {
-                const rec = item as Record<string, unknown>;
-                const skill = String(rec.skill ?? rec.name ?? "").trim();
-                const rating = rec.rating ?? rec.level;
-                return skill ? `${skill}${rating !== undefined ? ` (${String(rating)})` : ""}` : "";
-              }
-              return String(item ?? "").trim();
-            })
-            .filter(Boolean)
-            .join(", ")
-        : String(secondarySkillsRaw ?? "—").trim() || "—";
-      const certifications = Array.isArray(certsRaw)
-        ? certsRaw.map((item) => String(item ?? "").trim()).filter(Boolean).join(", ")
-        : String(certsRaw ?? "—").trim() || "—";
-      return {
-        emp_id: row.emp_id ?? row.empId ?? "—",
-        email: row.email ?? "—",
-        name: row.name ?? "—",
-        department: row.department ?? "—",
-        role: row.role ?? row.designation ?? "—",
-        primary_skills: primarySkills || "—",
-        secondary_skills: secondarySkills || "—",
-        certifications: certifications || "—",
-      };
-    });
-    setSkillInventoryRows(rows);
-  }, []);
-  const loadContractDistributionReport = useCallback(async () => {
-    const res = await hrmsService.getContractDistribution({ page: 0, size: 10 });
-    const payload = ((res as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const rows = toRows(payload.data ?? payload).map((row) => ({
-      employment_type: row.employment_type ?? row.employmentType ?? "—",
-      count: row.count ?? 0,
-      workforce_percent: row.workforce_percent ?? row.workforcePercent ?? 0,
-    }));
-    setContractDistributionRows(rows);
-  }, []);
-  const loadBgvDashboardReport = useCallback(async () => {
-    const params = {
-      page: 0,
-      size: 10,
-      search: bgvReportSearch.trim() || undefined,
-      overall_status:
-        bgvReportStatusFilter !== "ALL" ? bgvReportStatusFilter.trim().toUpperCase() : undefined,
-      employment_status:
-        bgvReportEmploymentFilter !== "ALL"
-          ? bgvReportEmploymentFilter.trim().toUpperCase()
-          : undefined,
-      reference_status:
-        bgvReportReferenceFilter !== "ALL"
-          ? bgvReportReferenceFilter.trim().toUpperCase()
-          : undefined,
-    };
-    const res = await hrmsService.getBgvDashboard(params);
-    const payload = ((res as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-    const rows = toRows(payload.data ?? (payload as { data?: unknown }).data).map((row) => ({
-      employee: row.employee ?? row.name ?? "—",
-      role: row.role ?? "—",
-      consent: row.consent ?? false,
-      identity: row.identity ?? "—",
-      employment: row.employment ?? "—",
-      overall_status: row.overall_status ?? "—",
-    }));
-    setBgvDashboardRows(rows);
-  }, [bgvReportEmploymentFilter, bgvReportReferenceFilter, bgvReportSearch, bgvReportStatusFilter]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadWorkforceOverviewReports().catch(() => {
-        setHeadcountBreakdown([]);
-        setRoleBillingRows([]);
-        setExperienceBandRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadWorkforceOverviewReports]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadUtilizationReports().catch(() => {
-        setUtilizationByDepartmentRows([]);
-        setBenchAgingRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadUtilizationReports]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadAttritionReports().catch(() => {
-        setAttritionOverallRows([]);
-        setAttritionVoluntaryRows([]);
-        setAttritionRoleWiseRows([]);
-        setAttritionManagerWiseRows([]);
-        setAttritionCriticalSkillRows([]);
-        setAttritionRegrettedRows([]);
-        setAttritionAverageTenureBuckets([]);
-        setAttritionAverageTenureSummaryRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadAttritionReports]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadSkillInventoryReport().catch(() => {
-        setSkillInventoryRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadSkillInventoryReport]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadContractDistributionReport().catch(() => {
-        setContractDistributionRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadContractDistributionReport]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadBgvDashboardReport().catch(() => {
-        setBgvDashboardRows([]);
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, loadBgvDashboardReport]);  useEffect(() => {
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await hrmsService.getOnboardList({ page: "0", size: "200" });
-          const rows = toPagedRows((res as { data?: unknown }).data ?? res);
-          const users = Array.from(
-            new Map(
-              rows
-                .map((row) => {
-                  const emp_id = String(row.emp_id ?? row.empId ?? "").trim();
-                  if (!emp_id) return null;
-                  const name = String(row.name ?? "—").trim() || "—";
-                  const email = String(row.email ?? "—").trim() || "—";
-                  return [emp_id.toLowerCase(), { emp_id, name, email }] as const;
-                })
-                .filter((entry): entry is readonly [string, { emp_id: string; name: string; email: string }] => Boolean(entry))
-            ).values()
-          ).sort((a, b) => a.emp_id.localeCompare(b.emp_id));
-          setOffboardingUsers(users);
-          const bgvRows = Array.from(
-            new Map(
-              rows
-                .map((row) => {
-                  const emp_id = String(row.emp_id ?? row.empId ?? "").trim();
-                  if (!emp_id) return null;
-                  return [
-                    emp_id.toLowerCase(),
-                    {
-                      emp_id,
-                      name: String(row.name ?? "—").trim() || "—",
-                      email: String(row.email ?? "—").trim() || "—",
-                      role: String(row.role ?? row.designation ?? row.band_role ?? "—").trim() || "—",
-                      level: String(row.band_name ?? row.band ?? row.band_id ?? "—").trim() || "—",
-                    },
-                  ] as const;
-                })
-                .filter(
-                  (
-                    entry
-                  ): entry is readonly [
-                    string,
-                    { emp_id: string; name: string; email: string; role: string; level: string },
-                  ] => Boolean(entry)
-                )
-            ).values()
-          ).sort((a, b) => a.emp_id.localeCompare(b.emp_id));
-          setBgvUsers(bgvRows);
-
-        } catch {
-          setOffboardingUsers([]);
-          setBgvUsers([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess]);  useEffect(() => {
-    const empId = bgvForm.emp_id.trim();
-    if (!empId) return;
-    const id = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await hrmsService.getBgvRecord(empId);
-          const payload = ((res as { data?: unknown }).data ?? {}) as Record<string, unknown>;
-          const row = ((payload.data ?? payload) ?? {}) as Record<string, unknown>;
-          if (!row || typeof row !== "object") return;
-          setBgvForm((prev) => ({
-            ...prev,
-            consent_form_signed: Boolean(row.consent_form_signed) ? "YES" : "NO",
-            identity: String(row.identity ?? prev.identity ?? "").trim(),
-            employment: String(row.employment_status ?? prev.employment ?? "N/A").trim() || "N/A",
-            reference: String(row.reference_status ?? prev.reference ?? "N/A").trim() || "N/A",
-            mail_id: String(row.mail_id ?? row.mail_id_verified ?? prev.mail_id ?? "").trim(),
-            onboarding_form:
-              String(row.onboarding_form_status ?? prev.onboarding_form ?? "PENDING").trim() || "PENDING",
-            overall_status:
-              String(row.overall_status ?? prev.overall_status ?? "IN_PROGRESS").trim() || "IN_PROGRESS",
-            remarks: String(row.remarks ?? prev.remarks ?? "").trim(),
-          }));
-          setBgvRecords([{
-            id: row.employee_id ?? row.emp_id ?? empId,
-            name: row.name ?? bgvForm.name ?? "—",
-            role: row.role ?? "—",
-            level: row.level ?? "—",
-            consent_form_signed: Boolean(row.consent_form_signed) ? "YES" : "NO",
-            identity: row.identity ?? "—",
-            employment: row.employment_status ?? "—",
-            reference: row.reference_status ?? "—",
-            mail_id: row.mail_id ?? row.mail_id_verified ?? "—",
-            onboarding_form: row.onboarding_form_status ?? "—",
-            overall_status: row.overall_status ?? "—",
-            remarks: row.remarks ?? "",
-          }]);
-        } catch {
-          setBgvRecords([]);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [hasHrAccess, bgvForm.emp_id]);  useEffect(() => {
-    if (!normalizedManagerProjects.length) {
-      setSelectedManagerProjectCode("");
-      return;
-    }
-    const exists = normalizedManagerProjects.some(
-      (row) => String(row.project_code).trim().toLowerCase() === selectedManagerProjectCode.trim().toLowerCase()
-    );
-    if (!exists) {
-      setSelectedManagerProjectCode(String(normalizedManagerProjects[0].project_code ?? ""));
-    }
-  }, [normalizedManagerProjects, selectedManagerProjectCode]);  useEffect(() => {
-    if (!hasHrAccess) return;
-  }, [hasHrAccess]);
-  const renderSelfOnboardingPanel = () => (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-      <h3 className="font-semibold mb-1">Complete Your Onboarding</h3>
-      <p className="text-sm text-wt-text-muted mb-4">
-        Employees must complete onboarding before full portal access. Your legal name and phone here replace what HR
-        entered when you were invited.
-      </p>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <InputField
-          label="Full name (as per ID)"
-          value={selfOnboardForm.full_name}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, full_name: v }))}
-        />
-        <InputField
-          label="Phone number"
-          value={selfOnboardForm.phone_number}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, phone_number: v }))}
-        />
-        <InputField label="Years of Experience" value={selfOnboardForm.yoe} onChange={(v) => setSelfOnboardForm((p) => ({ ...p, yoe: v }))} />
-        <InputField
-          label="Primary Skills (comma separated)"
-          value={selfOnboardForm.primary_skills}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, primary_skills: v }))}
-        />
-        <InputField
-          label="Secondary Skill"
-          value={selfOnboardForm.secondary_skill}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, secondary_skill: v }))}
-        />
-        <SelectField
-          label="Secondary Skill Rating"
-          value={selfOnboardForm.secondary_rating}
-          options={["1", "2", "3", "4", "5"]}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, secondary_rating: v }))}
-        />
-        <SelectField
-          label="Work Location"
-          value={selfOnboardForm.work_location_type}
-          options={["OFFSHORE", "ONSITE", "HYBRID", "REMOTE"]}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, work_location_type: v }))}
-        />
-      </div>
-      <div className="grid sm:grid-cols-2 gap-3 mt-3">
-        <FileField label="Resume" accept=".pdf,.doc,.docx,image/*" onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, resume: file }))} />
-        <FileField label="Profile Photo" accept="image/*" onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, profile_photo: file }))} />
-        <FileField label="Aadhaar" accept=".pdf,image/*" onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, aadhaar: file }))} />
-        <FileField label="PAN Card" accept=".pdf,image/*" onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, pan_card: file }))} />
-      </div>
-      {priorEmploymentDocsRequired ? (
-        <div className="mt-4 rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-          <p className="text-sm font-medium text-wt-text mb-2">Prior employment (YoE &gt; 0)</p>
-          <p className="text-xs text-wt-text-muted mb-3">
-            Relieving letter and a payslip are required when years of experience is greater than zero.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <FileField
-              label="Relieving letter (previous company)"
-              accept=".pdf,image/*"
-              onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, reliving_letter: file }))}
-            />
-            <FileField
-              label="Upload last 3 months's payslip"
-              accept=".pdf,image/*"
-              onPick={(file) => setSelfOnboardFiles((p) => ({ ...p, salary_slips: file }))}
-            />
-          </div>
-        </div>
-      ) : (
-        <p className="mt-3 text-xs text-wt-text-muted">
-          If your years of experience is above zero, add relieving letter and upload last 3 months&apos;s payslip (field appears when YoE &gt; 0).
-        </p>
-      )}
-      <div className="mt-4">
-        <button
-          type="button"
-          className="btn-primary px-3 py-2"
-          onClick={() =>
-            runAction("Submit onboarding", async () => {
-              if (!user?.email) {
-                throw new Error("Unable to resolve logged-in email.");
-              }
-              const legalName = selfOnboardForm.full_name.trim();
-              const phone = selfOnboardForm.phone_number.trim();
-              if (!legalName || !isValidPersonName(legalName)) {
-                throw new Error("Enter your full name as per ID (letters and spaces, 2–120 characters).");
-              }
-              if (!phone || !isValidIndiaMobile(phone)) {
-                throw new Error("Enter a valid Indian mobile number (10 digits, optional +91).");
-              }
-              const fd = new FormData();
-              const primarySkills = selfOnboardForm.primary_skills
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean);
-              if (!primarySkills.length) {
-                throw new Error("Please add at least one primary skill.");
-              }
-              if (!selfOnboardFiles.profile_photo) {
-                throw new Error("Please upload profile photo.");
-              }
-              if (!selfOnboardFiles.aadhaar) {
-                throw new Error("Please upload Aadhaar.");
-              }
-              if (!selfOnboardFiles.pan_card) {
-                throw new Error("Please upload PAN card.");
-              }
-              if (priorEmploymentDocsRequired) {
-                if (!selfOnboardFiles.reliving_letter) {
-                  throw new Error(
-                    "Please upload your relieving letter from the previous company."
-                  );
-                }
-                if (!selfOnboardFiles.salary_slips) {
-                  throw new Error("Please upload a payslip file in the payslip field.");
-                }
-              }
-              if (
-                selfOnboardFiles.profile_photo.type &&
-                !selfOnboardFiles.profile_photo.type.startsWith("image/")
-              ) {
-                throw new Error("Profile photo must be an image file (jpg/png/webp).");
-              }
-              const selectedFiles: Array<[string, File]> = [];
-              for (const [key, val] of Object.entries(selfOnboardFiles)) {
-                if (val) selectedFiles.push([key, val as File]);
-              }
-              for (const [key, file] of selectedFiles) {
-                if (file.size > MAX_ONBOARD_FILE_BYTES) {
-                  throw new Error(
-                    `${key.replaceAll("_", " ")} exceeds 2 MB. Please upload a smaller file.`
-                  );
-                }
-              }
-              const totalBytes = selectedFiles.reduce((sum, [, file]) => sum + file.size, 0);
-              if (totalBytes > MAX_ONBOARD_TOTAL_BYTES) {
-                throw new Error("Total upload size exceeds 6 MB. Compress files and retry.");
-              }
-              const yoeValue = selfOnboardForm.yoe ? Number(selfOnboardForm.yoe) : null;
-              fd.append(
-                "user_data",
-                JSON.stringify({
-                  email: user.email,
-                  name: legalName,
-                  phone_number: phone,
-                  yoe: yoeValue,
-                  experience: yoeValue && yoeValue > 0 ? `${yoeValue} years` : null,
-                  primary_skills: primarySkills,
-                  secondary_skills: selfOnboardForm.secondary_skill
-                    ? [
-                        {
-                          skill: selfOnboardForm.secondary_skill.trim(),
-                          rating: Number(selfOnboardForm.secondary_rating),
-                        },
-                      ]
-                    : [],
-                  work_location_type: selfOnboardForm.work_location_type,
-                })
-              );
-              Object.entries(selfOnboardFiles).forEach(([key, file]) => {
-                if (key === "salary_slips") {
-                  if (file) fd.append("salary_slips[]", file as File);
-                  return;
-                }
-                if (!file) return;
-                fd.append(key, file as File);
-              });
-              await hrmsService.completeMyOnboarding(fd);
-              setSelfOnboardForm({
-                full_name: "",
-                phone_number: "",
-                yoe: "",
-                primary_skills: "",
-                secondary_skill: "",
-                secondary_rating: "3",
-                work_location_type: "OFFSHORE",
-              });
-              setSelfOnboardFiles({
-                resume: null,
-                profile_photo: null,
-                aadhaar: null,
-                pan_card: null,
-                reliving_letter: null,
-                salary_slips: null,
-              });
-              setIsSelfOnboarded(true);
-              await refreshSession();
-              await loadMyProfile();
-              router.replace("/dashboard", { scroll: false });
-              router.replace("/dashboard/overview", { scroll: false });
-            })
-          }
-          disabled={actionLoading}
-        >
-          Submit Onboarding Form
-        </button>
-      </div>
-    </div>
-  );
-
-  const openOwnProfileEditor = () => {
-    const profile = employeeProfile ?? {};
-    const primarySkillsRaw = profile.primary_skills ?? profile.primarySkills ?? [];
-    const primarySkills = Array.isArray(primarySkillsRaw)
-      ? primarySkillsRaw.map((item) => String(item).trim()).filter(Boolean).join(", ")
-      : String(primarySkillsRaw ?? "").trim();
-    const secondarySkillsRaw =
-      (profile.secondary_skills as Array<Record<string, unknown>> | undefined) ??
-      (profile.secondarySkills as Array<Record<string, unknown>> | undefined) ??
-      [];
-    const firstSecondary = Array.isArray(secondarySkillsRaw) ? secondarySkillsRaw[0] : undefined;
-
-    setSelfProfileForm({
-      phone_number: String(profile.phone_number ?? profile.phoneNumber ?? "").trim(),
-      primary_skills: primarySkills,
-      secondary_skill: String(firstSecondary?.skill ?? "").trim(),
-      secondary_rating: String(firstSecondary?.rating ?? "3"),
-      yoe: String(profile.yoe ?? "").trim(),
-    });
-    setSelfProfileEmploymentFiles({
-      reliving_letter: null,
-      salary_slips: null,
-    });
-    setSelfProfilePic(null);
-    setIsEditingOwnProfile(true);
-  };
-
-  const profileAssignedProjectColumns = employeeSelfServeProfile
-    ? ["project_name", "project_code", "role", "allocated_hours", "start_date"]
-    : [
-        "project_name",
-        "project_code",
-        "role",
-        "allocated_hours",
-        "billing_status",
-        "start_date",
-        "end_date",
-      ];
-
-  const renderProfileAssignedProjectsSection = () => (
-    <div className="mt-8 border-t border-wt-border pt-6">
-      <h4 className="text-sm font-semibold mb-3">Assigned Projects</h4>
-      {profileAssignedProjectsLoading ? (
-        <SectionLoading label="Loading assigned projects…" />
-      ) : (
-        <DataTable
-          columns={profileAssignedProjectColumns}
-          rows={profileAssignedProjectsForTable}
-          emptyLabel="No projects assigned."
-          compact
-        />
-      )}
-    </div>
-  );
-
-  const renderProfileDetailsGrid = () => (
-    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6 text-sm">
-      <ProfileField label="Name" value={employeeProfile?.name ?? user?.name} />
-      <ProfileField label="Email" value={employeeProfile?.email ?? user?.email} />
-      <ProfileField label="Status" value={employeeProfile?.status ?? user?.status} />
-      <ProfileField label="Phone Number" value={employeeProfile?.phone_number ?? employeeProfile?.phoneNumber} />
-      <ProfileField
-        label="Primary Skills"
-        value={
-          Array.isArray(employeeProfile?.primary_skills)
-            ? (employeeProfile?.primary_skills as Array<unknown>).map((s) => String(s)).join(", ")
-            : employeeProfile?.primary_skills
-        }
-      />
-      <ProfileField
-        label="Secondary Skills"
-        value={formatSecondarySkillsForProfile(employeeProfile)}
-        fullWidth
-      />
-      <ProfileField label="Years of Experience" value={employeeProfile?.yoe} />
-    </dl>
-  );
-
-  const renderMyProfileViewPanel = () => (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-7 md:p-8">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-5">
-          <ProfilePhotoAvatar profile={employeeProfile} fallbackName={user?.name} />
-          <div className="min-w-0">
-            <h3 className="text-lg font-semibold mb-1">My Profile</h3>
-            <p className="text-sm text-wt-text-muted">Review your profile details before editing.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2.5"
-          onClick={openOwnProfileEditor}
-          disabled={actionLoading}
-        >
-          Edit Profile
-        </button>
-      </div>
-      {renderProfileDetailsGrid()}
-      {renderProfileAssignedProjectsSection()}
-    </div>
-  );
-
-  const renderEditMyProfilePanel = () => (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-7 md:p-8">
-      <h3 className="font-semibold mb-1">Edit My Profile</h3>
-      <p className="text-sm text-wt-text-muted mb-4">You are onboarded. Update your profile details anytime.</p>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <InputField label="Phone Number" value={selfProfileForm.phone_number} onChange={(v) => setSelfProfileForm((p) => ({ ...p, phone_number: v }))} />
-        <InputField label="Primary Skills (comma separated)" value={selfProfileForm.primary_skills} onChange={(v) => setSelfProfileForm((p) => ({ ...p, primary_skills: v }))} />
-        <InputField label="Secondary Skill" value={selfProfileForm.secondary_skill} onChange={(v) => setSelfProfileForm((p) => ({ ...p, secondary_skill: v }))} />
-        <SelectField label="Secondary Skill Rating" value={selfProfileForm.secondary_rating} options={["1", "2", "3", "4", "5"]} onChange={(v) => setSelfProfileForm((p) => ({ ...p, secondary_rating: v }))} />
-        <InputField label="Years of Experience" value={selfProfileForm.yoe} onChange={(v) => setSelfProfileForm((p) => ({ ...p, yoe: v }))} />
-      </div>
-      {priorEmploymentDocsForProfile ? (
-        <div className="mt-4 rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-          <p className="text-sm font-medium text-wt-text mb-2">Prior employment (YoE &gt; 0)</p>
-          <p className="text-xs text-wt-text-muted mb-3">
-            Relieving letter and a payslip are required when years of experience is greater than zero.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <FileField
-              label="Relieving letter (previous company)"
-              accept=".pdf,image/*"
-              onPick={(file) => setSelfProfileEmploymentFiles((p) => ({ ...p, reliving_letter: file }))}
-            />
-            <FileField
-              label="Upload last 3 months's payslip"
-              accept=".pdf,image/*"
-              onPick={(file) =>
-                setSelfProfileEmploymentFiles((p) => ({ ...p, salary_slips: file }))
-              }
-            />
-          </div>
-        </div>
-      ) : (
-        <p className="mt-3 text-xs text-wt-text-muted">
-          If your years of experience is above zero, add relieving letter and upload last 3 months&apos;s payslip (field appears when YoE &gt; 0).
-        </p>
-      )}
-      <div className="mt-3">
-        <FileField label="Profile Picture (optional)" accept="image/*" onPick={setSelfProfilePic} />
-      </div>
-      <div className="mt-4">
-        <button
-          type="button"
-          className="btn-primary px-3 py-2"
-          onClick={() =>
-            runAction("Update my profile", async () => {
-              const primarySkills = selfProfileForm.primary_skills
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean);
-              if (priorEmploymentDocsForProfile) {
-                if (!selfProfileEmploymentFiles.reliving_letter) {
-                  throw new Error(
-                    "Please upload your relieving letter from the previous company."
-                  );
-                }
-                if (!selfProfileEmploymentFiles.salary_slips) {
-                  throw new Error("Please upload a payslip file in the payslip field.");
-                }
-              }
-              const employmentFilesFlat: Array<[string, File]> = [];
-              if (selfProfileEmploymentFiles.reliving_letter) {
-                employmentFilesFlat.push([
-                  "reliving letter",
-                  selfProfileEmploymentFiles.reliving_letter,
-                ]);
-              }
-              if (selfProfileEmploymentFiles.salary_slips) {
-                employmentFilesFlat.push([
-                  "payslip",
-                  selfProfileEmploymentFiles.salary_slips,
-                ]);
-              }
-              const profilePicFiles: Array<[string, File]> = selfProfilePic
-                ? [["profilePic", selfProfilePic]]
-                : [];
-              for (const [, file] of [...employmentFilesFlat, ...profilePicFiles]) {
-                if (file.size > MAX_ONBOARD_FILE_BYTES) {
-                  throw new Error("A selected file exceeds 2 MB. Please upload a smaller file.");
-                }
-              }
-              const totalBytes =
-                employmentFilesFlat.reduce((sum, [, f]) => sum + f.size, 0) +
-                (selfProfilePic?.size ?? 0);
-              if (totalBytes > MAX_ONBOARD_TOTAL_BYTES) {
-                throw new Error(
-                  "Total upload size exceeds 6 MB. Compress files and retry."
-                );
-              }
-              if (
-                selfProfilePic &&
-                selfProfilePic.type &&
-                !selfProfilePic.type.startsWith("image/")
-              ) {
-                throw new Error("Profile picture must be an image file (jpg/png/webp).");
-              }
-              const fd = new FormData();
-              const yoeValue = selfProfileForm.yoe ? Number(selfProfileForm.yoe) : null;
-              fd.append(
-                "body",
-                JSON.stringify({
-                  phone_number: selfProfileForm.phone_number || null,
-                  primary_skills: primarySkills.length ? primarySkills : null,
-                  secondary_skills: selfProfileForm.secondary_skill
-                    ? [
-                        {
-                          skill: selfProfileForm.secondary_skill.trim(),
-                          rating: Number(selfProfileForm.secondary_rating),
-                        },
-                      ]
-                    : [],
-                  experience: yoeValue && yoeValue > 0 ? `${yoeValue} years` : null,
-                  yoe: yoeValue,
-                })
-              );
-              if (selfProfilePic) {
-                fd.append("profilePic", selfProfilePic);
-              }
-              if (selfProfileEmploymentFiles.reliving_letter) {
-                fd.append("reliving_letter", selfProfileEmploymentFiles.reliving_letter);
-              }
-              if (selfProfileEmploymentFiles.salary_slips) {
-                fd.append("salary_slips[]", selfProfileEmploymentFiles.salary_slips);
-              }
-              await hrmsService.updateMyProfile(fd);
-              setSelfProfileForm({
-                phone_number: "",
-                primary_skills: "",
-                secondary_skill: "",
-                secondary_rating: "3",
-                yoe: "",
-              });
-              setSelfProfileEmploymentFiles({
-                reliving_letter: null,
-                salary_slips: null,
-              });
-              setSelfProfilePic(null);
-              setIsEditingOwnProfile(false);
-              await loadMyProfile();
-            })
-          }
-          disabled={actionLoading}
-        >
-          Save Profile Changes
-        </button>
-        <button
-          type="button"
-          className="btn-ghost ml-2 px-3 py-2"
-          onClick={() => setIsEditingOwnProfile(false)}
-          disabled={actionLoading}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-
-
+  }
   const filteredMyLeaveRequests = useMemo(
     () =>
       myLeaveRequests
@@ -3308,26 +1540,51 @@ export function LeavePageClient() {
 
   const filteredLeaveTabRequests = useMemo(
     () =>
-      filteredMyLeaveRequests.filter(
-        (row) => normalizeUserRequestType(row.request_type ?? row.requestType) !== "WFH"
-      ),
+      filteredMyLeaveRequests.filter((row) => {
+        const t = normalizeUserRequestType(row.request_type ?? row.requestType);
+        // Leave Request page: leave / optional / comp-off only (WFH has its own tab).
+        return t === "LEAVE" || t === "OPTIONAL" || t === "COMP_OFF";
+      }),
     [filteredMyLeaveRequests]
   );
+
+  /** The request just sent, on its way from the form to "My requests". */
+  const requestSend = useRequestSend(filteredLeaveTabRequests, true);
 
   const filteredWfhTabRequests = useMemo(
     () =>
       myLeaveRequests
         .filter(
-          (row) => normalizeUserRequestType(row.request_type ?? row.requestType) === "WFH"
+          (row) => {
+            const t = normalizeUserRequestType(row.request_type ?? row.requestType);
+            return t === "WFH" || t === "WFH_EXCEPTION";
+          }
         )
         .filter((row) => leaveRequestMatchesSearch(row, myLeaveSearch)),
     [myLeaveRequests, myLeaveSearch]
   );
 
-  const filteredEmployeeRequests = useMemo(
-    () => employeeRequests.filter((row) => leaveRequestMatchesSearch(row, teamLeaveSearch)),
-    [employeeRequests, teamLeaveSearch]
-  );
+  const filteredEmployeeRequests = useMemo(() => {
+    const matched = employeeRequests.filter((row) =>
+      leaveRequestMatchesSearch(row, teamLeaveSearch)
+    );
+    const selected = String(employeeRequestFilters.requestType || "ALL")
+      .trim()
+      .toUpperCase();
+    if (selected === "ALL") return matched;
+    // The Request Type filter used to be enforced *only* by the fetch, so
+    // whatever `employeeRequests` happened to hold was rendered verbatim. The
+    // filter change is debounced by 400ms and the refetch itself is async, so
+    // between picking "Comp Off Credit" and the earn rows arriving the table
+    // kept showing the previous Leave / Optional Leave rows — and a cached
+    // scope read or an out-of-order response could leave them there for good
+    // (BUG_ID_317). Filtering the rendered rows by the selected type as well
+    // makes the table structurally incapable of showing a type the filter
+    // excludes, whatever the request timing.
+    return matched.filter(
+      (row) => normalizeUserRequestType(row.request_type ?? row.requestType) === selected
+    );
+  }, [employeeRequests, teamLeaveSearch, employeeRequestFilters.requestType]);
 
   const sortedLeaveTabRequests = useMemo(
     () => applyListSort(filteredLeaveTabRequests, myLeaveSortId, LEAVE_REQUEST_SORT_OPTIONS),
@@ -3347,654 +1604,815 @@ export function LeavePageClient() {
     [filteredEmployeeRequests, teamLeaveSortId]
   );
 
+  // When the notification only carries leave dates (no Request #), resolve the
+  // matching team/self row once data is loaded and highlight it.
+  useEffect(() => {
+    if (deepLinkRequestId || !deepLinkFrom || !deepLinkTo) return;
+    if (highlightRequestId) return;
+    const pools = [
+      ...sortedEmployeeRequests,
+      ...sortedLeaveTabRequests,
+      ...sortedWfhTabRequests,
+    ];
+    const match = pools.find((row) => {
+      const from = String(
+        row.request_from_date ?? row.requestFromDate ?? row.from_date ?? row.fromDate ?? ""
+      ).trim();
+      const to = String(
+        row.request_to_date ?? row.requestToDate ?? row.to_date ?? row.toDate ?? ""
+      ).trim();
+      return from === deepLinkFrom && to === deepLinkTo;
+    });
+    if (!match) return;
+    const id = String(
+      match.user_request_id ??
+        match.userRequestId ??
+        match.request_id ??
+        match.requestId ??
+        match.id ??
+        ""
+    ).trim();
+    if (id) setHighlightRequestId(id);
+  }, [
+    deepLinkFrom,
+    deepLinkRequestId,
+    deepLinkTo,
+    highlightRequestId,
+    sortedEmployeeRequests,
+    sortedLeaveTabRequests,
+    sortedWfhTabRequests,
+  ]);
+
+  useEffect(() => {
+    if (!highlightRequestId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.querySelector(
+        `[data-leave-request-id="${CSS.escape(highlightRequestId)}"]`
+      );
+      if (el instanceof HTMLElement) {
+        el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [highlightRequestId, sortedEmployeeRequests, sortedLeaveTabRequests, sortedWfhTabRequests]);
+
   const myLeavePagination = useClientPagination(activeSelfServeRequests, {
     resetKeys: [myLeaveSortId, myLeaveSearch, leaveSubTab],
   });
 
+  // The highlight jumps run once per highlighted request. They used to run on every page change too, so after arriving
+  // from a notification the pager snapped straight back to the highlighted row's page whenever someone clicked Next.
+  const jumpedToHighlightRef = useRef({ my: "", team: "" });
+
+  // Deep-link / highlight: jump to the page that contains the target request in
+  // the employee's own "My Leave" / "WFH" history. Without this, a notification
+  // (e.g. Leave Approved/Rejected) can point at a row that only exists on a later
+  // page of the client-side pagination, so it never becomes visible.
+  useEffect(() => {
+    if (!highlightRequestId) return;
+    const index = activeSelfServeRequests.findIndex((row) => {
+      const id = String(
+        row.user_request_id ??
+          row.userRequestId ??
+          row.request_id ??
+          row.requestId ??
+          row.id ??
+          ""
+      ).trim();
+      return id === highlightRequestId;
+    });
+    if (index < 0 || jumpedToHighlightRef.current.my === highlightRequestId) return;
+    jumpedToHighlightRef.current.my = highlightRequestId;
+    myLeavePagination.setPage(Math.floor(index / Math.max(myLeavePagination.pageSize, 1)));
+  }, [
+    highlightRequestId,
+    activeSelfServeRequests,
+    myLeavePagination.pageSize,
+    myLeavePagination.setPage,
+  ]);
+
+  // Team/org tables load a merged full list (inbox + portfolio); paginate client-side
+  // so "Rows" (10/25/50/100) actually limits what's rendered.
   const teamLeavePagination = useClientPagination(sortedEmployeeRequests, {
-    resetKeys: [teamLeaveSortId, employeeRequestFilters, teamLeaveSearch],
+    resetKeys: [
+      teamLeaveSortId,
+      teamLeaveSearch,
+      leaveSubTab,
+      employeeRequestFilters.fromDate,
+      employeeRequestFilters.toDate,
+      employeeRequestFilters.requestType,
+    ],
   });
+
+  // Deep-link / highlight: jump to the page that contains the target request.
+  useEffect(() => {
+    if (!highlightRequestId) return;
+    const index = sortedEmployeeRequests.findIndex((row) => {
+      const id = String(
+        row.user_request_id ??
+          row.userRequestId ??
+          row.request_id ??
+          row.requestId ??
+          row.id ??
+          ""
+      ).trim();
+      return id === highlightRequestId;
+    });
+    if (index < 0 || jumpedToHighlightRef.current.team === highlightRequestId) return;
+    jumpedToHighlightRef.current.team = highlightRequestId;
+    teamLeavePagination.setPage(Math.floor(index / Math.max(teamLeavePagination.pageSize, 1)));
+  }, [
+    highlightRequestId,
+    sortedEmployeeRequests,
+    teamLeavePagination.pageSize,
+    teamLeavePagination.setPage,
+  ]);
+
+  // Notification deep-links land on "Team Requests", but a request from a
+  // project-allocated employee only appears under "All Employee Requests" (org).
+  // If the highlighted request isn't in the loaded rows for the current approver
+  // tab, switch to the other one (once) so the manager still reaches it.
+  const deepLinkScopeTriedRef = useRef<{ id: string; tabs: Set<string> }>({
+    id: "",
+    tabs: new Set(),
+  });
+  useEffect(() => {
+    if (!highlightRequestId) return;
+    if (leaveSubTab !== "team" && leaveSubTab !== "org") return;
+    if (teamRequestsLoading) return;
+
+    if (deepLinkScopeTriedRef.current.id !== highlightRequestId) {
+      deepLinkScopeTriedRef.current = { id: highlightRequestId, tabs: new Set() };
+    }
+    deepLinkScopeTriedRef.current.tabs.add(leaveSubTab);
+
+    const found = sortedEmployeeRequests.some((row) => {
+      const id = String(
+        row.user_request_id ??
+          row.userRequestId ??
+          row.request_id ??
+          row.requestId ??
+          row.id ??
+          ""
+      ).trim();
+      return id === highlightRequestId;
+    });
+    if (found) return;
+
+    const otherTab = leaveSubTab === "team" ? "org" : "team";
+    const canViewOther =
+      otherTab === "org" ? canViewOrgLeaveRequests : canViewTeamLeave;
+    if (canViewOther && !deepLinkScopeTriedRef.current.tabs.has(otherTab)) {
+      setLeaveSubTab(otherTab);
+    }
+  }, [
+    highlightRequestId,
+    leaveSubTab,
+    teamRequestsLoading,
+    sortedEmployeeRequests,
+    canViewOrgLeaveRequests,
+    canViewTeamLeave,
+  ]);
+
+  const currentScope = leaveSubTab === "org" ? "org" : "team";
+
+  useEffect(() => {
+    if (!canViewTeamLeave) return;
+    if (leaveSubTab !== "team" && leaveSubTab !== "org") return;
+    const hasDeepLinkTarget = Boolean(
+      deepLinkRequestId || (deepLinkFrom && deepLinkTo)
+    );
+    const cacheKey = `${currentScope}:${employeeRequestFilters.fromDate}:${employeeRequestFilters.toDate}:${employeeRequestFilters.requestType}:0:200`;
+    const cached = teamCacheRef.current.get(cacheKey);
+    if (cached && !hasDeepLinkTarget) {
+      setEmployeeRequests(
+        applyLeaveTeamRequestDecisions(cached.rows, teamDecisionsRef.current, userEmail)
+      );
+      setTeamTotalPages(cached.totalPages);
+      setTeamTotalElements(cached.totalElements);
+    } else {
+      fetchTeamRequests(currentScope, 0, 200, hasDeepLinkTarget);
+    }
+  }, [leaveSubTab]);
+
+  const filterTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!canViewTeamLeave) return;
+    if (leaveSubTab !== "team" && leaveSubTab !== "org") return;
+    if (filterTimerRef.current) clearTimeout(filterTimerRef.current);
+    filterTimerRef.current = setTimeout(() => {
+      invalidateTeamCache();
+      const scope = leaveSubTab === "org" ? "org" : "team";
+      fetchTeamRequests(scope, 0, 200);
+    }, 400);
+    return () => { if (filterTimerRef.current) clearTimeout(filterTimerRef.current); };
+  }, [employeeRequestFilters.fromDate, employeeRequestFilters.toDate, employeeRequestFilters.requestType]);
+
+  const leaveTabItems = useMemo(() => {
+    if (isTeamLeaveRoute) {
+      return [
+        canViewTeamLeave ? { value: "team", label: "My team" } : null,
+        canViewOrgLeaveRequests ? { value: "org", label: "Everyone" } : null,
+        hasHrAccess ? { value: "balances", label: "Balances" } : null,
+      ].filter((item): item is { value: string; label: string } => Boolean(item));
+    }
+
+    return [
+      { value: "my", label: "Leave" },
+      showCompOffTab ? { value: "comp-off", label: "Comp-off credit" } : null,
+    ].filter((item): item is { value: string; label: string } => Boolean(item));
+  }, [
+    canViewTeamLeave,
+    canViewOrgLeaveRequests,
+    hasHrAccess,
+    isTeamLeaveRoute,
+    showCompOffTab,
+  ]);
 
   return (
     <>
       <DashboardPageShell>
         <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>
-          <section className="space-y-4">
-                          {canViewTeamLeave || canApplyCompOff ? (
-                            <div className="flex flex-wrap gap-2 border-b border-wt-border pb-3">
-                              {canViewTeamLeave ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => setLeaveSubTab("my")}
-                                    className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                      leaveSubTab === "my"
-                                        ? "bg-wt-surface-3 text-wt-text"
-                                        : "text-wt-text-muted hover:bg-wt-surface-2"
-                                    }`}
-                                  >
-                                    Leave requests
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setLeaveSubTab("team")}
-                                    className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                      leaveSubTab === "team"
-                                        ? "bg-wt-surface-3 text-wt-text"
-                                        : "text-wt-text-muted hover:bg-wt-surface-2"
-                                    }`}
-                                  >
-                                    {teamLeaveTabLabel}
-                                  </button>
-                                </>
-                              ) : null}
-                              {canApplyCompOff && !hasManagerAccess && !hasHrAccess ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setLeaveSubTab("my")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    leaveSubTab === "my"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Leave requests
-                                </button>
-                              ) : null}
-                              {showCompOffTab ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setLeaveSubTab("comp-off")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    leaveSubTab === "comp-off"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Comp off credit
-                                </button>
-                              ) : null}
-                              <button
-                                type="button"
-                                onClick={() => setLeaveSubTab("wfh")}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                  leaveSubTab === "wfh"
-                                    ? "bg-wt-surface-3 text-wt-text"
-                                    : "text-wt-text-muted hover:bg-wt-surface-2"
-                                }`}
-                              >
-                                WFH
-                              </button>
-                              {hasHrAccess ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setLeaveSubTab("balances")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    leaveSubTab === "balances"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Balances
-                                </button>
-                              ) : null}
-                            </div>
-                          ) : null}
+          <PageHero title={leaveSubTab === "my" ? "Time for yourself" : "Team requests"} description={leaveSubTab === "my" ? "Plan your time away, understand your balance, and keep every request in one place." : "Review requests with the context you need to make a decision."}/>
+          <section className={leaveSubTab === "my" ? undefined : cn(CONTENT_CARD_CLASS, "p-5 sm:p-6")}>
+                           {showLeaveSubTabBar ? (
+                             <Tabs value={leaveSubTab} onValueChange={(value) => {
+                               if (actionLoading) return;
+                               setLeaveSubTab(
+                                 value as
+                                   | "my"
+                                   | "team"
+                                   | "org"
+                                   | "wfh"
+                                   | "comp-off"
+                                   | "balances"
+                               );
+                             }} className="gap-0">
+                                 <div className={cn("w-full overflow-x-auto", leaveSubTab !== "my" && "border-b border-wt-border pb-5")}>
+                                   <TabsList aria-label="Leave views" variant="default" className="min-w-max">
+                                      {leaveTabItems.map((item) => (
+                                        <TabsTrigger key={item.value} value={item.value}>
+                                          {item.value === "my" && <Calendar className="size-4" />}
+                                          {item.value === "team" && <Users className="size-4" />}
+                                          {item.value === "org" && <Building2 className="size-4" />}
+                                          {item.value === "comp-off" && <Clock className="size-4" />}
+                                          {item.value === "wfh" && <Home className="size-4" />}
+                                          {item.value === "balances" && <Wallet className="size-4" />}
+                                          {item.label}
+                                        </TabsTrigger>
+                                      ))}
+                                   </TabsList>
+                                 </div>
+                             </Tabs>
+                           ) : null}
+                          <div className={showLeaveSubTabBar ? "pt-6" : undefined}>
                           {leaveSubTab === "balances" && hasHrAccess ? (
-                            <HrLeaveBalancesPanel actionLoading={actionLoading} runAction={runAction} />
-                          ) : leaveSubTab === "comp-off" ? (
+                             <HrLeaveBalancesPanel actionLoading={actionLoading} />
+                           ) : null}
+                          {leaveSubTab === "comp-off" && showCompOffTab ? (
                             <CompOffPageClient
                               embedded
                               flowScope="earn"
-                              forcedTab={compOffForcedTab}
+                              forcedTab="my"
                             />
-                          ) : leaveSubTab === "my" || leaveSubTab === "wfh" ? (
-                        <section className="grid gap-4 xl:grid-cols-1">
-                          <div className="space-y-4">
-                            {submitsToHrForReview ? <HrReviewNoticeBanner /> : null}
-                            {leaveSubTab === "my" &&
-                            normalizeUserRequestType(leaveRequestForm.request_type) === "LEAVE" ? (
-                              <LeaveBalanceSummary />
-                            ) : null}
-                            <LeaveWorkflowNotice variant={leaveWorkflowVariant} />
-                            <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-                              <h3 className="font-semibold mb-3">
-                                {leaveSubTab === "wfh" ? "Work from home" : "Time off/comp off"}
-                              </h3>
-                              <div className="space-y-3">
-                                <div
-                                  className={`grid grid-cols-1 gap-3 ${
-                                    leaveSubTab === "wfh" ? "sm:grid-cols-2" : "sm:grid-cols-3"
-                                  }`}
-                                >
-                                  {leaveSubTab === "my" ? (
-                                    <SelectField
-                                      label="Request Type"
-                                      required
-                                      value={leaveRequestForm.request_type}
-                                      options={leaveRequestTypeOptions}
-                                      onChange={(v) => setLeaveRequestForm((p) => ({ ...p, request_type: v }))}
-                                    />
-                                  ) : null}
-                                  <InputField
-                                    label="From Date"
-                                    required
-                                    value={leaveRequestForm.request_from_date}
-                                    onChange={(v) =>
-                                      setLeaveRequestForm((p) => ({
-                                        ...p,
-                                        request_from_date: v,
-                                        request_to_date: p.is_half_day ? v : p.request_to_date,
-                                      }))
-                                    }
-                                    type="date"
-                                  />
-                                  <InputField
-                                    label="To Date"
-                                    required
-                                    value={
-                                      leaveRequestForm.is_half_day
-                                        ? leaveRequestForm.request_from_date
-                                        : leaveRequestForm.request_to_date
-                                    }
-                                    onChange={(v) => {
-                                      if (leaveRequestForm.is_half_day) return;
-                                      setLeaveRequestForm((p) => ({ ...p, request_to_date: v }));
-                                    }}
-                                    type="date"
-                                  />
+                          ) : null}
+                          {(leaveSubTab === "my" || leaveSubTab === "wfh") ? (
+                          <div>
+                          {(
+                            <>
+                              {submitsToHrForReview ? <HrReviewNoticeBanner /> : null}
+                              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+                                <div className="order-2 space-y-6">
+                                  <LeaveBalanceSummary draft={editingLeaveRequestId ? undefined : leaveRequestForm} selectedType={normalizeUserRequestType(leaveRequestForm.request_type)} />
+                                  <LeaveHowItWorks />
                                 </div>
-                                {leaveSubTab === "my" &&
-                                normalizeUserRequestType(leaveRequestForm.request_type) === "LEAVE" ? (
-                                  <label className="text-sm flex items-center gap-2">
-                                    <input
-                                      type="checkbox"
-                                      checked={leaveRequestForm.is_half_day}
-                                      onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        setLeaveRequestForm((p) => ({
-                                          ...p,
-                                          is_half_day: checked,
-                                          request_to_date: checked ? p.request_from_date : p.request_to_date,
-                                        }));
-                                      }}
-                                    />
-                                    Half-day leave (single day only)
-                                  </label>
-                                ) : null}
-                                {requiresClientApproval &&
-                                (leaveSubTab === "wfh" ||
-                                  normalizeUserRequestType(leaveRequestForm.request_type) === "LEAVE") ? (
-                                  <label className="text-sm flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
-                                    <input
-                                      type="checkbox"
-                                      className="mt-0.5"
-                                      checked={leaveRequestForm.client_approval}
-                                      onChange={(e) =>
-                                        setLeaveRequestForm((p) => ({
-                                          ...p,
-                                          client_approval: e.target.checked,
-                                        }))
-                                      }
-                                    />
-                                    <span>
-                                      I confirm client approval for this request (required on active client/staffing
-                                      projects).
-                                    </span>
-                                  </label>
-                                ) : null}
-                                <TextAreaField label="Comments" required value={leaveRequestForm.comments} onChange={(v) => setLeaveRequestForm((p) => ({ ...p, comments: v }))} />
-                              </div>
-                              <div className="mt-4 flex gap-2">
-                                <button
-                                  type="button"
-                                  className="btn-primary px-3 py-2"
-                                  onClick={() =>
-                                    runAction(
-                                      userRequestActionLabel(
-                                        leaveSubTab === "wfh" ? "WFH" : leaveRequestForm.request_type,
-                                        editingLeaveRequestId ? "update" : "submit"
-                                      ),
-                                      async () => {
-                                      const fromDate = normalizeToApiDate(
-                                        leaveRequestForm.request_from_date.trim()
-                                      );
-                                      const toDate = normalizeToApiDate(
-                                        leaveRequestForm.request_to_date.trim()
-                                      );
-                                      if (!fromDate || !toDate) {
-                                        throw new Error("From Date and To Date are required (dd/mm/yyyy).");
-                                      }
-                                      if (!parseApiDate(fromDate) || !parseApiDate(toDate)) {
-                                        throw new Error("Please provide valid dates (dd/mm/yyyy).");
-                                      }
-                                      if (compareApiDates(toDate, fromDate) < 0) {
-                                        throw new Error("To Date cannot be earlier than From Date.");
-                                      }
-                                      const comments = leaveRequestForm.comments.trim();
-                                      if (!comments) {
-                                        throw new Error("Comments are required.");
-                                      }
-                                      if (comments.length > 200) {
-                                        throw new Error("Comments must be 200 characters or less.");
-                                      }
-                                      if (leaveRequestForm.is_half_day && fromDate !== toDate) {
-                                        throw new Error("Half-day request must be for one day.");
-                                      }
-                                      const requestType =
-                                        leaveSubTab === "wfh"
-                                          ? "WFH"
-                                          : leaveRequestForm.request_type;
-                                      const needsClientApproval =
-                                        requiresClientApproval &&
-                                        (leaveSubTab === "wfh" ||
-                                          normalizeUserRequestType(requestType) === "LEAVE");
-                                      if (needsClientApproval && !leaveRequestForm.client_approval) {
-                                        throw new Error("Client approval is required for client users.");
-                                      }
-                                      const isCompOffUsage =
-                                        normalizeCompOffRequestType(requestType) === "COMP_OFF";
-                                      if (isCompOffUsage) {
-                                        const days = calendarDaysInclusive(fromDate, toDate);
-                                        if (days < 1) {
-                                          throw new Error("Select at least one calendar day.");
+                                <section className={cn(CONTENT_CARD_CLASS, "order-1 scroll-mt-4 p-5 sm:p-7")} aria-label="New request" data-request-form>
+                                  <h2 className="mb-6 text-lg font-semibold tracking-tight text-wt-text">{editingLeaveRequestId ? "Edit request" : "New request"}</h2>
+                                  <LeaveRequestForm
+                                    values={leaveRequestForm}
+                                    onChange={(v) => setLeaveRequestForm(v)}
+                                    selectedManagerEmails={selectedLeaveManagerEmails}
+                                    onManagerEmailsChange={setSelectedLeaveManagerEmails}
+                                    selectedAdditionalEmails={selectedAdditionalRecipientEmails}
+                                    onAdditionalEmailsChange={setSelectedAdditionalRecipientEmails}
+                                    editingLeaveRequestId={editingLeaveRequestId}
+                                    requiresClientApproval={requiresClientApproval}
+                                    attachmentRequired={leaveAttachmentNeeded}
+                                    attachmentFile={leaveAttachmentFile}
+                                    onAttachmentFileChange={setLeaveAttachmentFile}
+                                    actionLoading={actionLoading || profileAssignedProjectsLoading}
+                                    leaveRequestTypeOptions={leaveRequestTypeOptions}
+                                    onViewCompOffCredits={() => setCompOffCreditsOpen(true)}
+                                    onSubmit={() => {
+                                      requestSend.prepare();
+                                      void runAction(
+                                        userRequestActionLabel(
+                                          leaveRequestForm.request_type,
+                                          editingLeaveRequestId ? "update" : "submit"
+                                        ),
+                                        async () => {
+                                        const missingFields: string[] = [];
+
+                                        const fromDate = normalizeToApiDate(
+                                          leaveRequestForm.request_from_date.trim()
+                                        );
+                                        const selectedToDate = normalizeToApiDate(
+                                          leaveRequestForm.request_to_date.trim()
+                                        );
+                                        // A half-day is always a single-date request. Derive the
+                                        // end date from the start date at submit time so a stale
+                                        // form value can never turn it into a multi-day request.
+                                        const toDate = leaveRequestForm.is_half_day ? fromDate : selectedToDate;
+                                        if (!fromDate || !toDate) {
+                                          missingFields.push("From Date", "To Date");
+                                        } else if (!parseApiDate(fromDate) || !parseApiDate(toDate)) {
+                                          missingFields.push("Valid From Date", "Valid To Date");
+                                        } else if (compareApiDates(toDate, fromDate) < 0) {
+                                          missingFields.push("Valid date range (Start Date cannot be after End Date)");
                                         }
-                                        const available =
-                                          await compOffService.resolveAvailableUnits(fromDate);
-                                        if (available < days) {
-                                          throw new Error(
-                                            `Insufficient comp-off balance. Available: ${
-                                              Number.isFinite(available) ? available : 0
-                                            }, requested: ${days} day(s).`
-                                          );
+
+                                        const comments = leaveRequestForm.comments.trim();
+                                        if (!comments) {
+                                          missingFields.push("Comments");
+                                        } else if (comments.length > REQUEST_REASON_MAX_LENGTH) {
+                                          missingFields.push(REASON_COPY.validation(REQUEST_REASON_MAX_LENGTH));
                                         }
-                                        const managerCompOffEmail =
-                                          await compOffService.resolveUsageManagerCompOffEmail();
-                                        if (!managerCompOffEmail) {
-                                          throw new Error(
-                                            "Could not resolve project manager for comp-off. Ensure you are allocated to a project with a manager."
-                                          );
+
+                                        if (leaveRequestForm.is_half_day && fromDate !== toDate) {
+                                          missingFields.push("Valid Half-day date (From and To Date must be the same)");
                                         }
-                                        await compOffService.createUsageRequest({
-                                          request_from_date: fromDate,
-                                          request_to_date: toDate,
-                                          request_type: "COMP_OFF",
-                                          comments,
-                                          manager_comp_off_email: managerCompOffEmail,
-                                        });
+
+                                        const requestType = leaveRequestForm.request_type;
+                                        const needsClientApproval =
+                                          requiresClientApproval &&
+                                          (normalizeUserRequestType(requestType) === "LEAVE" ||
+                                           normalizeUserRequestType(requestType) === "OPTIONAL");
+                                        if (needsClientApproval && !leaveRequestForm.client_approval) {
+                                          missingFields.push("Client approval confirmation");
+                                        }
+                                        if (
+                                          leaveAttachmentNeeded &&
+                                          !leaveAttachmentFile &&
+                                          !leaveRequestForm.reference_file_url
+                                        ) {
+                                          missingFields.push(LEAVE_ATTACHMENT_COPY.missing);
+                                        }
+
+                                        if (
+                                          (normalizeUserRequestType(requestType) === "LEAVE" ||
+                                           normalizeUserRequestType(requestType) === "OPTIONAL" ||
+                                           normalizeUserRequestType(requestType) === "COMP_OFF") &&
+                                          !selectedLeaveManagerEmails.length
+                                        ) {
+                                          missingFields.push("At least one Primary Manager");
+                                        }
+
+                                        if (
+                                          (normalizeUserRequestType(requestType) === "LEAVE" ||
+                                           normalizeUserRequestType(requestType) === "OPTIONAL" ||
+                                           normalizeUserRequestType(requestType) === "COMP_OFF") &&
+                                          !selectedAdditionalRecipientEmails.length
+                                        ) {
+                                          missingFields.push("At least one Secondary Manager");
+                                        }
+
+                                        if (missingFields.length > 0) {
+                                          showMissingFieldsToast(missingFields, editingLeaveRequestId ? "updating" : "submitting");
+                                          // Scroll to first invalid field
+                                          const fieldIdMap: Record<string, string> = {
+                                            "From Date": "leave-from-date",
+                                            "To Date": "leave-to-date",
+                                            "Valid From Date": "leave-from-date",
+                                            "Valid To Date": "leave-to-date",
+                                            "Valid date range (Start Date cannot be after End Date)": "leave-from-date",
+                                            "Comments": "leave-comments",
+                                            [REASON_COPY.validation(REQUEST_REASON_MAX_LENGTH)]: "leave-comments",
+                                            "Valid Half-day date (From and To Date must be the same)": "leave-from-date",
+                                            "Client approval confirmation": "client-approval",
+                                            [LEAVE_ATTACHMENT_COPY.missing]: "leave-client-approval-email",
+                                            "At least one Primary Manager": "leave-primary-managers",
+                                            "At least one Secondary Manager": "leave-secondary-managers",
+                                            "Leave Type": "leave-request-type",
+                                          };
+                                          const firstMissing = missingFields[0];
+                                          const elementId = fieldIdMap[firstMissing];
+                                          if (elementId) {
+                                            setTimeout(() => {
+                                              const el = document.getElementById(elementId);
+                                              if (el) {
+                                                el.scrollIntoView({ behavior: "smooth", block: "center" });
+                                                el.focus({ preventScroll: true });
+                                              }
+                                            }, 100);
+                                          }
+                                          return false;
+                                        }
+                                        const isCompOffUsage =
+                                          normalizeCompOffRequestType(requestType) === "COMP_OFF";
+                                        if (isCompOffUsage) {
+                                          const days = calendarDaysInclusive(fromDate, toDate);
+                                          if (days < 1) {
+                                            throw new Error("Select at least one calendar day.");
+                                          }
+                                          const available =
+                                            await compOffService.resolveAvailableUnits(fromDate);
+                                          if (!Number.isFinite(available) || available < days) {
+                                            try {
+                                              const grantsRes = await compOffService.getGrants();
+                                              const sameDay = sameDayCompOffEarnDatesInUsageRange(
+                                                compOffService.parseGrantsResponse(grantsRes),
+                                                fromDate,
+                                                toDate
+                                              );
+                                              if (sameDay.length > 0) {
+                                                throw new Error(
+                                                  sameDayCompOffUsageErrorMessage(sameDay)
+                                                );
+                                              }
+                                            } catch (err) {
+                                              if (err instanceof Error && err.message.includes("same date")) {
+                                                throw err;
+                                              }
+                                            }
+                                          }
+                                          if (!Number.isFinite(available) || available <= 0) {
+                                            throw new Error(
+                                              "No approved comp-off credits available. Submit an earn request and get it approved before applying for usage."
+                                            );
+                                          }
+                                          if (available < days) {
+                                            throw new Error(
+                                              `Insufficient comp-off balance. Available: ${available}, requested: ${days} day(s).`
+                                            );
+                                          }
+                                          // The Primary Managers field above is required for Comp Off
+                                          // Usage and IS the assigned manager for this request. This
+                                          // used to call resolveUsageManagerCompOffEmail() first, which
+                                          // auto-picks a manager from the comp-off project catalog —
+                                          // often an unrelated project's manager — and the backend
+                                          // honors manager_comp_off_email before primary_manager_emails,
+                                          // so that auto-resolved email silently overrode the manager
+                                          // the employee actually selected. That's why the assigned
+                                          // manager never got notified / never saw the request in Team
+                                          // Requests. Prefer the explicit selection; only fall back to
+                                          // the catalog resolution if, somehow, none was selected.
+                                          const managerCompOffEmail =
+                                            selectedLeaveManagerEmails[0]?.trim().toLowerCase() ||
+                                            (await compOffService.resolveUsageManagerCompOffEmail()) ||
+                                            "";
+                                          if (editingLeaveRequestId) {
+                                            await compOffService.updateRequest({
+                                              user_request_id: Number(editingLeaveRequestId),
+                                              request_from_date: fromDate,
+                                              request_to_date: toDate,
+                                              request_type: "COMP_OFF",
+                                              comments,
+                                              ...(managerCompOffEmail
+                                                ? { manager_comp_off_email: managerCompOffEmail }
+                                                : {}),
+                                              primary_manager_emails: selectedLeaveManagerEmails,
+                                              secondary_manager_emails: selectedAdditionalRecipientEmails,
+                                              primaryManagerEmails: selectedLeaveManagerEmails,
+                                              secondaryManagerEmails: selectedAdditionalRecipientEmails,
+                                              is_half_day: false,
+                                              isHalfDay: false,
+                                            });
+                                          } else {
+                                            await compOffService.createUsageRequest({
+                                              request_from_date: fromDate,
+                                              request_to_date: toDate,
+                                              request_type: "COMP_OFF",
+                                              comments,
+                                              manager_comp_off_email: managerCompOffEmail,
+                                              primary_manager_emails: selectedLeaveManagerEmails,
+                                              secondary_manager_emails: selectedAdditionalRecipientEmails,
+                                            });
+                                          }
+                                          setLeaveRequestForm(createDefaultLeaveRequestForm());
+                                          setSelectedLeaveManagerEmails([]);
+                                          setSelectedAdditionalRecipientEmails([]);
+                                          setEditingLeaveRequestId("");
+                                          requestSend.sent(editingLeaveRequestId);
+                                          try {
+                                            await loadMyLeaveRequests();
+                                          } catch {
+                                            /* submission succeeded */
+                                          }
+                                          return;
+                                        }
+                                        const isLeaveOrOptional =
+                                          normalizeUserRequestType(requestType) === "LEAVE" ||
+                                          normalizeUserRequestType(requestType) === "OPTIONAL";
+                                        if (normalizeUserRequestType(requestType) === "OPTIONAL") {
+                                          try {
+                                            const grantsRes = await compOffService.getGrants();
+                                            const sameDay = sameDayCompOffEarnDatesInUsageRange(
+                                              compOffService.parseGrantsResponse(grantsRes),
+                                              fromDate,
+                                              toDate
+                                            );
+                                            if (sameDay.length > 0) {
+                                              throw new Error(
+                                                sameDayOptionalLeaveEarnErrorMessage(sameDay)
+                                              );
+                                            }
+                                          } catch (err) {
+                                            if (
+                                              err instanceof Error &&
+                                              err.message.includes("Comp Off Credit was earned")
+                                            ) {
+                                              throw err;
+                                            }
+                                            // If grants cannot be loaded, let the backend enforce the rule.
+                                          }
+                                        }
+                                        // Upload the client-approval email first; the request then names it.
+                                        let referenceFileUrl = leaveRequestForm.reference_file_url ?? null;
+                                        if (leaveAttachmentFile && leaveAttachmentNeeded) {
+                                          const uploaded = await leaveAttachmentService.upload(leaveAttachmentFile);
+                                          referenceFileUrl = uploaded.reference_file_url;
+                                        }
+                                        const payload = buildUserRequestBody(
+                                          {
+                                            request_from_date: fromDate,
+                                            request_to_date: toDate,
+                                            request_type: requestType,
+                                            comments,
+                                            is_half_day: leaveRequestForm.is_half_day,
+                                            half_day_first: isLeaveOrOptional ? leaveRequestForm.half_day_first : false,
+                                            half_day_last: isLeaveOrOptional ? leaveRequestForm.half_day_last : false,
+                                            reference_file_url: referenceFileUrl,
+                                            client_approval: needsClientApproval
+                                              ? leaveRequestForm.client_approval
+                                              : undefined,
+                                            selected_manager_emails:
+                                              isLeaveOrOptional
+                                                ? selectedLeaveManagerEmails
+                                                : undefined,
+                                            secondary_manager_emails:
+                                              isLeaveOrOptional &&
+                                              selectedAdditionalRecipientEmails.length
+                                                ? selectedAdditionalRecipientEmails
+                                                : undefined,
+                                          },
+                                          {
+                                            ...(editingLeaveRequestId
+                                              ? { userRequestId: Number(editingLeaveRequestId) }
+                                              : {}),
+                                          }
+                                        );
+                                        if (editingLeaveRequestId) {
+                                          await updateOwnedUserRequest(payload);
+                                        } else {
+                                          await apiClient.post(endpoints.userRequest.root, {
+                                            contentType: "application/json",
+                                            body: JSON.stringify(payload),
+                                          });
+                                        }
                                         setLeaveRequestForm(createDefaultLeaveRequestForm());
+                                        setLeaveAttachmentFile(null);
+                                        setSelectedLeaveManagerEmails([]);
+                                        setSelectedAdditionalRecipientEmails([]);
                                         setEditingLeaveRequestId("");
+                                        requestSend.sent(editingLeaveRequestId);
                                         try {
-                                          await loadMyLeaveRequests();
+                                          // Refresh the list in the background; the submit is done, so don't hold the form on a second round-trip.
+                                          void loadMyLeaveRequests();
                                         } catch {
-                                          /* submission succeeded */
+                                          /* submission succeeded; ignore refresh issue */
                                         }
+                                      });
+                                    }}
+                                    onCancelEdit={() => {
+                                      setLeaveRequestForm(createDefaultLeaveRequestForm());
+                                      setLeaveAttachmentFile(null);
+                                      setSelectedLeaveManagerEmails([]);
+                                      setSelectedAdditionalRecipientEmails([]);
+                                      setEditingLeaveRequestId("");
+                                    }}
+                                  />
+                                </section>
+                              </div>
+                              <section className={cn(CONTENT_CARD_CLASS, "mt-6 p-5 sm:p-6")} aria-label="My requests">
+                                  <h2 className="mb-4 w-fit rounded-lg text-xl font-bold tracking-tight text-wt-text" data-request-target>My requests</h2>
+                                  <MyLeaveRequestsView
+                                    rows={filteredLeaveTabRequests}
+                                    freshIds={requestSend.freshIds}
+                                    loading={myLeaveRequestsLoading}
+                                    showRequestType
+                                    sortId={myLeaveSortId}
+                                    onSortChange={setMyLeaveSortId}
+                                    sortOptions={LEAVE_REQUEST_SORT_OPTIONS}
+                                    pagination={myLeavePagination}
+                                    highlightRequestId={highlightRequestId}
+                                    actionLoading={actionLoading}
+                                    onRefresh={() => runAction("Refresh my requests", loadMyLeaveRequests)}
+                                    fromDate={myRequestsFromDate}
+                                    toDate={myRequestsToDate}
+                                    onFromDateChange={setMyRequestsFromDate}
+                                    onToDateChange={setMyRequestsToDate}
+                                    onEdit={(row) => {
+                                      if (!isEmployeeEditableUserRequest(row)) {
+                                        showErrorToast("Only pending requests can be edited.");
                                         return;
                                       }
-                                      const payload = buildUserRequestBody(
-                                        {
-                                          request_from_date: fromDate,
-                                          request_to_date: toDate,
-                                          request_type: requestType,
-                                          comments,
-                                          is_half_day: leaveRequestForm.is_half_day,
-                                          client_approval: needsClientApproval
-                                            ? leaveRequestForm.client_approval
-                                            : undefined,
-                                        },
-                                        editingLeaveRequestId
-                                          ? { userRequestId: Number(editingLeaveRequestId) }
-                                          : undefined
+                                      const rowType = String(
+                                        row.request_type ?? row.requestType ?? "LEAVE"
                                       );
-                                      if (editingLeaveRequestId) {
-                                        await apiClient.put(endpoints.userRequest.root, {
-                                          contentType: "application/json",
-                                          body: JSON.stringify(payload),
-                                        });
-                                      } else {
-                                        await apiClient.post(endpoints.userRequest.root, {
-                                          contentType: "application/json",
-                                          body: JSON.stringify(payload),
-                                        });
+                                      const requestId = resolveUserRequestId(row);
+                                      if (!requestId) {
+                                        showErrorToast("Could not resolve request id for editing.");
+                                        return;
                                       }
-                                      setLeaveRequestForm(createDefaultLeaveRequestForm());
-                                      setEditingLeaveRequestId("");
-                                      try {
-                                        await loadMyLeaveRequests();
-                                      } catch {
-                                        /* submission succeeded; ignore refresh issue */
-                                      }
-                                    })
-                                  }
-                                  disabled={actionLoading}
-                                >
-                                  {editingLeaveRequestId ? "Save Changes" : "Submit Request"}
-                                </button>
-                                {editingLeaveRequestId ? (
-                                  <button
-                                    type="button"
-                                    className="btn-ghost px-3 py-2"
-                                    onClick={() => {
-                                      setLeaveRequestForm(createDefaultLeaveRequestForm());
-                                      setEditingLeaveRequestId("");
+                                      void morphRequestIntoForm(requestId, () => {
+                                        setLeaveRequestForm({
+                                          request_from_date: String(row.request_from_date ?? row.requestFromDate ?? ""),
+                                          request_to_date: String(row.request_to_date ?? row.requestToDate ?? ""),
+                                          request_type: rowType,
+                                          comments: String(row.comments ?? ""),
+                                          is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
+                                          half_day_first: Boolean(row.half_day_first ?? row.halfDayFirst ?? false),
+                                          half_day_last: Boolean(row.half_day_last ?? row.halfDayLast ?? false),
+                                          client_approval: false,
+                                          reference_file_url:
+                                            String(row.reference_file_url ?? row.referenceFileUrl ?? "").trim() || null,
+                                        });
+                                        setLeaveAttachmentFile(null);
+                                        setSelectedLeaveManagerEmails(
+                                          pickManagerEmailList(row, "primary")
+                                        );
+                                        setSelectedAdditionalRecipientEmails(
+                                          pickManagerEmailList(row, "secondary")
+                                        );
+                                        setEditingLeaveRequestId(requestId);
+                                        setRequestViewTab("request");
+                                      });
                                     }}
-                                    disabled={actionLoading}
-                                  >
-                                    Cancel Edit
-                                  </button>
-                                ) : null}
-                              </div>
-                            </div>
-          
-                            <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-                              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                                <h3 className="font-semibold">My Previous Requests</h3>
-                                <div className="flex flex-wrap items-end gap-2 flex-1 min-w-[200px] justify-end">
-                                  <label className="sr-only" htmlFor="my-leave-search">
-                                    Search my requests
-                                  </label>
-                                  <input
-                                    id="my-leave-search"
-                                    type="search"
-                                    className="input-field min-w-[200px] flex-1 max-w-md px-3 py-2 text-sm"
-                                    placeholder="Search by type, date, status, reason, comments…"
-                                    value={myLeaveSearch}
-                                    onChange={(e) => setMyLeaveSearch(e.target.value)}
-                                    aria-label="Search my leave requests"
+                                    onCancel={(requestId) =>
+                                      setConfirmState({
+                                        title: REQUEST_REVERSAL_COPY.cancelTitle,
+                                        description: REQUEST_REVERSAL_COPY.cancelDescriptionEmployee,
+                                        confirmLabel: REQUEST_REVERSAL_COPY.cancelConfirm,
+                                        tone: "danger",
+                                        run: () =>
+                                          runAction("Cancel leave request", async () => {
+                                            await cancelUserRequest(Number(requestId));
+                                            invalidateLeaveBalance();
+                                            await loadMyLeaveRequests();
+                                          }),
+                                      })
+                                    }
+                                    onRevoke={(requestId) =>
+                                      setConfirmState({
+                                        title: "Delete this leave request?",
+                                        description:
+                                          "The request will be withdrawn and your approver notified. This can't be undone.",
+                                        confirmLabel: "Delete request",
+                                        tone: "danger",
+                                        run: () =>
+                                          runAction(
+                                            userRequestActionLabel("LEAVE", "revoke"),
+                                            async () => {
+                                        try {
+                                          await revokeOwnedUserRequest(Number(requestId));
+                                        } catch (error) {
+                                          // A reviewer decided it while this list was cached.
+                                          // Refresh so Delete stops being offered.
+                                          if (isAlreadyDecidedUserRequestError(error)) {
+                                            await loadMyLeaveRequests();
+                                          }
+                                          throw error;
+                                        }
+                                        if (editingLeaveRequestId === requestId) {
+                                          setEditingLeaveRequestId("");
+                                          setLeaveRequestForm(createDefaultLeaveRequestForm());
+                                          setSelectedLeaveManagerEmails([]);
+                                          setSelectedAdditionalRecipientEmails([]);
+                                        }
+                                        await loadMyLeaveRequests();
+                                      }
+                                          ),
+                                      })
+                                    }
                                   />
-                                  <button
-                                    type="button"
-                                    className="btn-primary px-3 py-2"
-                                    onClick={() => runAction("Refresh my requests", loadMyLeaveRequests)}
-                                    disabled={actionLoading}
-                                  >
-                                    Refresh
-                                  </button>
-                                </div>
-                              </div>
-                              {activeSelfServeRequests.length ? (
-                                <div className="wt-scroll-both max-h-[min(50vh,380px)] rounded-xl border border-wt-border">
-                                  <table className="wt-scrollable-table text-sm">
-                                    <thead className="wt-table-sticky-head text-wt-text-muted">
-                                      <tr>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Request Type</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                          <TableSortHeader
-                                            label="From"
-                                            activeDirection={activeSortDirectionForColumn(
-                                              "from",
-                                              myLeaveSortId,
-                                              LEAVE_REQUEST_SORT_OPTIONS
-                                            )}
-                                            sortable
-                                            onSort={() =>
-                                              setMyLeaveSortId(
-                                                toggleColumnSort(
-                                                  "from",
-                                                  myLeaveSortId,
-                                                  LEAVE_REQUEST_SORT_OPTIONS
-                                                )
-                                              )
-                                            }
-                                          />
-                                        </th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">To</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager status</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager reason</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">HR status</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Final status</th>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Comments</th>
-                                        <th className="text-right px-3 py-2 font-medium whitespace-nowrap">Actions</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {myLeavePagination.pageItems.map((row, idx) => {
-                                        const requestId = String(
-                                          row.user_request_id ??
-                                            row.userRequestId ??
-                                            row.request_id ??
-                                            row.requestId ??
-                                            row.id ??
-                                            ""
-                                        ).trim();
-                                        const rowRecord = row as Record<string, unknown>;
-                                        const finalStatus = requestFinalStatus(rowRecord);
-                                        const hrStatus = requestHrStatus(rowRecord);
-                                        const managerStatus = requestManagerStatus(rowRecord);
-                                        const managerReason = formatStageRejectionReason(
-                                          managerStatus,
-                                          pickRowField(rowRecord, "manager_reason", "managerReason")
-                                        );
-                                        const isPending = finalStatus === "PENDING";
-                                        return (
-                                          <tr key={`${requestId || "myreq"}-${idx}`} className="border-t border-wt-border">
-                                            <td className="px-3 py-2 whitespace-nowrap">
-                                              {formatUserRequestTypeLabel(row.request_type ?? row.requestType)}
-                                            </td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{String(row.request_from_date ?? row.requestFromDate ?? "—")}</td>
-                                            <td className="px-3 py-2 whitespace-nowrap">{String(row.request_to_date ?? row.requestToDate ?? "—")}</td>
-                                            <td className={`px-3 py-2 whitespace-nowrap font-medium ${approvalStageTone(managerStatus)}`}>
-                                              {formatApprovalStageLabel(managerStatus)}
-                                            </td>
-                                            <td
-                                              className="px-3 py-2 max-w-[200px] truncate"
-                                              title={managerReason !== "—" ? managerReason : undefined}
-                                            >
-                                              {managerReason}
-                                            </td>
-                                            <td className={`px-3 py-2 whitespace-nowrap font-medium ${approvalStageTone(hrStatus)}`}>
-                                              {formatApprovalStageLabel(hrStatus)}
-                                            </td>
-                                            <td className={`px-3 py-2 whitespace-nowrap font-medium ${approvalStageTone(finalStatus)}`}>
-                                              {formatApprovalStageLabel(finalStatus)}
-                                            </td>
-                                            <td className="px-3 py-2 max-w-[240px] truncate">{String(row.comments ?? "—")}</td>
-                                            <td className="px-3 py-2 text-right">
-                                              <div className="inline-flex items-center justify-end gap-1">
-                                                <button
-                                                  type="button"
-                                                  className="btn-action px-2.5 py-1.5 text-xs"
-                                                  disabled={actionLoading || !requestId || !isPending}
-                                                  onClick={() => {
-                                                    const rowType = String(
-                                                      row.request_type ?? row.requestType ?? "LEAVE"
-                                                    );
-                                                    setLeaveRequestForm({
-                                                      request_from_date: String(row.request_from_date ?? row.requestFromDate ?? ""),
-                                                      request_to_date: String(row.request_to_date ?? row.requestToDate ?? ""),
-                                                      request_type: rowType,
-                                                      comments: String(row.comments ?? ""),
-                                                      is_half_day: Boolean(row.is_half_day ?? row.isHalfDay ?? false),
-                                                      client_approval: false,
-                                                    });
-                                                    setEditingLeaveRequestId(requestId);
-                                                    if (normalizeUserRequestType(rowType) === "WFH") {
-                                                      setLeaveSubTab("wfh");
-                                                    } else {
-                                                      setLeaveSubTab("my");
-                                                    }
-                                                  }}
-                                                >
-                                                  Edit
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  className="rounded-lg px-2.5 py-1.5 text-xs border border-rose-600/30 text-rose-700 hover:bg-rose-500/10 disabled:opacity-50"
-                                                  disabled={actionLoading || !requestId || !isPending}
-                                                  onClick={() =>
-                                                    runAction(
-                                                      userRequestActionLabel(
-                                                        row.request_type ?? row.requestType,
-                                                        "revoke"
-                                                      ),
-                                                      async () => {
-                                                      await apiClient.delete(endpoints.userRequest.root, {
-                                                        contentType: "application/json",
-                                                        body: JSON.stringify({
-                                                          user_request_id: Number(requestId),
-                                                        }),
-                                                      });
-                                                      if (editingLeaveRequestId === requestId) {
-                                                        setEditingLeaveRequestId("");
-                                                        setLeaveRequestForm(createDefaultLeaveRequestForm());
-                                                      }
-                                                      await loadMyLeaveRequests();
-                                                    })
-                                                  }
-                                                >
-                                                  Revoke
-                                                </button>
-                                              </div>
-                                            </td>
-                                          </tr>
-                                        );
-                                      })}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              ) : (leaveSubTab === "wfh" ? filteredWfhTabRequests : filteredLeaveTabRequests).length ? (
-                                <p className="text-sm text-wt-text-muted">
-                                  No requests match your search.
-                                </p>
-                              ) : (
-                                <p className="text-sm text-wt-text-muted">No previous requests found.</p>
-                              )}
-                              {activeSelfServeRequests.length > 0 ? (
-                                <ListPagination
-                                  className="mt-3"
-                                  page={myLeavePagination.page}
-                                  totalPages={myLeavePagination.totalPages}
-                                  totalItems={myLeavePagination.totalItems}
-                                  rangeStart={myLeavePagination.rangeStart}
-                                  rangeEnd={myLeavePagination.rangeEnd}
-                                  pageSize={myLeavePagination.pageSize}
-                                  pageSizeOptions={myLeavePagination.pageSizeOptions}
-                                  onPageChange={myLeavePagination.setPage}
-                                  onPageSizeChange={myLeavePagination.setPageSize}
-                                />
-                              ) : null}
-                            </div>
-                          </div>
-                        </section>
-                          ) : canViewTeamLeave ? (
-                        <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
-                          {hasManagerAccess && !hasHrAccess ? <ManagerTeamOnLeavePanel /> : null}
-                          {hasHrAccess ? (
-                            <LeaveWorkflowNotice variant="hr" />
-                          ) : hasDmAccess ? (
-                            <LeaveWorkflowNotice variant="dm" />
+                              </section>
+                            </>
+                          )}
+                        </div>
                           ) : null}
-                          <div className="flex flex-wrap items-end gap-3">
-                            <InputField
-                              label="From Date"
-                              value={employeeRequestFilters.fromDate}
-                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, fromDate: v }))}
-                              type="date"
-                            />
-                            <InputField
-                              label="To Date"
-                              value={employeeRequestFilters.toDate}
-                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, toDate: v }))}
-                              type="date"
-                            />
-                            <SelectField
-                              label="Request Type"
-                              value={employeeRequestFilters.requestType}
-                              options={[...USER_REQUEST_FILTER_TYPE_OPTIONS]}
-                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, requestType: v }))}
-                            />
-                            <button
-                              type="button"
-                              className="btn-primary px-3 py-2 h-10"
-                              onClick={() =>
-                                runAction("Refresh team requests", loadEmployeeRequestsForApprover)
-                              }
-                              disabled={actionLoading}
-                            >
-                              Fetch Requests
-                            </button>
-                            <label className="sr-only" htmlFor="team-leave-search">
-                              Search team requests
-                            </label>
+                          {(leaveSubTab === "team" || leaveSubTab === "org") && canViewTeamLeave ? (
+                          <div className="space-y-5">
+                        {/* One quiet filter row: search first (the usual task), then type and dates. No box inside the card. */}
+                        <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-end">
+                          <label className="block w-full min-w-0 lg:flex-[2]">
+                            <span className="mb-1.5 block text-sm font-medium text-wt-text">Search</span>
                             <input
-                              id="team-leave-search"
                               type="search"
-                              className="input-field min-w-[200px] flex-1 max-w-md px-3 py-2 text-sm h-10"
-                              placeholder="Search by employee, type, status…"
                               value={teamLeaveSearch}
                               onChange={(e) => setTeamLeaveSearch(e.target.value)}
-                              aria-label="Search team leave requests"
+                              placeholder="Employee name…"
+                              className="h-10 w-full min-w-0 rounded-[9px] border border-wt-border-md bg-wt-surface-1 px-3.5 text-sm text-wt-text outline-none transition-colors placeholder:text-wt-text-faint focus-visible:border-[var(--wt-brand)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--wt-brand)_25%,transparent)]"
+                            />
+                          </label>
+                          <div className="w-full lg:flex-1">
+                            <SelectField
+                              label="Type"
+                              value={employeeRequestFilters.requestType}
+                              options={[...USER_REQUEST_FILTER_TYPE_OPTIONS]}
+                              clearSelectionOnEmptyInput={false}
+                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, requestType: v || "ALL" }))}
+                              className="min-w-0"
                             />
                           </div>
+                          <div className="w-full lg:flex-1">
+                            <DatePicker
+                              label="From"
+                              value={employeeRequestFilters.fromDate}
+                              onChange={(v) =>
+                                setEmployeeRequestFilters((p) => ({
+                                  ...p,
+                                  fromDate: v,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="w-full lg:flex-1">
+                            <DatePicker
+                              label="To"
+                              value={employeeRequestFilters.toDate}
+                              onChange={(v) => setEmployeeRequestFilters((p) => ({ ...p, toDate: v }))}
+                            />
+                          </div>
+                        </div>
 
-                          {sortedEmployeeRequests.length ? (
-                            <div className="wt-scroll-both max-h-[min(70vh,520px)] rounded-xl border border-wt-border">
-                              <table className="wt-scrollable-table text-sm">
-                                <thead className="wt-table-sticky-head text-wt-text-muted">
-                                  <tr>
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                      <TableSortHeader
-                                        label="Employee"
-                                        activeDirection={activeSortDirectionForColumn(
-                                          "employee",
-                                          teamLeaveSortId,
-                                          LEAVE_REQUEST_SORT_OPTIONS
-                                        )}
-                                        sortable
-                                        onSort={() =>
-                                          setTeamLeaveSortId(
-                                            toggleColumnSort(
-                                              "employee",
-                                              teamLeaveSortId,
-                                              LEAVE_REQUEST_SORT_OPTIONS
-                                            )
+                          <ScrollableTable
+                            maxHeightClass="max-h-[min(70vh,520px)]"
+                            className={LEAVE_REQUESTS_TABLE_MIN_HEIGHT}
+                          >
+                            <WtTable>
+                              <TableHeader className={`${WT_STICKY_TABLE_HEAD_CLASS} text-[11px] font-semibold tracking-wider text-muted-foreground/70 bg-muted/30`}>
+                                <TableRow className="hover:bg-transparent h-10">
+                                  <TableHead className="font-semibold px-4">
+                                    <TableSortHeader
+                                      label="Employee"
+                                      activeDirection={activeSortDirectionForColumn(
+                                        "employee",
+                                        teamLeaveSortId,
+                                        LEAVE_REQUEST_SORT_OPTIONS
+                                      )}
+                                      sortable
+                                      onSort={() =>
+                                        setTeamLeaveSortId(
+                                          toggleColumnSort(
+                                            "employee",
+                                            teamLeaveSortId,
+                                            LEAVE_REQUEST_SORT_OPTIONS
                                           )
-                                        }
-                                      />
-                                    </th>
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Type</th>
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                      <TableSortHeader
-                                        label="From"
-                                        activeDirection={activeSortDirectionForColumn(
-                                          "from",
-                                          teamLeaveSortId,
-                                          LEAVE_REQUEST_SORT_OPTIONS
-                                        )}
-                                        sortable
-                                        onSort={() =>
-                                          setTeamLeaveSortId(
-                                            toggleColumnSort(
-                                              "from",
-                                              teamLeaveSortId,
-                                              LEAVE_REQUEST_SORT_OPTIONS
-                                            )
+                                        )
+                                      }
+                                    />
+                                  </TableHead>
+                                  <TableHead className="font-semibold px-4">
+                                    <TableSortHeader
+                                      label="Duration"
+                                      activeDirection={activeSortDirectionForColumn(
+                                        "from",
+                                        teamLeaveSortId,
+                                        LEAVE_REQUEST_SORT_OPTIONS
+                                      )}
+                                      sortable
+                                      onSort={() =>
+                                        setTeamLeaveSortId(
+                                          toggleColumnSort(
+                                            "from",
+                                            teamLeaveSortId,
+                                            LEAVE_REQUEST_SORT_OPTIONS
                                           )
-                                        }
-                                      />
-                                    </th>
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">To</th>
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                      {hasHrAccess || hasDmAccess ? "Final status" : "Status"}
-                                    </th>
-                                    {hasHrAccess || hasDmAccess ? (
-                                      <>
-                                        <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                          {firstLineStatusColumnLabel}
-                                        </th>
-                                        {hasHrAccess ? (
-                                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                            Manager reason
-                                          </th>
-                                        ) : null}
-                                      </>
-                                    ) : null}
-                                    <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Comments</th>
-                                    <th className="text-right px-3 py-2 font-medium whitespace-nowrap">Actions</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {teamLeavePagination.pageItems.map((row, idx) => {
+                                        )
+                                      }
+                                    />
+                                  </TableHead>
+                                  <TableHead className="font-semibold px-4 text-center">Days</TableHead>
+                                  <TableHead className="font-semibold px-4">Approval status</TableHead>
+                                  <TableHead className="font-semibold px-4">Details</TableHead>
+                                  {showTeamActionsColumn ? (
+                                    <TableHead className="font-semibold px-4 text-right">Actions</TableHead>
+                                  ) : null}
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {teamRequestsLoading ? (
+                                  Array.from({ length: 5 }).map((_, rowIndex) => (
+                                    <TableRow key={`team-leave-skeleton-${rowIndex}`}>
+                                      {Array.from({ length: teamTableColCount }).map((_, colIndex) => (
+                                        <TableCell key={colIndex} className="px-4 py-3">
+                                          <Skeleton className="h-4 w-full" />
+                                        </TableCell>
+                                      ))}
+                                    </TableRow>
+                                  ))
+                                ) : teamLeavePagination.pageItems.length ? (
+                                  teamLeavePagination.pageItems.map((row, idx) => {
                                     const requestId = String(
                                       row.user_request_id ??
                                         row.userRequestId ??
@@ -4003,8 +2421,28 @@ export function LeavePageClient() {
                                         row.id ??
                                         ""
                                     ).trim();
-                                    const status = requestFinalStatus(row as Record<string, unknown>);
-                                    const managerStatus = requestManagerStatus(row as Record<string, unknown>);
+                                    const rowRecord = row as Record<string, unknown>;
+                                    const rawFinalStatus = requestFinalStatus(rowRecord);
+                                    const leaveClosedForManagers =
+                                      !isCompOffEarnRequestType(
+                                        rowRecord.request_type ?? rowRecord.requestType
+                                      ) && isLeaveRequestClosedForManagerAction(rowRecord);
+                                    const status =
+                                      rawFinalStatus === "PENDING" && leaveClosedForManagers
+                                        ? requestManagerStatus(rowRecord) === "APPROVED" ||
+                                          requestSecondaryManagerStatus(rowRecord) === "APPROVED"
+                                          ? "APPROVED"
+                                          : requestManagerStatus(rowRecord) === "REJECTED" ||
+                                              requestSecondaryManagerStatus(rowRecord) === "REJECTED"
+                                            ? "REJECTED"
+                                            : rawFinalStatus
+                                        : rawFinalStatus;
+                                    const managerStatus = requestManagerStatus(rowRecord);
+                                    // This manager's stage is already decided — hide the
+                                    // actions even if the overall row still reads PENDING
+                                    // (stale list / multi-stage approval race).
+                                    const alreadyDecidedByMe =
+                                      managerStatus === "APPROVED" || managerStatus === "REJECTED";
                                     const managerReason = String(
                                       pickRowField(
                                         row as Record<string, unknown>,
@@ -4012,18 +2450,80 @@ export function LeavePageClient() {
                                         "managerReason"
                                       ) ?? ""
                                     ).trim();
-                                    const rowRecord = row as Record<string, unknown>;
-                                    const hrCanActOnRow = canHrShowTeamRequestActions(rowRecord, {
-                                      hasHrAccess,
-                                    });
-                                    const showManagerActions =
-                                      (hasManagerAccess || hasDmAccess) &&
+                                    const rowRequestType = rowRecord.request_type ?? rowRecord.requestType;
+                                    const isEarnRequest = isCompOffEarnRequestType(rowRequestType);
+                                    const hrCanActOnRow =
+                                      status === "PENDING" &&
+                                      !isEarnRequest &&
+                                      canHrShowTeamRequestActions(rowRecord, {
+                                        hasHrAccess,
+                                        actorEmail: userEmail,
+                                      });
+                                    // Assigned primary/secondary managers can act even without ROLE_MANAGER.
+                                    const assignedPrimaryApprove = canPrimaryManagerApproveOnLeave(
+                                      rowRecord,
+                                      userEmail
+                                    );
+                                    const assignedPrimaryReject = canPrimaryManagerRejectOnLeave(
+                                      rowRecord,
+                                      userEmail
+                                    );
+                                    const assignedSecondaryApprove = canSecondaryManagerApproveOnLeave(
+                                      rowRecord,
+                                      userEmail
+                                    );
+                                    const assignedSecondaryReject = canSecondaryManagerRejectOnLeave(
+                                      rowRecord,
+                                      userEmail
+                                    );
+                                    const earnManagerAct =
                                       !hrCanActOnRow &&
-                                      canManagerActOnRequest(rowRecord, { hasManagerAccess, hasDmAccess });
+                                      canManagerActOnCompOffEarn(rowRecord, {
+                                        hasManagerAccess: hasManagerAccess || hasDmAccess || hasAmAccess,
+                                        actorEmail: userEmail,
+                                      });
+                                    const legacyManagerAct =
+                                      !hrCanActOnRow &&
+                                      !isEarnRequest &&
+                                      !leaveClosedForManagers &&
+                                      status === "PENDING" &&
+                                      canManagerActOnRequest(rowRecord, {
+                                        hasManagerAccess: hasManagerAccess || hasDmAccess || hasAmAccess,
+                                        hasDmAccess,
+                                        actorEmail: userEmail,
+                                      }) &&
+                                      !assignedPrimaryApprove &&
+                                      !assignedPrimaryReject &&
+                                      !assignedSecondaryReject;
+                                    const showManagerApprove =
+                                      !hrCanActOnRow &&
+                                      !leaveClosedForManagers &&
+                                      !alreadyDecidedByMe &&
+                                      status === "PENDING" &&
+                                      (earnManagerAct ||
+                                        assignedPrimaryApprove ||
+                                        assignedSecondaryApprove ||
+                                        legacyManagerAct);
                                     const showManagerReject =
-                                      showManagerActions &&
-                                      canManagerRejectRequest(rowRecord, { hasManagerAccess, hasDmAccess });
-                                    const blockedHint = hrTeamActionBlockedHint(rowRecord, { hasHrAccess });
+                                      !hrCanActOnRow &&
+                                      !leaveClosedForManagers &&
+                                      !alreadyDecidedByMe &&
+                                      status === "PENDING" &&
+                                      (earnManagerAct ||
+                                        assignedPrimaryReject ||
+                                        assignedSecondaryReject ||
+                                        (legacyManagerAct &&
+                                          canManagerRejectRequest(rowRecord, {
+                                            hasManagerAccess: hasManagerAccess || hasDmAccess || hasAmAccess,
+                                            hasDmAccess,
+                                            actorEmail: userEmail,
+                                          })));
+                                    const showManagerActions = showManagerApprove || showManagerReject;
+                                    const secondaryStage = requestSecondaryManagerStatus(rowRecord);
+                                    const hasDualManagers = hasSecondaryLeaveManagers(rowRecord);
+                                    const blockedHint = showTeamActionsColumn
+                                        ? hrTeamActionBlockedHint(rowRecord, { hasHrAccess, actorEmail: userEmail })
+                                        : null;
                                     const isRowUpdating = teamStatusUpdatingId === requestId;
                                     const rowEmail = requestRowEmail(row as Record<string, unknown>);
                                     const isAm = rowEmail ? accountManagerEmails.has(rowEmail) : false;
@@ -4036,130 +2536,213 @@ export function LeavePageClient() {
                                         row.user_email ??
                                         "—"
                                     ).trim();
+                                    const fromDate = String(row.request_from_date ?? row.requestFromDate ?? "").trim();
+                                    const toDate = String(row.request_to_date ?? row.requestToDate ?? "").trim();
+                                    const isHalfDay = Boolean(
+                                      row.is_half_day ?? row.isHalfDay ?? false
+                                    );
+                                    const duration = fromDate && toDate ? `${fromDate} – ${toDate}` : "—";
+                                    const durationDays = isEarnRequest
+                                      ? "1"
+                                      : formatLeaveDaysCount(
+                                          fromDate,
+                                          toDate,
+                                          isHalfDay,
+                                          holidayDates
+                                        );
+                                    const comments = String(row.comments ?? "").trim();
+                                    const requestTypeLabel = formatUserRequestTypeLabel(rowRequestType);
+                                    const hasDetails = managerReason || comments || requestTypeLabel;
+                                    const statusBadgeClass =
+                                      status === "APPROVED"
+                                        ? filledBadgeClass("success")
+                                        : status === "REJECTED"
+                                          ? filledBadgeClass("danger")
+                                          : status === "PENDING"
+                                            ? filledBadgeClass("warning")
+                                            : "";
+                                    const appliedOnRaw = String(
+                                      pickRowField(
+                                        rowRecord,
+                                        "created_at",
+                                        "createdAt",
+                                        "request_raised_date",
+                                        "requestRaisedDate"
+                                      ) ?? ""
+                                    ).trim();
+                                    const appliedOnParsed = appliedOnRaw
+                                      ? new Date(appliedOnRaw)
+                                      : null;
+                                    const appliedOn =
+                                      appliedOnParsed && !Number.isNaN(appliedOnParsed.getTime())
+                                        ? formatApiDate(appliedOnParsed)
+                                        : appliedOnRaw;
+                                    const detailViewForRow: LeaveRequestDetailView = {
+                                      requestId,
+                                      employee: employee || "—",
+                                      email: rowEmail || null,
+                                      isAccountManager: isAm,
+                                      requestTypeLabel,
+                                      status,
+                                      managerStatus,
+                                      secondaryStatus: secondaryStage,
+                                      hasDualManagers,
+                                      duration,
+                                      isHalfDay,
+                                      days:
+                                        durationDays && durationDays !== "—"
+                                          ? String(durationDays)
+                                          : "—",
+                                      appliedOn,
+                                      employeeComments: comments,
+                                      managerReason,
+                                      hrReason: String(
+                                        pickRowField(rowRecord, "hr_reason", "hrReason") ?? ""
+                                      ).trim(),
+                                      attachmentUrl: String(
+                                        pickRowField(
+                                          rowRecord,
+                                          "reference_file_url",
+                                          "referenceFileUrl"
+                                        ) ?? ""
+                                      ).trim(),
+                                      canApprove: Boolean(hrCanActOnRow || showManagerApprove),
+                                      canReject: Boolean(hrCanActOnRow || showManagerReject),
+                                      blockedHint: blockedHint ?? null,
+                                      requestType: rowRequestType,
+                                      request: rowRecord,
+                                    };
+                                    const openDetail = () => setDetailView(detailViewForRow);
                                     return (
-                                      <tr key={`${requestId || "req"}-${idx}`} className="border-t border-wt-border">
-                                        <td className="px-3 py-2 whitespace-nowrap">
-                                          {employee || "—"}
+                                      <TableRow
+                                        key={`${requestId || "req"}-${idx}`}
+                                        data-leave-request-id={requestId || undefined}
+                                        role="button"
+                                        tabIndex={0}
+                                        data-decided={stampOf(requestId)}
+                                        aria-label={`View ${employee || "request"} details`}
+                                        onClick={openDetail}
+                                        onKeyDown={(event) => {
+                                          if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault();
+                                            openDetail();
+                                          }
+                                        }}
+                                        className={
+                                          [
+                                            "cursor-pointer transition-colors hover:bg-[var(--wt-brand-soft)]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wt-brand)]/40",
+                                            idx % 2 === 1 ? "bg-muted/20" : "",
+                                            highlightRequestId && requestId === highlightRequestId
+                                              ? "bg-[var(--wt-brand-soft)]/40 ring-1 ring-inset ring-[var(--wt-brand)]/30"
+                                              : "",
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" ")
+                                        }
+                                      >
+                                        <TableCell className="px-4 py-3 whitespace-nowrap">
+                                          <span className="font-medium text-foreground">{employee || "—"}</span>
                                           {isAm ? (
-                                            <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                            <Badge variant="secondary" className={`ml-2 text-[10px] ${filledBadgeClass("info")}`}>
                                               AM
-                                            </span>
+                                            </Badge>
                                           ) : null}
-                                        </td>
-                                        <td className="px-3 py-2 whitespace-nowrap">
-                                          {formatUserRequestTypeLabel(row.request_type ?? row.requestType)}
-                                        </td>
-                                        <td className="px-3 py-2 whitespace-nowrap">{String(row.request_from_date ?? row.requestFromDate ?? "—")}</td>
-                                        <td className="px-3 py-2 whitespace-nowrap">{String(row.request_to_date ?? row.requestToDate ?? "—")}</td>
-                                        <td className={`px-3 py-2 whitespace-nowrap font-medium ${approvalStageTone(status)}`}>
-                                          {formatApprovalStageLabel(status)}
-                                        </td>
-                                        {hasHrAccess || hasDmAccess ? (
-                                          <>
-                                            <td
-                                              className={`px-3 py-2 whitespace-nowrap font-medium ${approvalStageTone(managerStatus)}`}
-                                            >
-                                              {formatApprovalStageLabel(managerStatus)}
-                                            </td>
-                                            {hasHrAccess ? (
-                                              <td
-                                                className="px-3 py-2 max-w-[220px] truncate"
-                                                title={managerReason || undefined}
-                                              >
-                                                {managerReason || "—"}
-                                              </td>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 whitespace-nowrap text-muted-foreground text-xs">
+                                          <span>{duration}</span>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 whitespace-nowrap text-center text-xs font-medium text-foreground/70">
+                                          {durationDays && durationDays !== "—" ? durationDays : "—"}
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 whitespace-nowrap">
+                                          <div className="wt-request-status flex flex-col items-start gap-1">
+                                            {status ? (
+                                              <LeaveRequestStatusBadge status={status} request={rowRecord} />
+                                            ) : managerStatus ? (
+                                              <LeaveRequestStatusBadge status={managerStatus} request={rowRecord} />
+                                            ) : (
+                                              <span className="text-xs text-muted-foreground">—</span>
+                                            )}
+                                            {leaveDecidedBySecondary(rowRecord) ? (
+                                              <p className="text-[11px] text-muted-foreground">
+                                                {LEAVE_DECIDED_BY_SECONDARY_LABEL}
+                                              </p>
                                             ) : null}
-                                          </>
-                                        ) : null}
-                                        <td className="px-3 py-2 max-w-[220px] truncate">{String(row.comments ?? "—")}</td>
-                                        <td className="px-3 py-2 text-right">
-                                          {hrCanActOnRow ? (
-                                            <div className="inline-flex items-center justify-end gap-1">
-                                              <button
-                                                type="button"
-                                                className="rounded-lg px-2.5 py-1.5 text-xs border border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-50"
-                                                disabled={actionLoading || !requestId || isRowUpdating}
-                                                onClick={() =>
-                                                  runAction(
-                                                    userRequestActionLabel(
-                                                      row.request_type ?? row.requestType,
-                                                      "approve"
-                                                    ),
-                                                    async () => {
-                                                      setTeamStatusUpdatingId(requestId);
-                                                      try {
-                                                        await updateEmployeeRequestStatus(
-                                                          requestId,
-                                                          "APPROVED",
-                                                          { requireReasonOnReject: false }
-                                                        );
-                                                        await loadEmployeeRequestsForApprover();
-                                                      } finally {
-                                                        setTeamStatusUpdatingId(null);
-                                                      }
-                                                    }
-                                                  )
-                                                }
-                                              >
-                                                {isRowUpdating ? "…" : "Approve"}
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className="rounded-lg px-2.5 py-1.5 text-xs border border-rose-600/30 text-rose-700 hover:bg-rose-500/10 disabled:opacity-50"
-                                                disabled={actionLoading || !requestId || isRowUpdating}
-                                                onClick={() =>
-                                                  runAction(
-                                                    userRequestActionLabel(
-                                                      row.request_type ?? row.requestType,
-                                                      "reject"
-                                                    ),
-                                                    async () => {
-                                                      setTeamStatusUpdatingId(requestId);
-                                                      try {
-                                                        await updateEmployeeRequestStatus(
-                                                          requestId,
-                                                          "REJECTED",
-                                                          { requireReasonOnReject: false }
-                                                        );
-                                                        await loadEmployeeRequestsForApprover();
-                                                      } finally {
-                                                        setTeamStatusUpdatingId(null);
-                                                      }
-                                                    }
-                                                  )
-                                                }
-                                              >
-                                                Reject
-                                              </button>
+                                          </div>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3">
+                                          {hasDetails ? (
+                                            <div
+                                              className="text-xs text-muted-foreground space-y-0.5 max-w-[220px]"
+                                              title={`${requestTypeLabel ? `Type: ${requestTypeLabel}` : ""}${requestTypeLabel && (managerReason || comments) ? " | " : ""}${managerReason ? `Reason: ${managerReason}` : ""}${managerReason && comments ? " | " : ""}${comments ? `Comments: ${comments}` : ""}`}
+                                            >
+                                              {requestTypeLabel ? (
+                                                <p className="font-medium text-foreground/80">{requestTypeLabel}</p>
+                                              ) : null}
+                                              {comments ? (
+                                                <p className="truncate">{comments}</p>
+                                              ) : null}
+                                              {managerReason ? (
+                                                <p className="truncate text-rose-700/80">{managerReason}</p>
+                                              ) : null}
                                             </div>
-                                          ) : showManagerActions ? (
-                                            <div className="inline-flex items-center justify-end gap-1">
-                                              <button
-                                                type="button"
-                                                className="rounded-lg px-2.5 py-1.5 text-xs border border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-50"
-                                                disabled={actionLoading || !requestId}
-                                                onClick={() =>
-                                                  runAction(
-                                                    userRequestActionLabel(
-                                                      row.request_type ?? row.requestType,
-                                                      "approve"
-                                                    ),
-                                                    async () => {
-                                                      await updateEmployeeRequestStatus(requestId, "APPROVED", {
-                                                        requireReasonOnReject: false,
-                                                      });
-                                                      await loadEmployeeRequestsForApprover();
-                                                    }
-                                                  )
-                                                }
-                                              >
-                                                Approve
-                                              </button>
-                                              {showManagerReject ? (
-                                                <button
+                                          ) : (
+                                            <span className="text-xs text-muted-foreground/50">—</span>
+                                          )}
+                                        </TableCell>
+                                        {showTeamActionsColumn ? (
+                                          <TableCell
+                                            className="px-4 py-3 text-right"
+                                            onClick={(event) => event.stopPropagation()}
+                                          >
+                                            {hrCanActOnRow ? (
+                                              <div className="inline-flex items-center justify-end gap-1">
+                                                <Button
                                                   type="button"
-                                                  className="rounded-lg px-2.5 py-1.5 text-xs border border-rose-600/30 text-rose-700 hover:bg-rose-500/10 disabled:opacity-50"
-                                                  disabled={actionLoading || !requestId}
+                                                  variant="outline"
+                                                  size="xs"
+                                                  className="border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10"
+                                                  disabled={actionLoading || !requestId || isRowUpdating}
+                                                  onClick={() =>
+                                                    runAction(
+                                                      userRequestActionLabel(
+                                                        row.request_type ?? row.requestType,
+                                                        "approve"
+                                                      ),
+                                                      async () => {
+                                                        setTeamStatusUpdatingId(requestId);
+                                                        try {
+                                                          await updateEmployeeRequestStatus(
+                                                            requestId,
+                                                            "APPROVED",
+                                                            {
+                                                              requireReasonOnReject: false,
+                                                              requestType: rowRequestType,
+                                                            }
+                                                          );
+                                                          invalidateTeamCache();
+                                                          invalidateLeaveBalance();
+                                                          void loadEmployeeRequestsForApprover(
+                                                            leaveSubTab === "org" ? "org" : "team",
+                                                            0,
+                                                            200,
+                                                            true
+                                                          );
+                                                        } finally {
+                                                          setTeamStatusUpdatingId(null);
+                                                        }
+                                                      }
+                                                    )
+                                                  }
+                                                >
+                                                  {isRowUpdating ? "…" : "Approve"}
+                                                </Button>
+                                                <Button
+                                                  type="button"
+                                                  variant="outline"
+                                                  size="xs"
+                                                  className="border-rose-600/30 text-rose-700 hover:bg-rose-500/10"
+                                                  disabled={actionLoading || !requestId || isRowUpdating}
                                                   onClick={() =>
                                                     openRejectDialog(
                                                       requestId,
@@ -4168,46 +2751,133 @@ export function LeavePageClient() {
                                                   }
                                                 >
                                                   Reject
-                                                </button>
-                                              ) : null}
-                                            </div>
-                                          ) : blockedHint ? (
-                                            <span className="text-xs text-wt-text-muted">{blockedHint}</span>
-                                          ) : (
-                                            <span className="text-wt-text-muted">—</span>
-                                          )}
-                                        </td>
-                                      </tr>
+                                                </Button>
+                                              </div>
+                                            ) : showManagerActions ? (
+                                              <div className="inline-flex flex-col items-end gap-1">
+                                                <div className="inline-flex items-center justify-end gap-1">
+                                                  {showManagerApprove ? (
+                                                    <Button
+                                                      type="button"
+                                                      variant="outline"
+                                                      size="xs"
+                                                      className="border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10"
+                                                      disabled={actionLoading || !requestId}
+                                                      onClick={() =>
+                                                        runAction(
+                                                          userRequestActionLabel(
+                                                            row.request_type ?? row.requestType,
+                                                            "approve"
+                                                          ),
+                                                          async () => {
+                                                            await updateEmployeeRequestStatus(
+                                                              requestId,
+                                                              "APPROVED",
+                                                              {
+                                                                requireReasonOnReject: false,
+                                                                requestType: rowRequestType,
+                                                              }
+                                                            );
+                                                            // Local row is already patched; refresh lists in the background.
+                                                            invalidateTeamCache();
+                                                            invalidateLeaveBalance();
+                                                            void loadEmployeeRequestsForApprover(
+                                                              leaveSubTab === "org" ? "org" : "team",
+                                                              0,
+                                                              200,
+                                                              true
+                                                            );
+                                                          }
+                                                        )
+                                                      }
+                                                    >
+                                                      Approve
+                                                    </Button>
+                                                  ) : null}
+                                                  {showManagerReject ? (
+                                                    <Button
+                                                      type="button"
+                                                      variant="outline"
+                                                      size="xs"
+                                                      className="border-rose-600/30 text-rose-700 hover:bg-rose-500/10"
+                                                      disabled={actionLoading || !requestId}
+                                                      onClick={() =>
+                                                        openRejectDialog(
+                                                          requestId,
+                                                          rowRequestType
+                                                        )
+                                                      }
+                                                    >
+                                                      Reject
+                                                    </Button>
+                                                  ) : null}
+                                                </div>
+                                              </div>
+                                            ) : blockedHint ? (
+                                              <span className="text-xs text-muted-foreground">{blockedHint}</span>
+                                            ) : (
+                                              <RequestReversalActions
+                                                row={row}
+                                                actorEmail={userEmail}
+                                                isHrOrAdmin={hasHrAccess}
+                                                onChanged={async () => {
+                                                  teamDecisionsRef.current.delete(requestId);
+                                                  invalidateTeamCache();
+                                                  invalidateLeaveBalance();
+                                                  await loadEmployeeRequestsForApprover(leaveSubTab === "org" ? "org" : "team", 0, 200, true);
+                                                }}
+                                                fallback={<span className="text-muted-foreground/50">—</span>}
+                                              />
+                                            )}
+                                          </TableCell>
+                                        ) : null}
+                                      </TableRow>
                                     );
-                                  })}
-                                </tbody>
-                              </table>
+                                  })
+                                ) : (
+                                  <TableRow className="hover:bg-transparent">
+                                    <TableCell
+                                      colSpan={teamTableColCount}
+                                      className="h-[280px] text-center align-middle"
+                                    >
+                                      <div className="flex flex-col items-center gap-2">
+                                        <Users className="size-8 text-muted-foreground/30" />
+                                        <span className="text-sm text-muted-foreground">
+                                          {employeeRequests.length
+                                            ? "No requests match your search."
+                                            : "No leave requests found."}
+                                        </span>
+                                      </div>
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </TableBody>
+                            </WtTable>
+                          </ScrollableTable>
+                          {teamRequestsTruncated ? (
+                            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
+                              This list is very large, so only the newest {employeeRequests.length.toLocaleString()} requests are loaded. Narrow
+                              the date range or request type to see the rest.
+                            </p>
+                          ) : null}
+                          {teamLeavePagination.showPagination ? (
+                            <div className="border-t border-border/40 pt-4">
+                              <ListPagination
+                                page={teamLeavePagination.page}
+                                totalPages={teamLeavePagination.totalPages}
+                                totalItems={teamLeavePagination.totalItems}
+                                rangeStart={teamLeavePagination.rangeStart}
+                                rangeEnd={teamLeavePagination.rangeEnd}
+                                pageSize={teamLeavePagination.pageSize}
+                                pageSizeOptions={teamLeavePagination.pageSizeOptions}
+                                onPageChange={teamLeavePagination.setPage}
+                                onPageSizeChange={teamLeavePagination.setPageSize}
+                              />
                             </div>
-                          ) : employeeRequests.length ? (
-                            <p className="text-sm text-wt-text-muted">
-                              No requests match your search.
-                            </p>
-                          ) : (
-                            <p className="text-sm text-wt-text-muted">
-                              No employee requests loaded yet. Click <strong>Fetch Requests</strong>.
-                            </p>
-                          )}
-                          {sortedEmployeeRequests.length > 0 ? (
-                            <ListPagination
-                              className="mt-3"
-                              page={teamLeavePagination.page}
-                              totalPages={teamLeavePagination.totalPages}
-                              totalItems={teamLeavePagination.totalItems}
-                              rangeStart={teamLeavePagination.rangeStart}
-                              rangeEnd={teamLeavePagination.rangeEnd}
-                              pageSize={teamLeavePagination.pageSize}
-                              pageSizeOptions={teamLeavePagination.pageSizeOptions}
-                              onPageChange={teamLeavePagination.setPage}
-                              onPageSizeChange={teamLeavePagination.setPageSize}
-                            />
                           ) : null}
-                        </section>
+                        </div>
                           ) : null}
+                          </div>
                         </section>
         </OnboardingGate>
       </DashboardPageShell>
@@ -4218,7 +2888,7 @@ export function LeavePageClient() {
                   ? userRequestActionLabel(pendingReject.requestType, "reject")
                   : "Reject request"
               }
-              description="A reason is required when a manager rejects. HR reject does not use this dialog."
+              description="A reason is required when rejecting a leave or work-from-home request."
               reasonPlaceholder="Enter rejection reason"
               confirmLabel="Reject"
               confirmingLabel="Rejecting…"
@@ -4235,20 +2905,46 @@ export function LeavePageClient() {
               }
               loading={actionLoading}
             />
-            {toast ? (
-              <div className="fixed right-5 bottom-5 z-50">
-                <div
-                  className={`rounded-xl px-4 py-3 text-sm shadow-lg border ${
-                    toast.type === "success"
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : "bg-rose-50 text-rose-800 border-rose-200"
-                  }`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {toast.message}
-                </div>
-              </div>
+            <LeaveRequestDetailDialog
+              open={Boolean(detailView)}
+              view={detailView}
+              busy={
+                actionLoading ||
+                (detailView ? teamStatusUpdatingId === detailView.requestId : false)
+              }
+              onClose={() => setDetailView(null)}
+              onApprove={(view) => {
+                setDetailView(null);
+                void approveTeamRequest(view.requestId, view.requestType);
+              }}
+              onReject={(view) => {
+                setDetailView(null);
+                openRejectDialog(view.requestId, view.requestType);
+              }}
+            />
+            <ConfirmDialog
+              open={Boolean(confirmState)}
+              title={confirmState?.title ?? ""}
+              description={confirmState?.description}
+              confirmLabel={confirmState?.confirmLabel ?? "Confirm"}
+              tone={confirmState?.tone ?? "default"}
+              loading={actionLoading}
+              onCancel={() => setConfirmState(null)}
+              onConfirm={() => {
+                const pending = confirmState;
+                setConfirmState(null);
+                void pending?.run();
+              }}
+            />
+            <CompOffCreditsDialog open={compOffCreditsOpen} onClose={() => setCompOffCreditsOpen(false)} />
+            {actionLoading ? (
+              <WtLoadingOverlay
+                label={
+                  actionBusyLabel
+                    ? `${actionBusyLabel}…`
+                    : "Processing request…"
+                }
+              />
             ) : null}
     </>
   );

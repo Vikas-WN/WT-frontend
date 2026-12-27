@@ -1,21 +1,39 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  fetchMe,
   getGoogleSignInUrl,
-  oauthErrorMessages,
+  describeOAuthError,
 } from "@/lib/auth";
 import { useAuth } from "@/context/AuthContext";
-import { WebTrakBrand } from "@/components/shared/WebTrakBrand";
+import { Activity, CalendarDays, Clock, Lock } from "lucide-react";
 import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
+import { applyResolvedTheme } from "@/utils/dashboard/theme";
+import { SessionLogoutDialog } from "@/components/auth/SessionLogoutDialog";
+import {
+  sessionLogoutReasonFromErrorCode,
+  type SessionLogoutReason,
+} from "@/constants/sessionPolicy";
 
-const TAGLINE =
-  "Workforce visibility and project allocation—aligned in one secure workspace.";
+const FEATURES = [
+  { icon: CalendarDays, title: "Leave & WFH", hint: "Apply in seconds" },
+  { icon: Clock, title: "Time logs", hint: "Track your week" },
+  { icon: Activity, title: "Pulse", hint: "Reviews & KPIs" },
+] as const;
 
-/* ------------------------------------------------------------------ */
-/* Google G SVG icon                                                     */
-/* ------------------------------------------------------------------ */
+/** The WebTrak logo on a white rounded square. */
+function Mark({ className = "" }: { className?: string }) {
+  return (
+    <span className={`grid size-12 shrink-0 place-items-center rounded-xl bg-white ${className}`} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 28px static mark; next/image adds nothing */}
+      <img src="/webtrak-logo.png" alt="" className="h-7 w-auto" />
+    </span>
+  );
+}
+
 function GoogleIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -39,106 +57,155 @@ function GoogleIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Background                                                           */
-/* ------------------------------------------------------------------ */
-function MeshBackground() {
+function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-      <div className="absolute inset-0 bg-[#070612]" />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 60% at 50% 20%, rgba(99,102,241,0.18), transparent 55%)",
-        }}
-      />
-      <div
-        className="absolute -top-40 -left-32 h-[620px] w-[620px] rounded-full opacity-[0.38]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(99,102,241,0.85) 0%, transparent 68%)",
-          filter: "blur(58px)",
-        }}
-      />
-      <div
-        className="absolute top-[28%] -right-28 h-[540px] w-[540px] rounded-full opacity-[0.28]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(167,139,250,0.9) 0%, transparent 70%)",
-          filter: "blur(72px)",
-        }}
-      />
-      <div
-        className="absolute inset-0 opacity-[0.045]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)",
-          backgroundSize: "52px 52px",
-        }}
-      />
-      <div
-        className="absolute inset-x-0 bottom-0 h-2/5"
-        style={{
-          background: "linear-gradient(to top, rgba(7,6,18,0.92), transparent)",
-        }}
-      />
+    <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm leading-relaxed text-rose-800">
+      {message}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-function ErrorBanner({ message }: { message: string }) {
+function LoginShell({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      role="alert"
-      className="fade-up border-l-2 border-red-400/90 pl-4 text-left text-sm leading-relaxed text-red-200/95"
-    >
-      {message}
-    </p>
+    <div className="min-h-dvh bg-[#f4f5f8] text-[#0b1220] [padding-bottom:env(safe-area-inset-bottom)] [padding-top:env(safe-area-inset-top)]">
+      <div className="grid min-h-dvh w-full grid-cols-1 lg:grid-cols-2">
+        <section className="wt-login-story flex flex-col justify-between bg-[var(--wt-navy)] px-6 py-8 text-white sm:px-10 lg:px-[4.5rem] lg:py-14">
+          <div className="flex items-center gap-3.5">
+            <Mark className="size-12" />
+            <span className="text-[1.4rem] font-bold tracking-[-0.02em]">WebTrak</span>
+          </div>
+          <div className="mt-12 max-w-xl space-y-6 lg:mt-0">
+            <h1 className="text-[2.4rem] font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl xl:text-[4.25rem]">A little less admin. A lot more possibility.</h1>
+            <p className="max-w-md text-lg leading-relaxed text-white/70">Your people, projects and everyday work. Connected in one thoughtful workspace.</p>
+          </div>
+          <div className="mt-10 hidden max-w-[46rem] grid-cols-3 gap-3 xl:gap-4 lg:grid">
+            {FEATURES.map(({ icon: Icon, title, hint }) => (
+              <div key={title} className="min-w-0 rounded-2xl border border-white/12 bg-white/[0.07] p-4 xl:p-5">
+                <Icon className="size-5 text-white/80" aria-hidden />
+                <p className="mt-6 text-base font-semibold">{title}</p>
+                <p className="mt-0.5 text-sm text-white/65">{hint}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-10 hidden text-sm text-white/55 lg:block">© {new Date().getFullYear()} WebKnot Technologies</p>
+        </section>
+
+        <section className="wt-login-panel flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-[4.5rem]">
+          <div className="mx-auto w-full max-w-[26rem]">{children}</div>
+          <p className="mx-auto mt-12 w-full max-w-[26rem] text-center text-sm text-[#7a8294] lg:hidden">© {new Date().getFullYear()} WebKnot Technologies</p>
+        </section>
+      </div>
+    </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Main page                                                             */
-/* ------------------------------------------------------------------ */
+/** Same-origin app path only — blocks open-redirect / protocol-relative values. */
+function safeInternalPath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return null;
+  }
+  return /^\/(dashboard|onboarding|developers)(\/|$|\?)/.test(value) ? value : null;
+}
 
-function LoginPageInner() {
-  const searchParams = useSearchParams();
-  const { status, refresh } = useAuth();
+function readPostLoginRedirectCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(/(?:^|;\s*)postLoginRedirect=([^;]+)/);
+  return match ? safeInternalPath(decodeURIComponent(match[1] ?? "")) : null;
+}
+
+/**
+ * How long the "Checking session…" cover may stay up before the sign-in form is
+ * shown regardless.
+ *
+ * The session check is bounded (the HTTP client aborts a stalled request), but
+ * "bounded" is not the same as "never looks stuck": a slow or cold backend left
+ * this page showing nothing but a spinner, with no way to sign in and no error
+ * (BUG_ID_314). Past this point the form is rendered even while the check is
+ * still running — if it later reports an authenticated session the redirect
+ * effect below still fires, so nothing is lost by showing the button early.
+ */
+const SESSION_CHECK_COVER_MS = 2_500;
+
+function LoginPage() {
+  const router = useRouter();
+  const { status } = useAuth();
+  // Read the query string directly instead of via `useSearchParams()`. That
+  // hook suspends the component during prerender/hydration, so the page's
+  // Suspense fallback — a bare loader — was the whole login screen until the
+  // client bundle hydrated. Any hydration hiccup (a stale HTML shell after a
+  // deploy, a chunk that fails to load) then left the page permanently showing
+  // "Loading" with no sign-in button and no error (BUG_ID_314). Reading
+  // location.search in an effect keeps the form on screen from the first paint.
+  const [params, setParams] = useState<URLSearchParams | null>(null);
+  const [postLoginTarget, setPostLoginTarget] = useState("/dashboard");
   const [error, setError] = useState<string | null>(null);
+  const [sessionLogoutReason, setSessionLogoutReason] = useState<SessionLogoutReason | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [sessionCheckCoverExpired, setSessionCheckCoverExpired] = useState(false);
   const didRedirect = useRef(false);
   const didPostLoginRefresh = useRef(false);
 
   useEffect(() => {
-    const rawError = searchParams.get("error");
-    if (rawError) {
-      setError(oauthErrorMessages[rawError] ?? "An unknown error occurred.");
+    applyResolvedTheme("light");
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSessionCheckCoverExpired(true), SESSION_CHECK_COVER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    setParams(new URLSearchParams(window.location.search));
+  }, []);
+
+  useEffect(() => {
+    if (!params) return;
+    setPostLoginTarget(
+      safeInternalPath(params.get("redirect")) ?? readPostLoginRedirectCookie() ?? "/dashboard"
+    );
+  }, [params]);
+
+  useEffect(() => {
+    if (!params) return;
+    const rawError = params.get("error");
+    if (!rawError) {
+      setError(null);
+      setSessionLogoutReason(null);
+      return;
     }
-  }, [searchParams]);
+    const sessionReason = sessionLogoutReasonFromErrorCode(rawError);
+    if (sessionReason) {
+      setSessionLogoutReason(sessionReason);
+      setError(null);
+      return;
+    }
+    setSessionLogoutReason(null);
+    setError(describeOAuthError(rawError, params.get("email")));
+  }, [params]);
 
   useEffect(() => {
     if (status === "authenticated" && !didRedirect.current) {
       didRedirect.current = true;
-      // Full navigation so middleware receives HttpOnly cookies set by /auth/refresh.
-      window.location.replace("/dashboard");
+      window.location.replace(postLoginTarget);
     }
-  }, [status]);
+  }, [status, postLoginTarget]);
 
-  // On login page, if session becomes valid right after OAuth callback/cookie set,
-  // re-check once so roles are populated immediately from /auth/refresh.
   useEffect(() => {
     if (status !== "unauthenticated" || didPostLoginRefresh.current) return;
     didPostLoginRefresh.current = true;
     void (async () => {
-      const fresh = await refresh();
-      if (fresh && !didRedirect.current) {
-        didRedirect.current = true;
-        window.location.replace("/dashboard");
+      try {
+        const fresh = await fetchMe();
+        if (fresh && !didRedirect.current) {
+          didRedirect.current = true;
+          window.location.replace(postLoginTarget);
+        }
+      } catch {
+        /* Backend may be down; stay on login. */
       }
     })();
-  }, [status, refresh]);
+  }, [status, postLoginTarget]);
 
   function handleGoogleSignIn() {
     setGoogleLoading(true);
@@ -146,48 +213,46 @@ function LoginPageInner() {
     window.location.href = getGoogleSignInUrl();
   }
 
-  if (status === "loading") {
+  function dismissSessionLogoutDialog() {
+    setSessionLogoutReason(null);
+    router.replace("/login");
+  }
+
+  if (status === "loading" && !sessionCheckCoverExpired) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center px-6">
-        <MeshBackground />
-        <div className="relative z-10">
-          <WtLoaderCentered label="Checking session…" />
-        </div>
-      </div>
+      <LoginShell>
+        <WtLoaderCentered label="Checking session…" />
+      </LoginShell>
     );
   }
 
   return (
-    <main className="relative flex min-h-screen flex-col px-6 pb-8 sm:px-8 sm:pb-10">
-      <MeshBackground />
+    <LoginShell>
+      <SessionLogoutDialog
+        open={sessionLogoutReason != null}
+        reason={sessionLogoutReason ?? "server"}
+        onConfirm={dismissSessionLogoutDialog}
+      />
+      <div className="fade-up">
+        <h2 id="login-heading" className="text-[2rem] font-bold tracking-[-0.025em]">
+          Sign in
+        </h2>
+        <p className="mt-3 text-base leading-relaxed text-[#475569]">Use your WebKnot Google account. No separate password needed.</p>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-center fade-up">
-        <section className="flex flex-col items-center gap-5 text-center sm:gap-6">
-          <h1 className="sr-only">WebTrak</h1>
-          <WebTrakBrand variant="login" />
-          <div className="flex max-w-md flex-col gap-2 px-1">
-            <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-indigo-200/90">
-              Workforce Tracker
-            </p>
-            <p className="text-[15px] leading-relaxed text-slate-400 sm:text-base">
-              {TAGLINE}
-            </p>
-          </div>
-        </section>
-
-        <div className="mt-12 flex w-full flex-col gap-5 sm:mt-14 sm:gap-6">
+        <div className="mt-8 space-y-5">
           {error ? <ErrorBanner message={error} /> : null}
 
-          <button
+          <Button
             id="google-signin-btn"
             type="button"
+            variant="outline"
             onClick={handleGoogleSignIn}
             disabled={googleLoading}
-            className="btn-primary w-full max-w-[380px] self-center rounded-lg py-3.5 text-base sm:py-4"
+            className="h-14 w-full rounded-xl border-black/10 bg-white text-base font-semibold text-[#0b1220] shadow-sm hover:bg-white/80"
           >
             {googleLoading ? (
               <>
-                <span className="spinner" />
+                <span className="spinner-dark-sm" />
                 Redirecting to Google…
               </>
             ) : (
@@ -196,36 +261,18 @@ function LoginPageInner() {
                 Continue with Google
               </>
             )}
-          </button>
+          </Button>
 
-          <p className="max-w-md self-center text-center text-xs leading-relaxed text-slate-400">
-            Only registered company accounts can sign in.
-            <br />
-            Contact your administrator if you need access.
-          </p>
-        </div>
-      </div>
-
-      <p className="relative z-10 shrink-0 pt-6 text-center text-[11px] tracking-wide text-slate-500">
-        © {new Date().getFullYear()} WebTrak. All rights reserved.
-      </p>
-    </main>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="relative flex min-h-screen items-center justify-center px-6">
-          <MeshBackground />
-          <div className="relative z-10">
-            <WtLoaderCentered label="Loading" />
+          <div className="flex items-start gap-3.5 rounded-2xl bg-[#eceff8] px-5 py-4 text-[15px] leading-relaxed text-[#34406b]">
+            <Lock className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <p>
+              Only registered <strong className="font-semibold text-[var(--wt-navy)]">@webknot.in</strong> accounts can sign in. Can&apos;t get in? <span className="font-medium text-[var(--wt-brand)]">Contact HR</span>.
+            </p>
           </div>
         </div>
-      }
-    >
-      <LoginPageInner />
-    </Suspense>
+      </div>
+    </LoginShell>
   );
 }
+
+export default LoginPage;

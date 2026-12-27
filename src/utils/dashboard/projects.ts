@@ -4,9 +4,12 @@ import {
   allocationProjectCode,
 } from "@/utils/dashboard/allocationDisplay";
 import { formatAllocatedHoursPercentLabel } from "@/utils/dashboard/validation";
+import { toPagedRows } from "@/utils/apiRows";
+import { parseApiDate } from "@/utils/apiDate";
 
 export function normalizeAssignedProjects(rows: Array<Record<string, unknown>>) {
   return rows.map((row) => {
+    const nestedProject = row.project as Record<string, unknown> | undefined;
     const isManagerRaw = row.is_manager ?? null;
     const isManager =
       isManagerFlagTruthy(isManagerRaw) || isManagerRoleLabel(row.role ?? row.designation)
@@ -14,17 +17,189 @@ export function normalizeAssignedProjects(rows: Array<Record<string, unknown>>) 
         : "No";
 
     return {
-      project_code: row.project_code ?? row.projectCode ?? row.code ?? "—",
-      project_name: row.project_name ?? row.projectName ?? row.name ?? "—",
-      project_type: row.project_type ?? row.projectType ?? "—",
+      project_code: row.project_code ?? row.projectCode ?? row.code ?? nestedProject?.project_code ?? nestedProject?.projectCode ?? nestedProject?.code ?? "—",
+      project_name: row.project_name ?? row.projectName ?? row.name ?? row.allocated_project_name ?? nestedProject?.project_name ?? nestedProject?.projectName ?? nestedProject?.name ?? "—",
+      project_type: row.project_type ?? row.projectType ?? nestedProject?.project_type ?? nestedProject?.projectType ?? "—",
       role: row.role ?? row.designation ?? "—",
       allocated_hours: row.allocated_hours ?? row.allocatedHours ?? row.hours ?? "—",
+      allocated_percent: row.allocated_percent ?? row.allocatedPercent ?? "—",
       billing_status: row.billing_status ?? row.billingStatus ?? "—",
       is_manager: isManager,
       start_date: row.start_date ?? row.startDate ?? "—",
       end_date: row.end_date ?? row.endDate ?? "—",
     } as Record<string, unknown>;
   });
+}
+
+function isTalentPoolProjectRow(row: Record<string, unknown>): boolean {
+  const billingStatus = String(row.billing_status ?? row.billingStatus ?? "")
+    .trim()
+    .toUpperCase();
+
+  const projectCode = String(row.project_code ?? row.projectCode ?? row.code ?? "")
+    .trim()
+    .toUpperCase();
+
+  return billingStatus === "TALENT_POOL" || projectCode === "BENCH";
+}
+
+function withoutTalentPoolRows(
+  rows: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  return rows.filter((row) => !isTalentPoolProjectRow(row));
+}
+
+/** Map GET /allocation/user/detail current_projects into profile Project Details rows. */
+export function buildProfileRowsFromMyAllocationsDetail(
+  input: unknown
+): Array<Record<string, unknown>> {
+  const payload = (input as { data?: unknown })?.data ?? input;
+  if (!payload || typeof payload !== "object") return [];
+  const root = payload as Record<string, unknown>;
+  const currentRaw = root.current_projects ?? root.currentProjects ?? root.current;
+  if (!Array.isArray(currentRaw)) return [];
+
+  const rows: Array<Record<string, unknown>> = [];
+  for (const item of currentRaw) {
+    if (!item || typeof item !== "object") continue;
+    const o = item as Record<string, unknown>;
+    const nestedProject = o.project as Record<string, unknown> | undefined;
+    const my =
+      o.my_allocation && typeof o.my_allocation === "object"
+        ? (o.my_allocation as Record<string, unknown>)
+        : o.myAllocation && typeof o.myAllocation === "object"
+          ? (o.myAllocation as Record<string, unknown>)
+          : null;
+    const projectCode = String(
+      o.project_code ?? o.projectCode ?? my?.project_code ?? my?.projectCode ?? nestedProject?.project_code ?? nestedProject?.projectCode ?? nestedProject?.code ?? ""
+    ).trim();
+    if (!projectCode) continue;
+
+    // A project the user only *manages* (no personal allocation) still comes back
+    // in current_projects, but with my_allocation = null. Surface the manager
+    // relationship instead of a blank row, and fall back to the nested project
+    // record for whatever window/billing detail is available.
+    const capacity = String(o.capacity ?? o.Capacity ?? "").trim().toLowerCase();
+    const isManagerOnly = !my && (capacity === "project_manager" || capacity === "both");
+    const roleValue =
+      my?.role ??
+      o.role ??
+      (isManagerOnly ? "Project Manager" : "—");
+
+    rows.push({
+      project_code: projectCode,
+      project_name:
+        o.project_name ??
+        o.projectName ??
+        my?.project_name ??
+        my?.projectName ??
+        nestedProject?.project_name ??
+        nestedProject?.projectName ??
+        nestedProject?.name ??
+        projectCode,
+      role: roleValue,
+      allocated_hours:
+        my?.allocated_hours ?? my?.allocatedHours ?? my?.allocated_percent ?? my?.allocatedPercent,
+      allocated_percent: my?.allocated_percent ?? my?.allocatedPercent,
+      billing_status:
+        my?.billing_status ??
+        my?.billingStatus ??
+        nestedProject?.billing_status ??
+        nestedProject?.billingStatus ??
+        "—",
+      start_date:
+        my?.start_date ??
+        my?.startDate ??
+        nestedProject?.start_date ??
+        nestedProject?.startDate ??
+        "—",
+      end_date:
+        my?.end_date ??
+        my?.endDate ??
+        nestedProject?.end_date ??
+        nestedProject?.endDate ??
+        "—",
+      is_manager: isManagerOnly || isManagerRoleLabel(roleValue) ? "Yes" : "No",
+    });
+  }
+  return withoutTalentPoolRows(normalizeAssignedProjects(rows));
+}
+
+/** Map GET /allocation/employee into profile Project Details rows. */
+export function buildProfileRowsFromEmployeeAllocations(
+  input: unknown
+): Array<Record<string, unknown>> {
+  const payload = (input as { data?: unknown })?.data ?? input;
+  const allocations =
+    payload &&
+    typeof payload === "object" &&
+    Array.isArray((payload as { allocations?: unknown }).allocations)
+      ? ((payload as { allocations: Array<Record<string, unknown>> }).allocations)
+      : toPagedRows(payload);
+  return withoutTalentPoolRows(normalizeAssignedProjects(allocations));
+}
+
+/** True when the allocation window includes today (started and not ended). */
+export function isCurrentlyActiveAllocationRow(
+  row: Record<string, unknown>,
+  today: Date = new Date()
+): boolean {
+  const todayStart = new Date(today);
+  todayStart.setHours(0, 0, 0, 0);
+
+  const startRaw = String(row.start_date ?? row.startDate ?? "").trim();
+  const endRaw = String(row.end_date ?? row.endDate ?? "").trim();
+  const start = startRaw && startRaw !== "—" ? parseApiDate(startRaw) : null;
+  const end = endRaw && endRaw !== "—" ? parseApiDate(endRaw) : null;
+
+  if (start && start > todayStart) return false;
+  if (end && end < todayStart) return false;
+  return true;
+}
+
+/** Human-readable current allocation line for profile Work Information. */
+export function formatCurrentAllocationSummary(
+  rows: Array<Record<string, unknown>>
+): string {
+  const active = rows.filter((row) => isCurrentlyActiveAllocationRow(row));
+  if (!active.length) return "—";
+
+  return active
+    .map((row) => {
+      const name = String(row.project_name ?? row.projectName ?? "")
+        .trim();
+      const code = String(row.project_code ?? row.projectCode ?? "").trim();
+      const label = name && name !== "—" ? name : code || "—";
+      const percent = formatAllocatedHoursPercentLabel(row);
+      const role = String(row.role ?? row.designation ?? "").trim();
+      const parts = [label];
+      if (role && role !== "—") parts.push(role);
+      if (percent && percent !== "—") parts.push(percent);
+      return parts.join(" · ");
+    })
+    .filter((line) => line && line !== "—")
+    .join("; ");
+}
+
+export function buildProfileAssignedProjects(
+  assignedInput: unknown,
+  allocationInput?: unknown
+): Array<Record<string, unknown>> {
+  const normalizedProjects = normalizeAssignedProjects(toPagedRows(assignedInput));
+  const allocationRows =
+    allocationInput === undefined ? [] : toPagedRows(allocationInput);
+
+  // Allocations alone should still populate profile when assigned-projects is empty/failed.
+  if (!normalizedProjects.length && allocationRows.length) {
+    return withoutTalentPoolRows(normalizeAssignedProjects(allocationRows));
+  }
+  if (allocationInput === undefined) {
+    return withoutTalentPoolRows(normalizedProjects);
+  }
+
+  return withoutTalentPoolRows(
+    mergeProjectAndAllocationData(normalizedProjects, allocationRows)
+  );
 }
 
 export function mergeProjectAndAllocationData(
@@ -62,6 +237,10 @@ export function mergeProjectAndAllocationData(
         row.allocated_hours === "—"
           ? allocation.allocated_hours ?? allocation.allocatedHours ?? allocation.hours ?? "—"
           : row.allocated_hours,
+      allocated_percent:
+        row.allocated_percent === "—" || row.allocated_percent == null || row.allocated_percent === ""
+          ? allocation.allocated_percent ?? allocation.allocatedPercent ?? "—"
+          : row.allocated_percent,
       billing_status:
         row.billing_status === "—"
           ? allocation.billing_status ?? allocation.billingStatus ?? "—"

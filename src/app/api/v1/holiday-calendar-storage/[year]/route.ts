@@ -1,0 +1,100 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isLinodeObjectStorageConfigured } from "@/lib/linodeObjectStorage";
+import { requireSession } from "@/lib/requireSession";
+import { proxyUpstreamApiRequest } from "@/lib/serverApi";
+import {
+  getHolidayCalendarObjectForYear,
+  holidayCalendarStorageUnavailableMessage,
+} from "@/lib/holidayCalendarStorageServer";
+import { isMissingObjectError } from "@/lib/s3Errors";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+type RouteContext = { params: Promise<{ year: string }> };
+
+function parseYear(raw: string): number | null {
+  const year = Number(raw);
+  if (!Number.isFinite(year) || year < 2000 || year > 9999) return null;
+  return year;
+}
+
+function storageUnavailableResponse(error: unknown) {
+  return NextResponse.json(
+    { error: holidayCalendarStorageUnavailableMessage(error) },
+    { status: 503 }
+  );
+}
+
+async function proxyToBackend(request: NextRequest, year: string) {
+  return proxyUpstreamApiRequest(request, ["holiday-calendar-storage", year]);
+}
+
+export async function GET(request: NextRequest, context: RouteContext) {
+  const unauthorized = requireSession(request);
+  if (unauthorized) return unauthorized;
+
+  const { year: yearRaw } = await context.params;
+  const year = parseYear(yearRaw);
+  if (year == null) {
+    return NextResponse.json({ error: "Invalid year." }, { status: 400 });
+  }
+
+  if (!isLinodeObjectStorageConfigured()) {
+    return proxyToBackend(request, yearRaw);
+  }
+
+  try {
+    const stored = await getHolidayCalendarObjectForYear(year);
+    if (!stored) {
+      // Object missing in Linode — fall back to backend DB-backed calendar CSV.
+      return proxyToBackend(request, yearRaw);
+    }
+
+    const headers = new Headers({
+      "Content-Type": stored.contentType,
+      "Content-Disposition": `inline; filename="${stored.fileName}"`,
+      "X-Original-Filename": stored.fileName,
+    });
+    if (stored.uploadedAt) {
+      headers.set("X-Uploaded-At", stored.uploadedAt);
+    }
+
+    return new NextResponse(Buffer.from(stored.body), { headers });
+  } catch (error) {
+    if (isMissingObjectError(error)) {
+      return proxyToBackend(request, yearRaw);
+    }
+    return storageUnavailableResponse(error);
+  }
+}
+
+export async function PUT(request: NextRequest, context: RouteContext) {
+  const unauthorized = requireSession(request);
+  if (unauthorized) return unauthorized;
+
+  const { year: yearRaw } = await context.params;
+  const year = parseYear(yearRaw);
+  if (year == null) {
+    return NextResponse.json({ error: "Invalid year." }, { status: 400 });
+  }
+
+  // Always proxy writes to the backend so holidays are persisted in DB (and Linode when configured).
+  // Frontend Linode credentials are used for reads; writes go through FastAPI for a single source of truth.
+  return proxyToBackend(request, yearRaw);
+}
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const unauthorized = requireSession(request);
+  if (unauthorized) return unauthorized;
+
+  const { year: yearRaw } = await context.params;
+  const year = parseYear(yearRaw);
+  if (year == null) {
+    return NextResponse.json({ error: "Invalid year." }, { status: 400 });
+  }
+
+  // Deletes always go through the backend, which checks the caller's role. This handler used to delete from the bucket
+  // itself after only checking that a session cookie existed, so a made-up cookie was enough to wipe a year's calendar.
+  return proxyToBackend(request, yearRaw);
+}

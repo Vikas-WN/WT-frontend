@@ -1,6 +1,6 @@
 import { ApiError } from "@/api/error";
 import type { CompOffGrant, CompOffRequestType } from "@/types/compOff";
-import { formatApiDate, parseApiDate } from "@/utils/apiDate";
+import { compareApiDates, formatApiDate, parseApiDate } from "@/utils/apiDate";
 
 export const COMP_OFF_EARN_ALIASES = [
   "COMP_OFF_EARN",
@@ -92,7 +92,9 @@ export function normalizeRequestStatus(value: unknown): CompOffRequestStatus | s
   if (!raw) return "PENDING";
   if (raw === "APPROVE" || raw === "APPROVED") return "APPROVED";
   if (raw === "REJECT" || raw === "REJECTED") return "REJECTED";
-  if (raw === "PENDING") return "PENDING";
+  if (raw === "PENDING" || raw === "PENDING_APPROVAL" || raw === "AWAITING_APPROVAL") {
+    return "PENDING";
+  }
   return raw;
 }
 
@@ -110,17 +112,35 @@ export function requestEarnManagerStatus(row: Record<string, unknown>): string {
 
 export function mapEarnListRow(row: Record<string, unknown>): Record<string, unknown> {
   const worked = String(pickRowField(row, "worked_date", "workedDate") ?? "").trim();
+  const projectCode = String(pickRowField(row, "project_code", "projectCode") ?? "").trim();
+  const projectName = String(pickRowField(row, "project_name", "projectName") ?? "").trim();
+  const requestId =
+    pickRowField(row, "user_request_id", "userRequestId", "id") ?? row.id ?? null;
+  const primaryManagers = pickRowField(row, "primary_managers", "primaryManagers") ?? [];
+  const secondaryManagers = pickRowField(row, "secondary_managers", "secondaryManagers") ?? [];
   return {
     ...row,
+    id: requestId ?? row.id,
+    user_request_id: requestId,
+    userRequestId: requestId,
     request_type: COMP_OFF_EARN_LIST_TYPE,
     request_from_date: worked || (pickRowField(row, "request_from_date", "requestFromDate") ?? ""),
     request_to_date: worked || (pickRowField(row, "request_to_date", "requestToDate") ?? ""),
+    project_code: projectCode || pickRowField(row, "project_code", "projectCode") || "",
+    projectCode: projectCode || pickRowField(row, "projectCode", "project_code") || "",
+    project_name: projectName || pickRowField(row, "project_name", "projectName") || "",
+    projectName: projectName || pickRowField(row, "projectName", "project_name") || "",
     comments:
       pickRowField(row, "work_description", "workDescription", "comments", "comment") ?? "",
     emp_email: pickRowField(row, "emp_email", "empEmail") ?? "",
     status: pickRowField(row, "status") ?? "PENDING",
-    manager_status: pickRowField(row, "manager_status", "managerStatus") ?? "PENDING",
+    user_request_status: pickRowField(row, "status") ?? "PENDING",
+    manager_status: pickRowField(row, "manager_status", "managerStatus") ?? String(pickRowField(row, "status") ?? "PENDING"),
     manager_reason: pickRowField(row, "manager_reason", "managerReason") ?? null,
+    primary_managers: primaryManagers,
+    primaryManagers: primaryManagers,
+    secondary_managers: secondaryManagers,
+    secondaryManagers: secondaryManagers,
   };
 }
 
@@ -137,6 +157,8 @@ export function patchRequestRowStatus(
     status,
     user_request_status: status,
     userRequestStatus: status,
+    manager_status: status,
+    managerStatus: status,
   };
 }
 
@@ -226,8 +248,8 @@ export function sortGrantsFifo(grants: CompOffGrant[]): CompOffGrant[] {
   return [...grants].sort((a, b) => {
     const expA = grantExpiryDate(a);
     const expB = grantExpiryDate(b);
-    if (expA && expB && expA !== expB) return expA.localeCompare(expB);
-    return grantWorkedDate(a).localeCompare(grantWorkedDate(b));
+    if (expA && expB && expA !== expB) return compareApiDates(expA, expB);
+    return compareApiDates(grantWorkedDate(a), grantWorkedDate(b));
   });
 }
 
@@ -237,7 +259,78 @@ export function availableUnitsFromGrants(grants: CompOffGrant[], asOfYmd: string
     .filter((g) => grantStatus(g) === "ACTIVE")
     .filter((g) => {
       const exp = grantExpiryDate(g);
-      return !exp || exp >= asOf;
+      if (!exp || !asOf) return true;
+      return compareApiDates(exp, asOf) >= 0;
+    })
+    // Cannot use a credit on the same calendar day it was earned.
+    .filter((g) => {
+      const worked = grantWorkedDate(g);
+      if (!worked || !asOf) return true;
+      return compareApiDates(worked, asOf) < 0;
     })
     .reduce((sum, g) => sum + grantRemainingUnits(g), 0);
+}
+
+/** Credit inventory for balance display — pending usage must not reduce this. */
+export function remainingCreditUnitsFromGrants(grants: CompOffGrant[], asOfYmd: string): number {
+  const asOf = asOfYmd.trim();
+  return grants
+    .filter((g) => grantStatus(g) === "ACTIVE")
+    .filter((g) => grantRemainingUnits(g) > 0)
+    .filter((g) => {
+      const exp = grantExpiryDate(g);
+      if (!exp || !asOf) return true;
+      return compareApiDates(exp, asOf) >= 0;
+    })
+    .reduce((sum, g) => sum + grantRemainingUnits(g), 0);
+}
+
+/** Inclusive usage days that collide with a grant's worked/earn date (ACTIVE or exhausted). */
+export function sameDayCompOffEarnDatesInUsageRange(
+  grants: CompOffGrant[],
+  fromDate: string,
+  toDate: string
+): string[] {
+  const from = fromDate.trim();
+  const to = toDate.trim();
+  if (!from || !to) return [];
+  const collisions = new Set<string>();
+  for (const grant of grants) {
+    const status = grantStatus(grant);
+    if (status !== "ACTIVE" && status !== "EXHAUSTED") continue;
+    const worked = grantWorkedDate(grant);
+    if (!worked) continue;
+    if (compareApiDates(worked, from) >= 0 && compareApiDates(worked, to) <= 0) {
+      collisions.add(worked);
+    }
+  }
+  return Array.from(collisions).sort((a, b) => compareApiDates(a, b));
+}
+
+export function sameDayCompOffUsageErrorMessage(earnDates: string[]): string {
+  const formatted = earnDates
+    .map((d) => {
+      const parsed = parseApiDate(d);
+      if (!parsed) return d;
+      return formatApiDate(parsed);
+    })
+    .join(", ");
+  return (
+    `Comp-off cannot be used on the same date it was earned (${formatted || "selected date"}). ` +
+    "Choose a later leave date after the credit has been earned."
+  );
+}
+
+export function sameDayOptionalLeaveEarnErrorMessage(earnDates: string[]): string {
+  const formatted = earnDates
+    .map((d) => {
+      const parsed = parseApiDate(d);
+      if (!parsed) return d;
+      return formatApiDate(parsed);
+    })
+    .join(", ");
+  return (
+    `Optional leave cannot be applied on the same date a Comp Off Credit was earned ` +
+    `(${formatted || "selected date"}). Choose a different date.`
+  );
 }

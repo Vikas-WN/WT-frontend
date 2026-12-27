@@ -1,11 +1,21 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
 import { useEmployeeDirectoryList } from "@/hooks/employee-directory/useEmployeeDirectoryList";
 import { hrmsService } from "@/services/hrms.service";
@@ -24,7 +34,7 @@ import { toPagedRows } from "@/utils/apiRows";
 import { cleanEmployeeName, rowEmail } from "@/utils/employeeDirectory";
 import { formatResumeCellValue } from "@/utils/employeeResume";
 import { formatTableColumnHeader, prepareTableForDisplay, sanitizeTableColumns } from "@/utils/tableDisplay";
-import { todayApiDate } from "@/utils/apiDate";
+import { formatApiDateDisplay, todayApiDate } from "@/utils/apiDate";
 
 const LOG_COLUMNS = sanitizeTableColumns([
   "employee_name",
@@ -39,7 +49,7 @@ const LOG_COLUMNS = sanitizeTableColumns([
 
 export function HrEmployeeTimelogPageClient() {
   const { user, status: authStatus } = useAuth();
-  const { toast, actionLoading, runAction } = useDashboardAction();
+  const { actionLoading, runAction } = useDashboardAction();
   const [logDate, setLogDate] = useState(() => todayApiDate());
   const [emailFilter, setEmailFilter] = useState("ALL");
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
@@ -49,7 +59,7 @@ export function HrEmployeeTimelogPageClient() {
   const canView = roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
   const queriesEnabled = authStatus === "authenticated" && canView;
 
-  const { data: onboardRows = [] } = useEmployeeDirectoryList({ enabled: queriesEnabled });
+  const { data: onboardRows = [], isLoading: employeesLoading } = useEmployeeDirectoryList({ enabled: queriesEnabled });
 
   const employeeOptions = useMemo(() => {
     const options: Array<{ email: string; label: string }> = [];
@@ -119,26 +129,16 @@ export function HrEmployeeTimelogPageClient() {
     setRows(collected);
   };
 
-  if (authStatus === "loading") {
-    return (
-      <DashboardPageShell>
-        <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-8 text-sm text-wt-text-muted">
-          Loading…
-        </div>
-      </DashboardPageShell>
-    );
-  }
-
-  if (!canView) {
+  if (authStatus !== "loading" && !canView) {
     return (
       <DashboardPageShell>
         <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-8 shadow-sm">
           <h3 className="text-lg font-semibold">Access Restricted</h3>
           <p className="mt-2 text-sm text-wt-text-muted">
-            Employee timelog lookup is available to HR and admin only.
+            Employee time log lookup is available to HR and admin only.
           </p>
-          <Link href={DASHBOARD_ROUTES.timelog} className="mt-4 inline-block text-sm text-blue-600 hover:underline">
-            Back to timelog
+          <Link href={DASHBOARD_ROUTES.timelog} className="mt-4 inline-block text-sm text-[var(--wt-brand)] hover:underline">
+            Back to Time Log
           </Link>
         </div>
       </DashboardPageShell>
@@ -147,13 +147,12 @@ export function HrEmployeeTimelogPageClient() {
 
   return (
     <DashboardPageShell>
-      <DashboardToast toast={toast} />
 
       <div className="rounded-2xl border border-wt-border bg-wt-surface-1 shadow-sm">
-        <div className="border-b border-wt-border bg-gradient-to-r from-sky-50/80 via-white to-blue-50/50 px-5 py-6 md:px-7">
-          <h3 className="text-lg font-semibold">All Employee Timelogs</h3>
+        <div className="border-b border-wt-border bg-wt-surface-2/60 px-5 py-6 md:px-7">
+          <h3 className="text-lg font-semibold">All Employee Time Logs</h3>
           <p className="mt-1 max-w-2xl text-sm text-wt-text-muted">
-            View timelog entries for any employee on a given date (
+            View time log entries for any employee on a given date (
             <code className="text-xs">GET /api/v1/timelog/get/&#123;email&#125;/&#123;date&#125;</code>).
           </p>
         </div>
@@ -173,42 +172,38 @@ export function HrEmployeeTimelogPageClient() {
               value={emailFilter}
               onChange={setEmailFilter}
               placeholder="Search employees…"
+              loading={employeesLoading}
+              loadingLabel="Loading employees…"
+              disabled={employeesLoading}
               options={[
                 { value: "ALL", label: `All employees (${employeeOptions.length})` },
                 ...employeeOptions.map((opt) => ({ value: opt.email, label: opt.label })),
               ]}
             />
-            <button
-              type="button"
-              className="btn-primary px-4 py-2 text-sm"
-              disabled={actionLoading}
-              onClick={() => void runAction("Load employee timelogs", loadTimelogs)}
+            <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" disabled={actionLoading} onClick={() => void runAction("Load employee time logs", loadTimelogs)}
             >
-              Load timelogs
-            </button>
+              Load Time Logs
+            </Button>
           </div>
 
           {sortedRows.length > 0 ? (
             <>
               <p className="text-sm text-wt-text-muted">
                 {pagination.totalItems} entr{pagination.totalItems === 1 ? "y" : "ies"} for{" "}
-                <strong>{logDate}</strong>
+                <strong>{formatApiDateDisplay(logDate)}</strong>
                 {emailFilter !== "ALL" ? ` — ${emailFilter}` : ""}.
               </p>
-              <div className="wt-scroll-both max-h-[min(65vh,560px)] overflow-auto rounded-xl border border-wt-border">
-                <table className="wt-scrollable-table text-sm">
-                  <thead className="wt-table-sticky-head text-wt-text-muted">
-                    <tr>
+              <ScrollableTable maxHeightClass="max-h-[min(65vh,560px)]">
+                <WtTable>
+                  <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+                    <TableRow className="hover:bg-transparent">
                       {tableDisplay.columns.map((col) => {
                         const columnSortOpts = sortOptionsForColumn(col, TIMELOG_SORT_OPTIONS);
                         const activeDir = columnSortOpts.length
                           ? activeSortDirectionForColumn(col, sortId, TIMELOG_SORT_OPTIONS)
                           : null;
                         return (
-                          <th
-                            key={col}
-                            className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold tracking-wide"
-                          >
+                          <TableHead key={col}>
                             <TableSortHeader
                               label={formatTableColumnHeader(col)}
                               activeDirection={activeDir}
@@ -222,24 +217,24 @@ export function HrEmployeeTimelogPageClient() {
                                   : undefined
                               }
                             />
-                          </th>
+                          </TableHead>
                         );
                       })}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-wt-border">
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {pagination.pageItems.map((row, idx) => (
-                      <tr key={idx}>
+                      <TableRow key={idx}>
                         {tableDisplay.columns.map((col) => (
-                          <td key={col} className="whitespace-nowrap px-4 py-3">
+                          <TableCell key={col} className="whitespace-nowrap px-4 py-3">
                             {formatResumeCellValue(row[col])}
-                          </td>
+                          </TableCell>
                         ))}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </WtTable>
+              </ScrollableTable>
               <ListPagination
                 page={pagination.page}
                 totalPages={pagination.totalPages}
@@ -254,7 +249,7 @@ export function HrEmployeeTimelogPageClient() {
             </>
           ) : (
             <p className="rounded-xl border border-dashed border-wt-border bg-wt-surface-2/40 px-6 py-10 text-center text-sm text-wt-text-muted">
-              Select a date and click <strong>Load timelogs</strong> to fetch entries.
+              Select a date and click <strong>Load Time Logs</strong> to fetch entries.
             </p>
           )}
         </div>

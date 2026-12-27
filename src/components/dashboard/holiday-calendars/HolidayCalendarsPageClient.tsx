@@ -1,288 +1,291 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+import { UI_COPY } from "@/constants/uiCopy";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
-import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
-import { hrmsService, type HolidayCalendarDetail } from "@/services/hrms.service";
+import { ManagementListCard } from "@/components/dashboard/ui/ManagementListCard";
+import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import {
+  holidayCalendarStorageQueryKey,
+  isValidHolidayCalendarYear,
+  useHolidayCalendarStorage,
+} from "@/hooks/holiday-calendars/useHolidayCalendarStorage";
+import { showErrorToast } from "@/lib/toast";
+import { holidayCalendarStorageService } from "@/services/holidayCalendarStorage.service";
+import { HolidayViewToggle } from "@/components/dashboard/holiday-calendars/HolidayViewToggle";
+import { HolidayYearCalendar } from "@/components/dashboard/holiday-calendars/HolidayYearCalendar";
+import type { HolidayViewMode } from "@/constants/holidayCalendarView";
+import { parseSpreadsheetSheets } from "@/utils/parseSpreadsheetFile";
+import {
+  HOLIDAY_CALENDAR_COLUMNS,
+  normalizeHolidayCalendarSheets,
+  type HolidayCalendarColumnKey,
+  type HolidayCalendarRow,
+} from "@/utils/holidayCalendarTable";
+import { holidayCalendarStorageFileName } from "@/utils/holidayCalendarStorage";
+import { downloadCsvFile } from "@/utils/parseSpreadsheetFile";
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+const YEAR_LOOKBACK = 15;
+const HOLIDAY_TABLE_COLUMN_COUNT = HOLIDAY_CALENDAR_COLUMNS.length;
+
+function yearSelectOptions(anchorYear: number): string[] {
+  return Array.from({ length: YEAR_LOOKBACK + 1 }, (_, index) => String(anchorYear - index));
 }
 
-function CalendarIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M16 2v4M8 2v4M3 10h18" />
-    </svg>
-  );
-}
+// Real min widths (not %) so the table keeps its shape on a phone and the
+// wrapper scrolls horizontally instead of crushing "New Year's Day" to
+// "New Ye…" and "1-Jan-2026" to "1-…".
+const HOLIDAY_COLUMN_WIDTHS: Record<HolidayCalendarColumnKey, string> = {
+  date: "7.5rem",
+  day: "8rem",
+  holiday: "16rem",
+  optional: "18rem",
+};
 
-function UploadIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      className="h-4 w-4 shrink-0"
-      aria-hidden
-    >
-      <path d="M12 3v12M7 8l5-5 5 5M5 21h14" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      className="h-4 w-4 shrink-0"
-      aria-hidden
-    >
-      <path d="M12 3v12M7 14l5 5 5-5M5 21h14" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function HolidayTypeBadge({ optional }: { optional: boolean }) {
-  if (optional) {
-    return (
-      <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
-        Optional
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-      Mandatory
-    </span>
-  );
+function cellClassName(key: HolidayCalendarColumnKey): string {
+  const base = "px-3 py-2 text-left text-sm align-middle";
+  if (key === "optional") return `${base} whitespace-normal`;
+  return `${base} whitespace-nowrap`;
 }
 
 export function HolidayCalendarsPageClient() {
-  const { hasHrAccess } = useDashboardAccess();
-  const { toast, actionLoading, runAction } = useDashboardAction();
-  const [detail, setDetail] = useState<HolidayCalendarDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const holidayFileRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(String(currentYear));
+  const [uploading, setUploading] = useState(false);
+  // UI state: how the list is shown (table for editing/exporting, calendar for reading).
+  const [view, setView] = useState<HolidayViewMode>("calendar");
 
-  const loadCalendar = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await hrmsService.getCompanyHolidayCalendar();
-      setDetail((res as { data?: HolidayCalendarDetail }).data ?? null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const storageQuery = useHolidayCalendarStorage(selectedYear);
+  const loading = storageQuery.isFetching || uploading;
+
+  const rows = useMemo(() => {
+    if (storageQuery.data?.year !== Number(selectedYear)) return [];
+    return storageQuery.data.rows;
+  }, [storageQuery.data, selectedYear]);
+
+  const loadedStorageFileName = storageQuery.data?.fileName ?? "";
 
   useEffect(() => {
-    void loadCalendar();
-  }, [loadCalendar]);
+    if (!isValidHolidayCalendarYear(selectedYear)) return;
+    if (!storageQuery.isError) return;
+    const error = storageQuery.error;
+    showErrorToast(
+      error instanceof Error ? error.message : "Failed to load holiday calendar from storage."
+    );
+  }, [selectedYear, storageQuery.isError, storageQuery.error]);
 
-  async function importHolidays(file: File) {
-    const res = await hrmsService.importHolidayCalendarsCsv(file);
-    const data = (res as { data?: { processed?: number; skipped?: number; errors?: string[] } }).data;
-    if (data?.errors?.length) {
-      throw new Error(
-        `Imported ${data.processed ?? 0}, skipped ${data.skipped ?? 0}. ${data.errors[0]}`
-      );
+  function handleYearChange(next: string) {
+    // Empty / cleared year snaps back to the current year so we never call the API with year 0.
+    if (!next.trim() || !isValidHolidayCalendarYear(next)) {
+      setSelectedYear(String(currentYear));
+      return;
     }
-    await loadCalendar();
+    setSelectedYear(next);
   }
 
-  const holidayCount = detail?.holidays?.length ?? detail?.holiday_count ?? 0;
+  const yearOptions = useMemo(() => yearSelectOptions(currentYear), [currentYear]);
+
+  const filteredRows = useMemo(() => rows, [rows]);
+
+  const yearSelectItems = useMemo(
+    () => yearOptions.map((year) => ({ value: year, label: year })),
+    [yearOptions]
+  );
+
+  async function handleUpload(file: File) {
+    setUploading(true);
+    try {
+      const sheets = await parseSpreadsheetSheets(file);
+      if (!sheets.some((sheet) => sheet.parsed.columns.length)) {
+        throw new Error("No columns were found in the uploaded file.");
+      }
+
+      const normalizedRows = normalizeHolidayCalendarSheets(sheets);
+      if (!normalizedRows.length) {
+        throw new Error(
+          "No holiday rows were found. Use columns Date, Day, Holiday, and Optional."
+        );
+      }
+
+      const uploadYear = Number(selectedYear);
+      if (!Number.isFinite(uploadYear)) {
+        throw new Error("Select a valid year before uploading.");
+      }
+
+      await holidayCalendarStorageService.uploadFile(file, uploadYear, normalizedRows);
+
+      setSelectedYear(String(uploadYear));
+      await queryClient.invalidateQueries({
+        queryKey: holidayCalendarStorageQueryKey(uploadYear),
+      });
+    } catch (error) {
+      showErrorToast(error instanceof Error ? error.message : "Could not upload the holiday calendar.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleDownload() {
+    const exportColumns = HOLIDAY_CALENDAR_COLUMNS.map((column) => column.label);
+    const exportRows = (filteredRows.length ? filteredRows : [{} as HolidayCalendarRow]).map((row) =>
+      Object.fromEntries(
+        HOLIDAY_CALENDAR_COLUMNS.map(({ key, label }) => [label, row[key]?.trim() ?? ""])
+      )
+    );
+
+    downloadCsvFile(`holiday_calendar_${selectedYear}.csv`, exportColumns, exportRows);
+  }
+
+  const storageLabel =
+    loadedStorageFileName || holidayCalendarStorageFileName(Number(selectedYear), ".csv");
+
+  const yearIsValid = isValidHolidayCalendarYear(selectedYear);
+  const description = !yearIsValid
+    ? "Select a year to view or upload the holiday calendar."
+    : storageQuery.data
+      ? `${filteredRows.length} holiday${filteredRows.length === 1 ? "" : "s"} for ${selectedYear}. Loaded file: ${storageLabel}`
+      : `Upload a CSV or XLSX file to store holidays for ${selectedYear}.`;
 
   return (
-    <>
-      <DashboardPageShell>
-        <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 overflow-x-hidden sm:space-y-6">
-          <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600">
-                <CalendarIcon />
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-lg font-semibold tracking-tight sm:text-xl lg:text-2xl">
-                  Holiday Calendar
-                </h1>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-wt-text-muted">
-                  One company-wide holiday calendar applies to every employee. Import or export
-                  holiday dates with CSV.
-                </p>
-              </div>
-            </div>
-          </header>
-
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 text-sm text-indigo-900">
-            <strong>Note:</strong> WebTrak uses a single holiday calendar for the whole company.
-            Per-employee calendar assignment is not supported.
+    <DashboardPageShell>
+      <ManagementListCard
+        title="Holiday Calendar"
+        description={description}
+        headerAction={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                void handleUpload(file);
+              }}
+            />
+            <Button
+              variant="brand"
+              type="button"
+              className="h-10 shrink-0 gap-2 px-4"
+              disabled={loading || !yearIsValid}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ArrowDownToLine className="size-4" aria-hidden />
+              Import
+            </Button>
+            <Button
+              variant="outline"
+              type="button"
+              className="h-10 shrink-0 gap-2 px-4"
+              disabled={loading || !filteredRows.length}
+              onClick={handleDownload}
+            >
+              <ArrowUpFromLine className="size-4" aria-hidden />
+              Export
+            </Button>
+            <HolidayViewToggle value={view} onChange={setView} />
+            <ToolbarFilterSelect
+              id="holiday-calendar-year"
+              label="Year"
+              value={selectedYear}
+              onChange={handleYearChange}
+              options={yearSelectItems}
+              digitsOnly
+              className="w-32 min-w-32"
+              contentClassName="min-w-[min(9rem,calc(100vw-1rem))] w-max max-w-[min(var(--available-width,100vw),calc(100vw-1rem))]"
+            />
           </div>
-
-          {hasHrAccess ? (
-            <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4 shadow-sm sm:p-5">
-              <h2 className="text-base font-semibold sm:text-lg">Import &amp; Export</h2>
-              <p className="mt-1 text-sm text-wt-text-muted">
-                CSV columns: <code className="text-indigo-700">holiday_date</code>,{" "}
-                <code className="text-indigo-700">name</code>, optional{" "}
-                <code className="text-indigo-700">is_optional</code>.
-              </p>
-
-              <input
-                ref={holidayFileRef}
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  runAction("Import Holidays", () => importHolidays(file));
-                }}
-              />
-
-              <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-                <button
-                  type="button"
-                  className="btn-secondary w-full"
-                  disabled={actionLoading}
-                  onClick={() => holidayFileRef.current?.click()}
-                >
-                  <UploadIcon />
-                  Import CSV
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary w-full"
-                  disabled={actionLoading}
-                  onClick={() =>
-                    runAction("Export Holidays", async () => {
-                      const blob = await hrmsService.downloadHolidayCalendarsCsv();
-                      downloadBlob(blob, "company-holidays.csv");
-                    })
-                  }
-                >
-                  <DownloadIcon />
-                  Export CSV
-                </button>
-              </div>
-            </section>
-          ) : null}
-
-          <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4 shadow-sm sm:p-5">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold sm:text-lg">
-                  {detail?.name ?? "Company Holiday Calendar"}
-                </h2>
-                {detail?.description ? (
-                  <p className="mt-1 text-sm text-wt-text-muted">{detail.description}</p>
-                ) : null}
-                <p className="mt-2 text-sm tabular-nums text-wt-text-muted">
-                  {isLoading ? "Loading…" : `${holidayCount} holidays`}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn-ghost w-full shrink-0 px-3 py-2 text-sm sm:w-auto"
-                disabled={actionLoading || isLoading}
-                onClick={() => runAction("Refresh Calendar", loadCalendar)}
-              >
-                Refresh
-              </button>
-            </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-wt-border bg-wt-surface-2/50 px-4 py-12 text-sm text-wt-text-muted">
-                <span className="spinner" />
-                Loading Holidays…
-              </div>
-            ) : detail?.holidays?.length ? (
-              <>
-                <div className="space-y-2 md:hidden">
-                  {detail.holidays.map((holiday) => (
-                    <div
-                      key={holiday.id}
-                      className="rounded-lg border border-wt-border bg-wt-surface-2/30 px-3 py-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium">{holiday.name}</p>
-                        <HolidayTypeBadge optional={holiday.is_optional} />
-                      </div>
-                      <p className="mt-1 text-xs tabular-nums text-wt-text-muted">
-                        {holiday.holiday_date}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="hidden overflow-auto rounded-lg border border-wt-border md:block">
-                  <table className="min-w-full text-sm">
-                    <thead className="sticky top-0 bg-wt-surface-2 text-wt-text-muted">
-                      <tr>
-                        <th className="px-3 py-2 text-left font-medium">Date</th>
-                        <th className="px-3 py-2 text-left font-medium">Holiday</th>
-                        <th className="px-3 py-2 text-left font-medium">Type</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.holidays.map((holiday) => (
-                        <tr key={holiday.id} className="border-t border-wt-border">
-                          <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">
-                            {holiday.holiday_date}
-                          </td>
-                          <td className="px-3 py-2">{holiday.name}</td>
-                          <td className="px-3 py-2">
-                            <HolidayTypeBadge optional={holiday.is_optional} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-wt-border bg-wt-surface-2/40 px-4 py-12 text-center">
-                <CalendarIcon className="mb-3 h-8 w-8 opacity-40" />
-                <p className="text-sm font-medium">No Holidays Configured Yet</p>
-                {hasHrAccess ? (
-                  <p className="mt-2 max-w-sm text-xs leading-relaxed text-wt-text-muted">
-                    Import a CSV with <code className="text-indigo-700">holiday_date</code> and{" "}
-                    <code className="text-indigo-700">name</code> columns.
-                  </p>
-                ) : (
-                  <p className="mt-2 text-xs text-wt-text-muted">
-                    HR has not added company holidays yet.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
+        }
+      >
+        {view === "calendar" && !loading && filteredRows.length > 0 ? (
+          <HolidayYearCalendar rows={filteredRows} year={Number(selectedYear)} />
+        ) : (
+        <div className="wt-scroll-x-visible w-full overflow-x-auto rounded-xl border border-wt-border">
+          <WtTable className="w-full">
+            <colgroup>
+              {HOLIDAY_CALENDAR_COLUMNS.map((column) => (
+                <col key={column.key} style={{ width: HOLIDAY_COLUMN_WIDTHS[column.key] }} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                {HOLIDAY_CALENDAR_COLUMNS.map((column) => (
+                  <TableHead key={column.key} className="text-left">
+                    {column.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, rowIndex) => (
+                  <TableRow key={`holiday-skeleton-${rowIndex}`}>
+                    {HOLIDAY_CALENDAR_COLUMNS.map((column) => (
+                      <TableCell key={column.key} className={cellClassName(column.key)}>
+                        <Skeleton className="h-4 w-full" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filteredRows.length ? (
+                filteredRows.map((row, rowIndex) => (
+                  <TableRow key={`holiday-row-${rowIndex}`}>
+                    {HOLIDAY_CALENDAR_COLUMNS.map((column) => {
+                      const value = row[column.key]?.trim();
+                      if (column.key === "optional") {
+                        return (
+                          <TableCell key={column.key} className={cellClassName(column.key)}>
+                            {value ? (
+                              <span className="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                {value}
+                              </span>
+                            ) : (
+                              <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                Mandatory
+                              </span>
+                            )}
+                          </TableCell>
+                        );
+                      }
+                      return (
+                        <TableCell key={column.key} className={cellClassName(column.key)}>
+                          {value || "—"}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={HOLIDAY_TABLE_COLUMN_COUNT}
+                    className="py-16 text-center text-sm text-wt-text-muted"
+                  >
+                    {UI_COPY.noRecordsFound}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </WtTable>
         </div>
-      </DashboardPageShell>
-      <DashboardToast toast={toast} />
-    </>
+        )}
+      </ManagementListCard>
+    </DashboardPageShell>
   );
 }

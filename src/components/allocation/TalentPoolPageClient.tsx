@@ -1,64 +1,75 @@
 "use client";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { useTalentPoolTables } from "@/hooks/allocation/useTalentPool";
+import { TalentPoolRepairAction } from "@/components/allocation/TalentPoolRepairAction";
 import {
   buildAllocateHref,
   formatTalentPoolPreviousProject,
   type AllocateTarget,
+  type UnallocatedTalentPoolItem,
 } from "@/utils/talentPool";
 
 export function TalentPoolPageClient() {
   const { user, status: authStatus } = useAuth();
   const roles = user?.roles ?? [];
-  const canView = roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
+  const canView = roles.includes("ROLE_HR");
   const queriesEnabled = authStatus === "authenticated" && canView;
 
   const {
     data,
     pages,
+    pageSizes,
     search,
     setSearch,
     loading,
     error,
     loadDashboard,
+    loadOnBenchPage,
     loadUnallocatedPage,
+    setOnBenchPageSize,
+    setUnallocatedPageSize,
+    pageSizeOptions,
   } = useTalentPoolTables(queriesEnabled);
 
-  if (authStatus === "loading") {
-    return (
-      <DashboardPageShell>
-        <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-8 text-sm text-wt-text-muted">
-          Loading…
-        </div>
-      </DashboardPageShell>
-    );
-  }
-
-  if (!canView) {
+  if (authStatus !== "loading" && !canView) {
     return (
       <DashboardPageShell>
         <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-8 shadow-sm">
           <h3 className="text-lg font-semibold">Access Restricted</h3>
           <p className="mt-2 text-sm text-wt-text-muted">
-            Talent pool is available to HR and admin only.
+            Talent pool is available to HR only.
           </p>
           <Link
-            href={DASHBOARD_ROUTES.overview}
-            className="mt-4 inline-block text-sm text-blue-600 hover:underline"
+            href={DASHBOARD_ROUTES.profile}
+            className="mt-4 inline-block text-sm text-[var(--wt-brand)] hover:underline"
           >
-            Back to overview
+            Back To Home
           </Link>
         </div>
       </DashboardPageShell>
     );
   }
 
+  const onBench = data?.on_bench;
   const unallocated = data?.unallocated;
 
   return (
@@ -71,18 +82,11 @@ export function TalentPoolPageClient() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-52 max-w-full rounded-xl border border-wt-border bg-wt-surface-2 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
+              className="h-11 w-52 max-w-full rounded-xl border border-wt-border bg-wt-surface-2 px-3.5 text-sm text-wt-text outline-none focus:border-[var(--wt-brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--wt-brand)_25%,transparent)]"
               placeholder="Search"
               aria-label="Search"
             />
-            <button
-              type="button"
-              className="btn-primary px-4 py-2 text-sm"
-              disabled={loading}
-              onClick={() => void loadDashboard()}
-            >
-              Refresh
-            </button>
+            <TalentPoolRepairAction onFixed={() => void loadDashboard()} />
           </div>
         </div>
 
@@ -94,58 +98,104 @@ export function TalentPoolPageClient() {
           ) : null}
 
           {loading && !data ? (
-            <SectionLoading label="Loading talent pool…" />
-          ) : unallocated ? (
-            <TalentPoolSection
-              title={unallocated.label}
-              loading={loading}
-              page={pages.unallocated}
-              totalPages={unallocated.total_pages}
-              onPageChange={(p) => void loadUnallocatedPage(p)}
-            >
-              {unallocated.items.length ? (
-                <table className="wt-scrollable-table text-sm">
-                  <thead className="wt-table-sticky-head text-wt-text-muted">
-                    <tr>
-                      <th className="text-left px-3 py-2 font-medium">Name</th>
-                      <th className="text-left px-3 py-2 font-medium">Days without project</th>
-                      <th className="text-left px-3 py-2 font-medium">Previous project</th>
-                      <th className="text-right px-3 py-2 font-medium">Allocate</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {unallocated.items.map((row) => (
-                      <tr
-                        key={`unalloc-${row.user_id}-${row.employee_email}`}
-                        className="border-t border-wt-border"
-                      >
-                        <td className="px-3 py-2 whitespace-nowrap font-medium">
-                          {row.employee_name || "—"}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          {row.days_without_project_allocation ?? "—"}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          {formatTalentPoolPreviousProject(
-                            row.previous_project_code,
-                            row.previous_project_name
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <AllocateButton item={row} displayName={row.employee_name} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <EmptyRow label="No employees not allocated to a client project." />
-              )}
-            </TalentPoolSection>
-          ) : null}
+            <TableRowsSkeleton rows={6} columns={4} />
+          ) : (
+            <>
+              {onBench ? (
+                <TalentPoolSection
+                  title={onBench.label ?? "On bench"}
+                  loading={loading}
+                  page={pages.onBench}
+                  totalPages={onBench.total_pages}
+                  totalItems={onBench.total_elements}
+                  pageSize={pageSizes.onBench}
+                  pageSizeOptions={pageSizeOptions}
+                  onPageChange={(p) => void loadOnBenchPage(p)}
+                  onPageSizeChange={setOnBenchPageSize}
+                >
+                  {onBench.items.length ? (
+                    <TalentPoolTable
+                      rows={onBench.items}
+                      daysHeader="Days on bench"
+                      emptyLabel="No employees currently on bench."
+                    />
+                  ) : (
+                    <EmptyRow label="No employees currently on bench." />
+                  )}
+                </TalentPoolSection>
+              ) : null}
+
+              {unallocated ? (
+                <TalentPoolSection
+                  title={unallocated.label ?? "Not allocated to project"}
+                  loading={loading}
+                  page={pages.unallocated}
+                  totalPages={unallocated.total_pages}
+                  totalItems={unallocated.total_elements}
+                  pageSize={pageSizes.unallocated}
+                  pageSizeOptions={pageSizeOptions}
+                  onPageChange={(p) => void loadUnallocatedPage(p)}
+                  onPageSizeChange={setUnallocatedPageSize}
+                >
+                  {unallocated.items.length ? (
+                    <TalentPoolTable
+                      rows={unallocated.items}
+                      daysHeader="Days without project"
+                      emptyLabel="No employees not allocated to a client project."
+                    />
+                  ) : (
+                    <EmptyRow label="No employees not allocated to a client project." />
+                  )}
+                </TalentPoolSection>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
     </DashboardPageShell>
+  );
+}
+
+function TalentPoolTable({
+  rows,
+  daysHeader,
+}: {
+  rows: UnallocatedTalentPoolItem[];
+  daysHeader: string;
+  emptyLabel: string;
+}) {
+  return (
+    <WtTable>
+      <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Name</TableHead>
+          <TableHead>{daysHeader}</TableHead>
+          <TableHead>Previous project</TableHead>
+          <TableHead className="text-right">Allocate</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={`tp-${row.user_id}-${row.employee_email}`}>
+            <TableCell className="px-3 py-2 whitespace-nowrap">
+              {row.employee_name || "—"}
+            </TableCell>
+            <TableCell className="px-3 py-2 whitespace-nowrap">
+              {row.days_without_project_allocation ?? "—"}
+            </TableCell>
+            <TableCell className="px-3 py-2 whitespace-nowrap">
+              {formatTalentPoolPreviousProject(
+                row.previous_project_code,
+                row.previous_project_name
+              )}
+            </TableCell>
+            <TableCell className="px-3 py-2 text-right">
+              <AllocateButton item={row} displayName={row.employee_name} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </WtTable>
   );
 }
 
@@ -154,69 +204,47 @@ function TalentPoolSection({
   loading,
   page,
   totalPages,
+  totalItems,
+  pageSize,
+  pageSizeOptions,
   onPageChange,
+  onPageSizeChange,
   children,
 }: {
   title: string;
   loading: boolean;
   page: number;
   totalPages: number;
+  totalItems: number;
+  pageSize: number;
+  pageSizeOptions: readonly number[];
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   children: ReactNode;
 }) {
   const safeTotal = Math.max(1, totalPages);
-  return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h4 className="text-sm font-semibold">{title}</h4>
-        <TablePager
-          page={page}
-          totalPages={safeTotal}
-          loading={loading}
-          onPageChange={onPageChange}
-        />
-      </div>
-      <div className="wt-scroll-both max-h-[min(70vh,520px)] overflow-auto rounded-xl border border-wt-border">
-        {children}
-      </div>
-    </section>
-  );
-}
+  const rangeStart = totalItems === 0 ? 0 : page * pageSize + 1;
+  const rangeEnd = Math.min(totalItems, (page + 1) * pageSize);
 
-function TablePager({
-  page,
-  totalPages,
-  loading,
-  onPageChange,
-}: {
-  page: number;
-  totalPages: number;
-  loading: boolean;
-  onPageChange: (page: number) => void;
-}) {
-  if (totalPages <= 1) return null;
   return (
-    <div className="inline-flex items-center gap-2 text-xs text-wt-text-muted">
-      <span>
-        Page {page + 1} of {totalPages}
-      </span>
-      <button
-        type="button"
-        disabled={page <= 0 || loading}
-        onClick={() => onPageChange(page - 1)}
-        className="rounded-lg border border-wt-border bg-wt-surface-2 px-2 py-1 disabled:opacity-50"
-      >
-        Prev
-      </button>
-      <button
-        type="button"
-        disabled={page + 1 >= totalPages || loading}
-        onClick={() => onPageChange(page + 1)}
-        className="rounded-lg border border-wt-border bg-wt-surface-2 px-2 py-1 disabled:opacity-50"
-      >
-        Next
-      </button>
-    </div>
+    <section className="space-y-3">
+      <h4 className="text-sm font-semibold">{title}</h4>
+      <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]" scrollChain>
+        {children}
+      </ScrollableTable>
+      <ListPagination
+        page={page}
+        totalPages={safeTotal}
+        totalItems={totalItems}
+        rangeStart={rangeStart}
+        rangeEnd={rangeEnd}
+        pageSize={pageSize}
+        pageSizeOptions={pageSizeOptions}
+        loading={loading}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />
+    </section>
   );
 }
 
@@ -231,7 +259,10 @@ function AllocateButton({
   return (
     <Link
       href={buildAllocateHref(item)}
-      className="btn-action-icon inline-flex items-center justify-center p-2"
+      className={cn(
+        buttonVariants({ variant: "brand", size: "icon-sm" }),
+        "inline-flex items-center justify-center p-2"
+      )}
       title={`Allocate ${label}`}
       aria-label={`Allocate ${label}`}
     >

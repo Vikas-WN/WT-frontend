@@ -1,9 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { SelectField } from "@/components/dashboard/ui/forms";
 import { useAllocationProjectEmployees } from "@/hooks/useAllocationProjectEmployees";
 import { hrmsService } from "@/services/hrms.service";
+import { uniqueAllocationProjectEmployeesByEmail } from "@/utils/allocationProjectEmployees";
 import { normalizePickerEmail } from "@/utils/learning/onboardOptions";
 import { isHrCreatedProjectCode } from "@/utils/projectPicker";
 
@@ -44,7 +46,11 @@ export function AssignProjectManagerPanel({
     isFetching: employeesFetching,
   } = useAllocationProjectEmployees(projectKey, !benchOrGlobal);
 
-  const projectEmployees = projectEmployeesResult?.employees ?? [];
+  // Endpoint returns one row per allocation; PM picker needs distinct employees.
+  const projectEmployees = useMemo(
+    () => uniqueAllocationProjectEmployeesByEmail(projectEmployeesResult?.employees ?? []),
+    [projectEmployeesResult?.employees]
+  );
 
   useEffect(() => {
     const code = projectEmployeesResult?.meta.projectCode?.trim();
@@ -141,19 +147,7 @@ export function AssignProjectManagerPanel({
           Project manager cannot be assigned on BENCH or GLOBAL projects.
         </p>
       ) : null}
-      <button
-        type="button"
-        className="btn-primary px-3 py-2 text-sm"
-        disabled={
-          actionLoading ||
-          !projectKey.trim() ||
-          !submitProjectCode ||
-          !userEmail ||
-          benchOrGlobal ||
-          employeesLoading ||
-          !employeeOptions.length
-        }
-        onClick={() =>
+      <Button variant="brand" size="sm" type="button" className="px-3 py-2 text-sm" disabled={ actionLoading || !projectKey.trim() || !submitProjectCode || !userEmail || benchOrGlobal || employeesLoading || !employeeOptions.length } onClick={() =>
           runAction("Assign Project Manager", async () => {
             const email = normalizePickerEmail(userEmail);
             const code = submitProjectCode;
@@ -167,7 +161,7 @@ export function AssignProjectManagerPanel({
         }
       >
         Assign Project Manager
-      </button>
+      </Button>
     </div>
   );
 }

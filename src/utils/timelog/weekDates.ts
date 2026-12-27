@@ -1,15 +1,21 @@
-/** Parse API date strings: dd/mm/yyyy, dd-mm-yyyy, or yyyy-mm-dd. */
+/** Parse API date strings: dd/mm/yyyy, dd-mm-yyyy, yyyy-mm-dd, or ISO datetime. */
 export function parseTimelogDate(value: string): Date | null {
   const raw = value.trim();
   if (!raw) return null;
 
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const datePart = raw.includes("T")
+    ? (raw.split("T")[0] ?? raw)
+    : raw.includes(" ")
+      ? (raw.split(/\s+/)[0] ?? raw)
+      : raw;
+
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
   if (iso) {
     const d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
     return Number.isNaN(d.getTime()) ? null : d;
   }
 
-  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw);
+  const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(datePart);
   if (dmy) {
     const d = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
     return Number.isNaN(d.getTime()) ? null : d;
@@ -61,12 +67,29 @@ export function formatDayHeader(value: Date): string {
   return `${value.getDate()}/${value.getMonth() + 1}`;
 }
 
-/** Team timelog table date cell, e.g. 09/06/26. */
-export function formatTimelogTableDate(value: Date): string {
-  const d = String(value.getDate()).padStart(2, "0");
-  const m = String(value.getMonth() + 1).padStart(2, "0");
-  const y = String(value.getFullYear()).slice(-2);
-  return `${d}/${m}/${y}`;
+/** Team timelog table date cell, e.g. 09/06/26. Accepts Date or dd/mm/yyyy or yyyy-mm-dd string. */
+export function formatTimelogTableDate(value: Date | string): string {
+  if (typeof value === "string") {
+    const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (dmy) {
+      const d = dmy[1];
+      const m = dmy[2];
+      const y = dmy[3].slice(-2);
+      return `${d}/${m}/${y}`;
+    }
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (iso) {
+      const d = iso[3];
+      const m = iso[2];
+      const y = iso[1].slice(-2);
+      return `${d}/${m}/${y}`;
+    }
+  }
+  const date = typeof value === "string" ? new Date(value) : value;
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yy = String(date.getFullYear()).slice(-2);
+  return `${dd}/${mm}/${yy}`;
 }
 
 export function formatHoursDisplay(value: number): string {

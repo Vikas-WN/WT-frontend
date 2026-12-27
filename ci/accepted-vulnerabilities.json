@@ -1,0 +1,14 @@
+[
+  {
+    "package": "xlsx",
+    "id": "GHSA-4r6h-8v6p-xvw6",
+    "why": "npm has no fixed version. It runs only in the browser of the person who chose the spreadsheet. To do: use the maker's own newer version or another package.",
+    "until": "2027-01-31"
+  },
+  {
+    "package": "xlsx",
+    "id": "GHSA-5pgg-2g8v-p4x9",
+    "why": "npm has no fixed version. A crafted spreadsheet can only slow down the browser tab of the person who chose it.",
+    "until": "2027-01-31"
+  }
+]

@@ -1,23 +1,33 @@
 "use client";
 
-import type { SearchableSelectOption } from "@/components/dashboard/ui/SearchableSelectCombobox";
+import {
+  SearchableSelectCombobox,
+  type SearchableSelectOption,
+} from "@/components/dashboard/ui/SearchableSelectCombobox";
+import {
+  TABLE_INLINE_SELECT_TRIGGER_CLASS,
+  TOOLBAR_SELECT_TRIGGER_CLASS,
+  TOOLBAR_SELECT_TRIGGER_COMPACT_CLASS,
+} from "@/components/dashboard/ui/uiLayout";
+import { cn } from "@/lib/utils";
 
 export function ChevronDownIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
+  return null;
+}
+
+type DropdownSelectVariant = "default" | "toolbar" | "compact" | "table-inline";
+
+function triggerClassForVariant(variant: DropdownSelectVariant): string {
+  switch (variant) {
+    case "toolbar":
+      return TOOLBAR_SELECT_TRIGGER_CLASS;
+    case "compact":
+      return TOOLBAR_SELECT_TRIGGER_COMPACT_CLASS;
+    case "table-inline":
+      return TABLE_INLINE_SELECT_TRIGGER_CLASS;
+    default:
+      return "";
+  }
 }
 
 export function DropdownSelect({
@@ -25,46 +35,65 @@ export function DropdownSelect({
   onChange,
   options,
   disabled = false,
+  loading = false,
+  loadingLabel = "Loading…",
+  placeholder = "Select",
   required = false,
   className = "",
-  selectClassName = "input-field appearance-none px-3 py-2 pr-10 text-sm w-full",
+  selectClassName,
+  contentClassName,
+  align,
+  variant = "default",
   id,
   "aria-label": ariaLabel,
+  sanitizeInput,
+  inputMode,
+  clearSelectionOnEmptyInput = true,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: SearchableSelectOption[];
   disabled?: boolean;
+  loading?: boolean;
+  loadingLabel?: string;
+  placeholder?: string;
   required?: boolean;
   className?: string;
   selectClassName?: string;
+  contentClassName?: string;
+  /** Anchor edge for the popup. Use "end" for triggers near the right viewport edge. */
+  align?: "start" | "center" | "end";
+  variant?: DropdownSelectVariant;
   id?: string;
   "aria-label"?: string;
+  sanitizeInput?: (next: string) => string;
+  inputMode?: "text" | "numeric" | "decimal" | "tel" | "search" | "email" | "url" | "none";
+  clearSelectionOnEmptyInput?: boolean;
 }) {
   return (
-    <div className={`relative ${className}`.trim()}>
-      <select
-        id={id}
-        className={selectClassName}
-        value={value}
-        disabled={disabled}
-        required={required}
-        aria-required={required || undefined}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <span
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-wt-text-muted"
-        aria-hidden
-      >
-        <ChevronDownIcon />
-      </span>
-    </div>
+    <SearchableSelectCombobox
+      value={value}
+      onChange={onChange}
+      options={options}
+      disabled={disabled}
+      loading={loading}
+      loadingLabel={loadingLabel}
+      placeholder={placeholder}
+      required={required}
+      id={id}
+      aria-label={ariaLabel}
+      showChevron
+      sanitizeInput={sanitizeInput}
+      inputMode={inputMode}
+      clearSelectionOnEmptyInput={clearSelectionOnEmptyInput}
+      className={className}
+      contentClassName={contentClassName}
+      {...(align ? { align } : {})}
+      inputClassName={cn(
+        triggerClassForVariant(variant),
+        selectClassName,
+        loading ? "text-wt-text-muted" : undefined
+      )}
+    />
   );
 }

@@ -1,7 +1,10 @@
 import { hrmsService } from "@/services/hrms.service";
+import { compOffService } from "@/services/compOff.service";
 import { toPagedRows } from "@/utils/apiRows";
+import { buildProfileAssignedProjects } from "@/utils/dashboard/projects";
 import {
   buildCompOffProjectOptions,
+  buildCompOffProjectOptionsFromAssignedProjects,
   type CompOffProjectOption,
 } from "@/utils/compOffProjects";
 import {
@@ -195,19 +198,67 @@ export type CompOffProjectCatalog = {
   userIdToEmail: Map<string, string>;
 };
 
+function mergeCompOffProjectOptions(
+  ...lists: CompOffProjectOption[][]
+): CompOffProjectOption[] {
+  const map = new Map<string, CompOffProjectOption>();
+  for (const list of lists) {
+    for (const option of list) {
+      const key = option.code.trim().toLowerCase();
+      if (!key) continue;
+      const existing = map.get(key);
+      map.set(key, {
+        code: option.code,
+        name: option.name || existing?.name || option.code,
+        label: option.label || existing?.label || option.name || option.code,
+        managerEmail: option.managerEmail || existing?.managerEmail || "",
+      });
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function buildOptionsFromEarnProjects(
+  rows: Array<Record<string, unknown>>
+): CompOffProjectOption[] {
+  const map = new Map<string, CompOffProjectOption>();
+  for (const row of rows) {
+    const code = String(row.project_code ?? row.projectCode ?? "").trim();
+    if (!code) continue;
+    const name = String(row.project_name ?? row.projectName ?? code).trim() || code;
+    const key = code.toLowerCase();
+    map.set(key, {
+      code,
+      name,
+      label: name !== code ? name : code,
+      managerEmail: "",
+    });
+  }
+  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export async function loadCompOffProjectCatalog(): Promise<CompOffProjectCatalog> {
+  let earnProjectRows: Array<Record<string, unknown>> = [];
+  try {
+    const earnProjectsRes = await compOffService.getEarnProjects();
+    earnProjectRows = toPagedRows(earnProjectsRes.data ?? earnProjectsRes);
+  } catch {
+    earnProjectRows = [];
+  }
+
   const [assignedRes, allocationRes, onboardRes] = await Promise.allSettled([
     hrmsService.getAssignedProjects(),
     hrmsService.getMyAllocations(),
     hrmsService.getOnboardList({ page: "0", size: "500" }),
   ]);
 
-  const assignedRows =
-    assignedRes.status === "fulfilled" ? toPagedRows(assignedRes.value.data ?? assignedRes.value) : [];
-  const allocationRows =
-    allocationRes.status === "fulfilled"
-      ? toPagedRows(allocationRes.value.data ?? allocationRes.value)
-      : [];
+  const assignedPayload =
+    assignedRes.status === "fulfilled" ? assignedRes.value.data ?? assignedRes.value : null;
+  const allocationPayload =
+    allocationRes.status === "fulfilled" ? allocationRes.value.data ?? allocationRes.value : null;
+
+  const assignedRows = buildProfileAssignedProjects(assignedPayload, allocationPayload);
+  const allocationRows = toPagedRows(allocationPayload);
   const onboardRows =
     onboardRes.status === "fulfilled"
       ? toPagedRows((onboardRes.value as { data?: unknown }).data ?? onboardRes.value)
@@ -223,9 +274,27 @@ export async function loadCompOffProjectCatalog(): Promise<CompOffProjectCatalog
   }
   userMap = await resolveEmailsForUserIds([...userIdsToResolve], userMap);
 
-  let options = buildCompOffProjectOptions(assignedRows, allocationRows, userMap);
+  // Merge every source so assigned projects appear even when one API shape/payload differs.
+  let options = mergeCompOffProjectOptions(
+    buildOptionsFromEarnProjects(earnProjectRows),
+    buildCompOffProjectOptionsFromAssignedProjects(assignedRows, userMap),
+    buildCompOffProjectOptions(assignedRows, allocationRows, userMap)
+  );
 
-  const enriched = await Promise.all(
+  if (!options.length) {
+    try {
+      const assignedOnly = await hrmsService.getAssignedProjects();
+      const assignedOnlyRows = toPagedRows(assignedOnly.data ?? assignedOnly);
+      options = mergeCompOffProjectOptions(
+        options,
+        buildCompOffProjectOptionsFromAssignedProjects(assignedOnlyRows, userMap)
+      );
+    } catch {
+      /* optional fallback */
+    }
+  }
+
+  const enriched = await Promise.allSettled(
     options.map(async (opt) => {
       let managerEmail = opt.managerEmail;
       if (!managerEmail) {
@@ -241,7 +310,11 @@ export async function loadCompOffProjectCatalog(): Promise<CompOffProjectCatalog
     })
   );
 
-  return { options: enriched, assignedRows, allocationRows, userIdToEmail: userMap };
+  const resolvedOptions = enriched.map((result, index) =>
+    result.status === "fulfilled" ? result.value : options[index]
+  );
+
+  return { options: resolvedOptions, assignedRows, allocationRows, userIdToEmail: userMap };
 }
 
 export async function resolveCompOffManagerEmail(

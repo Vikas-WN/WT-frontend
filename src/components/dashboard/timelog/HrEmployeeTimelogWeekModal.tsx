@@ -1,13 +1,17 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SelectField } from "@/components/dashboard/ui/forms";
+import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { WeeklyTimelogGrid } from "@/components/dashboard/timelog/WeeklyTimelogGrid";
 import { hrmsService } from "@/services/hrms.service";
-import { projectOptionsFromPayload, type TimelogOptionsPayload } from "@/utils/timelog/categories";
+import { projectOptionsFromPayload, normalizeTimelogOptionsPayload, type TimelogOptionsPayload } from "@/utils/timelog/categories";
 import { gridRowsFromWeekSnapshot, type TimelogWeekSnapshot } from "@/utils/timelog/gridState";
 import { weekColumnLabel } from "@/utils/timelog/monthWeeks";
+import { timelogViewerRoles } from "@/utils/timelog/viewerRoles";
+import { useAuth } from "@/context/AuthContext";
 import {
   formatApiDate,
   normalizeWeekStart,
@@ -39,6 +43,11 @@ export function HrEmployeeTimelogWeekModal({
   onWeekStartChange,
   onClose,
 }: HrEmployeeTimelogWeekModalProps) {
+  const { user } = useAuth();
+  const viewerRoles = useMemo(
+    () => timelogViewerRoles(user?.roles ?? []),
+    [user?.roles]
+  );
   const [options, setOptions] = useState<TimelogOptionsPayload | null>(null);
   const [snapshot, setSnapshot] = useState<TimelogWeekSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,17 +88,18 @@ export function HrEmployeeTimelogWeekModal({
         hrmsService.getTimelogWeek({
           weekStart,
           employeeEmail: employeeEmail.trim().toLowerCase(),
+          viewerRoles,
         }),
       ]);
-      setOptions(unwrapPayload<TimelogOptionsPayload>(optionsRes));
+      setOptions(normalizeTimelogOptionsPayload(optionsRes));
       setSnapshot(unwrapPayload<TimelogWeekSnapshot>(weekRes));
     } catch (err) {
       setSnapshot(null);
-      setError(err instanceof Error ? err.message : "Unable to load timelog details");
+      setError(err instanceof Error ? err.message : "Unable to load time log details");
     } finally {
       setLoading(false);
     }
-  }, [open, employeeEmail, weekStart]);
+  }, [open, employeeEmail, weekStart, viewerRoles]);
 
   useEffect(() => {
     if (!open) return;
@@ -109,7 +119,7 @@ export function HrEmployeeTimelogWeekModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 dark:bg-black/60"
       role="presentation"
       onClick={onClose}
     >
@@ -117,7 +127,7 @@ export function HrEmployeeTimelogWeekModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="hr-timelog-week-title"
-        className="flex max-h-[min(92vh,900px)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 shadow-xl"
+        className="flex max-h-[min(92vh,900px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-wt-border px-5 py-4 md:px-6">
@@ -125,15 +135,11 @@ export function HrEmployeeTimelogWeekModal({
             <h2 id="hr-timelog-week-title" className="text-lg font-semibold">
               {employeeLabel}
             </h2>
-            <p className="mt-1 text-xs text-wt-text-muted">Approved timelog details (read-only)</p>
+            <p className="mt-1 text-xs text-wt-text-muted">Approved time log details (read-only)</p>
           </div>
-          <button
-            type="button"
-            className="btn-ghost rounded-lg border border-wt-border px-3 py-1.5 text-sm"
-            onClick={onClose}
-          >
+          <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
 
         <div className="space-y-4 overflow-y-auto px-5 py-4 md:px-6">
@@ -145,14 +151,7 @@ export function HrEmployeeTimelogWeekModal({
               onChange={onWeekStartChange}
               options={weekOptions}
             />
-            <button
-              type="button"
-              className="btn-ghost rounded-lg border border-wt-border px-3 py-2 text-sm"
-              disabled={loading}
-              onClick={() => void loadWeek()}
-            >
-              Refresh
-            </button>
+            <RefreshIconButton onClick={() => void loadWeek()} loading={loading} />
           </div>
 
           {error ? (
@@ -162,10 +161,10 @@ export function HrEmployeeTimelogWeekModal({
           ) : null}
 
           {loading ? (
-            <SectionLoading className="py-10" label="Loading timelog details…" />
+            <SectionLoading className="py-10" label="Loading time log details…" />
           ) : !gridRows.length ? (
             <p className="py-10 text-center text-sm text-wt-text-muted">
-              No approved timelog entries for this week.
+              No approved time log entries for this week.
             </p>
           ) : (
             <WeeklyTimelogGrid

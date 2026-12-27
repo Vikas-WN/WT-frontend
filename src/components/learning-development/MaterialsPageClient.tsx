@@ -1,5 +1,8 @@
 "use client";
 
+import { StoredDocumentLink } from "@/components/dashboard/ui/StoredDocumentLink";
+
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -15,6 +18,8 @@ import {
 } from "@/utils/learning/materialVisibility";
 import { hrmsService } from "@/services/hrms.service";
 import { createEmptyMaterialForm } from "@/utils/learningFormState";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { notifyError } from "@/lib/notify";
 
 export function MaterialsPageClient() {
   const { user } = useAuth();
@@ -31,6 +36,7 @@ export function MaterialsPageClient() {
     () =>
       (materialsQ.data ?? []).map((row) => ({
         ...row,
+        material_url: <StoredDocumentLink value={row.material_url} />,
         visibility: <MaterialVisibilityBadge value={row.visibility} />,
       })),
     [materialsQ.data]
@@ -54,6 +60,7 @@ export function MaterialsPageClient() {
   });
 
   return (
+    <LearningPageShell>
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between gap-4">
         <div>
@@ -61,7 +68,7 @@ export function MaterialsPageClient() {
           <p className="text-sm text-wt-text-muted mt-1">Upload PDFs and control visibility.</p>
         </div>
         {trainingId ? (
-          <Link href={`/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}?tab=materials`} className="text-sm font-medium text-indigo-600 hover:underline self-center">
+          <Link href={`/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}?tab=materials`} className="text-sm font-medium text-[var(--wt-brand)] hover:underline self-center">
             Detail view
           </Link>
         ) : null}
@@ -96,14 +103,10 @@ export function MaterialsPageClient() {
             <div className="min-w-[160px] flex-1">
               <FileField label="PDF" required accept=".pdf,application/pdf" onPick={setFile} />
             </div>
-            <button
-              type="button"
-              className="btn-primary px-4 py-2 text-sm shrink-0"
-              disabled={uploadMut.isPending || !trainingId || !file}
-              onClick={() => uploadMut.mutate(undefined, { onError: (e) => alert(String(e)) })}
+            <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm shrink-0" disabled={uploadMut.isPending || !trainingId || !file} onClick={() => uploadMut.mutate(undefined, { onError: (e) => notifyError(String(e)) })}
             >
               Upload
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
@@ -118,5 +121,6 @@ export function MaterialsPageClient() {
         />
       </section>
     </div>
+    </LearningPageShell>
   );
 }

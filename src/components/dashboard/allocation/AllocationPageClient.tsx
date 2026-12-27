@@ -1,27 +1,38 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { projectSelection } from "@/utils/projectSelection";
+import { PageHero } from "@/components/dashboard/ui/PageHero";
+import { ContentCard } from "@/components/dashboard/ui/ContentCard";
+import { PageTabs, PAGE_TAB_BODY_CLASS } from "@/components/dashboard/ui/PageTabs";
+import { SkillRatingsListInput } from "@/components/dashboard/ui/SkillRatingsListInput";
+import { SkillRating } from "@/types/onboard";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { apiClient, type ApiEnvelope } from "@/api/httpClient";
 import { endpoints } from "@/api/endpoints";
 import { hrmsService, type PagedData } from "@/services/hrms.service";
 import { ApiError } from "@/api/error";
 import { toRows, toPagedRows } from "@/utils/apiRows";
-import {
-  formatActionErrorMessage,
-  formatActionSuccessMessage,
-  userRequestActionLabel,
-} from "@/utils/actionToast";
-import { AllocationExtensionPanel } from "@/components/dashboard/sections/AllocationExtensionPanel";
-import { EmployeeAttendancePanel } from "@/components/dashboard/sections/EmployeeAttendancePanel";
-import { AccountManagerSelect } from "@/components/allocation/AccountManagerSelect";
-import { AllocatedPercentSelect } from "@/components/allocation/AllocatedPercentSelect";
-import { AssignProjectManagerPanel } from "@/components/allocation/AssignProjectManagerPanel";
-import { ProjectTypeSelect } from "@/components/allocation/ProjectTypeSelect";
-import { ProjectTypeFilterSelect } from "@/components/allocation/ProjectTypeFilterSelect";
+import { formatActionErrorMessage, formatActionSuccessMessage } from "@/utils/actionToast";
+import { AllocateEmployeeDialog } from "@/components/allocation/AllocateEmployeeDialog";
+import { AllocateView } from "@/components/dashboard/allocation/AllocateView";
+import { AllocationForecast } from "@/components/dashboard/allocation/AllocationForecast";
+import { AllocationListView } from "@/components/dashboard/allocation/AllocationListView";
+import { DeallocateConfirm } from "@/components/dashboard/allocation/DeallocateConfirm";
+import { EmployeeAllocationsPanel } from "@/components/dashboard/allocation/EmployeeAllocationsPanel";
+import { PeopleAllocationsPanel } from "@/components/dashboard/allocation/PeopleAllocationsPanel";
+import { ProjectsView } from "@/components/dashboard/allocation/ProjectsView";
+import { ALLOCATION_COPY, ALLOCATION_TABS, type AllocationTab } from "@/constants/allocationView";
+import type { AllocationItem } from "@/types/allocationView";
+import { toAllocationItems } from "@/utils/allocationItems";
+import { CreateProjectDialog } from "@/components/allocation/CreateProjectDialog";
+import { ProjectEmployeesDetailDialog } from "@/components/allocation/ProjectEmployeesDetailDialog";
 import { useAllocationEmployees } from "@/hooks/useAllocationEmployees";
 import { useAllocationPercentages } from "@/hooks/useAllocationPercentages";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
@@ -30,18 +41,12 @@ import {
   ALLOCATION_FORECAST_PAGE,
   ALLOCATION_FORECAST_SIZE,
   ALLOCATION_LIST_PAGE,
-  ALLOCATION_LIST_SIZE,
 } from "@/constants/allocationApi";
 import {
   formatProjectTypeCode,
-  isKnownProjectTypeCode,
-  isStaffingProjectTypeCode,
   projectTypeCodeFromRow,
   projectTypeLabelByCode,
-  resolveProjectTypeForProjectCode,
 } from "@/utils/projectTypes";
-import { normalizePickerEmail } from "@/utils/learning/onboardOptions";
-import { AttritionRetentionReports } from "@/components/reports/AttritionRetentionReports";
 import {
   HARDCODED_DEPARTMENT_OPTIONS,
   MAX_ONBOARD_FILE_BYTES,
@@ -51,96 +56,49 @@ import {
   defaultInvitedEmployeesDateRange,
   filterInvitedRowsByCreatedAtRange,
   formatInvitedEmployeeTableRows,
-  allocationAccManagerCell,
 } from "@/utils/dashboard/invitedEmployees";
 import {
   isValidPersonName,
   isValidIndiaMobile,
   resolveInternBandId,
-  generateAutomaticProjectCode,
   formatAllocatedHoursPercentLabel,
 } from "@/utils/dashboard/validation";
-import { formatApiDateDisplay, normalizeToApiDate } from "@/utils/apiDate";
-import {
-  allocationPercentLabelByCode,
-  allocationPercentOptionsForDesignation,
-  ALL_ALLOCATION_PERCENT_LABELS,
-  formatAllocatedPercentDisplay,
-  isKnownAllocationPercent,
-  isValidAllocationPercentForDesignation,
-  resolveAllocatedPercentFromRow,
-} from "@/utils/allocationPercent";
-import { applyTheme } from "@/utils/dashboard/theme";
-import {
-  isManagerFlagTruthy,
-  isManagerRoleLabel,
-  buildUserIdToNameMap,
-  buildEmailToNameMap,
-  buildProjectCodeDisplayMap,
-  enrichAllocationRowsForDisplay,
-  normalizeForecastRows,
-  allocationRowEmail,
-  allocationProjectCode,
-  allocationProjectDisplayName,
-  allocationProjectTitleFromRow,
-} from "@/utils/dashboard/allocationDisplay";
-import {
-  normalizeAssignedProjects,
-  mergeProjectAndAllocationData,
-  managerProjectCode,
-  managerProjectName,
-  managerTeamEmails,
-  managerTeamRowsForProject,
-} from "@/utils/dashboard/projects";
+import { fromApiDate } from "@/utils/apiDate";
+import { allocationPercentLabelByCode, ALL_ALLOCATION_PERCENT_LABELS, resolveAllocatedPercentFromRow } from "@/utils/allocationPercent";
+import { isManagerFlagTruthy } from "@/utils/dashboard/allocationDisplay";
 import { allocationEmployeesToPickerUsers } from "@/utils/allocationEmployees";
-import { isHrCreatedProjectCode } from "@/utils/projectPicker";
-import { MetricCard } from "@/components/dashboard/ui/MetricCard";
-import { InputField, SelectField, FileField, UploadTile, FieldLabel, NativeSelectField } from "@/components/dashboard/ui/forms";
+import { InputField, SelectField, FileField } from "@/components/dashboard/ui/forms";
 import {
   ProfilePhotoAvatar,
   ProfileField,
   formatSecondarySkillsForProfile,
 } from "@/components/dashboard/ui/profile";
 import { DataTable } from "@/components/dashboard/ui/DataTable";
-import { ListPagination } from "@/components/dashboard/ui/ListPagination";
-import { TableSortHeader } from "@/components/dashboard/ui/TableSortHeader";
 import { useClientPagination } from "@/hooks/useClientPagination";
-import {
-  activeSortDirectionForColumn,
-  applyListSort,
-  PROJECT_SORT_OPTIONS,
-  TIMELOG_SORT_OPTIONS,
-  ALLOCATION_FORECAST_SORT_OPTIONS,
-  ALLOCATION_LIST_SORT_OPTIONS,
-  toggleColumnSort,
-} from "@/utils/listSort";
-import { IconUser, IconPencil, IconTrash, IconRefresh } from "@/components/dashboard/ui/icons";
+import { applyListSort, PROJECT_SORT_OPTIONS } from "@/utils/listSort";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
-import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
-import {
-  createEmptyAllocationForm,
-  createEmptyProjectForm,
-} from "@/utils/allocationFormState";
+import { createEmptyAllocationForm, type ProjectFormState } from "@/utils/allocationFormState";
+import { talentPoolAllocatePrefill } from "@/utils/allocationDefaults";
 import {
   allocationRowId,
-  isEditableAllocationRow,
-  isSupersededAllocationRow,
-  mergeAllocationListAfterUpdate,
   parseAllocationForecastRows,
   parseAllocationListRows,
-  parseAllocationUpdateResponse,
   parseEmployeeAllocationsResponse,
-  parseDeallocatedAllocationListRows,
   ALLOCATION_LIST_DEFAULT_SORT_ID,
   filterAllocationListBySearch,
+  groupAllocationsByProject,
+  isSystemProjectAllocationRow,
+  isListedAllocationRowInEffect,
+  type AllocationListView as AllocationListScope,
+  isTalentPoolBenchRow,
+  withTalentPoolLabel,
   mergeUniqueAllocationListRows,
+  hideDeallocatedRowsWithActiveSuccessor,
   sortAllocationListForDisplay,
-  sortAllocationListRows,
 } from "@/utils/allocationList";
-import { TALENT_POOL_QUERY_KEY } from "@/hooks/allocation/useTalentPool";
+import { invalidateAllocationDependentQueries } from "@/utils/allocationQueryInvalidation";
 import {
   fetchAllocationOnboardDirectory,
   ALLOCATION_ONBOARD_DIRECTORY_QUERY_KEY,
@@ -153,6 +111,21 @@ import {
 } from "@/hooks/allocation/useHrProjects";
 
 
+
+/** A project is "Ended" once its end date (dd/mm/yyyy) has passed; no end date means still running. */
+function projectEnded(endApiDate: string): boolean {
+  const value = endApiDate.trim();
+  if (!value) return false;
+  try {
+    const end = fromApiDate(value);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return end.getTime() < today.getTime();
+  } catch {
+    // Unparseable dates (bad upstream data) are treated as still running rather than hiding the project.
+    return false;
+  }
+}
 
 export function AllocationPageClient() {
   const isManagerRoleLabel = (value: unknown): boolean =>
@@ -179,8 +152,11 @@ export function AllocationPageClient() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const talentPoolPrefillHandled = useRef<string | null>(null);
-  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
+  const createProjectDeepLinkHandled = useRef(false);
+  const rowAllocationsRequestSeq = useRef(0);
+  const pickerAllocationsRequestSeq = useRef(0);
+  const allocationForecastRequestSeq = useRef(0);
+    const [actionLoading, setActionLoading] = useState(false);
   const [inviteOnboardingRows, setInviteOnboardingRows] = useState<Array<Record<string, unknown>>>([]);
   const [invitedListFromDate, setInvitedListFromDate] = useState(
     () => defaultInvitedEmployeesDateRange().from
@@ -194,10 +170,15 @@ export function AllocationPageClient() {
   } | null>(null);
   const invitedListFromDateRef = useRef(invitedListFromDate);
   const invitedListToDateRef = useRef(invitedListToDate);
-  invitedListFromDateRef.current = invitedListFromDate;
-  invitedListToDateRef.current = invitedListToDate;
+  useEffect(() => {
+    invitedListFromDateRef.current = invitedListFromDate;
+    invitedListToDateRef.current = invitedListToDate;
+  }, [invitedListFromDate, invitedListToDate]);
   const [allocations, setAllocations] = useState<Array<Record<string, unknown>>>([]);
   const [allocationsLoading, setAllocationsLoading] = useState(false);
+  // UI state: the person shown in the side panel, and the allocation waiting to be confirmed.
+  const [openedPerson, setOpenedPerson] = useState<{ name: string; email: string } | null>(null);
+  const [confirmingDeallocation, setConfirmingDeallocation] = useState<AllocationItem | null>(null);
   const [allocationsLoadError, setAllocationsLoadError] = useState<string | null>(null);
   const [selectedEmployeeAllocations, setSelectedEmployeeAllocations] = useState<{
     employeeEmail: string;
@@ -369,9 +350,8 @@ export function AllocationPageClient() {
     full_name: "",
     phone_number: "",
     yoe: "",
-    primary_skills: "",
-    secondary_skill: "",
-    secondary_rating: "3",
+    primary_skills: [] as SkillRating[],
+    secondary_skills: [] as SkillRating[],
     work_location_type: "OFFSHORE",
   });
   const [selfOnboardFiles, setSelfOnboardFiles] = useState<{
@@ -391,9 +371,8 @@ export function AllocationPageClient() {
   });
   const [selfProfileForm, setSelfProfileForm] = useState({
     phone_number: "",
-    primary_skills: "",
-    secondary_skill: "",
-    secondary_rating: "3",
+    primary_skills: [] as SkillRating[],
+    secondary_skills: [] as SkillRating[],
     yoe: "",
   });
   const [selfProfileEmploymentFiles, setSelfProfileEmploymentFiles] = useState<{
@@ -411,15 +390,18 @@ export function AllocationPageClient() {
     const n = Number.parseFloat(raw);
     return Number.isFinite(n) && n > 0;
   }, [selfProfileForm.yoe]);
-  const [projectForm, setProjectForm] = useState(createEmptyProjectForm);
-  const [editingProjectCode, setEditingProjectCode] = useState<string>("");
   const [projectFilters, setProjectFilters] = useState({
     search: "",
     project_type: "ALL",
   });
   const [projectSortId, setProjectSortId] = useState(PROJECT_SORT_OPTIONS[0].id);
   const [allocationListSearch, setAllocationListSearch] = useState("");
+  // Current allocations vs. history (ended / deallocated / people who have left) in the project list.
+  const [allocationListView, setAllocationListView] = useState<AllocationListScope>("current");
   const [allocationListSortId, setAllocationListSortId] = useState(ALLOCATION_LIST_DEFAULT_SORT_ID);
+  const [expandedAllocationProjects, setExpandedAllocationProjects] = useState<Set<string>>(
+    () => new Set()
+  );
   const [managerProjects, setManagerProjects] = useState<Array<Record<string, unknown>>>([]);
   const [managerPortfolioRows, setManagerPortfolioRows] = useState<Array<Record<string, unknown>>>([]);
   const [selectedManagerProjectCode, setSelectedManagerProjectCode] = useState("");
@@ -434,12 +416,23 @@ export function AllocationPageClient() {
   const [allocationForm, setAllocationForm] = useState(createEmptyAllocationForm);
   const [editingAllocationId, setEditingAllocationId] = useState<string>("");
   const [allocationHrSubTab, setAllocationHrSubTab] = useState<
-    "project" | "allocate" | "assign-pm" | "list"
+    "project" | "allocate" | "people" | "list"
   >("project");
-  const [pmAssignPrefill, setPmAssignPrefill] = useState<{
-    projectCode?: string;
-    userEmail?: string;
+  const [projectDetail, setProjectDetail] = useState<{
+    code: string;
+    name: string;
+    clientExternalId?: string | null;
+    clientName?: string | null;
+    projectType?: string | null;
+    startDate?: string | null;
+    endDate?: string | null;
+    opportunityIds?: string[];
   } | null>(null);
+  const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false);
+  const [createProjectPrefillName, setCreateProjectPrefillName] = useState("");
+  const [editingProjectCode, setEditingProjectCode] = useState("");
+  const [editingProjectForm, setEditingProjectForm] = useState<ProjectFormState | null>(null);
+  const [allocateDialogOpen, setAllocateDialogOpen] = useState(false);
   const [timelogSubTab, setTimelogSubTab] = useState<"my" | "team">("my");
   const [leaveSubTab, setLeaveSubTab] = useState<"my" | "team">("my");
   const userRoles = user?.roles ?? [];
@@ -530,11 +523,90 @@ export function AllocationPageClient() {
     const n = Number.parseFloat(raw);
     return Number.isFinite(n) && n > 0;
   }, [selfOnboardForm.yoe]);
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2800);
-    return () => window.clearTimeout(id);
-  }, [toast]);
+
+  function normalizeAssignedProjects(rows: Array<Record<string, unknown>>) {
+    return rows.map((row) => {
+      const isManagerRaw = row.is_manager ?? null;
+      const isManager =
+        isManagerFlagTruthy(isManagerRaw) || isManagerRoleLabel(row.role ?? row.designation)
+          ? "Yes"
+          : "No";
+
+      return {
+        project_code: row.project_code ?? row.projectCode ?? row.code ?? "—",
+        project_name: row.project_name ?? row.projectName ?? row.name ?? "—",
+        project_type: row.project_type ?? row.projectType ?? "—",
+        role: row.role ?? row.designation ?? "—",
+        allocated_hours: row.allocated_hours ?? row.allocatedHours ?? row.hours ?? "—",
+        billing_status: row.billing_status ?? row.billingStatus ?? "—",
+        is_manager: isManager,
+        start_date: row.start_date ?? row.startDate ?? "—",
+        end_date: row.end_date ?? row.endDate ?? "—",
+      } as Record<string, unknown>;
+    });
+  }
+
+  function mergeProjectAndAllocationData(
+    projectsRows: Array<Record<string, unknown>>,
+    allocationRows: Array<Record<string, unknown>>
+  ) {
+    const allocationByProject = allocationRows.reduce<Record<string, Record<string, unknown>>>(
+      (acc, row) => {
+        const key = String(row.project_code ?? row.projectCode ?? "").trim();
+        if (!key) return acc;
+        const existing = acc[key];
+        if (!existing) {
+          acc[key] = row;
+          return acc;
+        }
+        const existingIsManager =
+          isManagerFlagTruthy(existing.is_manager) ||
+          isManagerRoleLabel(existing.role ?? existing.designation);
+        const nextIsManager =
+          isManagerFlagTruthy(row.is_manager) ||
+          isManagerRoleLabel(row.role ?? row.designation);
+        // Prefer a manager allocation row when multiple users share a project code.
+        acc[key] = nextIsManager && !existingIsManager ? row : existing;
+        return acc;
+      },
+      {}
+    );
+
+    return projectsRows.map((row) => {
+      const projectKey = String(row.project_code ?? "").trim();
+      const allocation = allocationByProject[projectKey] ?? {};
+      return {
+        ...row,
+        role: row.role === "—" ? allocation.role ?? allocation.designation ?? "—" : row.role,
+        allocated_hours:
+          row.allocated_hours === "—"
+            ? allocation.allocated_hours ?? allocation.allocatedHours ?? allocation.hours ?? "—"
+            : row.allocated_hours,
+        billing_status:
+          row.billing_status === "—"
+            ? allocation.billing_status ?? allocation.billingStatus ?? "—"
+            : row.billing_status,
+        is_manager:
+          row.is_manager === "No" &&
+          (allocation.is_manager !== undefined || isManagerRoleLabel(allocation.role ?? allocation.designation))
+            ? (() => {
+                const raw = allocation.is_manager;
+                return isManagerFlagTruthy(raw) || isManagerRoleLabel(allocation.role ?? allocation.designation);
+              })()
+              ? "Yes"
+              : "No"
+            : row.is_manager,
+        start_date:
+          row.start_date === "—"
+            ? allocation.start_date ?? allocation.startDate ?? "—"
+            : row.start_date,
+        end_date:
+          row.end_date === "—"
+            ? allocation.end_date ?? allocation.endDate ?? "—"
+            : row.end_date,
+      } as Record<string, unknown>;
+    });
+  }
 
   useEffect(() => {
         if (requiresSelfOnboarding) return;
@@ -829,7 +901,7 @@ export function AllocationPageClient() {
     setActionLoading(true);
     try {
       await fn();
-      setToast({ type: "success", message: formatActionSuccessMessage(label) });
+      showSuccessToast(formatActionSuccessMessage(label));
     } catch (error) {
       const backendMessage =
         error instanceof ApiError
@@ -837,10 +909,7 @@ export function AllocationPageClient() {
           : error instanceof Error
             ? error.message
             : "";
-      setToast({
-        type: "error",
-        message: formatActionErrorMessage(label, backendMessage),
-      });
+      showErrorToast(formatActionErrorMessage(label, backendMessage));
     } finally {
       setActionLoading(false);
     }
@@ -1005,90 +1074,6 @@ export function AllocationPageClient() {
         role: String(row.role ?? row.project_role ?? row.projectRole ?? row.designation ?? "—").trim() || "—",
         billing_status: String(row.billing_status ?? row.billingStatus ?? "—").trim() || "—",
         end_date: String(row.end_date ?? row.endDate ?? "—").trim() || "—",
-      } as Record<string, unknown>;
-    });
-  }
-
-  function normalizeAssignedProjects(rows: Array<Record<string, unknown>>) {
-    return rows.map((row) => {
-      const isManagerRaw = row.is_manager ?? null;
-      const isManager =
-        isManagerFlagTruthy(isManagerRaw) || isManagerRoleLabel(row.role ?? row.designation)
-          ? "Yes"
-          : "No";
-
-      return {
-        project_code: row.project_code ?? row.projectCode ?? row.code ?? "—",
-        project_name: row.project_name ?? row.projectName ?? row.name ?? "—",
-        project_type: row.project_type ?? row.projectType ?? "—",
-        role: row.role ?? row.designation ?? "—",
-        allocated_hours: row.allocated_hours ?? row.allocatedHours ?? row.hours ?? "—",
-        billing_status: row.billing_status ?? row.billingStatus ?? "—",
-        is_manager: isManager,
-        start_date: row.start_date ?? row.startDate ?? "—",
-        end_date: row.end_date ?? row.endDate ?? "—",
-      } as Record<string, unknown>;
-    });
-  }
-
-  function mergeProjectAndAllocationData(
-    projectsRows: Array<Record<string, unknown>>,
-    allocationRows: Array<Record<string, unknown>>
-  ) {
-    const allocationByProject = allocationRows.reduce<Record<string, Record<string, unknown>>>(
-      (acc, row) => {
-        const key = String(row.project_code ?? row.projectCode ?? "").trim();
-        if (!key) return acc;
-        const existing = acc[key];
-        if (!existing) {
-          acc[key] = row;
-          return acc;
-        }
-        const existingIsManager =
-          isManagerFlagTruthy(existing.is_manager) ||
-          isManagerRoleLabel(existing.role ?? existing.designation);
-        const nextIsManager =
-          isManagerFlagTruthy(row.is_manager) ||
-          isManagerRoleLabel(row.role ?? row.designation);
-        // Prefer a manager allocation row when multiple users share a project code.
-        acc[key] = nextIsManager && !existingIsManager ? row : existing;
-        return acc;
-      },
-      {}
-    );
-
-    return projectsRows.map((row) => {
-      const projectKey = String(row.project_code ?? "").trim();
-      const allocation = allocationByProject[projectKey] ?? {};
-      return {
-        ...row,
-        role: row.role === "—" ? allocation.role ?? allocation.designation ?? "—" : row.role,
-        allocated_hours:
-          row.allocated_hours === "—"
-            ? allocation.allocated_hours ?? allocation.allocatedHours ?? allocation.hours ?? "—"
-            : row.allocated_hours,
-        billing_status:
-          row.billing_status === "—"
-            ? allocation.billing_status ?? allocation.billingStatus ?? "—"
-            : row.billing_status,
-        is_manager:
-          row.is_manager === "No" &&
-          (allocation.is_manager !== undefined || isManagerRoleLabel(allocation.role ?? allocation.designation))
-            ? (() => {
-                const raw = allocation.is_manager;
-                return isManagerFlagTruthy(raw) || isManagerRoleLabel(allocation.role ?? allocation.designation);
-              })()
-              ? "Yes"
-              : "No"
-            : row.is_manager,
-        start_date:
-          row.start_date === "—"
-            ? allocation.start_date ?? allocation.startDate ?? "—"
-            : row.start_date,
-        end_date:
-          row.end_date === "—"
-            ? allocation.end_date ?? allocation.endDate ?? "—"
-            : row.end_date,
       } as Record<string, unknown>;
     });
   }
@@ -1274,18 +1259,6 @@ export function AllocationPageClient() {
         Boolean(u.role && u.role.toLowerCase().includes(q))
     );
   }, [allocationUsers, allocationEmployeePickerQuery]);
-  useEffect(() => {
-    const allowed = allocationPercentOptionsForDesignation(
-      allocationForm.role,
-      allocationPercentOptions
-    );
-    if (
-      allocationForm.allocated_percent &&
-      !isKnownAllocationPercent(allocationForm.allocated_percent, allowed)
-    ) {
-      setAllocationForm((p) => ({ ...p, allocated_percent: "" }));
-    }
-  }, [allocationForm.role, allocationPercentOptions, allocationForm.allocated_percent]);
   const allocationEmployeeSelectLabel = useMemo(() => {
     const email = allocationForm.employee_email.trim().toLowerCase();
     if (!email) return "Select employee";
@@ -1331,38 +1304,12 @@ export function AllocationPageClient() {
         email,
         name: String(row.employee_name ?? row.name ?? "—"),
         department: String(row.department ?? row.role ?? row.designation ?? "—"),
+        allocated_hours: 0,
         bench_days: "Investment allocation",
       });
     }
     return [...benchAgingRows, ...extras];
   }, [benchAgingRows, allocations]);
-  const selectedAllocationProjectType = useMemo(
-    () =>
-      resolveProjectTypeForProjectCode(allocationForm.project_code, {
-        projects: hrProjectRawRows,
-        allocationProjects,
-      }),
-    [allocationForm.project_code, hrProjectRawRows, allocationProjects]
-  );
-  const isStaffingProjectAllocation = isStaffingProjectTypeCode(selectedAllocationProjectType);
-  useEffect(() => {
-    const code = allocationForm.project_code.trim();
-    if (!code) return;
-    const pt = resolveProjectTypeForProjectCode(code, { projects: hrProjectRawRows, allocationProjects });
-    setAllocationForm((prev) => {
-      let next = prev;
-      if (pt === "PRODUCT" && prev.billing_status !== "INVESTMENT") {
-        next = { ...next, billing_status: "INVESTMENT" };
-      }
-      if (isStaffingProjectTypeCode(pt) && prev.allocation_type !== "STAFFING") {
-        next = { ...next, allocation_type: "STAFFING" };
-      }
-      if (!isStaffingProjectTypeCode(pt) && prev.allocation_type === "STAFFING") {
-        next = { ...next, allocation_type: "" };
-      }
-      return next;
-    });
-  }, [allocationForm.project_code, hrProjectRawRows, allocationProjects]);
   useEffect(() => {
     if (!allocationEmployeePickerOpen) return;
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
@@ -2244,18 +2191,11 @@ export function AllocationPageClient() {
     setAllocationsLoadError(null);
     try {
       const [mainRes, deallocRes] = await Promise.all([
-        hrmsService.getAllocations({
-          page: ALLOCATION_LIST_PAGE,
-          size: "200",
-          view: "ALL",
-          includeSuperseded: "true",
-        }),
-        hrmsService
-          .getDeallocatedAllocations({ page: ALLOCATION_LIST_PAGE, size: "200" })
-          .catch(() => null),
+        hrmsService.fetchAllAllocationPages({ view: "ALL", includeSuperseded: "true" }),
+        hrmsService.fetchAllDeallocatedAllocationPages().catch(() => null),
       ]);
 
-      let mainRows = parseAllocationListRows((mainRes as { data?: unknown }).data ?? mainRes);
+      let mainRows = mainRes;
       if (!mainRows.length) {
         const fallback = await hrmsService.getAllocations({
           page: ALLOCATION_LIST_PAGE,
@@ -2265,11 +2205,11 @@ export function AllocationPageClient() {
         mainRows = parseAllocationListRows((fallback as { data?: unknown }).data ?? fallback);
       }
 
-      const deallocRows = deallocRes
-        ? parseDeallocatedAllocationListRows((deallocRes as { data?: unknown }).data ?? deallocRes)
-        : [];
+      const deallocRows = deallocRes ?? [];
 
-      const rows = mergeUniqueAllocationListRows([...mainRows, ...deallocRows]);
+      const rows = hideDeallocatedRowsWithActiveSuccessor(
+        mergeUniqueAllocationListRows([...mainRows, ...deallocRows])
+      );
       setAllocations(await enrichAllocationRowsWithContext(rows));
     } catch (err) {
       setAllocations([]);
@@ -2295,6 +2235,7 @@ export function AllocationPageClient() {
 
       if (!employeeEmail && !Number.isFinite(userId)) return;
 
+      const requestSeq = ++rowAllocationsRequestSeq.current;
       setEmployeeAllocationsLoading(true);
       setEmployeeAllocationsError(null);
 
@@ -2304,6 +2245,7 @@ export function AllocationPageClient() {
             ? { userEmail: employeeEmail, scope: "all" }
             : { userId: userId!, scope: "all" }
         );
+        if (requestSeq !== rowAllocationsRequestSeq.current) return;
         const parsed = parseEmployeeAllocationsResponse(res);
         if (!parsed) throw new Error("Could not load employee allocations.");
         const enriched = sortAllocationListForDisplay(
@@ -2319,12 +2261,15 @@ export function AllocationPageClient() {
           highlightedAllocationId,
         });
       } catch (err) {
+        if (requestSeq !== rowAllocationsRequestSeq.current) return;
         setSelectedEmployeeAllocations(null);
         setEmployeeAllocationsError(
           err instanceof Error ? err.message : "Could not load employee allocations."
         );
       } finally {
-        setEmployeeAllocationsLoading(false);
+        if (requestSeq === rowAllocationsRequestSeq.current) {
+          setEmployeeAllocationsLoading(false);
+        }
       }
     },
     [enrichAllocationRowsWithContext]
@@ -2334,11 +2279,13 @@ export function AllocationPageClient() {
     async (employeeEmail: string, employeeName: string) => {
       const normalizedEmail = employeeEmail.trim().toLowerCase();
       if (!normalizedEmail) {
+        pickerAllocationsRequestSeq.current += 1;
         setPickerEmployeeAllocations(null);
         setPickerEmployeeAllocationsError(null);
         return;
       }
 
+      const requestSeq = ++pickerAllocationsRequestSeq.current;
       setPickerEmployeeAllocationsLoading(true);
       setPickerEmployeeAllocationsError(null);
 
@@ -2347,6 +2294,7 @@ export function AllocationPageClient() {
           userEmail: normalizedEmail,
           scope: "all",
         });
+        if (requestSeq !== pickerAllocationsRequestSeq.current) return;
         const parsed = parseEmployeeAllocationsResponse(res);
         if (!parsed) throw new Error("Could not load employee allocations.");
         const enriched = sortAllocationListForDisplay(
@@ -2359,12 +2307,15 @@ export function AllocationPageClient() {
           allocations: enriched,
         });
       } catch (err) {
+        if (requestSeq !== pickerAllocationsRequestSeq.current) return;
         setPickerEmployeeAllocations(null);
         setPickerEmployeeAllocationsError(
           err instanceof Error ? err.message : "Could not load employee allocations."
         );
       } finally {
-        setPickerEmployeeAllocationsLoading(false);
+        if (requestSeq === pickerAllocationsRequestSeq.current) {
+          setPickerEmployeeAllocationsLoading(false);
+        }
       }
     },
     [enrichAllocationRowsWithContext]
@@ -2398,6 +2349,7 @@ export function AllocationPageClient() {
   }, [allocationForecastDaysInput]);
 
   const loadAllocationForecasting = useCallback(async () => {
+    const requestSeq = ++allocationForecastRequestSeq.current;
     setAllocationForecastLoading(true);
     setAllocationForecastLoadError(null);
     try {
@@ -2406,6 +2358,7 @@ export function AllocationPageClient() {
         page: Number(ALLOCATION_FORECAST_PAGE),
         size: Number(ALLOCATION_FORECAST_SIZE),
       });
+      if (requestSeq !== allocationForecastRequestSeq.current) return;
       const rawRows = parseAllocationForecastRows(
         (forecastRes as { data?: unknown }).data ?? forecastRes
       );
@@ -2430,25 +2383,29 @@ export function AllocationPageClient() {
         projectRows = [];
       }
 
+      if (requestSeq !== allocationForecastRequestSeq.current) return;
       const emailToName = buildEmailToNameMap(onboardUsers);
       const projectDisplayByCode = buildProjectCodeDisplayMap(projectRows);
       setAllocationForecastRows(
         normalizeForecastRows(rawRows, { emailToName, projectDisplayByCode })
       );
     } catch (err) {
+      if (requestSeq !== allocationForecastRequestSeq.current) return;
       setAllocationForecastRows([]);
       setAllocationForecastLoadError(
         err instanceof Error ? err.message : "Could not load allocation forecasting."
       );
     } finally {
-      setAllocationForecastLoading(false);
+      if (requestSeq === allocationForecastRequestSeq.current) {
+        setAllocationForecastLoading(false);
+      }
     }
   }, [queryClient, allocationForecastDays]);
 
   useEffect(() => {
     if (!user) return;
     if (!hasHrAccess || requiresSelfOnboarding) return;
-    if (allocationHrSubTab !== "list") return;
+    if (allocationHrSubTab === "project") return;
     const id = window.setTimeout(() => {
       void loadAllocationsForHr();
       void loadAllocationForecasting();
@@ -2464,6 +2421,98 @@ export function AllocationPageClient() {
     loadAllocationForecasting,
   ]);
 
+  // Row actions shared by the Allocation List and the People allocations table, so both behave the same.
+  /** Open the allocate dialog to edit one allocation row. */
+  function editAllocationRow(row: Record<string, unknown>) {
+    const allocationId = String(row.id ?? row.allocation_id ?? row.allocationId ?? "").trim();
+    const allocatedPercentCode = resolveAllocatedPercentFromRow(row);
+    const allocationType = String(row.allocation_type ?? row.allocationType ?? "DEPLOYABLE").trim().toUpperCase();
+    const billingStatus = String(row.billing_status ?? row.billingStatus ?? "BILLED").trim().toUpperCase();
+    const allowedTypes = ["DEPLOYABLE", "STAFFING", "LOCKED", "NONBILLABLE", "NONDEPLOYABLE", "OFFBOARDED"];
+    const allowedBilling = ["BILLED", "BUFFER", "INVESTMENT", "TALENT_POOL"] as const;
+    setAllocationForm((prev) => ({
+      ...prev,
+      allocation_id: allocationId,
+      employee_email: String(row.employee_email ?? row.employeeEmail ?? row.email ?? "").trim(),
+      project_code: String(row.project_code ?? row.projectCode ?? "").trim(),
+      role: String(row.role ?? "").trim(),
+      allocated_percent: allocatedPercentCode != null ? String(allocatedPercentCode) : "",
+      start_date: String(row.start_date ?? row.startDate ?? "").trim(),
+      end_date: String(row.end_date ?? row.endDate ?? "").trim(),
+      allocation_type: allowedTypes.includes(allocationType) ? allocationType : "DEPLOYABLE",
+      billing_status: (allowedBilling as readonly string[]).includes(billingStatus)
+        ? (billingStatus as (typeof allowedBilling)[number])
+        : "BILLED",
+      locked_in_date: String(row.locked_in_date ?? row.lockedInDate ?? ""),
+    }));
+    setEditingAllocationId(allocationId);
+    setAllocationHrSubTab("allocate");
+    setAllocateDialogOpen(true);
+  }
+
+  /** End one allocation (the talent-pool share is rebuilt by the API). */
+  function deallocateAllocationRow(row: Record<string, unknown>) {
+    const allocationId = String(row.id ?? row.allocation_id ?? row.allocationId ?? "").trim();
+    if (!allocationId) return;
+    runAction("Deallocate", async () => {
+      await hrmsService.deleteAllocation(allocationId);
+      setAllocations((prev) => prev.filter((r) => allocationRowId(r) !== allocationId));
+      setSelectedEmployeeAllocations((prev) =>
+        prev ? { ...prev, allocations: prev.allocations.filter((r) => allocationRowId(r) !== allocationId) } : null
+      );
+      invalidateAllocationDependentQueries(queryClient);
+      // With the person's panel open, read them again: their total and their past have changed too.
+      await Promise.all([loadAllocationsForHr(), openedPerson ? loadEmployeeAllocationsForRow(row) : null]);
+    });
+  }
+
+  /** Allocate someone from the talent pool: open the allocate form for them (billing left for HR to choose). */
+  function allocateFromTalentPoolRow(row: Record<string, unknown>) {
+    const email = String(row.employee_email ?? row.employeeEmail ?? row.email ?? "").trim();
+    if (!email) return;
+    setAllocationForm({ ...createEmptyAllocationForm(), ...talentPoolAllocatePrefill(email) });
+    setEditingAllocationId("");
+    setAllocationHrSubTab("allocate");
+    setAllocateDialogOpen(true);
+  }
+
+  /** Everything one person is allocated to, in the panel beside the list. */
+  function openPerson(row: Record<string, unknown>) {
+    const email = allocationRowEmail(row);
+    setSelectedEmployeeAllocations(null);
+    setEmployeeAllocationsError(null);
+    setOpenedPerson({ name: String(row.employee_name ?? row.employeeName ?? email).trim(), email });
+    void loadEmployeeAllocationsForRow(row);
+  }
+
+  function closePerson() {
+    // The records stay until the next person is opened, so the panel doesn't empty while it slides away.
+    rowAllocationsRequestSeq.current += 1;
+    setOpenedPerson(null);
+    setEmployeeAllocationsLoading(false);
+  }
+
+  const personView = useMemo(
+    () =>
+      selectedEmployeeAllocations && {
+        name: selectedEmployeeAllocations.employeeName,
+        email: selectedEmployeeAllocations.employeeEmail,
+        totalPercent: selectedEmployeeAllocations.totalAllocatedPercent,
+        highlightedId: selectedEmployeeAllocations.highlightedAllocationId ?? "",
+        items: toAllocationItems(selectedEmployeeAllocations.allocations.filter((row) => !isSystemProjectAllocationRow(row))),
+      },
+    [selectedEmployeeAllocations]
+  );
+
+  // People with free time today, the most free first.
+  const availablePeople = useMemo(
+    () =>
+      toAllocationItems(allocations.filter((row) => isTalentPoolBenchRow(row) && isListedAllocationRowInEffect(row, "current"))).sort(
+        (a, b) => (b.percent ?? 0) - (a.percent ?? 0) || a.name.localeCompare(b.name)
+      ),
+    [allocations]
+  );
+
   useEffect(() => {
     if (!hasHrAccess) return;
     const email =
@@ -2476,12 +2525,32 @@ export function AllocationPageClient() {
     }
     if (talentPoolPrefillHandled.current === email) return;
     talentPoolPrefillHandled.current = email;
-    setAllocationForm((prev) => ({ ...prev, employee_email: email }));
+    setAllocationForm((prev) => ({ ...prev, ...talentPoolAllocatePrefill(email) }));
+    setEditingAllocationId("");
     setAllocationHrSubTab("allocate");
-    requestAnimationFrame(() => {
-      allocationFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    setAllocateDialogOpen(true);
   }, [hasHrAccess, searchParams]);
+
+  useEffect(() => {
+    if (!hasHrAccess) return;
+    const tab = searchParams.get("tab")?.trim().toLowerCase();
+    if (tab === "project" || tab === "allocate" || tab === "list") {
+      setAllocationHrSubTab(tab);
+    }
+
+    const createProject = searchParams.get("createProject")?.trim();
+    const wantsCreate = createProject === "1" || createProject === "true";
+    if (!wantsCreate) {
+      createProjectDeepLinkHandled.current = false;
+      return;
+    }
+    if (createProjectDeepLinkHandled.current) return;
+    createProjectDeepLinkHandled.current = true;
+
+    // Create is disabled while projects sync from WK Business — just land on the list.
+    setAllocationHrSubTab("project");
+    router.replace(DASHBOARD_ROUTES.allocation, { scroll: false });
+  }, [hasHrAccess, searchParams, router]);
 
   const filteredProjects = useMemo(() => {
     const search = projectFilters.search.trim().toLowerCase();
@@ -2500,11 +2569,18 @@ export function AllocationPageClient() {
     return applyListSort(filtered, projectSortId, PROJECT_SORT_OPTIONS);
   }, [hrProjectRawRows, projectFilters, projectSortId]);
   const projectPagination = useClientPagination(filteredProjects, {
+    pageSize: 10,
+    pageSizeOptions: [10, 25, 50, 100],
     resetKeys: [projectFilters.search, projectFilters.project_type, projectSortId],
   });
   const filteredAllocations = useMemo(
-    () => filterAllocationListBySearch(allocations, allocationListSearch),
-    [allocations, allocationListSearch]
+    () =>
+      // Client-project allocations plus people's current talent-pool rows (labelled "Talent pool").
+      filterAllocationListBySearch(
+        allocations.filter((row) => isListedAllocationRowInEffect(row, allocationListView)).map(withTalentPoolLabel),
+        allocationListSearch
+      ),
+    [allocations, allocationListSearch, allocationListView]
   );
 
   const sortedAllocations = useMemo(
@@ -2512,9 +2588,33 @@ export function AllocationPageClient() {
     [filteredAllocations, allocationListSortId]
   );
 
-  const allocationPagination = useClientPagination(sortedAllocations, {
-    resetKeys: [allocationListSearch, allocationListSortId],
+  const allocationProjectGroups = useMemo(
+    () => groupAllocationsByProject(sortedAllocations),
+    [sortedAllocations]
+  );
+
+  const allocationPagination = useClientPagination(allocationProjectGroups, {
+    resetKeys: [allocationListSearch, allocationListSortId, allocationListView],
   });
+
+  function toggleAllocationProjectExpanded(projectKey: string) {
+    setExpandedAllocationProjects((prev) => {
+      const willExpand = !prev.has(projectKey);
+      const next = new Set(prev);
+      if (willExpand) next.add(projectKey);
+      else next.delete(projectKey);
+      if (willExpand) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            document
+              .getElementById(`allocation-accordion-${projectKey}`)
+              ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          });
+        });
+      }
+      return next;
+    });
+  }
   const normalizedManagerProjects = useMemo(() => {
     const sourceRows = managerProjects.length ? managerProjects : managerPortfolioRows;
     return Array.from(
@@ -2936,33 +3036,8 @@ export function AllocationPageClient() {
         entered when you were invited.
       </p>
       <div className="grid sm:grid-cols-2 gap-3">
-        <InputField
-          label="Full name (as per ID)"
-          value={selfOnboardForm.full_name}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, full_name: v }))}
-        />
-        <InputField
-          label="Phone number"
-          value={selfOnboardForm.phone_number}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, phone_number: v }))}
-        />
-        <InputField label="Years of Experience" value={selfOnboardForm.yoe} onChange={(v) => setSelfOnboardForm((p) => ({ ...p, yoe: v }))} />
-        <InputField
-          label="Primary Skills (comma separated)"
-          value={selfOnboardForm.primary_skills}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, primary_skills: v }))}
-        />
-        <InputField
-          label="Secondary Skill"
-          value={selfOnboardForm.secondary_skill}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, secondary_skill: v }))}
-        />
-        <SelectField
-          label="Secondary Skill Rating"
-          value={selfOnboardForm.secondary_rating}
-          options={["1", "2", "3", "4", "5"]}
-          onChange={(v) => setSelfOnboardForm((p) => ({ ...p, secondary_rating: v }))}
-        />
+        <SkillRatingsListInput label="Primary Skills" value={selfOnboardForm.primary_skills} onChange={(v) => setSelfOnboardForm((prev) => ({ ...prev, primary_skills: v }))} />
+        <SkillRatingsListInput label="Secondary Skills" value={selfOnboardForm.secondary_skills} onChange={(v) => setSelfOnboardForm((prev) => ({ ...prev, secondary_skills: v }))} />
         <SelectField
           label="Work Location"
           value={selfOnboardForm.work_location_type}
@@ -2995,16 +3070,12 @@ export function AllocationPageClient() {
             />
           </div>
         </div>
-      ) : (
-        <p className="mt-3 text-xs text-wt-text-muted">
-          If your years of experience is above zero, add relieving letter and upload last 3 months&apos;s payslip (field appears when YoE &gt; 0).
-        </p>
-      )}
+      ) : null}
+      {/* No note when YoE is 0: it described documents this employee does not
+          need for the step they are on, and the block above already appears on
+          its own once YoE goes above zero (BUG_ID_331). */}
       <div className="mt-4">
-        <button
-          type="button"
-          className="btn-primary px-3 py-2"
-          onClick={() =>
+        <Button variant="brand" type="button" className="px-3 py-2" onClick={() =>
             runAction("Submit onboarding", async () => {
               if (!user?.email) {
                 throw new Error("Unable to resolve logged-in email.");
@@ -3018,10 +3089,7 @@ export function AllocationPageClient() {
                 throw new Error("Enter a valid Indian mobile number (10 digits, optional +91).");
               }
               const fd = new FormData();
-              const primarySkills = selfOnboardForm.primary_skills
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean);
+              const primarySkills = selfOnboardForm.primary_skills.filter((item) => String(item.skill ?? "").trim());
               if (!primarySkills.length) {
                 throw new Error("Please add at least one primary skill.");
               }
@@ -3075,14 +3143,7 @@ export function AllocationPageClient() {
                   yoe: yoeValue,
                   experience: yoeValue && yoeValue > 0 ? `${yoeValue} years` : null,
                   primary_skills: primarySkills,
-                  secondary_skills: selfOnboardForm.secondary_skill
-                    ? [
-                        {
-                          skill: selfOnboardForm.secondary_skill.trim(),
-                          rating: Number(selfOnboardForm.secondary_rating),
-                        },
-                      ]
-                    : [],
+                  secondary_skills: selfOnboardForm.secondary_skills,
                   work_location_type: selfOnboardForm.work_location_type,
                 })
               );
@@ -3099,9 +3160,8 @@ export function AllocationPageClient() {
                 full_name: "",
                 phone_number: "",
                 yoe: "",
-                primary_skills: "",
-                secondary_skill: "",
-                secondary_rating: "3",
+                primary_skills: [] as SkillRating[],
+    secondary_skills: [] as SkillRating[],
                 work_location_type: "OFFSHORE",
               });
               setSelfOnboardFiles({
@@ -3122,28 +3182,41 @@ export function AllocationPageClient() {
           disabled={actionLoading}
         >
           Submit Onboarding Form
-        </button>
+        </Button>
       </div>
     </div>
   );
 
   const openOwnProfileEditor = () => {
     const profile = employeeProfile ?? {};
-    const primarySkillsRaw = profile.primary_skills ?? profile.primarySkills ?? [];
-    const primarySkills = Array.isArray(primarySkillsRaw)
-      ? primarySkillsRaw.map((item) => String(item).trim()).filter(Boolean).join(", ")
-      : String(primarySkillsRaw ?? "").trim();
-    const secondarySkillsRaw =
-      (profile.secondary_skills as Array<Record<string, unknown>> | undefined) ??
-      (profile.secondarySkills as Array<Record<string, unknown>> | undefined) ??
-      [];
-    const firstSecondary = Array.isArray(secondarySkillsRaw) ? secondarySkillsRaw[0] : undefined;
+    const toSkillRatings = (raw: unknown): SkillRating[] => {
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map((item) => {
+          if (item && typeof item === "object") {
+            const row = item as Record<string, unknown>;
+            const skill = String(row.skill ?? "").trim();
+            if (!skill) return null;
+            const selfRating = Number(row.self_rating ?? row.selfRating ?? row.rating ?? 3);
+            const wk = row.webknot_rating ?? row.webknotRating;
+            return {
+              skill,
+              self_rating: Number.isFinite(selfRating) ? selfRating : 3,
+              webknot_rating: wk == null || wk === "" ? null : Number(wk),
+            } as SkillRating;
+          }
+          const skill = String(item ?? "").trim();
+          return skill ? ({ skill, self_rating: 3, webknot_rating: null } as SkillRating) : null;
+        })
+        .filter((item): item is SkillRating => Boolean(item));
+    };
+    const primarySkills = toSkillRatings(profile.primary_skills ?? profile.primarySkills ?? []);
+    const secondarySkills = toSkillRatings(profile.secondary_skills ?? profile.secondarySkills ?? []);
 
     setSelfProfileForm({
       phone_number: String(profile.phone_number ?? profile.phoneNumber ?? "").trim(),
       primary_skills: primarySkills,
-      secondary_skill: String(firstSecondary?.skill ?? "").trim(),
-      secondary_rating: String(firstSecondary?.rating ?? "3"),
+      secondary_skills: secondarySkills,
       yoe: String(profile.yoe ?? "").trim(),
     });
     setSelfProfileEmploymentFiles({
@@ -3154,17 +3227,15 @@ export function AllocationPageClient() {
     setIsEditingOwnProfile(true);
   };
 
-  const profileAssignedProjectColumns = employeeSelfServeProfile
-    ? ["project_name", "project_code", "role", "allocated_hours", "start_date"]
-    : [
-        "project_name",
-        "project_code",
-        "role",
-        "allocated_hours",
-        "billing_status",
-        "start_date",
-        "end_date",
-      ];
+  const profileAssignedProjectColumns = [
+    "project_name",
+    "project_code",
+    "role",
+    "allocated_hours",
+    "billing_status",
+    "start_date",
+    "end_date",
+  ];
 
   const renderProfileAssignedProjectsSection = () => (
     <div className="mt-8 border-t border-wt-border pt-6">
@@ -3215,14 +3286,9 @@ export function AllocationPageClient() {
             <p className="text-sm text-wt-text-muted">Review your profile details before editing.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn-primary px-4 py-2.5"
-          onClick={openOwnProfileEditor}
-          disabled={actionLoading}
-        >
+        <Button variant="brand" type="button" className="px-4 py-2.5" onClick={openOwnProfileEditor} disabled={actionLoading} >
           Edit Profile
-        </button>
+        </Button>
       </div>
       {renderProfileDetailsGrid()}
       {renderProfileAssignedProjectsSection()}
@@ -3234,11 +3300,9 @@ export function AllocationPageClient() {
       <h3 className="font-semibold mb-1">Edit My Profile</h3>
       <p className="text-sm text-wt-text-muted mb-4">You are onboarded. Update your profile details anytime.</p>
       <div className="grid sm:grid-cols-2 gap-3">
-        <InputField label="Phone Number" value={selfProfileForm.phone_number} onChange={(v) => setSelfProfileForm((p) => ({ ...p, phone_number: v }))} />
-        <InputField label="Primary Skills (comma separated)" value={selfProfileForm.primary_skills} onChange={(v) => setSelfProfileForm((p) => ({ ...p, primary_skills: v }))} />
-        <InputField label="Secondary Skill" value={selfProfileForm.secondary_skill} onChange={(v) => setSelfProfileForm((p) => ({ ...p, secondary_skill: v }))} />
-        <SelectField label="Secondary Skill Rating" value={selfProfileForm.secondary_rating} options={["1", "2", "3", "4", "5"]} onChange={(v) => setSelfProfileForm((p) => ({ ...p, secondary_rating: v }))} />
-        <InputField label="Years of Experience" value={selfProfileForm.yoe} onChange={(v) => setSelfProfileForm((p) => ({ ...p, yoe: v }))} />
+        <SkillRatingsListInput label="Primary Skills" value={selfProfileForm.primary_skills} onChange={(v) => setSelfProfileForm((prev) => ({ ...prev, primary_skills: v }))} />
+        <SkillRatingsListInput label="Secondary Skills" value={selfProfileForm.secondary_skills} onChange={(v) => setSelfProfileForm((prev) => ({ ...prev, secondary_skills: v }))} />
+        <InputField label="Years of Experience (excluding internship)" required value={selfProfileForm.yoe} onChange={(v) => setSelfProfileForm((p) => ({ ...p, yoe: v }))} />
       </div>
       {priorEmploymentDocsForProfile ? (
         <div className="mt-4 rounded-xl border border-wt-border bg-wt-surface-2 p-4">
@@ -3261,24 +3325,20 @@ export function AllocationPageClient() {
             />
           </div>
         </div>
-      ) : (
-        <p className="mt-3 text-xs text-wt-text-muted">
-          If your years of experience is above zero, add relieving letter and upload last 3 months&apos;s payslip (field appears when YoE &gt; 0).
-        </p>
-      )}
+      ) : null}
+      {/* No note when YoE is 0: it described documents this employee does not
+          need for the step they are on, and the block above already appears on
+          its own once YoE goes above zero (BUG_ID_331). */}
       <div className="mt-3">
-        <FileField label="Profile Picture (optional)" accept="image/*" onPick={setSelfProfilePic} />
+        <FileField label="Profile Picture (required)" required accept="image/*" onPick={setSelfProfilePic} />
       </div>
       <div className="mt-4">
-        <button
-          type="button"
-          className="btn-primary px-3 py-2"
-          onClick={() =>
+        <Button variant="brand" type="button" className="px-3 py-2" onClick={() =>
             runAction("Update my profile", async () => {
-              const primarySkills = selfProfileForm.primary_skills
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean);
+              const primarySkills = selfProfileForm.primary_skills.filter((item) => String(item.skill ?? "").trim());
+              if (!selfProfilePic) {
+                throw new Error("Profile picture is mandatory. Please upload your profile picture.");
+              }
               if (priorEmploymentDocsForProfile) {
                 if (!selfProfileEmploymentFiles.reliving_letter) {
                   throw new Error(
@@ -3332,14 +3392,7 @@ export function AllocationPageClient() {
                 JSON.stringify({
                   phone_number: selfProfileForm.phone_number || null,
                   primary_skills: primarySkills.length ? primarySkills : null,
-                  secondary_skills: selfProfileForm.secondary_skill
-                    ? [
-                        {
-                          skill: selfProfileForm.secondary_skill.trim(),
-                          rating: Number(selfProfileForm.secondary_rating),
-                        },
-                      ]
-                    : [],
+                  secondary_skills: selfProfileForm.secondary_skills,
                   experience: yoeValue && yoeValue > 0 ? `${yoeValue} years` : null,
                   yoe: yoeValue,
                 })
@@ -3356,9 +3409,8 @@ export function AllocationPageClient() {
               await hrmsService.updateMyProfile(fd);
               setSelfProfileForm({
                 phone_number: "",
-                primary_skills: "",
-                secondary_skill: "",
-                secondary_rating: "3",
+                primary_skills: [] as SkillRating[],
+    secondary_skills: [] as SkillRating[],
                 yoe: "",
               });
               setSelfProfileEmploymentFiles({
@@ -3373,15 +3425,12 @@ export function AllocationPageClient() {
           disabled={actionLoading}
         >
           Save Profile Changes
-        </button>
-        <button
-          type="button"
-          className="btn-ghost ml-2 px-3 py-2"
-          onClick={() => setIsEditingOwnProfile(false)}
+        </Button>
+        <Button variant="ghost" type="button" className="ml-2 px-3 py-2" onClick={() => setIsEditingOwnProfile(false)}
           disabled={actionLoading}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -3392,1156 +3441,186 @@ export function AllocationPageClient() {
       <DashboardPageShell>
         <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>
           <>
+            <PageHero title={ALLOCATION_COPY.pageTitle} description={ALLOCATION_COPY.pageDescription} />
                           {hasHrAccess ? (
-                            <section className="space-y-4">
-                              <div className="flex flex-wrap gap-2 border-b border-wt-border pb-3">
-                                <button
-                                  type="button"
-                                  onClick={() => setAllocationHrSubTab("project")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    allocationHrSubTab === "project"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Create Project
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setAllocationHrSubTab("allocate")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    allocationHrSubTab === "allocate"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Project allocation
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setAllocationHrSubTab("assign-pm")}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    allocationHrSubTab === "assign-pm"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Assign Project Manager
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setAllocationHrSubTab("list");
-                                    void loadAllocationsForHr();
-                                    void loadAllocationForecasting();
-                                  }}
-                                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                    allocationHrSubTab === "list"
-                                      ? "bg-wt-surface-3 text-wt-text"
-                                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                                  }`}
-                                >
-                                  Allocation list
-                                </button>
-                              </div>
-          
-                              {allocationHrSubTab === "project" ? (
-                              <div ref={projectCrudFormRef} className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
-                                <h3 className="font-semibold">Create Project</h3>
-                                <div className="grid sm:grid-cols-2 gap-3">
-                                  <InputField
-                                    label="Project Name"
-                                    required
-                                    value={projectForm.project_name}
-                                    onChange={(v) => setProjectForm((p) => ({ ...p, project_name: v }))}
+                            <ContentCard>
+                              <PageTabs
+                                embedded
+                                aria-label={ALLOCATION_COPY.tabsLabel}
+                                value={allocationHrSubTab}
+                                onValueChange={(value) => setAllocationHrSubTab(value as AllocationTab)}
+                                items={ALLOCATION_TABS}
+                              />
+                              <div className={PAGE_TAB_BODY_CLASS}>
+                                {allocationHrSubTab === "project" ? (
+                                  <ProjectsView
+                                    pagination={projectPagination}
+                                    total={hrProjectRawRows.length}
+                                    filters={projectFilters}
+                                    onFilters={setProjectFilters}
+                                    sortId={projectSortId}
+                                    onSort={setProjectSortId}
+                                    typeLabels={projectTypeLabels}
+                                    typesEnabled={hasAllocationAccess}
+                                    loading={hrProjectsQ.isLoading}
+                                    refreshing={hrProjectsQ.isFetching}
+                                    onRefresh={refreshHrProjects}
+                                    onSelect={(row) => setProjectDetail(projectSelection(row, formatProjectTypeCode(projectTypeCodeFromRow(row), projectTypeLabels)))}
                                   />
-                                  <InputField
-                                    label="Client name"
-                                    value={projectForm.client_name}
-                                    onChange={(v) => setProjectForm((p) => ({ ...p, client_name: v }))}
+                                ) : null}
+                                {allocationHrSubTab === "allocate" ? (
+                                  <AllocateView
+                                    available={availablePeople}
+                                    loading={allocationsLoading}
+                                    failed={Boolean(allocationsLoadError)}
+                                    onStart={() => {
+                                      setEditingAllocationId("");
+                                      setAllocationForm(createEmptyAllocationForm());
+                                      setAllocateDialogOpen(true);
+                                    }}
+                                    onAllocate={allocateFromTalentPoolRow}
                                   />
-                                  <AccountManagerSelect
-                                    required
-                                    value={projectForm.account_manager_email}
-                                    onChange={(v) =>
-                                      setProjectForm((p) => ({ ...p, account_manager_email: v }))
-                                    }
+                                ) : null}
+                                {allocationHrSubTab === "people" ? (
+                                  <PeopleAllocationsPanel
+                                    allocations={allocations}
+                                    projects={hrProjectRawRows}
+                                    loading={allocationsLoading}
+                                    failed={Boolean(allocationsLoadError)}
+                                    busy={actionLoading}
+                                    onRetry={loadAllocationsForHr}
+                                    onOpen={openPerson}
+                                    onEdit={editAllocationRow}
+                                    onDeallocate={deallocateAllocationRow}
+                                    onAllocate={allocateFromTalentPoolRow}
                                   />
-                                  <ProjectTypeSelect
-                                    required
-                                    activeOnly
-                                    enabled={hasAllocationAccess}
-                                    value={projectForm.project_type}
-                                    onChange={(v) =>
-                                      setProjectForm((p) => ({ ...p, project_type: v }))
-                                    }
-                                  />
-                                  <InputField
-                                    label="Start date"
-                                    type="date"
-                                    value={projectForm.start_date}
-                                    onChange={(v) => setProjectForm((p) => ({ ...p, start_date: v }))}
-                                  />
-                                  <InputField
-                                    label="End date"
-                                    type="date"
-                                    value={projectForm.end_date}
-                                    onChange={(v) => setProjectForm((p) => ({ ...p, end_date: v }))}
-                                  />
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                  <button
-                                    type="button"
-                                    className="btn-primary px-3 py-2"
-                                    onClick={() =>
-                                      runAction(
-                                        editingProjectCode ? "Update Project" : "Create Project",
-                                        async () => {
-                                          const name = projectForm.project_name.trim();
-                                          if (!name) {
-                                            throw new Error("Project name is required.");
-                                          }
-                                          if (
-                                            !projectForm.project_type ||
-                                            !isKnownProjectTypeCode(
-                                              projectForm.project_type,
-                                              activeProjectTypes
-                                            )
-                                          ) {
-                                            throw new Error("Please select a valid project type.");
-                                          }
-                                          const accountManagerEmail = normalizePickerEmail(
-                                            projectForm.account_manager_email
-                                          );
-                                          if (!accountManagerEmail) {
-                                            throw new Error("Account manager is required.");
-                                          }
-                                          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountManagerEmail)) {
-                                            throw new Error("Select a valid account manager email.");
-                                          }
-                                          const project_code = generateAutomaticProjectCode();
-                                          const startDate = projectForm.start_date.trim();
-                                          const endDate = projectForm.end_date.trim();
-                                          if (startDate && endDate && startDate > endDate) {
-                                            throw new Error("Start date must be on or before end date.");
-                                          }
-                                          await hrmsService.createProject({
-                                            project_code,
-                                            project_name: name,
-                                            project_type: projectForm.project_type,
-                                            client_name: projectForm.client_name.trim() || null,
-                                            account_manager_email: accountManagerEmail,
-                                            ...(startDate ? { start_date: startDate } : {}),
-                                            ...(endDate ? { end_date: endDate } : {}),
-                                          });
-                                          setEditingProjectCode("");
-                                          setProjectForm(createEmptyProjectForm());
-                                          refreshHrProjects();
-                                        }
-                                      )
-                                    }
-                                    disabled={actionLoading}
-                                  >
-                                    {editingProjectCode ? "Save Project" : "Create Project"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="rounded-lg p-2 text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
-                                    onClick={() =>
-                                      runAction("Load projects", async () => {
-                                        refreshHrProjects();
-                                        setProjectFilters({ search: "", project_type: "ALL" });
-                                      })
-                                    }
-                                    disabled={actionLoading}
-                                    aria-label="Refresh projects"
-                                    title="Refresh projects"
-                                  >
-                                    <IconRefresh />
-                                  </button>
-                                </div>
-                                <div className="rounded-xl border border-wt-border bg-wt-surface-2 p-3 space-y-3">
-                                  <p className="text-sm font-medium">All Projects</p>
-                                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                    <InputField
-                                      label="Search by name"
-                                      value={projectFilters.search}
-                                      onChange={(v) =>
-                                        setProjectFilters((p) => ({
-                                          ...p,
-                                          search: v,
-                                        }))
-                                      }
+                                ) : null}
+                                {allocationHrSubTab === "list" ? (
+                                  <div className="space-y-8">
+                                    <AllocationListView
+                                      pagination={allocationPagination}
+                                      projects={hrProjectRawRows}
+                                      hasAny={allocations.length > 0}
+                                      loading={allocationsLoading}
+                                      failed={Boolean(allocationsLoadError)}
+                                      busy={actionLoading}
+                                      scope={allocationListView}
+                                      onScope={setAllocationListView}
+                                      search={allocationListSearch}
+                                      onSearch={setAllocationListSearch}
+                                      sortId={allocationListSortId}
+                                      onSort={setAllocationListSortId}
+                                      expanded={expandedAllocationProjects}
+                                      onToggle={toggleAllocationProjectExpanded}
+                                      onRetry={loadAllocationsForHr}
+                                      onOpen={openPerson}
+                                      onEdit={editAllocationRow}
+                                      onDeallocate={(row) => setConfirmingDeallocation(toAllocationItems([withTalentPoolLabel(row)])[0])}
+                                      onAllocate={allocateFromTalentPoolRow}
                                     />
-                                    <ProjectTypeFilterSelect
-                                      enabled={hasAllocationAccess}
-                                      value={projectFilters.project_type}
-                                      onChange={(v) =>
-                                        setProjectFilters((p) => ({
-                                          ...p,
-                                          project_type: v,
-                                        }))
-                                      }
-                                    />
-                                  </div>
-                                  {filteredProjects.length ? (
-                                    <>
-                                    <div className="wt-scroll-both max-h-[min(50vh,420px)] overflow-auto rounded-lg border border-wt-border">
-                                      <table className="wt-scrollable-table text-sm">
-                                        <thead className="wt-table-sticky-head text-wt-text-muted">
-                                          <tr>
-                                            <th className="px-3 py-2 text-left font-medium">
-                                              <TableSortHeader
-                                                label="Project name"
-                                                activeDirection={activeSortDirectionForColumn(
-                                                  "project_name",
-                                                  projectSortId,
-                                                  PROJECT_SORT_OPTIONS
-                                                )}
-                                                sortable
-                                                onSort={() =>
-                                                  setProjectSortId(
-                                                    toggleColumnSort(
-                                                      "project_name",
-                                                      projectSortId,
-                                                      PROJECT_SORT_OPTIONS
-                                                    )
-                                                  )
-                                                }
-                                              />
-                                            </th>
-                                            <th className="px-3 py-2 text-left font-medium">Type</th>
-                                            <th className="px-3 py-2 text-left font-medium whitespace-nowrap">Start date</th>
-                                            <th className="px-3 py-2 text-left font-medium whitespace-nowrap">End date</th>
-                                            <th className="px-3 py-2 text-right font-medium w-20">Actions</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {projectPagination.pageItems.map((row, idx) => {
-                                            const code = String(row.project_code ?? row.projectCode ?? "").trim();
-                                            const name = String(row.project_name ?? row.projectName ?? "");
-                                            const typCode = projectTypeCodeFromRow(
-                                              row as Record<string, unknown>
-                                            );
-                                            const typ = formatProjectTypeCode(typCode, projectTypeLabels);
-                                            const startDate = formatApiDateDisplay(
-                                              String(row.start_date ?? row.startDate ?? "")
-                                            );
-                                            const endDate = formatApiDateDisplay(
-                                              String(row.end_date ?? row.endDate ?? "")
-                                            );
-                                            return (
-                                              <tr key={code || String(idx)} className="border-t border-wt-border">
-                                                <td className="px-3 py-2 max-w-[240px] truncate font-medium">{name || "—"}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{typ}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{startDate || "—"}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{endDate || "—"}</td>
-                                                <td className="px-3 py-2 text-right">
-                                                  <button
-                                                    type="button"
-                                                    className="rounded-lg p-2 text-wt-text-muted hover:bg-rose-500/10 hover:text-rose-600"
-                                                    aria-label={`Delete project ${name || code}`}
-                                                    title="Delete project"
-                                                    disabled={actionLoading || !code}
-                                                    onClick={() =>
-                                                      runAction("Delete project", async () => {
-                                                        throw new Error(
-                                                          "Project delete API is not available on backend yet."
-                                                        );
-                                                      })
-                                                    }
-                                                  >
-                                                    <IconTrash />
-                                                  </button>
-                                                </td>
-                                              </tr>
-                                            );
-                                          })}
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                    <ListPagination
-                                      className="mt-3 px-1"
-                                      page={projectPagination.page}
-                                      totalPages={projectPagination.totalPages}
-                                      totalItems={projectPagination.totalItems}
-                                      rangeStart={projectPagination.rangeStart}
-                                      rangeEnd={projectPagination.rangeEnd}
-                                      pageSize={projectPagination.pageSize}
-                                      pageSizeOptions={projectPagination.pageSizeOptions}
-                                      onPageChange={projectPagination.setPage}
-                                      onPageSizeChange={projectPagination.setPageSize}
-                                    />
-                                    </>
-                                  ) : (
-                                    <p className="text-sm text-wt-text-muted">No projects match current filters.</p>
-                                  )}
-                                </div>
-                              </div>
-                              ) : null}
-          
-                              {allocationHrSubTab === "allocate" ? (
-                              <>
-                              <div ref={allocationFormRef} className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
-                                <h3 className="font-semibold">Employee Allocation Form</h3>
-                                <div className="grid sm:grid-cols-2 gap-3">
-                                  <div
-                                    ref={allocationEmployeeComboboxRef}
-                                    className="relative text-xs text-wt-text-muted flex flex-col gap-1"
-                                  >
-                                    <span className="block">
-                                      <FieldLabel label="Employee" required />
-                                    </span>
-                                    <button
-                                      type="button"
-                                      className="input-field flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-wt-text"
-                                      aria-expanded={allocationEmployeePickerOpen}
-                                      aria-haspopup="listbox"
-                                      onClick={() => {
-                                        setAllocationEmployeePickerOpen((open) => {
-                                          const next = !open;
-                                          if (next) setAllocationEmployeePickerQuery("");
-                                          return next;
-                                        });
+                                    <AllocationForecast
+                                      rows={allocationForecastRows}
+                                      projects={hrProjectRawRows}
+                                      days={allocationForecastDays}
+                                      daysInput={allocationForecastDaysInput}
+                                      onDaysInput={setAllocationForecastDaysInput}
+                                      onCommit={commitAllocationForecastDays}
+                                      onDays={(days) => {
+                                        setAllocationForecastDays(days);
+                                        setAllocationForecastDaysInput(String(days));
                                       }}
-                                    >
-                                      <span className="min-w-0 truncate">{allocationEmployeeSelectLabel}</span>
-                                      <span className="shrink-0 text-wt-text-muted" aria-hidden>
-                                        ▾
-                                      </span>
-                                    </button>
-                                    {allocationEmployeePickerOpen ? (
-                                      <div
-                                        className="absolute left-0 right-0 top-full z-50 mt-1 space-y-2 rounded-xl border border-wt-border bg-wt-surface-1 p-2 shadow-lg"
-                                        role="listbox"
-                                        aria-label="Employees"
-                                      >
-                                        <input
-                                          type="search"
-                                          className="input-field w-full px-3 py-2 text-sm"
-                                          placeholder="Search employees…"
-                                          value={allocationEmployeePickerQuery}
-                                          onChange={(e) => setAllocationEmployeePickerQuery(e.target.value)}
-                                          autoComplete="off"
-                                          autoFocus
-                                        />
-                                        <div className="max-h-52 overflow-auto rounded-lg border border-wt-border">
-                                          <button
-                                            type="button"
-                                            className="block w-full px-3 py-2 text-left text-sm text-wt-text-muted hover:bg-wt-surface-2"
-                                            onClick={() => {
-                                              setAllocationForm((p) => ({ ...p, employee_email: "" }));
-                                              setPickerEmployeeAllocations(null);
-                                              setPickerEmployeeAllocationsError(null);
-                                              setAllocationEmployeePickerOpen(false);
-                                              setAllocationEmployeePickerQuery("");
-                                            }}
-                                          >
-                                            Clear selection
-                                          </button>
-                                          {allocationEmployeesPickerFiltered.length ? (
-                                            allocationEmployeesPickerFiltered.map((u) => (
-                                              <button
-                                                key={u.email}
-                                                type="button"
-                                                role="option"
-                                                className={`block w-full border-t border-wt-border px-3 py-2 text-left text-sm hover:bg-wt-surface-2 ${
-                                                  allocationForm.employee_email === u.email
-                                                    ? "bg-indigo-500/10 font-medium"
-                                                    : ""
-                                                }`}
-                                                onClick={() => {
-                                                  setAllocationForm((p) => ({ ...p, employee_email: u.email }));
-                                                  setAllocationEmployeePickerOpen(false);
-                                                  setAllocationEmployeePickerQuery("");
-                                                }}
-                                              >
-                                                {u.name}
-                                              </button>
-                                            ))
-                                          ) : (
-                                            <p className="px-3 py-4 text-center text-sm text-wt-text-muted">
-                                              No employees match your search.
-                                            </p>
-                                          )}
-                                        </div>
-                                      </div>
-                                    ) : null}
-                                  </div>
-                                  <SelectField
-                                    label="Project"
-                                    required
-                                    value={allocationForm.project_code}
-                                    placeholder="Select project"
-                                    options={allocationProjects.map((p) => ({
-                                      value: p.code,
-                                      label: p.name,
-                                    }))}
-                                    onChange={(project_code) =>
-                                      setAllocationForm((p) => ({
-                                        ...p,
-                                        project_code,
-                                      }))
-                                    }
-                                  />
-                                  <SelectField
-                                    label="Project Role"
-                                    required
-                                    value={allocationForm.role}
-                                    placeholder="Select project role"
-                                    options={allocationRoles}
-                                    onChange={(role) =>
-                                      setAllocationForm((p) => ({
-                                        ...p,
-                                        role,
-                                      }))
-                                    }
-                                  />
-                                  <AllocatedPercentSelect
-                                    required
-                                    designation={allocationForm.role}
-                                    enabled={hasAllocationAccess}
-                                    value={allocationForm.allocated_percent}
-                                    onChange={(v) =>
-                                      setAllocationForm((p) => ({ ...p, allocated_percent: v }))
-                                    }
-                                  />
-                                  <SelectField
-                                    label="Allocation Type"
-                                    placeholder={
-                                      isStaffingProjectAllocation
-                                        ? "Staffing (required for staffing projects)"
-                                        : "Select allocation type"
-                                    }
-                                    required
-                                    value={
-                                      isStaffingProjectAllocation
-                                        ? "STAFFING"
-                                        : allocationForm.allocation_type
-                                    }
-                                    options={
-                                      isStaffingProjectAllocation
-                                        ? [{ value: "STAFFING", label: "Staffing" }]
-                                        : ["DEPLOYABLE", "STAFFING", "LOCKED"]
-                                    }
-                                    disabled={isStaffingProjectAllocation}
-                                    onChange={(v) =>
-                                      setAllocationForm((p) => ({ ...p, allocation_type: v }))
-                                    }
-                                  />
-                                  <SelectField
-                                    label="Billing Status"
-                                    placeholder="Select billing status"
-                                    required
-                                    value={allocationForm.billing_status}
-                                    options={["BILLED", "BUFFER", "INVESTMENT"]}
-                                    onChange={(v) =>
-                                      setAllocationForm((p) => ({
-                                        ...p,
-                                        billing_status:
-                                          v === "BILLED" || v === "BUFFER" || v === "INVESTMENT"
-                                            ? v
-                                            : "",
-                                      }))
-                                    }
-                                  />
-                                  <InputField label="Start Date" required value={allocationForm.start_date} onChange={(v) => setAllocationForm((p) => ({ ...p, start_date: v }))} type="date" />
-                                  <InputField label="End Date" value={allocationForm.end_date} onChange={(v) => setAllocationForm((p) => ({ ...p, end_date: v }))} type="date" />
-                                </div>
-                                {allocationForm.employee_email.trim() ? (
-                                  <div className="rounded-xl border border-wt-border bg-wt-surface-2 p-3 space-y-2">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <p className="text-sm font-medium">
-                                        {allocationEmployeeSelectLabel} — current &amp; future allocations
-                                      </p>
-                                      {pickerEmployeeAllocations ? (
-                                        <p className="text-xs text-wt-text-muted">
-                                          Total allocated: {pickerEmployeeAllocations.totalAllocatedPercent}%
-                                        </p>
-                                      ) : null}
-                                    </div>
-                                    {pickerEmployeeAllocationsLoading ? (
-                                      <SectionLoading label="Loading allocations…" />
-                                    ) : null}
-                                    {pickerEmployeeAllocationsError ? (
-                                      <p className="text-sm text-rose-700">{pickerEmployeeAllocationsError}</p>
-                                    ) : null}
-                                    {!pickerEmployeeAllocationsLoading &&
-                                    !pickerEmployeeAllocationsError &&
-                                    pickerEmployeeAllocations &&
-                                    pickerEmployeeAllocations.allocations.length === 0 ? (
-                                      <p className="text-sm text-wt-text-muted">
-                                        No current or future allocations for this employee.
-                                      </p>
-                                    ) : null}
-                                    {!pickerEmployeeAllocationsLoading &&
-                                    pickerEmployeeAllocations &&
-                                    pickerEmployeeAllocations.allocations.length > 0 ? (
-                                      <div className="wt-scroll-both max-h-[min(40vh,280px)] overflow-auto rounded-xl border border-wt-border">
-                                        <table className="wt-scrollable-table text-sm">
-                                          <thead className="wt-table-sticky-head text-wt-text-muted">
-                                            <tr>
-                                              <th className="text-left px-3 py-2 font-medium">Project</th>
-                                              <th className="text-left px-3 py-2 font-medium">Allocation %</th>
-                                              <th className="text-left px-3 py-2 font-medium">Start date</th>
-                                              <th className="text-left px-3 py-2 font-medium">End date</th>
-                                            </tr>
-                                          </thead>
-                                          <tbody>
-                                            {pickerEmployeeAllocations.allocations.map((row, idx) => (
-                                              <tr
-                                                key={`${allocationRowId(row) || "picker-alloc"}-${idx}`}
-                                                className="border-t border-wt-border"
-                                              >
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {allocationProjectDisplayName(row)}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {formatAllocatedPercentDisplay(row, allocationPercentLabels)}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {formatApiDateDisplay(
-                                                    (row.start_date ?? row.startDate) as string | null | undefined
-                                                  ) || "—"}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {formatApiDateDisplay(
-                                                    (row.end_date ?? row.endDate) as string | null | undefined
-                                                  ) || "—"}
-                                                </td>
-                                              </tr>
-                                            ))}
-                                          </tbody>
-                                        </table>
-                                      </div>
-                                    ) : null}
+                                      loading={allocationForecastLoading}
+                                      failed={Boolean(allocationForecastLoadError)}
+                                      onOpen={openPerson}
+                                    />
                                   </div>
                                 ) : null}
-                                <div className="flex flex-wrap gap-2">
-                                  <button
-                                    type="button"
-                                    className="btn-primary px-3 py-2"
-                                    onClick={() =>
-                                      runAction(editingAllocationId ? "Update allocation" : "Create allocation", async () => {
-                                        const employeeEmail = allocationForm.employee_email.trim();
-                                        const projectCode = allocationForm.project_code.trim();
-                                        const role = allocationForm.role.trim();
-                                        if (!employeeEmail) throw new Error("Please select an employee.");
-                                        if (!projectCode) throw new Error("Please select a project.");
-                                        if (!role) throw new Error("Please select a project role.");
-                                        if (
-                                          !allocationForm.allocated_percent ||
-                                          !isValidAllocationPercentForDesignation(
-                                            allocationForm.allocated_percent,
-                                            role,
-                                            allocationPercentOptions
-                                          )
-                                        ) {
-                                          throw new Error("Please select a valid allocation %.");
-                                        }
-                                        if (!allocationForm.allocation_type) {
-                                          throw new Error("Please select allocation type.");
-                                        }
-                                        if (!allocationForm.billing_status) {
-                                          throw new Error("Please select billing status.");
-                                        }
-                                        const startDate = normalizeToApiDate(allocationForm.start_date);
-                                        if (!startDate) {
-                                          throw new Error("Start date is required.");
-                                        }
-                                        const endDate = allocationForm.end_date
-                                          ? normalizeToApiDate(allocationForm.end_date)
-                                          : null;
-                                        const payload = {
-                                          employeeEmail,
-                                          projectCode,
-                                          role: role || null,
-                                          allocatedPercent: Number(allocationForm.allocated_percent),
-                                          startDate,
-                                          endDate,
-                                          allocationType: isStaffingProjectAllocation
-                                            ? "STAFFING"
-                                            : allocationForm.allocation_type,
-                                          billingStatus: allocationForm.billing_status,
-                                        };
-                                        const savedEditingId = editingAllocationId;
-                                        if (savedEditingId) {
-                                          const updateRes = await hrmsService.updateAllocation(
-                                            savedEditingId,
-                                            payload
-                                          );
-                                          const supersede = parseAllocationUpdateResponse(updateRes);
-                                          if (supersede) {
-                                            setAllocations((prev) =>
-                                              sortAllocationListRows(
-                                                mergeAllocationListAfterUpdate(
-                                                  prev,
-                                                  supersede,
-                                                  savedEditingId
-                                                )
-                                              )
-                                            );
-                                          }
-                                        } else {
-                                          await hrmsService.createAllocation(payload);
-                                          setPmAssignPrefill({
-                                            projectCode,
-                                            userEmail: employeeEmail,
-                                          });
-                                        }
-                                        setAllocationForm(createEmptyAllocationForm());
-                                        setEditingAllocationId("");
-                                        void queryClient.invalidateQueries({
-                                          queryKey: TALENT_POOL_QUERY_KEY,
-                                        });
-                                        await loadAllocationsForHr();
-                                        if (!savedEditingId) {
-                                          setAllocationHrSubTab("assign-pm");
-                                        } else {
-                                          setAllocationHrSubTab("list");
-                                        }
-                                      })
-                                    }
-                                    disabled={actionLoading}
-                                  >
-                                    {editingAllocationId ? "Save Allocation" : "Allocate Employee"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="rounded-lg p-2 text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
-                                    onClick={() =>
-                                      runAction("Load allocations", async () => {
-                                        await loadAllocationsForHr();
-                                        setAllocationHrSubTab("list");
-                                        requestAnimationFrame(() => {
-                                          allocationRecordsRef.current?.scrollIntoView({
-                                            behavior: "smooth",
-                                            block: "start",
-                                          });
-                                        });
-                                      })
-                                    }
-                                    disabled={actionLoading}
-                                    aria-label="Refresh allocations"
-                                    title="Refresh allocations"
-                                  >
-                                    <IconRefresh />
-                                  </button>
-                                </div>
                               </div>
-                              </>
-                              ) : null}
-
-                              {allocationHrSubTab === "assign-pm" ? (
-                                <AssignProjectManagerPanel
-                                  projects={allocationProjects}
-                                  actionLoading={actionLoading}
-                                  runAction={runAction}
-                                  prefill={pmAssignPrefill ?? undefined}
-                                />
-                              ) : null}
-          
-                              {allocationHrSubTab === "list" ? (
-                                <>
-                                <div
-                                  ref={allocationRecordsRef}
-                                  className="rounded-xl border border-wt-border bg-wt-surface-2 p-3 space-y-2"
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-sm font-medium">Allocation records</p>
-                                    <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px] justify-end">
-                                      <label className="sr-only" htmlFor="allocation-list-search">
-                                        Search allocations
-                                      </label>
-                                      <input
-                                        id="allocation-list-search"
-                                        type="search"
-                                        className="input-field min-w-[200px] flex-1 max-w-md px-3 py-1.5 text-sm"
-                                        placeholder="Search project, employee, role, type, billing…"
-                                        value={allocationListSearch}
-                                        onChange={(e) => setAllocationListSearch(e.target.value)}
-                                        aria-label="Search allocations"
-                                      />
-                                      <button
-                                        type="button"
-                                        className="rounded-lg border border-wt-border bg-wt-surface-1 px-2.5 py-1 text-xs text-wt-text hover:bg-wt-surface-3 disabled:opacity-50"
-                                        disabled={allocationsLoading || actionLoading}
-                                        onClick={() => void loadAllocationsForHr()}
-                                      >
-                                        Refresh
-                                      </button>
-                                    </div>
-                                  </div>
-                                  {allocationsLoadError ? (
-                                    <p className="text-sm text-rose-700">{allocationsLoadError}</p>
-                                  ) : null}
-                                  {allocationsLoading && !allocations.length ? (
-                                    <SectionLoading label="Loading allocations…" />
-                                  ) : sortedAllocations.length ? (
-                                    <>
-                                    <div className="wt-scroll-both max-h-[min(70vh,520px)] rounded-xl border border-wt-border">
-                                      <table className="wt-scrollable-table text-sm">
-                                        <thead className="wt-table-sticky-head text-wt-text-muted">
-                                          <tr>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                              <TableSortHeader
-                                                label="ALLOCATED PROJECT"
-                                                activeDirection={activeSortDirectionForColumn(
-                                                  "allocated_project",
-                                                  allocationListSortId,
-                                                  ALLOCATION_LIST_SORT_OPTIONS
-                                                )}
-                                                sortable
-                                                onSort={() =>
-                                                  setAllocationListSortId(
-                                                    toggleColumnSort(
-                                                      "allocated_project",
-                                                      allocationListSortId,
-                                                      ALLOCATION_LIST_SORT_OPTIONS
-                                                    )
-                                                  )
-                                                }
-                                              />
-                                            </th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">EMPLOYEE NAME</th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">PROJECT ROLE</th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                              ALLOCATION %
-                                            </th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                              <TableSortHeader
-                                                label="ALLOCATION TYPE"
-                                                activeDirection={activeSortDirectionForColumn(
-                                                  "allocation_type",
-                                                  allocationListSortId,
-                                                  ALLOCATION_LIST_SORT_OPTIONS
-                                                )}
-                                                sortable
-                                                onSort={() =>
-                                                  setAllocationListSortId(
-                                                    toggleColumnSort(
-                                                      "allocation_type",
-                                                      allocationListSortId,
-                                                      ALLOCATION_LIST_SORT_OPTIONS
-                                                    )
-                                                  )
-                                                }
-                                              />
-                                            </th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                              <TableSortHeader
-                                                label="BILLING STATUS"
-                                                activeDirection={activeSortDirectionForColumn(
-                                                  "billing_status",
-                                                  allocationListSortId,
-                                                  ALLOCATION_LIST_SORT_OPTIONS
-                                                )}
-                                                sortable
-                                                onSort={() =>
-                                                  setAllocationListSortId(
-                                                    toggleColumnSort(
-                                                      "billing_status",
-                                                      allocationListSortId,
-                                                      ALLOCATION_LIST_SORT_OPTIONS
-                                                    )
-                                                  )
-                                                }
-                                              />
-                                            </th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">START DATE</th>
-                                            <th className="text-left px-3 py-2 font-medium whitespace-nowrap">END DATE</th>
-                                            <th className="text-right px-3 py-2 font-medium whitespace-nowrap">ACTIONS</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {allocationPagination.pageItems.map((row, idx) => {
-                                            const allocationId = String(
-                                              row.id ?? row.allocation_id ?? row.allocationId ?? ""
-                                            ).trim();
-                                            const allocatedProjectText = String(row.allocated_project ?? "").trim();
-                                            const derivedProjectCode = allocatedProjectText.includes("—")
-                                              ? (allocatedProjectText.split("—")[0] ?? "").trim()
-                                              : allocatedProjectText;
-                                            const projectCode = String(
-                                              row.project_code ??
-                                                row.projectCode ??
-                                                row.project_id ??
-                                                row.projectId ??
-                                                derivedProjectCode
-                                            ).trim();
-                                            const employeeEmail = String(
-                                              row.employee_email ?? row.employeeEmail ?? row.email ?? ""
-                                            ).trim();
-                                            const role = String(row.role ?? "").trim();
-                                            const allocatedPercentCode = resolveAllocatedPercentFromRow(
-                                              row as Record<string, unknown>
-                                            );
-                                            const startDate = String(row.start_date ?? row.startDate ?? "").trim();
-                                            const endDate = String(row.end_date ?? row.endDate ?? "").trim();
-                                            const allocationType = String(
-                                              row.allocation_type ?? row.allocationType ?? "DEPLOYABLE"
-                                            ).trim();
-                                            const billingStatus = String(
-                                              row.billing_status ?? row.billingStatus ?? "BILLED"
-                                            ).trim();
-                                            const superseded = isSupersededAllocationRow(row);
-                                            const editable = isEditableAllocationRow(row);
-                                            const isSelectedEmployee =
-                                              Boolean(employeeEmail) &&
-                                              selectedEmployeeAllocations?.employeeEmail ===
-                                                employeeEmail.toLowerCase();
-                                            const isHighlightedRow =
-                                              isSelectedEmployee &&
-                                              selectedEmployeeAllocations?.highlightedAllocationId ===
-                                                allocationId;
-                                            return (
-                                              <tr
-                                                key={`${allocationId || "alloc"}-${idx}`}
-                                                role="button"
-                                                tabIndex={0}
-                                                className={`border-t border-wt-border cursor-pointer transition hover:bg-wt-surface-1/80 ${
-                                                  superseded
-                                                    ? "bg-wt-surface-2/60 text-wt-text-muted opacity-75"
-                                                    : ""
-                                                } ${
-                                                  isHighlightedRow
-                                                    ? "bg-indigo-500/10"
-                                                    : isSelectedEmployee
-                                                      ? "bg-indigo-500/5"
-                                                      : ""
-                                                }`}
-                                                onClick={() => void loadEmployeeAllocationsForRow(row)}
-                                                onKeyDown={(e) => {
-                                                  if (e.key === "Enter" || e.key === " ") {
-                                                    e.preventDefault();
-                                                    void loadEmployeeAllocationsForRow(row);
-                                                  }
-                                                }}
-                                              >
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {allocationProjectDisplayName(row)}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.employee_name ?? "—")}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.role ?? "—")}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                  {formatAllocatedPercentDisplay(
-                                                    row as Record<string, unknown>,
-                                                    allocationPercentLabels
-                                                  )}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.allocation_type ?? "—")}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.billing_status ?? row.billingStatus ?? "—")}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.start_date ?? "—")}</td>
-                                                <td className="px-3 py-2 whitespace-nowrap">{String(row.end_date ?? "—")}</td>
-                                                <td className="px-3 py-2 text-right">
-                                                  <div className="inline-flex items-center justify-end gap-1">
-                                                    <button
-                                                      type="button"
-                                                      className="btn-action-icon disabled:opacity-40 disabled:pointer-events-none"
-                                                      aria-label={`Edit allocation ${allocationId || idx}`}
-                                                      title={
-                                                        editable
-                                                          ? "Edit allocation"
-                                                          : "Superseded — edit the active row"
-                                                      }
-                                                      disabled={actionLoading || !editable}
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setAllocationForm((prev) => ({
-                                                          ...prev,
-                                                          allocation_id: allocationId,
-                                                          employee_email: employeeEmail,
-                                                          project_code: projectCode,
-                                                          role,
-                                                          allocated_percent:
-                                                            allocatedPercentCode != null
-                                                              ? String(allocatedPercentCode)
-                                                              : "",
-                                                          start_date: startDate,
-                                                          end_date: endDate,
-                                                          allocation_type: (() => {
-                                                            const pt = resolveProjectTypeForProjectCode(
-                                                              projectCode,
-                                                              { projects: hrProjectRawRows, allocationProjects }
-                                                            );
-                                                            if (isStaffingProjectTypeCode(pt)) {
-                                                              return "STAFFING";
-                                                            }
-                                                            const upper = allocationType.toUpperCase();
-                                                            return ["DEPLOYABLE", "STAFFING", "LOCKED"].includes(
-                                                              upper
-                                                            )
-                                                              ? upper
-                                                              : "DEPLOYABLE";
-                                                          })(),
-                                                          billing_status:
-                                                            ["BILLED", "BUFFER", "INVESTMENT"].includes(
-                                                              billingStatus.toUpperCase()
-                                                            )
-                                                              ? (billingStatus.toUpperCase() as "BILLED" | "BUFFER" | "INVESTMENT")
-                                                              : "BILLED",
-                                                        }));
-                                                        setEditingAllocationId(allocationId);
-                                                        setAllocationHrSubTab("allocate");
-                                                        requestAnimationFrame(() => {
-                                                          allocationFormRef.current?.scrollIntoView({
-                                                            behavior: "smooth",
-                                                            block: "start",
-                                                          });
-                                                        });
-                                                      }}
-                                                    >
-                                                      <IconPencil />
-                                                    </button>
-                                                    <button
-                                                      type="button"
-                                                      className="rounded-lg p-2 text-wt-text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40 disabled:pointer-events-none"
-                                                      aria-label={`Deallocate ${allocationId || idx}`}
-                                                      title={
-                                                        editable
-                                                          ? "Deallocate from project"
-                                                          : "Superseded row cannot be deallocated here"
-                                                      }
-                                                      disabled={actionLoading || !allocationId || !editable}
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        runAction("Deallocate", async () => {
-                                                          await hrmsService.deleteAllocation(
-                                                            allocationId
-                                                          );
-                                                          setAllocations((prev) =>
-                                                            prev.filter(
-                                                              (r) =>
-                                                                allocationRowId(r) !== allocationId
-                                                            )
-                                                          );
-                                                        });
-                                                      }}
-                                                    >
-                                                      <IconTrash />
-                                                    </button>
-                                                  </div>
-                                                </td>
-                                              </tr>
-                                            );
-                                          })}
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                    <ListPagination
-                                      className="mt-3 px-1"
-                                      page={allocationPagination.page}
-                                      totalPages={allocationPagination.totalPages}
-                                      totalItems={allocationPagination.totalItems}
-                                      rangeStart={allocationPagination.rangeStart}
-                                      rangeEnd={allocationPagination.rangeEnd}
-                                      pageSize={allocationPagination.pageSize}
-                                      pageSizeOptions={allocationPagination.pageSizeOptions}
-                                      onPageChange={allocationPagination.setPage}
-                                      onPageSizeChange={allocationPagination.setPageSize}
-                                    />
-                                    {employeeAllocationsLoading ? (
-                                      <p className="mt-3 text-sm text-wt-text-muted">
-                                        Loading employee allocations…
-                                      </p>
-                                    ) : null}
-                                    {employeeAllocationsError ? (
-                                      <p className="mt-3 text-sm text-rose-700">
-                                        {employeeAllocationsError}
-                                      </p>
-                                    ) : null}
-                                    {selectedEmployeeAllocations ? (
-                                      <div className="mt-4 rounded-xl border border-wt-border bg-wt-surface-1 p-3 space-y-2">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                          <p className="text-sm font-medium">
-                                            {selectedEmployeeAllocations.employeeName} — current &amp;
-                                            past allocations
-                                          </p>
-                                          <div className="flex flex-wrap items-center gap-2">
-                                            <p className="text-xs text-wt-text-muted">
-                                              Total allocated:{" "}
-                                              {selectedEmployeeAllocations.totalAllocatedPercent}%
-                                            </p>
-                                            <button
-                                              type="button"
-                                              className="rounded-lg border border-wt-border bg-wt-surface-2 px-2.5 py-1 text-xs text-wt-text hover:bg-wt-surface-3"
-                                              onClick={() => {
-                                                setSelectedEmployeeAllocations(null);
-                                                setEmployeeAllocationsError(null);
-                                              }}
-                                            >
-                                              Close
-                                            </button>
-                                          </div>
-                                        </div>
-                                        <div className="wt-scroll-both max-h-[min(50vh,360px)] rounded-xl border border-wt-border">
-                                          <table className="wt-scrollable-table text-sm">
-                                            <thead className="wt-table-sticky-head text-wt-text-muted">
-                                              <tr>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  ALLOCATED PROJECT
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  PROJECT ROLE
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  ALLOCATION %
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  ALLOCATION TYPE
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  BILLING STATUS
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  START DATE
-                                                </th>
-                                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">
-                                                  END DATE
-                                                </th>
-                                              </tr>
-                                            </thead>
-                                            <tbody>
-                                              {selectedEmployeeAllocations.allocations.map(
-                                                (detailRow, detailIdx) => {
-                                                  const detailId = allocationRowId(detailRow);
-                                                  const highlighted =
-                                                    detailId &&
-                                                    detailId ===
-                                                      selectedEmployeeAllocations.highlightedAllocationId;
-                                                  return (
-                                                    <tr
-                                                      key={`${detailId || "emp-alloc"}-${detailIdx}`}
-                                                      className={`border-t border-wt-border ${
-                                                        highlighted ? "bg-indigo-500/10 font-medium" : ""
-                                                      }`}
-                                                    >
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {allocationProjectDisplayName(detailRow)}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {String(detailRow.role ?? "—")}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {formatAllocatedPercentDisplay(
-                                                          detailRow,
-                                                          allocationPercentLabels
-                                                        )}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {String(detailRow.allocation_type ?? "—")}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {String(
-                                                          detailRow.billing_status ??
-                                                            detailRow.billingStatus ??
-                                                            "—"
-                                                        )}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {String(detailRow.start_date ?? "—")}
-                                                      </td>
-                                                      <td className="px-3 py-2 whitespace-nowrap">
-                                                        {String(detailRow.end_date ?? "—")}
-                                                      </td>
-                                                    </tr>
-                                                  );
-                                                }
-                                              )}
-                                            </tbody>
-                                          </table>
-                                        </div>
-                                      </div>
-                                    ) : null}
-                                    </>
-                                  ) : allocations.length ? (
-                                    <p className="text-sm text-wt-text-muted">
-                                      No allocations match your search.
-                                    </p>
-                                  ) : (
-                                    <p className="text-sm text-wt-text-muted">
-                                      {allocationsLoadError
-                                        ? "Allocation list could not be loaded."
-                                        : "No allocations found. Create one under Project allocation, then refresh."}
-                                    </p>
-                                  )}
-                                </div>
-
-                                <div className="rounded-xl border border-wt-border bg-wt-surface-2 p-3 space-y-3">
-                                  {allocationForecastLoadError ? (
-                                    <p className="text-sm text-rose-700">{allocationForecastLoadError}</p>
-                                  ) : null}
-                                  <div className="flex flex-wrap items-end justify-between gap-3">
-                                    <p className="text-sm font-medium">
-                                      Allocation Forecasting (next {allocationForecastDays} days)
-                                    </p>
-                                    <label className="flex w-full sm:w-44 flex-col gap-1 text-xs text-wt-text-muted">
-                                      <FieldLabel label="Allocations ending within" />
-                                      <div className="flex items-center gap-2">
-                                        <input
-                                          type="number"
-                                          min={1}
-                                          max={365}
-                                          className="input-field w-full px-3 py-2 text-sm"
-                                          value={allocationForecastDaysInput}
-                                          onChange={(e) => setAllocationForecastDaysInput(e.target.value)}
-                                          onBlur={commitAllocationForecastDays}
-                                          onKeyDown={(e) => {
-                                            if (e.key === "Enter") {
-                                              e.currentTarget.blur();
-                                            }
-                                          }}
-                                          disabled={allocationForecastLoading}
-                                          aria-label="Allocations ending within days"
-                                        />
-                                        <span className="shrink-0 text-sm text-wt-text-muted">days</span>
-                                      </div>
-                                    </label>
-                                  </div>
-                                  {allocationForecastLoading && !allocationForecastRows.length ? (
-                                    <SectionLoading label="Loading forecasting…" />
-                                  ) : (
-                                    <DataTable
-                                      columns={["project_name", "employee_name", "billing_status", "role"]}
-                                      rows={allocationForecastRows}
-                                      emptyLabel={
-                                        allocationForecastLoadError
-                                          ? "Allocation forecasting could not be loaded."
-                                          : `No employees with allocations ending in the next ${allocationForecastDays} days.`
-                                      }
-                                      sortOptions={ALLOCATION_FORECAST_SORT_OPTIONS}
-                                      resetPaginationKeys={[allocationForecastDays]}
-                                    />
-                                  )}
-                                </div>
-                                </>
-                              ) : null}
-                            </section>
+                              <DeallocateConfirm
+                                item={confirmingDeallocation}
+                                busy={actionLoading}
+                                onCancel={() => setConfirmingDeallocation(null)}
+                                onConfirm={deallocateAllocationRow}
+                              />
+                              <EmployeeAllocationsPanel
+                                person={openedPerson}
+                                view={personView}
+                                loading={employeeAllocationsLoading}
+                                failed={Boolean(employeeAllocationsError)}
+                                busy={actionLoading}
+                                onClose={closePerson}
+                                onDeallocate={deallocateAllocationRow}
+                              />
+                              <CreateProjectDialog
+                                open={createProjectDialogOpen}
+                                onClose={() => {
+                                  setCreateProjectDialogOpen(false);
+                                  setCreateProjectPrefillName("");
+                                  setEditingProjectCode("");
+                                  setEditingProjectForm(null);
+                                }}
+                                onCreated={() => {
+                                  refreshHrProjects();
+                                  invalidateAllocationDependentQueries(queryClient);
+                                  void loadAllocationsForHr();
+                                }}
+                                activeProjectTypes={activeProjectTypes}
+                                enabled={hasAllocationAccess}
+                                allocationPercentOptions={allocationPercentOptions}
+                                initialProjectName={createProjectPrefillName}
+                                editingProjectCode={editingProjectCode}
+                                initialForm={editingProjectForm}
+                              />
+                              <ProjectEmployeesDetailDialog
+                                open={Boolean(projectDetail)}
+                                projectCode={projectDetail?.code ?? ""}
+                                projectName={projectDetail?.name}
+                                clientExternalId={projectDetail?.clientExternalId}
+                                clientName={projectDetail?.clientName}
+                                projectType={projectDetail?.projectType}
+                                startDate={projectDetail?.startDate}
+                                endDate={projectDetail?.endDate}
+                                opportunityIds={projectDetail?.opportunityIds}
+                                onClose={() => {
+                                  setProjectDetail(null);
+                                  invalidateAllocationDependentQueries(queryClient);
+                                  void loadAllocationsForHr();
+                                }}
+                              />
+                              <AllocateEmployeeDialog
+                                open={allocateDialogOpen}
+                                onClose={() => {
+                                  setAllocateDialogOpen(false);
+                                  setEditingAllocationId("");
+                                  setAllocationForm(createEmptyAllocationForm());
+                                }}
+                                initialForm={allocationForm}
+                                editingAllocationId={editingAllocationId}
+                                onSaved={async () => {
+                                  setEditingAllocationId("");
+                                  setAllocationForm(createEmptyAllocationForm());
+                                  invalidateAllocationDependentQueries(queryClient);
+                                  await loadAllocationsForHr();
+                                  setAllocationHrSubTab("list");
+                                }}
+                                projects={allocationProjects}
+                                allocationRoles={allocationRoles}
+                                allocationPercentOptions={allocationPercentOptions}
+                                enabled={hasAllocationAccess}
+                              />
+                            </ContentCard>
                           ) : (
-                            <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-                              <p className="text-sm text-wt-text-muted">
-                                Allocation management is available for HR/Admin. Use Allocation &amp; Projects to manage assignments.
-                              </p>
-                            </section>
+                            <ContentCard>
+                              <div className="p-5">
+                                <p className="text-sm text-wt-text-muted">
+                                  Allocation management is available for HR/Admin. Use Allocation &amp; Projects to manage assignments.
+                                </p>
+                              </div>
+                            </ContentCard>
                           )}
                         </>
         </OnboardingGate>
       </DashboardPageShell>
-            {toast ? (
-              <div className="fixed right-5 bottom-5 z-50">
-                <div
-                  className={`rounded-xl px-4 py-3 text-sm shadow-lg border ${
-                    toast.type === "success"
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : "bg-rose-50 text-rose-800 border-rose-200"
-                  }`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {toast.message}
-                </div>
-              </div>
-            ) : null}
     </>
   );
 }

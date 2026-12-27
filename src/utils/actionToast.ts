@@ -1,4 +1,4 @@
-export type UserRequestType = "LEAVE" | "WFH" | "COMP_OFF" | "COMP_OFF_EARN";
+export type UserRequestType = "LEAVE" | "OPTIONAL" | "WFH" | "WFH_EXCEPTION" | "COMP_OFF" | "COMP_OFF_EARN";
 
 export function normalizeUserRequestType(value: unknown): UserRequestType {
   const raw = String(value ?? "LEAVE")
@@ -6,29 +6,36 @@ export function normalizeUserRequestType(value: unknown): UserRequestType {
     .toUpperCase()
     .replace(/[\s-]+/g, "_");
   if (raw === "WFH" || raw === "WORK_FROM_HOME") return "WFH";
+  if (raw === "WFH_EXCEPTION" || raw === "WORK_FROM_HOME_EXCEPTION" || raw === "CUSTOM_WFH") return "WFH_EXCEPTION";
   if (raw === "COMP_OFF_EARN" || raw === "COMPOFF_EARN") return "COMP_OFF_EARN";
   if (raw === "COMP_OFF" || raw === "COMPOFF") return "COMP_OFF";
+  if (raw === "OPTIONAL" || raw === "OPTIONAL_LEAVE") return "OPTIONAL";
   return "LEAVE";
 }
 
 export function userRequestTypePhrase(type: unknown): string {
   const normalized = normalizeUserRequestType(type);
   if (normalized === "WFH") return "work-from-home";
-  if (normalized === "COMP_OFF_EARN") return "comp-off earn";
-  if (normalized === "COMP_OFF") return "comp-off";
+  if (normalized === "WFH_EXCEPTION") return "custom work-from-home";
+  if (normalized === "COMP_OFF_EARN") return "comp-off credit";
+  if (normalized === "COMP_OFF") return "comp-off usage";
+  if (normalized === "OPTIONAL") return "optional leave";
   return "leave";
 }
 
 /** User-facing label for tables, filters, and selects (API values unchanged). */
+/** The kind of request. Half a day is a duration, not a type: lists show it as 0.5 in their Days column. */
 export function formatUserRequestTypeLabel(type: unknown): string {
   const raw = String(type ?? "").trim();
   if (!raw) return "—";
   const upper = raw.toUpperCase().replace(/[\s-]+/g, "_");
   if (upper === "ALL") return "All types";
   if (upper === "WFH" || upper === "WORK_FROM_HOME") return "Work from home";
-  if (upper === "COMP_OFF" || upper === "COMPOFF") return "Comp off";
-  if (upper === "COMP_OFF_EARN" || upper === "COMPOFF_EARN") return "Comp off (earn)";
+  if (upper === "WFH_EXCEPTION" || upper === "WORK_FROM_HOME_EXCEPTION") return "Work from home (Custom)";
+  if (upper === "COMP_OFF" || upper === "COMPOFF") return "Comp Off Usage";
+  if (upper === "COMP_OFF_EARN" || upper === "COMPOFF_EARN") return "Comp Off Credit";
   if (upper === "LEAVE") return "Leave";
+  if (upper === "OPTIONAL" || upper === "OPTIONAL_LEAVE") return "Optional Leave";
   return raw
     .replace(/_/g, " ")
     .toLowerCase()
@@ -37,14 +44,18 @@ export function formatUserRequestTypeLabel(type: unknown): string {
 
 export const USER_REQUEST_TYPE_SELECT_OPTIONS = [
   { value: "LEAVE", label: "Leave" },
+  { value: "OPTIONAL", label: "Optional Leave" },
   { value: "WFH", label: "Work from home" },
 ] as const;
 
 export const USER_REQUEST_FILTER_TYPE_OPTIONS = [
   { value: "ALL", label: "All types" },
   { value: "LEAVE", label: "Leave" },
+  { value: "OPTIONAL", label: "Optional Leave" },
   { value: "WFH", label: "Work from home" },
-  { value: "COMP_OFF", label: "Comp off (usage)" },
+  { value: "WFH_EXCEPTION", label: "Work from home (Custom)" },
+  { value: "COMP_OFF_EARN", label: "Comp Off Credit" },
+  { value: "COMP_OFF", label: "Comp Off Usage" },
 ] as const;
 
 export function userRequestActionLabel(
@@ -76,7 +87,11 @@ export function formatActionSuccessMessage(label: string): string {
   const l = label.trim();
 
   const submitReq = /^Submit (.+) request$/i.exec(l);
-  if (submitReq) return `${titleCasePhrase(submitReq[1])} request submitted.`;
+  if (submitReq) {
+    const phrase = submitReq[1].trim().toLowerCase();
+    if (phrase === "leave") return "Leave request submitted successfully.";
+    return `${titleCasePhrase(submitReq[1])} request submitted.`;
+  }
 
   const updateReq = /^Update (.+) request$/i.exec(l);
   if (updateReq) return `${titleCasePhrase(updateReq[1])} request updated.`;
@@ -97,6 +112,9 @@ export function formatActionSuccessMessage(label: string): string {
   if (/^refresh /i.test(l)) {
     const rest = l.replace(/^refresh /i, "").trim();
     return `${titleCasePhrase(rest)} refreshed.`;
+  }
+  if (/^create and invite employee$/i.test(l)) {
+    return "Employee created successfully. An invitation has been sent.";
   }
   if (/^create /i.test(l)) {
     const rest = l.replace(/^create /i, "").trim();
@@ -143,12 +161,21 @@ export function formatActionSuccessMessage(label: string): string {
     const rest = l.replace(/^mark /i, "").trim();
     return `${titleCasePhrase(rest)} marked.`;
   }
+  if (/^deallocate$/i.test(l)) {
+    return "Employee deallocated successfully.";
+  }
 
   return `${l} completed.`;
 }
 
 export function formatActionErrorMessage(label: string, backendMessage?: string): string {
-  if (backendMessage?.trim()) return backendMessage.trim();
+  if (backendMessage?.trim()) {
+    const message = backendMessage.trim();
+    if (message.startsWith("[") && message.includes("value_error")) {
+      return "Please check the form fields and try again.";
+    }
+    return message;
+  }
 
   const l = label.trim();
 

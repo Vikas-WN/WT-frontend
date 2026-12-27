@@ -1,5 +1,6 @@
 import { toRows } from "@/utils/apiRows";
 import { formatApiDate, normalizeToApiDate, parseApiDate } from "@/utils/apiDate";
+import { isTalentPoolWindowInEffect } from "@/utils/talentPoolWindow";
 
 const DEALLOCATED_STATUS_EXACT = new Set([
   "DEALLOCATED",
@@ -52,8 +53,45 @@ export function isSupersededAllocationRow(row: Record<string, unknown>): boolean
 /** Only ACTIVE rows can be edited or soft-deleted from the main list. */
 export function isEditableAllocationRow(row: Record<string, unknown>): boolean {
   if (isSupersededAllocationRow(row)) return false;
+  if (isDeallocatedAllocationRow(row)) return false;
   if (allocationRecordStatus(row) === "DEALLOCATED") return false;
   return true;
+}
+
+function allocationUserProjectKey(row: Record<string, unknown>): string {
+  const userId = String(row.user_id ?? row.userId ?? "").trim();
+  const email = String(
+    row.employee_email ?? row.employeeEmail ?? row.email ?? ""
+  )
+    .trim()
+    .toLowerCase();
+  const project = String(row.project_code ?? row.projectCode ?? "")
+    .trim()
+    .toUpperCase();
+  const userKey = userId || email;
+  if (!userKey || !project) return "";
+  return `${userKey}::${project}`;
+}
+
+/**
+ * Edit-allocation supersedes the old row (deactivated) and creates a new active row.
+ * Hide ended history when an active assignment exists for the same employee + project.
+ */
+export function hideDeallocatedRowsWithActiveSuccessor(
+  rows: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  const activeKeys = new Set<string>();
+  for (const row of rows) {
+    if (isDeallocatedAllocationRow(row)) continue;
+    const key = allocationUserProjectKey(row);
+    if (key) activeKeys.add(key);
+  }
+  return rows.filter((row) => {
+    if (!isDeallocatedAllocationRow(row)) return true;
+    const key = allocationUserProjectKey(row);
+    if (!key) return true;
+    return !activeKeys.has(key);
+  });
 }
 
 export const ALLOCATION_LIST_DEFAULT_SORT_ID = "project_end_asc";
@@ -131,6 +169,162 @@ export function sortAllocationListForDisplay(
   });
 }
 
+import { resolveAllocatedPercentFromRow } from "@/utils/allocationPercent";
+
+const SYSTEM_PROJECT_CODES = new Set(["BENCH", "GLOBAL"]);
+
+function allocationProjectCode(row: Record<string, unknown>): string {
+  const nested =
+    row.project && typeof row.project === "object" && !Array.isArray(row.project)
+      ? (row.project as Record<string, unknown>)
+      : null;
+  return String(
+    row.project_code ??
+      row.projectCode ??
+      row.allocated_project ??
+      nested?.project_code ??
+      nested?.projectCode ??
+      ""
+  )
+    .trim()
+    .toUpperCase();
+}
+
+/** True when the row is a bench/global capacity filler, not a client project allocation. */
+export function isSystemProjectAllocationRow(row: Record<string, unknown>): boolean {
+  const code = allocationProjectCode(row);
+  if (SYSTEM_PROJECT_CODES.has(code)) return true;
+  const name = String(row.project_name ?? row.projectName ?? "")
+    .trim()
+    .toUpperCase();
+  return name === "BENCH";
+}
+
+/** Shown instead of "BENCH" in the allocation lists: the bench project is the talent pool's free capacity. */
+export const TALENT_POOL_PROJECT_LABEL = "Talent pool";
+
+/** A row on the BENCH project — someone's free capacity, i.e. the talent pool. */
+export function isTalentPoolBenchRow(row: Record<string, unknown>): boolean {
+  if (allocationProjectCode(row) === "BENCH") return true;
+  return String(row.project_name ?? row.projectName ?? "").trim().toUpperCase() === "BENCH";
+}
+
+/** Employee statuses that mean the person has left: their allocations belong in history. */
+const LEFT_EMPLOYEE_STATUSES = new Set(["OFFBOARDED", "INACTIVE", "DELETED"]);
+
+/**
+ * An allocation that is over: deallocated or superseded, marked inactive, past its end date, of type OFFBOARDED, or
+ * belonging to someone who has left (offboarded / inactive). These go under History instead of the current lists.
+ */
+export function isHistoryAllocationRow(row: Record<string, unknown>, today: Date = new Date()): boolean {
+  if (!isEditableAllocationRow(row)) return true;
+  if (row.is_active === false || row.isActive === false) return true;
+  if (String(row.allocation_type ?? row.allocationType ?? "").trim().toUpperCase() === "OFFBOARDED") return true;
+  const employeeStatus = String(row.employee_status ?? row.employeeStatus ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  if (LEFT_EMPLOYEE_STATUSES.has(employeeStatus)) return true;
+  const end = parseApiDate(String(row.end_date ?? row.endDate ?? ""));
+  if (!end) return false;
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return end.getTime() < startOfToday.getTime();
+}
+
+export type AllocationListView = "current" | "history";
+
+/**
+ * Rows for the HR allocation lists.
+ * - current: live client-project allocations plus people's current talent-pool (BENCH) rows.
+ * - history: client-project allocations that are over (see isHistoryAllocationRow).
+ * GLOBAL rows never show, and talent-pool rows never go to history (old free-capacity rows are just noise).
+ */
+export function isListedAllocationRow(
+  row: Record<string, unknown>,
+  view: AllocationListView = "current",
+  today: Date = new Date()
+): boolean {
+  const history = isHistoryAllocationRow(row, today);
+  if (isSystemProjectAllocationRow(row)) return view === "current" && isTalentPoolBenchRow(row) && !history;
+  return view === "history" ? history : !history;
+}
+
+/**
+ * Rows for the HR allocation lists, with talent-pool rows only while they're in effect today. Same as
+ * `isListedAllocationRow` (kept) except a talent-pool row that starts in the future — the free time after a project
+ * ends — is no longer shown under Current, so someone just allocated from the talent pool doesn't still appear in it.
+ */
+export function isListedAllocationRowInEffect(
+  row: Record<string, unknown>,
+  view: AllocationListView = "current",
+  today: Date = new Date()
+): boolean {
+  if (view === "current" && isTalentPoolBenchRow(row)) {
+    const start = parseApiDate(String(row.start_date ?? row.startDate ?? ""));
+    const end = parseApiDate(String(row.end_date ?? row.endDate ?? ""));
+    if (!isTalentPoolWindowInEffect(start, end, today)) return false;
+  }
+  return isListedAllocationRow(row, view, today);
+}
+
+/** Talent-pool rows read "Talent pool" instead of the internal BENCH project name. */
+export function withTalentPoolLabel(row: Record<string, unknown>): Record<string, unknown> {
+  return isTalentPoolBenchRow(row) ? { ...row, project_name: TALENT_POOL_PROJECT_LABEL } : row;
+}
+
+/** Talent-pool billing label on a real project — still counts toward allocated %. */
+export function isTalentPoolBillingAllocationRow(row: Record<string, unknown>): boolean {
+  const billing = String(row.billing_status ?? row.billingStatus ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/-/g, "_")
+    .replace(/ /g, "_");
+  return billing === "TALENT_POOL";
+}
+
+function isCountableProjectAllocationRow(row: Record<string, unknown>): boolean {
+  if (isSystemProjectAllocationRow(row)) return false;
+  if (isSupersededAllocationRow(row) || isDeallocatedAllocationRow(row)) return false;
+  return true;
+}
+
+/** Sum allocation % on real projects only (excludes BENCH/GLOBAL filler rows). */
+export function sumProjectAllocatedPercent(rows: Array<Record<string, unknown>>): number {
+  let total = 0;
+  for (const row of rows) {
+    if (!isCountableProjectAllocationRow(row)) continue;
+    const pct = resolveAllocatedPercentFromRow(row);
+    if (pct != null && Number.isFinite(pct)) total += pct;
+  }
+  return total;
+}
+
+/**
+ * Project allocation % that overlaps `[rangeStart, rangeEnd]` (inclusive).
+ * Bench/GLOBAL never count — that capacity is free to allocate.
+ */
+/** Project % already used during [rangeStart, rangeEnd]. An empty rangeEnd means open-ended (from rangeStart on). */
+export function sumOverlappingProjectAllocatedPercent(
+  rows: Array<Record<string, unknown>>,
+  rangeStart: string,
+  rangeEnd: string | null
+): number {
+  const start = parseApiDate(rangeStart);
+  const end = rangeEnd ? parseApiDate(rangeEnd) : null;
+  if (!start || (rangeEnd && !end)) return sumProjectAllocatedPercent(rows);
+
+  let total = 0;
+  for (const row of rows) {
+    if (!isCountableProjectAllocationRow(row)) continue;
+    const rowStart = parseApiDate(String(row.start_date ?? row.startDate ?? ""));
+    if (!rowStart) continue;
+    const rowEndRaw = row.end_date ?? row.endDate;
+    const rowEnd = rowEndRaw ? parseApiDate(String(rowEndRaw)) : null;
+    if (end && rowStart.getTime() > end.getTime()) continue;
+    if (rowEnd && rowEnd.getTime() < start.getTime()) continue;
+    const pct = resolveAllocatedPercentFromRow(row);
+    if (pct != null && Number.isFinite(pct)) total += pct;
+  }
+  return total;
+}
+
 export function filterAllocationListBySearch(
   rows: Array<Record<string, unknown>>,
   query: string
@@ -166,6 +360,72 @@ export function filterAllocationListBySearch(
       .join(" ");
     return haystack.includes(q);
   });
+}
+
+export type AllocationProjectGroup = {
+  projectKey: string;
+  projectCode: string;
+  projectName: string;
+  rows: Array<Record<string, unknown>>;
+};
+
+/** Group allocation rows under their project (preserves row order within each group). */
+export function groupAllocationsByProject(
+  rows: Array<Record<string, unknown>>
+): AllocationProjectGroup[] {
+  const groups = new Map<string, AllocationProjectGroup>();
+
+  for (const row of rows) {
+    const nested =
+      row.project && typeof row.project === "object" && !Array.isArray(row.project)
+        ? (row.project as Record<string, unknown>)
+        : null;
+    let projectCode = String(
+      row.project_code ?? row.projectCode ?? nested?.project_code ?? nested?.projectCode ?? ""
+    )
+      .trim()
+      .toUpperCase();
+    const projectNameFromRow = String(
+      row.project_name ?? row.projectName ?? nested?.project_name ?? nested?.projectName ?? ""
+    ).trim();
+    const allocated = String(row.allocated_project ?? "").trim();
+    if (!projectCode && allocated.includes("—")) {
+      projectCode = (allocated.split("—")[0] ?? "").trim().toUpperCase();
+    }
+    const projectName =
+      projectNameFromRow ||
+      (allocated.includes("—")
+        ? allocated.split("—").slice(1).join("—").trim()
+        : allocated && allocated.toUpperCase() !== projectCode
+          ? allocated
+          : "") ||
+      projectCode ||
+      "Unknown project";
+    const projectKey = projectCode || projectName.toLowerCase() || "unknown";
+
+    const existing = groups.get(projectKey);
+    if (existing) {
+      existing.rows.push(row);
+      if (!existing.projectCode && projectCode) existing.projectCode = projectCode;
+      if (
+        existing.projectName === "Unknown project" ||
+        (projectNameFromRow && existing.projectName === existing.projectCode)
+      ) {
+        existing.projectName = projectName;
+      }
+    } else {
+      groups.set(projectKey, {
+        projectKey,
+        projectCode,
+        projectName,
+        rows: [row],
+      });
+    }
+  }
+
+  return Array.from(groups.values()).sort((a, b) =>
+    a.projectName.localeCompare(b.projectName, undefined, { sensitivity: "base" })
+  );
 }
 
 export function mergeUniqueAllocationListRows(
@@ -400,8 +660,17 @@ export function parseEmployeeAllocationsResponse(res: unknown): EmployeeAllocati
   const empId = String(o.emp_id ?? o.empId ?? "").trim() || undefined;
   const totalRaw = o.total_elements ?? o.totalElements ?? allocations.length;
   const totalElements = Number(totalRaw);
-  const totalPercentRaw = o.total_allocated_percent ?? o.totalAllocatedPercent ?? 0;
-  const totalAllocatedPercent = Number(totalPercentRaw);
+  const projectTotal = sumProjectAllocatedPercent(allocations);
+  const totalPercentRaw = o.total_allocated_percent ?? o.totalAllocatedPercent;
+  const apiTotal =
+    totalPercentRaw !== undefined && totalPercentRaw !== null && totalPercentRaw !== ""
+      ? Number(totalPercentRaw)
+      : NaN;
+  const totalAllocatedPercent = Number.isFinite(projectTotal)
+    ? projectTotal
+    : Number.isFinite(apiTotal)
+      ? apiTotal
+      : 0;
   return {
     employeeEmail,
     employeeName,

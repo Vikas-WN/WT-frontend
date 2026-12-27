@@ -1,133 +1,282 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { hrmsService, type LeaveBalancesListItem } from "@/services/hrms.service";
-import { InputField } from "@/components/dashboard/ui/forms";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import { useEffect, useState } from "react";
+import { InputField, SelectField } from "@/components/dashboard/ui/forms";
+import { FormSection } from "@/components/dashboard/ui/FormSection";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/hooks/useClientPagination";
+import { showErrorToast } from "@/lib/toast";
+import { Pencil, Wallet } from "lucide-react";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
+import { useHrLeaveBalancesList, validateLeaveBalanceYear } from "@/hooks/leave/useHrLeaveBalancesList";
+import { FILTER_BAR_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { EditLeaveBalanceDialog } from "@/components/dashboard/leave/EditLeaveBalanceDialog";
+import type { LeaveBalancesListItem } from "@/services/hrms.service";
+
+const BALANCES_TABLE_MIN_HEIGHT = "min-h-[320px]";
+
+function buildYearOptions(currentYear: number) {
+  const years: { value: string; label: string }[] = [];
+  for (let y = currentYear; y >= 2000; y -= 1) {
+    years.push({ value: String(y), label: String(y) });
+  }
+  return years;
+}
+
+const YEAR_OPTIONS = buildYearOptions(new Date().getFullYear());
 
 export function HrLeaveBalancesPanel({
   actionLoading,
-  runAction,
 }: {
   actionLoading: boolean;
-  runAction: (label: string, fn: () => Promise<void>) => void;
 }) {
-  const now = new Date();
-  const [year, setYear] = useState(String(now.getFullYear()));
-  const [month, setMonth] = useState(String(now.getMonth() + 1));
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const [year, setYear] = useState(String(currentYear));
   const [search, setSearch] = useState("");
+  const appliedSearch = useSearchTerm(search);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(50);
-  const [rows, setRows] = useState<LeaveBalancesListItem[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalElements, setTotalElements] = useState(0);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [editingEmployee, setEditingEmployee] = useState<LeaveBalancesListItem | null>(null);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    const res = await hrmsService.getLeaveBalancesList({
-      page,
-      size: pageSize,
-      search: search.trim() || undefined,
-      year: Number(year) || undefined,
-      month: Number(month) || undefined,
-    });
-    const data = res.data;
-    setRows(data?.items ?? []);
-    setTotalPages(Math.max(1, data?.total_pages ?? 1));
-    setTotalElements(data?.total_elements ?? 0);
-  }, [page, pageSize, search, year, month]);
+  const { user } = useAuth();
+  const canEditBalances = Boolean(
+    user?.roles.includes("ROLE_ADMIN") || user?.roles.includes("ROLE_HR")
+  );
+  const columnCount = canEditBalances ? 6 : 5;
+
+  const periodValid = (() => {
+    try {
+      validateLeaveBalanceYear(year);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+
+  const balancesQ = useHrLeaveBalancesList({
+    year,
+    page,
+    pageSize,
+    search: appliedSearch,
+    // Do not fetch until Year is valid — blocks load on cleared/invalid Year.
+    enabled: periodValid,
+  });
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      void load().catch((err) => {
-        setRows([]);
-        setLoadError(err instanceof Error ? err.message : "Could not load leave balances.");
-      });
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [load]);
+    // API failures only. Period problems show under Year.
+    if (!periodValid || !balancesQ.error) return;
+    const message =
+      balancesQ.error instanceof Error
+        ? balancesQ.error.message
+        : "Could not load leave balances.";
+    if (
+      /year is required|valid year/i.test(message)
+    ) {
+      return;
+    }
+    showErrorToast(message);
+  }, [balancesQ.error, periodValid]);
 
+  const rows = periodValid ? (balancesQ.data?.items ?? []) : [];
+  const totalPages = Math.max(1, balancesQ.data?.total_pages ?? 1);
+  const totalElements = periodValid ? (balancesQ.data?.total_elements ?? 0) : 0;
+  const loading = periodValid && balancesQ.isFetching && !balancesQ.isPlaceholderData;
+  const loadError =
+    periodValid && balancesQ.error
+      ? balancesQ.error instanceof Error
+        ? balancesQ.error.message
+        : "Could not load leave balances."
+      : null;
   const rangeStart = totalElements ? page * pageSize + 1 : 0;
   const rangeEnd = Math.min(totalElements, (page + 1) * pageSize);
 
   return (
-    <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
-      <div>
-        <h3 className="font-semibold">Leave Balances</h3>
-        <p className="text-sm text-wt-text-muted mt-1">
-          Organization leave and comp-off balances by month (HR / Admin).
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <InputField label="Year" value={year} onChange={setYear} type="number" />
-        <InputField label="Month" value={month} onChange={setMonth} type="number" />
-        <InputField label="Search" value={search} onChange={setSearch} placeholder="Name, email, emp id" />
-        <button
-          type="button"
-          className="btn-primary px-3 py-2 h-10"
-          disabled={actionLoading}
-          onClick={() =>
-            runAction("Load leave balances", async () => {
-              setPage(0);
-              await load();
-            })
-          }
-        >
-          Search
-        </button>
-      </div>
-
-      {loadError ? <p className="text-sm text-rose-700">{loadError}</p> : null}
-
-      {rows.length ? (
-        <div className="wt-scroll-both max-h-[min(60vh,480px)] rounded-xl border border-wt-border">
-          <table className="wt-scrollable-table text-sm">
-            <thead className="wt-table-sticky-head text-wt-text-muted">
-              <tr>
-                <th className="text-left px-3 py-2 font-medium">Emp ID</th>
-                <th className="text-left px-3 py-2 font-medium">Primary</th>
-                <th className="text-left px-3 py-2 font-medium">Secondary</th>
-                <th className="text-left px-3 py-2 font-medium">Carry forward</th>
-                <th className="text-left px-3 py-2 font-medium">Total</th>
-                <th className="text-left px-3 py-2 font-medium">Comp-off</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr key={`${row.emp_id}-${idx}`} className="border-t border-wt-border">
-                  <td className="px-3 py-2 whitespace-nowrap font-medium">{row.emp_id}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.leave?.primary ?? "—"}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.leave?.secondary ?? "—"}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.leave?.carry_forward ?? "—"}</td>
-                  <td className="px-3 py-2 tabular-nums font-medium">{row.leave?.total ?? "—"}</td>
-                  <td className="px-3 py-2 tabular-nums">{row.comp_off_balance ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <FormSection
+      title="Leave Balances"
+      description="Latest leave balance for the selected year. Comp-off shows the current available balance."
+      className="rounded-2xl shadow-sm"
+    >
+      <div className="space-y-6">
+        <div className={cn(FILTER_BAR_CLASS)} role="search">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
+            <div className="min-w-0 flex-1 lg:flex-[2]">
+              <InputField
+                label="Search"
+                type="search"
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  setPage(0);
+                }}
+                placeholder="Name, Email, Emp Id"
+              />
+            </div>
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:max-w-xs">
+              <SelectField
+                label="Year"
+                required
+                value={year}
+                onChange={(value) => {
+                  setYear(value);
+                  setPage(0);
+                }}
+                options={YEAR_OPTIONS}
+                placeholder="Select year"
+                contentClassName="w-auto min-w-[7rem]"
+                error={periodValid ? null : "Select a valid year."}
+              />
+            </div>
+          </div>
         </div>
-      ) : (
-        <p className="text-sm text-wt-text-muted">No balance records for the selected filters.</p>
-      )}
 
-      {totalElements > 0 ? (
-        <ListPagination
-          page={page + 1}
-          totalPages={totalPages}
-          totalItems={totalElements}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          pageSize={pageSize}
-          pageSizeOptions={[25, 50, 100]}
-          onPageChange={(p) => setPage(Math.max(0, p - 1))}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setPage(0);
+        <ScrollableTable
+          maxHeightClass="max-h-[min(60vh,480px)]"
+          className={BALANCES_TABLE_MIN_HEIGHT}
+          scrollChain
+        >
+          <WtTable>
+            <TableHeader
+              className={`${WT_STICKY_TABLE_HEAD_CLASS} bg-muted/30 text-[11px] font-semibold tracking-wider text-muted-foreground/70`}
+            >
+              <TableRow className="h-11 hover:bg-transparent">
+                <TableHead className="px-4 font-semibold">Employee</TableHead>
+                <TableHead className="px-4 font-semibold">Primary</TableHead>
+                <TableHead className="px-4 font-semibold">Secondary</TableHead>
+                <TableHead className="px-4 font-semibold">Total</TableHead>
+                <TableHead className="px-4 font-semibold">Comp-Off</TableHead>
+                {canEditBalances ? (
+                  <TableHead className="px-4 font-semibold text-right">Actions</TableHead>
+                ) : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && !rows.length ? (
+                Array.from({ length: 6 }).map((_, rowIndex) => (
+                  <TableRow key={`balances-skeleton-${rowIndex}`} className="hover:bg-transparent">
+                    {Array.from({ length: columnCount }).map((_, colIndex) => (
+                      <TableCell key={colIndex} className="px-4 py-3.5">
+                        <Skeleton
+                          className={`h-4 ${colIndex === 0 ? "w-36 max-w-full" : "w-12"}`}
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : rows.length ? (
+                rows.map((row, idx) => (
+                  <TableRow
+                    key={`${row.emp_id}-${idx}`}
+                    className={idx % 2 === 1 ? "bg-muted/20" : ""}
+                  >
+                    <TableCell
+                      className="max-w-[200px] truncate overflow-hidden px-4 py-3.5 text-ellipsis whitespace-nowrap font-medium"
+                      title={row.employee_name || row.emp_id}
+                    >
+                      {row.employee_name || row.emp_id}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 tabular-nums">
+                      {row.leave?.primary ?? "—"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 tabular-nums">
+                      {row.leave?.secondary ?? "—"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 font-medium tabular-nums">
+                      {row.leave?.total ?? "—"}
+                    </TableCell>
+                    <TableCell className="px-4 py-3.5 tabular-nums">
+                      {row.comp_off_balance ?? "—"}
+                    </TableCell>
+                    {canEditBalances ? (
+                      <TableCell className="px-4 py-3.5 text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1.5 px-2.5"
+                          title="Edit balance"
+                          onClick={() => setEditingEmployee(row)}
+                        >
+                          <Pencil className="size-3.5" aria-hidden />
+                          <span className="hidden lg:inline">Edit</span>
+                        </Button>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={columnCount}
+                    className="h-[280px] text-center align-middle"
+                  >
+                    <div className="flex flex-col items-center gap-2.5">
+                      <div className="flex size-12 items-center justify-center rounded-2xl bg-wt-surface-2">
+                        <Wallet className="size-6 text-muted-foreground/50" />
+                      </div>
+                      <span className="text-sm font-medium text-wt-text">
+                        {loadError ? "Failed To Load Data" : "No Balances Found"}
+                      </span>
+                      <span className="max-w-sm text-sm text-muted-foreground">
+                        {loadError
+                          ? "Adjust the period or try again."
+                          : !periodValid
+                            ? "Select a year to view leave balances."
+                            : "Try a different search or year."}
+                      </span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </WtTable>
+        </ScrollableTable>
+
+        {totalElements > 0 ? (
+          <div className="border-t border-border/40 pt-4">
+            <ListPagination
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalElements}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(0);
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {canEditBalances ? (
+        <EditLeaveBalanceDialog
+          open={editingEmployee != null}
+          employee={editingEmployee}
+          year={Number(year)}
+          onClose={() => setEditingEmployee(null)}
+          onSaved={async () => {
+            await balancesQ.refetch();
           }}
         />
       ) : null}
-    </section>
+    </FormSection>
   );
 }

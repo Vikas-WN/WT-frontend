@@ -1,19 +1,36 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { UserPlus } from "lucide-react";
+import { OpsFormGroup, OpsPanel } from "@/components/dashboard/employee/PeopleOps";
+import { OnboardReadinessAside } from "@/components/employee-onboarding/OnboardReadinessAside";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { hrmsService } from "@/services/hrms.service";
-import { InputField, SelectField, TextAreaField } from "@/components/dashboard/ui/forms";
-import { isValidIndiaMobile, isValidPersonName } from "@/utils/dashboard/validation";
-import { parseApiDate } from "@/utils/apiDate";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDesignationSelectOptions } from "@/hooks/useDesignationSelectOptions";
+import { DesignationCombobox } from "@/components/employee-onboarding/DesignationCombobox";
+import { FieldLabel, InputField, DropdownSelectField, DatePickerField, AdaptiveSelectField } from "@/components/dashboard/ui/forms";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { FormGridSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { isValidPersonName } from "@/utils/dashboard/validation";
 import {
-  bandSelectOptions,
-  bandsForDepartment,
+  bandSelectOptionsForUserType,
+  designationLengthError,
+  internBandDisplayLabel,
   resolveInternBandId,
 } from "@/utils/dashboard/validation";
-import { parseDesignationList } from "@/utils/masters";
-import { validatePersonalEmail } from "@/utils/personalEmail";
+import { parseApiDate } from "@/utils/apiDate";
+import { nameFromOnboardOptionLabel } from "@/utils/exitInterviewManagers";
 import type { OnboardFormState } from "@/utils/onboardFormState";
 import type { OnboardOptionsResponse } from "@/types/onboard-options";
+import { useAuth } from "@/context/AuthContext";
+import { PORTAL_ROLE_SELECT_OPTIONS, portalRoleOptionsForActor } from "@/utils/roles";
+
+function emailFromOnboardOptionLabel(label: string): string | undefined {
+  const match = /\(([^)]*@[^)]*)\)\s*$/.exec(label.trim());
+  return match?.[1]?.trim() || undefined;
+}
 
 type HrOnboardFormProps = {
   formKey: number;
@@ -23,94 +40,172 @@ type HrOnboardFormProps = {
   bands: Array<Record<string, unknown>>;
   hasHrAccess: boolean;
   actionLoading: boolean;
+  optionsLoading?: boolean;
   onSubmitSuccess: () => Promise<void>;
   onError: (message: string) => void;
   runAction: (label: string, fn: () => Promise<void>) => void;
 };
 
-function validateWorkStep(form: OnboardFormState, internBandId: number, defaultConsultantBandId: number) {
+function EmployeeIdField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const fieldId = useId();
+  const hintId = `${fieldId}-hint`;
+  const errorId = `${fieldId}-error`;
+  const [invalidAttempt, setInvalidAttempt] = useState(false);
+
+  return (
+    <Field className={FORM_FIELD_CLASS}>
+      <FieldLabel label="Employee ID" required htmlFor={fieldId} />
+        <Input
+          id={fieldId}
+          value={value}
+          placeholder="Only letters and numbers are allowed (no spaces or special characters)."
+          autoComplete="off"
+          aria-describedby={invalidAttempt ? `${hintId} ${errorId}` : hintId}
+          aria-invalid={invalidAttempt || undefined}
+          className="bg-wt-surface-1"
+          onChange={(event) => {
+            const raw = event.target.value;
+            const cleaned = raw.replace(/[^A-Za-z0-9]/g, "");
+            setInvalidAttempt(cleaned.length < raw.length);
+            onChange(cleaned);
+          }}
+        />
+        {invalidAttempt ? (
+          <p
+            id={errorId}
+            role="alert"
+            className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-900 dark:text-amber-100"
+          >
+            Special characters and spaces are not allowed in Employee ID.
+          </p>
+        ) : null}
+    </Field>
+  );
+}
+
+function validateWorkStep(
+  form: OnboardFormState,
+  internBandId: number,
+  ctx?: {
+    designationLoading?: boolean;
+    designationOptionsCount?: number;
+    /** Designations the role must be one of (existing for the band + department, or just added by HR). */
+    knownDesignations?: string[];
+  }
+) {
   const empId = form.emp_id.trim();
   const email = form.email.trim().toLowerCase();
   const name = form.name.trim();
   const department = form.department.trim();
   const role = form.role.trim();
+  const reportingManagerId = Number(form.reporting_manager_id);
 
   if (!empId) throw new Error("Employee ID is required.");
   if (empId.length > 50) throw new Error("Employee ID must be at most 50 characters.");
-  if (!email || !name) throw new Error("Work email and name are required.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error("Please enter a valid work email.");
+  if (!/^[A-Za-z0-9]+$/.test(empId)) {
+    throw new Error("Employee ID must contain only letters and numbers (no spaces or special characters).");
   }
-  if (!form.user_type) throw new Error("User type is required.");
-  if (!department) throw new Error("Department is required.");
-  if (!role) throw new Error("Designation is required.");
-  if (!form.work_mode) throw new Error("Work mode is required.");
-  if (!form.work_location_type) throw new Error("Work location is required.");
-  if (!form.category) throw new Error("Category is required.");
+  if (!email || !name) throw new Error("Work Email and Name are required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Please enter a valid Work Email.");
+  }
   if (!isValidPersonName(name)) {
     throw new Error("Name should be 2–120 characters and contain letters (and spaces) only.");
   }
+  if (!form.user_type) throw new Error("User Type is required.");
+  const portalRole = form.portal_role.trim();
+  if (!portalRole) throw new Error("Portal Role is required.");
+  const allowedPortalRoles = new Set(
+    PORTAL_ROLE_SELECT_OPTIONS.map((option) => option.value)
+  );
+  if (!allowedPortalRoles.has(portalRole as (typeof PORTAL_ROLE_SELECT_OPTIONS)[number]["value"])) {
+    throw new Error("Please select a valid Portal Role.");
+  }
+  if (!department) throw new Error("Department is required.");
 
+  // Phone number is a personal detail the employee enters themselves (self-service
+  // onboarding / Personal > Profile), so it is intentionally not collected here.
+
+  const isConsultant = form.user_type === "CONSULTANT";
   const bandId =
-    form.user_type === "CONSULTANT"
-      ? defaultConsultantBandId
-      : form.user_type === "INTERN"
-        ? internBandId
+    form.user_type === "INTERN"
+      ? internBandId
+      : isConsultant
+        ? null
         : Number(form.band_id);
-  if (!Number.isFinite(bandId) || bandId <= 0) {
-    throw new Error("Please select a valid band.");
+  if (!isConsultant && (!Number.isFinite(bandId) || Number(bandId) <= 0)) {
+    throw new Error("Please select a valid Band.");
+  }
+
+  if (!form.work_mode) throw new Error("Work Mode is required.");
+  if (!form.work_location_type) throw new Error("Work Location is required.");
+  if (!form.category) throw new Error("Category is required.");
+  if (!Number.isFinite(reportingManagerId) || reportingManagerId <= 0) {
+    throw new Error("Reporting Manager is required.");
   }
 
   if (form.user_type === "INTERN") {
-    if (!form.doi.trim()) throw new Error("Date of internship is required for interns.");
-    if (!form.internship_duration.trim()) {
-      throw new Error("Internship duration is required for interns.");
+    if (!form.doi.trim()) throw new Error("Date of Internship is required for interns.");
+    if (!parseApiDate(form.doi)) {
+      throw new Error("Please enter a valid internship date in DD/MM/YYYY format.");
+    }
+    const durationRaw = form.internship_duration.trim();
+    if (!durationRaw) {
+      throw new Error("Internship Duration is required for interns.");
+    }
+    if (!/^\d+$/.test(durationRaw)) {
+      throw new Error("Internship Duration must be a whole number. Only numeric values are allowed.");
+    }
+    const durationMonths = Number(durationRaw);
+    if (durationMonths < 1 || durationMonths > 60) {
+      throw new Error("Please enter a valid internship duration in months (1–60).");
     }
   } else if (!form.doj.trim()) {
-    throw new Error("Date of joining is required.");
+    throw new Error("Date of Joining is required.");
+  } else if (!parseApiDate(form.doj)) {
+    throw new Error("Please enter a valid date of joining in DD/MM/YYYY format.");
   }
 
-  return { empId, email, name, department, role, bandId };
-}
-
-function validateOptionalPersonalStep(form: OnboardFormState, workEmail: string) {
-  const personalEmailError = validatePersonalEmail(workEmail, form.personal_email.trim(), {
-    required: false,
-  });
-  if (personalEmailError) throw new Error(personalEmailError);
-
-  const phoneNumber = form.phone_number.trim();
-  if (phoneNumber && !isValidIndiaMobile(phoneNumber)) {
-    throw new Error("Phone number must be a valid Indian mobile (10 digits, optional +91).");
+  if (ctx?.designationLoading) {
+    throw new Error("Designations are still loading. Please wait a moment.");
+  }
+  // Consultants pick from designations that already exist on the department's bands; everyone else can
+  // have a new designation added from the field itself.
+  if (isConsultant && ctx?.designationOptionsCount === 0) {
+    throw new Error(
+      "No designation is configured for the selected department yet. Add one by onboarding a full-time " +
+        "employee in this department first, or choose a different department."
+    );
+  }
+  if (!role) throw new Error("Designation is required.");
+  const designationError = designationLengthError(role);
+  if (designationError) throw new Error(designationError);
+  if (
+    !isConsultant &&
+    ctx?.knownDesignations &&
+    !ctx.knownDesignations.some((known) => known.toLowerCase() === role.toLowerCase())
+  ) {
+    throw new Error(
+      `"${role}" is not a designation yet. Pick one from the list, or choose "Add "${role}" as new designation".`
+    );
   }
 
-  const dob = form.date_of_birth.trim();
-  if (dob) {
-    const dobDate = parseApiDate(dob);
-    if (!dobDate) throw new Error("Date of birth is invalid.");
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (dobDate > today) throw new Error("Date of birth cannot be in the future.");
-  }
-}
-
-function buildPersonalPayload(form: OnboardFormState): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
-  const personalEmail = form.personal_email.trim();
-  const phoneNumber = form.phone_number.trim();
-  const dob = form.date_of_birth.trim();
-  const localAddress = form.local_address.trim();
-  const permanentAddress = form.permanent_address.trim();
-
-  if (personalEmail) payload.personal_email = personalEmail;
-  if (phoneNumber) payload.phone_number = phoneNumber;
-  if (dob) payload.date_of_birth = dob;
-  if (localAddress) payload.local_address = localAddress;
-  if (permanentAddress) payload.permanent_address = permanentAddress;
-  if (form.gender) payload.gender = form.gender;
-  if (form.marital_status) payload.marital_status = form.marital_status;
-
-  return payload;
+  return {
+    empId,
+    email,
+    name,
+    department,
+    role,
+    bandId,
+    reportingManagerId,
+    portalRole,
+  };
 }
 
 export function HrOnboardForm({
@@ -119,99 +214,155 @@ export function HrOnboardForm({
   setForm,
   options,
   bands,
-  hasHrAccess,
   actionLoading,
+  optionsLoading = false,
   onSubmitSuccess,
   onError,
   runAction,
 }: HrOnboardFormProps) {
-  const [step, setStep] = useState<"work" | "personal">("work");
-  const [designationOptions, setDesignationOptions] = useState<Array<{ value: string; label: string }>>(
-    []
-  );
-  const [designationLoading, setDesignationLoading] = useState(false);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  /** Designations HR added from this form, accepted before the designation list refetches. */
+  const [createdDesignations, setCreatedDesignations] = useState<string[]>([]);
+  const createdDesignationsRef = useRef(createdDesignations);
+  useEffect(() => {
+    createdDesignationsRef.current = createdDesignations;
+  });
+  const portalRoleOptions = useMemo(() => portalRoleOptionsForActor(user?.roles ?? []), [user?.roles]);
   const internBandId = useMemo(() => resolveInternBandId(bands), [bands]);
-  const defaultConsultantBandId = useMemo(() => {
-    const first = bands[0];
-    const id = first?.id != null ? Number(first.id) : NaN;
-    return Number.isFinite(id) && id > 0 ? id : 0;
-  }, [bands]);
+
+  const bandOptions = useMemo(
+    () => bandSelectOptionsForUserType(bands, form.department, form.user_type, internBandId),
+    [bands, form.department, form.user_type, internBandId]
+  );
+
+  const internBandLabel = useMemo(
+    () => internBandDisplayLabel(bands, internBandId),
+    [bands, internBandId]
+  );
+
+  const isConsultant = form.user_type === "CONSULTANT";
+
+  const designationBandId = useMemo(() => {
+    if (form.user_type === "CONSULTANT") return 0;
+    if (form.user_type === "INTERN") return internBandId;
+    return Number(form.band_id);
+  }, [form.band_id, form.user_type, internBandId]);
+
+  /** Consultants have no band on the profile — load designations across department bands. */
+  const consultantDesignationBandIds = useMemo(
+    () =>
+      isConsultant
+        ? bandOptions.map((option) => Number(option.value)).filter((id) => Number.isFinite(id) && id > 0)
+        : undefined,
+    [bandOptions, isConsultant]
+  );
+
+  const reportingManagerOptions = useMemo(
+    () =>
+      options.reporting_managers.map((rm) => {
+        const name = nameFromOnboardOptionLabel(rm.label);
+        const email = emailFromOnboardOptionLabel(rm.label);
+        const label = name.length > 72 ? `${name.slice(0, 72)}…` : name;
+        return {
+          value: rm.value,
+          label,
+          ...(email ? { title: email } : {}),
+        };
+      }),
+    [options.reporting_managers]
+  );
+
+  const department = form.department.trim();
+  const {
+    options: designationOptions,
+    loading: designationLoading,
+    isError: designationQueryError,
+    error: designationQueryErrorDetail,
+  } = useDesignationSelectOptions(department, designationBandId, consultantDesignationBandIds);
+  const onErrorRef = useRef(onError);
+  // Keep the latest value readable from callbacks; a ref must not be written while rendering.
+  useEffect(() => {
+    onErrorRef.current = onError;
+  });
+
+  const designationFieldError = designationLengthError(form.role);
 
   useEffect(() => {
-    setStep("work");
-  }, [formKey]);
+    if (!designationQueryError) return;
+    onErrorRef.current(
+      designationQueryErrorDetail instanceof Error
+        ? designationQueryErrorDetail.message
+        : "Could not load designations for this band."
+    );
+  }, [designationQueryError, designationQueryErrorDetail]);
 
   useEffect(() => {
-    if (form.user_type !== "INTERN") return;
+    if (form.user_type !== "INTERN" || internBandId <= 0) return;
     setForm((prev) => (prev.band_id === internBandId ? prev : { ...prev, band_id: internBandId }));
   }, [form.user_type, internBandId, setForm]);
 
-  const departmentBands = useMemo(
-    () => bandsForDepartment(bands, form.department),
-    [bands, form.department]
-  );
-  const bandOptions = useMemo(() => bandSelectOptions(departmentBands), [departmentBands]);
+  // Reacts only to the designation options themselves (band/department changes) —
+  // not to form.role — so clearing the field (e.g. via Backspace) isn't immediately
+  // fought by this effect snapping the single/only option back in.
+  useEffect(() => {
+    if (designationLoading) return;
+    if (designationOptions.length === 1) {
+      const onlyRole = designationOptions[0]?.value ?? "";
+      if (!onlyRole) return;
+      setForm((prev) => (prev.role === onlyRole ? prev : { ...prev, role: onlyRole }));
+      return;
+    }
+    setForm((prev) => {
+      if (!prev.role) return prev;
+      const validRoles = new Set(designationOptions.map((option) => option.value).filter(Boolean));
+      if (
+        designationOptions.length > 0 &&
+        !validRoles.has(prev.role) &&
+        !createdDesignationsRef.current.includes(prev.role)
+      ) {
+        return { ...prev, role: "" };
+      }
+      return prev;
+    });
+  }, [designationOptions, designationLoading, setForm]);
 
   useEffect(() => {
     if (!form.department.trim()) return;
+    if (form.user_type === "INTERN" || form.user_type === "CONSULTANT") return;
     const currentBandId = Number(form.band_id);
     if (!currentBandId) return;
-    const stillValid = departmentBands.some((row) => Number(row.id) === currentBandId);
+    const stillValid = bandOptions.some((option) => Number(option.value) === currentBandId);
     if (!stillValid) {
       setForm((prev) => ({ ...prev, band_id: 0, role: "" }));
     }
-  }, [departmentBands, form.band_id, form.department, setForm]);
+  }, [bandOptions, form.band_id, form.department, form.user_type, setForm]);
 
-  useEffect(() => {
-    const bandId = Number(form.band_id);
-    const department = form.department.trim();
-    if (form.user_type === "CONSULTANT" || bandId <= 0 || !department) {
-      setDesignationOptions([]);
+  function submit() {
+    const lengthError = designationLengthError(form.role);
+    if (lengthError) {
+      onError?.(lengthError);
       return;
     }
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        setDesignationLoading(true);
-        try {
-          const res = await hrmsService.searchDesignations({ band_id: bandId, department });
-          setDesignationOptions(
-            parseDesignationList(res).map((item) => ({
-              value: item.name,
-              label: item.name,
-            }))
-          );
-        } catch (error) {
-          setDesignationOptions([]);
-          onError(
-            error instanceof Error ? error.message : "Could not load designations for this band."
-          );
-        } finally {
-          setDesignationLoading(false);
-        }
-      })();
-    }, 200);
-    return () => window.clearTimeout(handle);
-  }, [form.band_id, form.department, form.user_type, onError]);
 
-  function goNext() {
-    try {
-      validateWorkStep(form, internBandId, defaultConsultantBandId);
-      setStep("personal");
-    } catch (error) {
-      onError(error instanceof Error ? error.message : "Please complete all work details.");
-    }
-  }
-
-  function submit(includePersonal: boolean) {
-    void runAction("Create employee", async () => {
-      const { empId, email, name, department, role, bandId } = validateWorkStep(
-        form,
-        internBandId,
-        defaultConsultantBandId
-      );
-      if (includePersonal) {
-        validateOptionalPersonalStep(form, email);
-      }
+    void runAction("Create And Invite Employee", async () => {
+      const {
+        empId,
+        email,
+        name,
+        department,
+        role,
+        bandId,
+        reportingManagerId,
+        portalRole,
+      } = validateWorkStep(form, internBandId, {
+          designationLoading,
+          designationOptionsCount: designationOptions.length,
+          knownDesignations: [
+            ...designationOptions.map((option) => option.value),
+            ...createdDesignations,
+          ],
+        });
 
       const basePayload: Record<string, unknown> = {
         emp_id: empId,
@@ -220,13 +371,15 @@ export function HrOnboardForm({
         user_type: form.user_type,
         department,
         role,
-        band_id: bandId,
+        portal_role: portalRole,
         work_mode: form.work_mode,
         work_location_type: form.work_location_type,
         category: form.category,
-        ...(includePersonal ? buildPersonalPayload(form) : {}),
+        reporting_manager_id: reportingManagerId,
       };
-
+      if (bandId != null) {
+        basePayload.band_id = bandId;
+      }
       if (form.user_type === "INTERN") {
         await hrmsService.createOnboard({
           ...basePayload,
@@ -243,104 +396,114 @@ export function HrOnboardForm({
         });
       }
 
-      setStep("work");
       await onSubmitSuccess();
     });
   }
 
-  return (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="font-semibold">Create New Employee</h3>
-          <p className="text-sm text-wt-text-muted mt-1">
-            Step {step === "work" ? "1" : "2"} of 2 —{" "}
-            {step === "work" ? "Work information" : "Personal details (optional)"}
-          </p>
-        </div>
-        <div className="flex gap-2 text-xs">
-          <span
-            className={`rounded-full px-2.5 py-1 ${
-              step === "work" ? "bg-wt-surface-3 text-wt-text" : "text-wt-text-muted"
-            }`}
-          >
-            Work
-          </span>
-          <span
-            className={`rounded-full px-2.5 py-1 ${
-              step === "personal" ? "bg-wt-surface-3 text-wt-text" : "text-wt-text-muted"
-            }`}
-          >
-            Personal
-          </span>
-        </div>
-      </div>
+  const departmentLabel = options.departments.find((option) => option.value === form.department)?.label;
+  const portalRoleLabel = portalRoleOptions.find((option) => option.value === form.portal_role)?.label;
 
-      {step === "work" ? (
-        <div key={`${formKey}-work`} className="grid sm:grid-cols-2 gap-3">
-          <InputField
-            label="Employee ID"
-            required
-            value={form.emp_id}
-            onChange={(v) => setForm((p) => ({ ...p, emp_id: v }))}
-          />
-          <InputField
-            label="Work email"
-            type="email"
-            required
-            value={form.email}
-            onChange={(v) => setForm((p) => ({ ...p, email: v }))}
-          />
-          <InputField
-            label="Name"
-            required
-            value={form.name}
-            onChange={(v) => setForm((p) => ({ ...p, name: v }))}
-          />
-          <SelectField
-            label="User Type"
-            required
-            placeholder="Select"
-            value={form.user_type}
-            options={options.user_types}
-            onChange={(v) =>
-              setForm((p) => {
-                const ut = v as "FULLTIME" | "INTERN" | "CONSULTANT";
-                if (ut === "INTERN") {
-                  return { ...p, user_type: ut, band_id: internBandId, role: "" };
-                }
-                return { ...p, user_type: ut, role: ut === "CONSULTANT" ? p.role : "" };
-              })
-            }
-          />
-          <SelectField
-            label="Department"
-            required
-            placeholder="Select"
-            value={form.department}
-            options={options.departments}
-            onChange={(v) =>
-              setForm((p) => ({
-                ...p,
-                department: v,
-                band_id: 0,
-                role: "",
-              }))
-            }
-          />
-          {form.user_type !== "CONSULTANT" ? (
-            <SelectField
+  return (
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <OpsPanel
+        icon={UserPlus}
+        title="New hire"
+        subtitle="Work details HR owns. Personal details come from the employee later."
+      >
+        {optionsLoading ? (
+          <FormGridSkeleton fields={12} />
+        ) : (
+          <div key={`${formKey}-work`} className="space-y-6">
+            <OpsFormGroup step={1} title="Identity" description="How they sign in and appear across WebTrak.">
+        <EmployeeIdField
+          value={form.emp_id}
+          onChange={(v) => setForm((p) => ({ ...p, emp_id: v }))}
+        />
+        <InputField
+          label="Work Email"
+          type="email"
+          required
+          value={form.email}
+          onChange={(v) => setForm((p) => ({ ...p, email: v }))}
+        />
+        <InputField
+          label="Name"
+          required
+          value={form.name}
+          onChange={(v) => setForm((p) => ({ ...p, name: v }))}
+        />
+            </OpsFormGroup>
+            <OpsFormGroup step={2} title="Role & access" description="Employment type, portal permissions and where they sit.">
+        <DropdownSelectField
+          label="User Type"
+          required
+          placeholder="Select"
+          value={form.user_type}
+          options={options.user_types}
+          onChange={(v) =>
+            setForm((p) => {
+              const ut = String(v ?? "").trim();
+              if (!ut) {
+                return { ...p, user_type: "", band_id: 0, role: "" };
+              }
+              if (ut === "INTERN") {
+                return { ...p, user_type: ut, band_id: internBandId, role: "" };
+              }
+              return { ...p, user_type: ut, band_id: 0, role: "" };
+            })
+          }
+        />
+        <DropdownSelectField
+          label="Portal Role"
+          required
+          placeholder="Select"
+          value={form.portal_role}
+          options={portalRoleOptions}
+          onChange={(v) => setForm((p) => ({ ...p, portal_role: v }))}
+        />
+        <DropdownSelectField
+          label="Department"
+          required
+          placeholder="Select"
+          value={form.department}
+          options={options.departments}
+          onChange={(v) =>
+            setForm((p) => ({
+              ...p,
+              department: v,
+              band_id: p.user_type === "INTERN" ? internBandId : 0,
+              role: "",
+            }))
+          }
+        />
+        {form.user_type !== "CONSULTANT" ? (
+          form.user_type === "INTERN" ? (
+            <DropdownSelectField
+              label="Band"
+              required
+              placeholder={!form.department.trim() ? "Select Department First" : "Select"}
+              value={form.department.trim() && form.band_id > 0 ? String(form.band_id) : ""}
+              disabled
+              options={
+                form.band_id > 0
+                  ? [{ value: String(form.band_id), label: internBandLabel || "B8 - Intern" }]
+                  : []
+              }
+              onChange={() => {}}
+            />
+          ) : (
+            <DropdownSelectField
               label="Band"
               required
               placeholder={
                 !form.department.trim()
-                  ? "Select department first"
+                  ? "Select Department First"
                   : bandOptions.length
                     ? "Select"
-                    : "No bands available"
+                    : "No Bands Available"
               }
               value={form.band_id ? String(form.band_id) : ""}
-              disabled={form.user_type === "INTERN" || !form.department.trim() || !bandOptions.length}
+              disabled={!form.department.trim() || !bandOptions.length}
               options={bandOptions}
               onChange={(v) =>
                 setForm((p) => ({
@@ -350,174 +513,124 @@ export function HrOnboardForm({
                 }))
               }
             />
-          ) : null}
-          {form.user_type === "CONSULTANT" ? (
-            <InputField
-              label="Designation"
-              required
-              value={form.role}
-              onChange={(v) => setForm((p) => ({ ...p, role: v }))}
-            />
-          ) : (
-            <SelectField
-              label="Designation"
-              required
-              value={form.role}
-              placeholder={
-                !form.department.trim() || !form.band_id
-                  ? "Select band and department first"
-                  : designationLoading
-                    ? "Loading designations…"
-                    : designationOptions.length
-                      ? "Select"
-                      : "No designations for this band"
-              }
-              disabled={
-                !form.department.trim() || !form.band_id || designationLoading || !designationOptions.length
-              }
-              options={designationOptions}
-              onChange={(role) => setForm((p) => ({ ...p, role }))}
-            />
-          )}
-          <SelectField
-            label="Work Mode"
-            required
-            placeholder="Select"
-            value={form.work_mode}
-            options={options.work_modes}
-            onChange={(v) => setForm((p) => ({ ...p, work_mode: v }))}
-          />
-          <SelectField
-            label="Work Location"
-            required
-            placeholder="Select"
-            value={form.work_location_type}
-            options={options.work_location_types}
-            onChange={(v) => setForm((p) => ({ ...p, work_location_type: v }))}
-          />
-          <SelectField
-            label="Category"
-            required
-            placeholder="Select"
-            value={form.category}
-            options={options.categories}
-            onChange={(v) => setForm((p) => ({ ...p, category: v }))}
-          />
-          {form.user_type === "INTERN" ? (
-            <>
-              <InputField
-                label="Date of Internship"
-                required
-                value={form.doi}
-                onChange={(v) => setForm((p) => ({ ...p, doi: v }))}
-                type="date"
-              />
-              <InputField
-                label="Internship Duration (months)"
-                required
-                value={form.internship_duration}
-                onChange={(v) => setForm((p) => ({ ...p, internship_duration: v }))}
-              />
-            </>
-          ) : (
-            <InputField
-              label="Date of Joining"
-              required
-              value={form.doj}
-              onChange={(v) => setForm((p) => ({ ...p, doj: v }))}
-              type="date"
-            />
-          )}
-        </div>
-      ) : (
-        <div key={`${formKey}-personal`} className="space-y-3">
-          <p className="text-xs text-wt-text-muted">
-            Personal fields are optional. Employees can complete these during self-service onboarding.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <InputField
-              label="Personal mail ID"
-              type="email"
-              value={form.personal_email}
-              onChange={(v) => setForm((p) => ({ ...p, personal_email: v }))}
-            />
-            <TextAreaField
-              label="Local address"
-              className="sm:col-span-2"
-              value={form.local_address}
-              onChange={(v) => setForm((p) => ({ ...p, local_address: v }))}
-            />
-            <TextAreaField
-              label="Permanent address"
-              className="sm:col-span-2"
-              value={form.permanent_address}
-              onChange={(v) => setForm((p) => ({ ...p, permanent_address: v }))}
-            />
-            <SelectField
-              label="Gender"
-              placeholder="Select"
-              value={form.gender}
-              options={options.genders}
-              onChange={(v) => setForm((p) => ({ ...p, gender: v }))}
-            />
-            <SelectField
-              label="Marital status"
-              placeholder="Select"
-              value={form.marital_status}
-              options={options.marital_statuses}
-              onChange={(v) => setForm((p) => ({ ...p, marital_status: v }))}
-            />
-            <InputField
-              label="Phone Number"
-              value={form.phone_number}
-              onChange={(v) => setForm((p) => ({ ...p, phone_number: v }))}
-            />
-            <InputField
-              label="Date of Birth"
-              value={form.date_of_birth}
-              onChange={(v) => setForm((p) => ({ ...p, date_of_birth: v }))}
-              type="date"
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {step === "personal" ? (
-          <button
-            type="button"
-            className="btn-ghost px-3 py-2"
-            disabled={actionLoading}
-            onClick={() => setStep("work")}
-          >
-            Back
-          </button>
+          )
         ) : null}
-        {step === "work" ? (
+        {isConsultant ? (
+          <DropdownSelectField
+            label="Designation"
+            required
+            value={form.role}
+            loading={designationLoading}
+            loadingLabel="Loading designations…"
+            placeholder={
+              !form.department.trim()
+                ? "Select Department First"
+                : designationLoading
+                  ? "Loading Designations…"
+                  : designationOptions.length
+                    ? "Select"
+                    : consultantDesignationBandIds?.length
+                      ? "No Designations For This Department"
+                      : "No Bands Available"
+            }
+            disabled={!form.department.trim() || designationLoading || !designationOptions.length}
+            options={designationOptions}
+            onChange={(role) => setForm((p) => ({ ...p, role }))}
+            error={designationFieldError}
+          />
+        ) : (
+          <DesignationCombobox
+            bandId={designationBandId}
+            department={department}
+            value={form.role}
+            required
+            canCreate
+            error={designationFieldError}
+            onChange={(role) => setForm((p) => ({ ...p, role }))}
+            onError={(message) => onErrorRef.current(message)}
+            onCreated={(designation) => {
+              const name = designation.name.trim();
+              if (name) {
+                setCreatedDesignations((prev) => (prev.includes(name) ? prev : [...prev, name]));
+              }
+              void queryClient.invalidateQueries({ queryKey: ["masters", "designations"] });
+            }}
+          />
+        )}
+            </OpsFormGroup>
+            <OpsFormGroup step={3} title="Work arrangement" description="Where and how they work, and who they report to.">
+        <DropdownSelectField
+          label="Work Mode"
+          required
+          placeholder="Select"
+          value={form.work_mode}
+          options={options.work_modes}
+          onChange={(v) => setForm((p) => ({ ...p, work_mode: v }))}
+        />
+        <DropdownSelectField
+          label="Work Location"
+          required
+          placeholder="Select"
+          value={form.work_location_type}
+          options={options.work_location_types}
+          onChange={(v) => setForm((p) => ({ ...p, work_location_type: v }))}
+        />
+        <DropdownSelectField
+          label="Category"
+          required
+          placeholder="Select"
+          value={form.category}
+          options={options.categories}
+          onChange={(v) => setForm((p) => ({ ...p, category: v }))}
+        />
+        <DropdownSelectField
+          label="Reporting Manager"
+          required
+          placeholder={
+            reportingManagerOptions.length ? "Select" : "No Employees Available"
+          }
+          value={form.reporting_manager_id}
+          disabled={!reportingManagerOptions.length}
+          options={reportingManagerOptions}
+          onChange={(v) => setForm((p) => ({ ...p, reporting_manager_id: v }))}
+        />
+            </OpsFormGroup>
+            <OpsFormGroup step={4} title="Start date">
+        {form.user_type === "INTERN" ? (
           <>
-            <button type="button" className="btn-primary px-3 py-2" disabled={actionLoading} onClick={goNext}>
-              Next
-            </button>
-            <button
-              type="button"
-              className="btn-ghost px-3 py-2"
-              disabled={actionLoading}
-              onClick={() => submit(false)}
-            >
-              Create employee
-            </button>
+            <DatePickerField
+              label="Date of Internship"
+              required
+              value={form.doi}
+              onChange={(v) => setForm((p) => ({ ...p, doi: v }))}
+            />
+            <InputField
+              label="Internship Duration (Months)"
+              required
+              value={form.internship_duration}
+              onChange={(v) => setForm((p) => ({ ...p, internship_duration: v.replace(/\D/g, "") }))}
+            />
           </>
         ) : (
-          <button
-            type="button"
-            className="btn-primary px-3 py-2"
-            disabled={actionLoading}
-            onClick={() => submit(true)}
-          >
-            Create employee
-          </button>
+          <DatePickerField
+            label="Date of Joining"
+            required
+            value={form.doj}
+            onChange={(v) => setForm((p) => ({ ...p, doj: v }))}
+          />
         )}
-      </div>
+            </OpsFormGroup>
+          </div>
+        )}
+      </OpsPanel>
+      <OnboardReadinessAside
+        form={form}
+        departmentLabel={departmentLabel}
+        portalRoleLabel={portalRoleLabel}
+        disabled={actionLoading || optionsLoading}
+        submitting={actionLoading}
+        onSubmit={submit}
+      />
     </div>
   );
 }

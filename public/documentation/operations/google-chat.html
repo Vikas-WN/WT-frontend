@@ -1,0 +1,4810 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="runbooks.html">
+      
+      
+        <link rel="next" href="troubleshooting.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Google Chat app - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#google-chat-app" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Google Chat app
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../modules/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../architecture/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/scheduler.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../modules/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/announcements-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API (other applications)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="google-chat.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it does">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-can-use-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who can use what
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#celebrations-in-shared-spaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Celebrations in shared spaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-is-secured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it is secured
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-it-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set it up
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set it up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-create-the-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create the Chat app
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-add-the-slash-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Add the slash commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-let-webtrak-write-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Let WebTrak write first
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-configure-the-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Configure the backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-choose-who-sees-the-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Choose who sees the app
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-show-who-is-away-as-their-status-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Show who is away as their status (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-check-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Check it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-is-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something is wrong
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it does">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-can-use-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who can use what
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#celebrations-in-shared-spaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Celebrations in shared spaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-is-secured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it is secured
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-it-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set it up
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set it up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-create-the-chat-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create the Chat app
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-add-the-slash-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Add the slash commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-let-webtrak-write-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Let WebTrak write first
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-configure-the-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Configure the backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-choose-who-sees-the-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Choose who sees the app
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-show-who-is-away-as-their-status-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Show who is away as their status (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-check-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Check it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-is-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something is wrong
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="google-chat-app">Google Chat app<a class="headerlink" href="#google-chat-app" title="Permanent link">&para;</a></h1>
+<p>People can use WebTrak inside Google Chat: ask for leave, work from home or comp-off, log time, check a balance, withdraw a request, and approve or reject their team's requests, time logs and expense claims. The app is private to the company's Google Workspace. It is <strong>off</strong> until an administrator completes this page.</p>
+<h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Say or choose</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>leave tomorrow</code>, <code>leave 29 Dec to 2 Jan</code>, or <code>/leave</code></td>
+<td>A form opens, filled in from what was typed</td>
+</tr>
+<tr>
+<td><code>wfh friday</code> or <code>/wfh</code></td>
+<td>Work-from-home form</td>
+</tr>
+<tr>
+<td><code>comp off monday</code> or <code>/compoff</code></td>
+<td>Uses a comp-off credit</td>
+</tr>
+<tr>
+<td><code>worked on saturday</code> or <code>/earn</code></td>
+<td>Asks for a comp-off credit</td>
+</tr>
+<tr>
+<td><code>approvals</code> or <code>/approvals</code></td>
+<td>Everything waiting for this person, with <strong>Approve</strong> and <strong>Reject</strong></td>
+</tr>
+<tr>
+<td><code>time logs</code> or <code>/timelogs</code></td>
+<td>Weeks of time logs waiting for this person, entry by entry, with <strong>Approve</strong> and <strong>Reject</strong></td>
+</tr>
+<tr>
+<td><code>/approve</code>, <code>/reject</code></td>
+<td>A list of everything waiting, to decide up to 10 at once. A rejection needs a reason.</td>
+</tr>
+<tr>
+<td><code>what I decided</code> or <code>/decided</code></td>
+<td>Their latest decisions on requests, with <strong>Undo</strong> while a decision can still change</td>
+</tr>
+<tr>
+<td><code>log time</code> or <code>/logtime</code></td>
+<td>A form to log time and send it for approval</td>
+</tr>
+<tr>
+<td><code>my hours</code>, <code>my hours 14 Dec</code> or <code>/myweek</code></td>
+<td>Their own week: approved, waiting, sent back (with the remark) and unsent drafts, which can be sent from here</td>
+</tr>
+<tr>
+<td><code>who is away</code>, <code>who is away friday</code> or <code>/whosout</code></td>
+<td>Managers, HR and Admin only, as on the website: approved leave and work from home for the next 7 days or the dates typed</td>
+</tr>
+<tr>
+<td><code>holidays</code> or <code>/holidays</code></td>
+<td>The next holidays on their calendar</td>
+</tr>
+<tr>
+<td><code>/cancel</code></td>
+<td>Choose one of their own requests to cancel</td>
+</tr>
+<tr>
+<td><code>birthdays</code> or <code>anniversaries</code></td>
+<td>The next two weeks, and for a manager the anniversaries to write a message for</td>
+</tr>
+<tr>
+<td><code>balance</code>, <code>my requests</code>, <code>expenses</code></td>
+<td>Balance, own requests (withdraw or cancel) and expense claims</td>
+</tr>
+<tr>
+<td><code>help</code>, <code>hi</code>, <code>menu</code></td>
+<td>The menu: what waits for this person first, then what they can send and look up</td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>How many questions you asked the AI assistant; for administrators also the company's cost</td>
+</tr>
+<tr>
+<td>Any question, or <code>/ask</code></td>
+<td>The <a href="../modules/assistant.html">AI assistant</a> answers, when it is on</td>
+</tr>
+<tr>
+<td><strong>Anything else</strong>, when the assistant is off: a name, <code>leave policy</code>, <code>search townhall</code></td>
+<td>Looks it up: policies, announcements, events, forms and clients for everyone; projects for managers, HR and Admin; people for HR and Admin</td>
+</tr>
+</tbody>
+</table>
+<p>In every form, <code>*</code> marks a field that must be filled in, and the others say "(optional)". If something is missing, the form stays open and names all of it at once.</p>
+<p><strong>In a space or group:</strong> choose a <code>/</code> command, or mention the app: <code>@WebTrak holidays</code>. Google doesn't pass other messages to the app, so a plain <code>hey webtrak</code> gets no answer. Only the person asking sees the answer. Everyone sees the words of a mention, so use a <code>/</code> command for anything personal.</p>
+<p><strong>Where it answers.</strong> In the main conversation when the question was asked there, and in a thread when it was asked in that thread. Google names a thread on every message, so WebTrak goes by Google's <code>threadReply</code> mark. Google's own streamed messages always open a thread, so they are used only there; elsewhere WebTrak sends an ordinary message and updates it.</p>
+<h3 id="who-can-use-what">Who can use what<a class="headerlink" href="#who-can-use-what" title="Permanent link">&para;</a></h3>
+<p>Access is role-based: <strong>everyone gets the personal commands, and each role adds its own.</strong> The roles come from the WebTrak account of the person's Google address. Someone with several roles gets the commands of all of them. The menu shows only those, and the same check runs again on every command, typed message and button.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Commands</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Personal</strong></td>
+<td>Leave, work from home, comp-off, log time, cancel, balance, my requests, my time logs, my expenses, holidays, birthdays, search</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><strong>Team</strong></td>
+<td>Approve, reject, approvals, time logs to review, past approvals</td>
+<td>Manager, Delivery Manager, Account Manager, HR, Admin</td>
+</tr>
+<tr>
+<td></td>
+<td>Who's on leave or working from home</td>
+<td>Manager, Delivery Manager (their team); HR, Admin (everyone)</td>
+</tr>
+<tr>
+<td><strong>HR and Admin</strong></td>
+<td><code>celebration posts</code></td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><strong>Finance</strong></td>
+<td><code>claims to pay</code></td>
+<td>Finance, Admin</td>
+</tr>
+</tbody>
+</table>
+<p>Someone without a team role can still use the approval commands while something is really waiting for them, such as a reporting manager who has no manager role. The rules are in <code>app/services/google_chat_access.py</code>.</p>
+<p>A small spelling mistake in a command (<code>aprovals</code>) is understood. Every answer has a <strong>Menu</strong> button.</p>
+<ul>
+<li>A new request reaches the manager as a card with who else is away on those days. A decision made anywhere, in Chat or on the website, updates the card everywhere, so nobody decides twice.</li>
+<li>Leave goes to two different managers the person picks, and either one can decide. The two HR mailboxes are copied by email.</li>
+<li>Leave beyond the balance is unpaid. Chat says how many days, and sends the request only after <strong>Send it anyway</strong>.</li>
+<li>Leave that needs an attachment is started on the website; Chat links to it.</li>
+<li>Only the entries on a card are decided. If someone changes their time logs after the card was drawn, <strong>Approve</strong> decides nothing and shows the new version.</li>
+<li>A long list stops before Google's 32 KB limit and says how many are left out.</li>
+<li>A changed entry that was approved before appears only for HR and Admin, with what was approved.</li>
+<li>Three things stay on the website: new expense claims (they need a receipt), paying a claim, and leave that needs an attachment.</li>
+<li>The same rules apply as on the website: Chat calls the same services, and the role limits for search and who's away are the same code (<code>search_scope</code>, <code>WHOS_OUT_ROLES</code>).</li>
+</ul>
+<h2 id="celebrations-in-shared-spaces">Celebrations in shared spaces<a class="headerlink" href="#celebrations-in-shared-spaces" title="Permanent link">&para;</a></h2>
+<p>WebTrak can post in the spaces HR chooses, on the page <strong>Celebrations</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Post</th>
+<th>When</th>
+<th>What everyone sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Birthday</td>
+<td>On the day</td>
+<td>Name and a birthday GIF. Never the age or the year.</td>
+</tr>
+<tr>
+<td>Work anniversary</td>
+<td>On the day, from one full year</td>
+<td>Name, number of years, and a message from each manager under their own name, all in one post</td>
+</tr>
+<tr>
+<td>New joiner</td>
+<td>Once onboarding is complete and the joining day has come, up to 14 days later</td>
+<td>Name, role, department, and the phone number only if the person agreed</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The managers' messages:</strong> 5 days before, the reporting manager and the managers of the person's current projects are each asked in the app, by email and in Chat. Who hasn't written is reminded on the day.</li>
+<li><strong>One post:</strong> it goes out on the day as soon as all of them have written. From 17:20 it goes out with the messages there are. If nobody writes, it is a plain congratulation. WebTrak never makes up a quote.</li>
+<li><strong>Always the real name:</strong> HR and Admin can add a message too, under their own name. They can correct a manager's message; it stays under the manager's name and the manager is told.</li>
+<li><strong>Leaving someone out:</strong> HR can leave out one post. Anyone can opt out for good under <strong>Settings → What Google Chat shows about you</strong>.</li>
+<li><strong>Nobody sees their own post coming</strong>, and managers see only the people they write for.</li>
+<li><strong>Once only:</strong> posts go out at 09:20. The hourly runs until 18:20 pick up what failed, who finished onboarding later, and anniversaries whose messages are now complete. A post is never sent twice.</li>
+<li>A kind that is turned on starts <strong>the next day</strong>, so it can't repeat what HR already wrote by hand. Stop posting by hand from then on.</li>
+<li>A space that people outside the company can join can't be chosen.</li>
+<li>People are tagged only if they have opened WebTrak in Google Chat. Otherwise their name is in bold.</li>
+</ul>
+<p>To start: finish the setup below, including <a href="#3-let-webtrak-write-first">step 3</a>. Then, in each space, choose <strong>Apps &amp; integrations → Add apps → WebTrak</strong>. Open <strong>Celebrations</strong> in WebTrak, choose the space for each kind, try it with <strong>Test in the space</strong> (everyone there sees it, marked as a test) or <strong>Test in my own chat</strong>, and turn it on.</p>
+<p><strong>Which spaces are listed.</strong> WebTrak asks Google which spaces it is in each time the page opens. Google never shows an app a space it isn't in. To also see your other spaces, connect your Google account in Settings: they appear with a link, and can be chosen once WebTrak was added there.</p>
+<p>The GIFs are our own drawings, made by <code>scripts/make_celebration_gifs.py</code>. The backend serves them from <code>app/data/chat_pictures</code> at <code>/api/v1/integrations/google-chat/pictures/</code>, without a sign-in, because Google loads them from there. WebTrak first checks that Google could load them. If not, for example behind a free ngrok address, the post goes out without a picture instead of a broken one.</p>
+<h2 id="how-it-is-secured">How it is secured<a class="headerlink" href="#how-it-is-secured" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Protection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Someone other than Google calls the endpoint</td>
+<td>Each call carries a token signed by Google for our exact address. It is verified before the body is read.</td>
+</tr>
+<tr>
+<td>Someone outside the company uses the app</td>
+<td>The person's Google address must be a <code>COMPANY_EMAIL_DOMAIN</code> address with an active WebTrak account. The app is also private to the Workspace.</td>
+</tr>
+<tr>
+<td>Personal data shown in a shared space</td>
+<td>In a shared space or group, an answer is a private message that only the person asking sees (<code>privateMessageViewer</code>). If Google doesn't say who asked, nothing personal is sent. A <a href="#celebrations-in-shared-spaces">celebration post</a> is built from a fixed list of details, and only in spaces HR chose.</td>
+</tr>
+<tr>
+<td>Someone decides a request that is not theirs</td>
+<td>Every button checks the person's rights again on the server.</td>
+</tr>
+</tbody>
+</table>
+<p>There is no separate password: the Google account the person is signed in to Chat with is the single sign-on.</p>
+<h2 id="set-it-up">Set it up<a class="headerlink" href="#set-it-up" title="Permanent link">&para;</a></h2>
+<p>You need a Google Cloud project that belongs to the company's Workspace, and permission to manage it. Use separate projects for UAT and production.</p>
+<h3 id="1-create-the-chat-app">1. Create the Chat app<a class="headerlink" href="#1-create-the-chat-app" title="Permanent link">&para;</a></h3>
+<ol>
+<li>In the Google Cloud console, enable the <strong>Google Chat API</strong>.</li>
+<li>Open <strong>Google Chat API → Configuration</strong> and clear <strong>Build this Chat app as a Google Workspace add-on</strong>. The backend reads the classic event format.</li>
+<li>Enter the name <code>WebTrak</code>, a short description, and the public WebTrak address followed by <code>/icons/webtrak-chat-avatar.png</code> as the avatar. It is drawn for Chat's circle; the app's other icons are not. Google must be able to open the address without signing in.</li>
+<li>Under <strong>Interactive features</strong>, allow direct messages, and tick <strong>Join spaces and group conversations</strong> to use it in spaces and post <a href="#celebrations-in-shared-spaces">celebrations</a>.</li>
+<li>Under <strong>Connection settings</strong>, choose <strong>HTTP endpoint URL</strong> and enter the public WebTrak address followed by <code>/api/v1/integrations/google-chat/events</code>.
+    If the page asks for a URL per trigger (App command, Added to space, Message, Removed from space), the add-on checkbox from step 2 is probably still ticked: clear it. If it is clear, choose the single common URL, or enter the same URL in every trigger.</li>
+<li>Set <strong>Authentication audience</strong> to <strong>HTTP endpoint URL</strong>.</li>
+</ol>
+<h3 id="2-add-the-slash-commands">2. Add the slash commands<a class="headerlink" href="#2-add-the-slash-commands" title="Permanent link">&para;</a></h3>
+<p>The ids matter: the backend recognises a command by its id (<code>COMMAND_IDS</code> in <code>app/domain/google_chat_text.py</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Command</th>
+<th>Opens a dialog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>/leave</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>/wfh</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>/compoff</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>/earn</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/approvals</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>/balance</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>/requests</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>/expenses</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>/help</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>/timelogs</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>/myweek</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>/whosout</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>/holidays</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>/decided</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>/logtime</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>/approve</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>/reject</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>/cancel</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>/ask</code></td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>Google Chat's own <code>/</code> list shows every command to everyone: the console can't limit one to a role. WebTrak refuses a command the person's role doesn't include.</p>
+<h3 id="3-let-webtrak-write-first">3. Let WebTrak write first<a class="headerlink" href="#3-let-webtrak-write-first" title="Permanent link">&para;</a></h3>
+<p>Without this step the app only answers. With it, managers get new requests and employees get decisions as they happen.</p>
+<ol>
+<li>In the Google Cloud console, open the same project, then <strong>IAM &amp; Admin → Service Accounts → Create service account</strong>.</li>
+<li>Name it <code>webtrak-chat</code> and choose <strong>Create and continue</strong>. Leave the roles empty: it needs <strong>no</strong> project roles. Choose <strong>Done</strong>.</li>
+<li>Open the new account, then <strong>Keys → Add key → Create new key → JSON → Create</strong>. A file is downloaded. If the console says key creation is disabled, a Google Workspace administrator has to allow it for this project.</li>
+<li>Put the whole content of the file in the secret manager as <code>GOOGLE_CHAT_SERVICE_ACCOUNT_JSON</code>, then delete the file. For a local test, put it on one line in <code>.env</code>, in single quotes. Never commit it or send it by email or chat.</li>
+</ol>
+<h3 id="4-configure-the-backend">4. Configure the backend<a class="headerlink" href="#4-configure-the-backend" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GOOGLE_CHAT_ENABLED</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>GOOGLE_CHAT_AUDIENCE</code></td>
+<td>Exactly the HTTP endpoint URL from step 1, character for character</td>
+</tr>
+<tr>
+<td><code>GOOGLE_CHAT_SERVICE_ACCOUNT_JSON</code></td>
+<td>The key from step 3, injected from the secret manager</td>
+</tr>
+<tr>
+<td><code>GOOGLE_CHAT_STATUS_FOR</code></td>
+<td>Empty, until <a href="#6-show-who-is-away-as-their-status-optional">step 6</a></td>
+</tr>
+</tbody>
+</table>
+<p>The backend must be able to reach <code>www.googleapis.com</code>, <code>oauth2.googleapis.com</code> and <code>chat.googleapis.com</code> (and <code>api.openai.com</code> for the assistant) over HTTPS. Restart it after changing these.</p>
+<h3 id="5-choose-who-sees-the-app">5. Choose who sees the app<a class="headerlink" href="#5-choose-who-sees-the-app" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Pilot:</strong> under <strong>Visibility</strong>, list a few people or a Google group.</li>
+<li><strong>Everyone:</strong> <a href="#install-it-for-everyone">publish it privately and install it for the company</a>. People can then mute the app but not uninstall it.</li>
+</ul>
+<p>Each person must open the app once before it can write to them. <strong>Settings → Google Chat</strong> in WebTrak shows whether they are connected.</p>
+<h4 id="install-it-for-everyone">Install it for everyone<a class="headerlink" href="#install-it-for-everyone" title="Permanent link">&para;</a></h4>
+<p>Do this once production works for the pilot group. Use the same Google Cloud project as the Chat app.</p>
+<p><strong>Publish the private listing</strong></p>
+<ol>
+<li>Under <strong>Google Chat API → Configuration</strong>, check that the app status is <strong>Live</strong> and that everyone in the company can see the app.</li>
+<li>Enable the <strong>Google Workspace Marketplace SDK</strong> (not the separate Marketplace API) and open <strong>App Configuration</strong>.</li>
+<li><strong>App visibility: Private.</strong> This can't be changed after saving.</li>
+<li><strong>Installation settings:</strong> Individual + Admin Install. <strong>App integrations:</strong> Google Chat app.</li>
+<li><strong>OAuth scopes:</strong> the list must match the project's OAuth consent screen. The app itself uses only <code>https://www.googleapis.com/auth/chat.bot</code>, through its service account; it asks no employee for access. <a href="#6-show-who-is-away-as-their-status-optional">Statuses</a> use one more, which the administrator allows separately.</li>
+<li>Fill in the developer details and save.</li>
+<li>Open <strong>Store Listing</strong>, fill it in as below, and submit it. Google publishes a private listing without a review.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application name</td>
+<td><code>WebTrak</code> (the same as on the OAuth consent screen)</td>
+</tr>
+<tr>
+<td>Short description</td>
+<td><code>Ask for leave, log time and approve requests in Chat.</code></td>
+</tr>
+<tr>
+<td>Detailed description</td>
+<td><code>WebTrak in Google Chat, for employees. Ask for leave, work from home or comp-off, log time, and check your balance and holidays. Managers approve or reject their team's requests. Only you can see your answers.</code></td>
+</tr>
+<tr>
+<td>Icons</td>
+<td><a href="../assets/marketplace/icon-32.png">32</a>, <a href="../assets/marketplace/icon-48.png">48</a>, <a href="../assets/marketplace/icon-96.png">96</a> and <a href="../assets/marketplace/icon-128.png">128</a> pixels</td>
+</tr>
+<tr>
+<td>Banner</td>
+<td><a href="../assets/marketplace/banner-220x140.png">220 × 140</a></td>
+</tr>
+<tr>
+<td>Screenshot</td>
+<td><a href="../assets/marketplace/screenshot-1280x800.png">1280 × 800</a>, an illustration with made-up names</td>
+</tr>
+<tr>
+<td>Terms of service, privacy policy, support</td>
+<td>Three web addresses. Google requires them for private listings too. The company has to provide them.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Install it</strong> (a super administrator, or someone with the Marketplace administrator privilege)</p>
+<ol>
+<li>In the Google Admin console, open <strong>Apps → Google Workspace Marketplace apps → Apps list → Install app</strong>.</li>
+<li>Find WebTrak, usually under <strong>Internal apps</strong>, then choose <strong>Admin install → Continue</strong>.</li>
+<li>Check the access it asks for, choose <strong>Everyone at your organization</strong>, then <strong>Finish</strong>. It can take up to 24 hours.</li>
+</ol>
+<p>If the company limits Marketplace apps to an allowlist, add WebTrak there first.</p>
+<p><strong>What this does not do:</strong> it doesn't add WebTrak to spaces or to chats between two people. Add it to each space by hand. In a space, <strong>Space settings → Permissions → Manage apps</strong> can be limited to owners; Google doesn't say whether that also stops members removing an app, so test it.</p>
+<h3 id="6-show-who-is-away-as-their-status-optional">6. Show who is away as their status (optional)<a class="headerlink" href="#6-show-who-is-away-as-their-status-optional" title="Permanent link">&para;</a></h3>
+<p>WebTrak can set a person's Google Chat status from their approved requests:</p>
+<table>
+<thead>
+<tr>
+<th>Approved request</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leave, optional leave or comp-off</td>
+<td>🌴 <code>On leave today</code>, or <code>On leave until 4 Jan</code></td>
+</tr>
+<tr>
+<td>Half day</td>
+<td>🌴 <code>Half day leave today</code></td>
+</tr>
+<tr>
+<td>Work from home</td>
+<td>🏠 <code>Working from home</code>, or <code>Working from home until 6 Jan</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>It changes when a request is approved, cancelled or undone, and is checked every 15 minutes. Google removes it after the last day.</li>
+<li><strong>Everyone in the company can see it</strong>, while the website shows who's away only to managers, HR and Admin. It never says the type of leave or the reason. Tell people before turning it on.</li>
+<li>A status the person wrote is never replaced. People can opt out under <strong>Settings → What Google Chat shows about you</strong>.</li>
+<li>Only active accounts on <code>COMPANY_EMAIL_DOMAIN</code> are changed.</li>
+</ul>
+<p><strong>Allow it.</strong> This needs a super administrator, because the permission covers every account in the company. It lets WebTrak read and change people's Chat availability and status, not their messages, email or calendar.</p>
+<ol>
+<li>In the Google Cloud console, open <strong>IAM &amp; Admin → Service Accounts → webtrak-chat → Advanced settings</strong> and copy the <strong>Client ID</strong> (a number, not the email address).</li>
+<li>In the Google Admin console, open <strong>Security → Access and data control → API controls → Manage Domain Wide Delegation → Add new</strong>.</li>
+<li>
+<p>Paste the client ID. Under <strong>OAuth scopes</strong>, enter only this one, then choose <strong>Authorize</strong>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>https://www.googleapis.com/auth/chat.users.availability
+</span></code></pre></div>
+</li>
+<li>
+<p>It usually works within minutes, but can take up to 24 hours.</p>
+</li>
+</ol>
+<p><strong>Turn it on.</strong> Set <code>GOOGLE_CHAT_STATUS_FOR</code> and restart the backend:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Whose status is set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Empty</td>
+<td>Nobody. This is the default.</td>
+</tr>
+<tr>
+<td><code>a@webknot.in,b@webknot.in</code></td>
+<td>Only these people. Start with one or two.</td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>Everyone who hasn't opted out</td>
+</tr>
+</tbody>
+</table>
+<p>To stop, empty it and restart. Statuses already set stay until their last day. To take the permission away, delete the entry in the Admin console.</p>
+<p>From now on the service account key can act for any employee within that one permission. Keep it in the secret manager only, and replace it at once if it leaks.</p>
+<h3 id="7-check-it">7. Check it<a class="headerlink" href="#7-check-it" title="Permanent link">&para;</a></h3>
+<ol>
+<li>In Google Chat, start a chat with <strong>WebTrak</strong> and say <code>help</code>.</li>
+<li>Send <code>leave</code> for a test employee. The manager's card should arrive.</li>
+<li>Approve it in Chat, then open the request on the website: it is approved.</li>
+<li>Undo it on the website: the card in Chat changes.</li>
+</ol>
+<h2 id="when-something-is-wrong">When something is wrong<a class="headerlink" href="#when-something-is-wrong" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"WebTrak is not responding"</td>
+<td>The endpoint is unreachable, or returned an error. Check the backend log and the URL.</td>
+</tr>
+<tr>
+<td>The endpoint answers 404</td>
+<td><code>GOOGLE_CHAT_ENABLED</code> is not <code>true</code>.</td>
+</tr>
+<tr>
+<td>The endpoint answers 401</td>
+<td><code>GOOGLE_CHAT_AUDIENCE</code> is not exactly the URL in the console, or the authentication audience is set to the project number.</td>
+</tr>
+<tr>
+<td>The endpoint answers 503</td>
+<td>The backend cannot fetch Google's signing keys. Check outbound HTTPS.</td>
+</tr>
+<tr>
+<td>No answer in a space</td>
+<td>The message didn't mention <code>@WebTrak</code> or use a <code>/</code> command, or WebTrak isn't in that space.</td>
+</tr>
+<tr>
+<td>It answers, but never writes first</td>
+<td>The service account key is missing, or the person has not opened the app. See <strong>Settings → Google Chat</strong>.</td>
+</tr>
+<tr>
+<td>A space is missing on the <strong>Celebrations</strong> page</td>
+<td>WebTrak isn't in it. Add it in the space under <strong>Apps &amp; integrations</strong>, then press <strong>Refresh</strong>.</td>
+</tr>
+<tr>
+<td>Messages have no pictures</td>
+<td>Google can't load them. Look for <code>can't load WebTrak's pictures</code> in the log, and open the picture address above.</td>
+</tr>
+<tr>
+<td>A celebration wasn't posted</td>
+<td>On <strong>Celebrations</strong>, look at its status: left out, opted out, waiting for onboarding, or that kind is off. Otherwise look for <code>Celebration post failed</code> in the backend log; it is tried again every hour until 18:20.</td>
+</tr>
+<tr>
+<td>Someone's status isn't set</td>
+<td>Look in the backend log. <code>has not allowed it</code> means the Admin console step is missing or not active yet. Otherwise the person opted out, wrote their own status, or isn't in <code>GOOGLE_CHAT_STATUS_FOR</code>.</td>
+</tr>
+<tr>
+<td>A command does nothing or opens the wrong form</td>
+<td>Its id in the console does not match the table above.</td>
+</tr>
+</tbody>
+</table>
+<p>To switch the app off, set <code>GOOGLE_CHAT_ENABLED=false</code> and restart. Requests, emails and the website are not affected.</p>
+<h2 id="code">Code<a class="headerlink" href="#code" title="Permanent link">&para;</a></h2>
+<p><code>app/api/google_chat.py</code> (endpoint), <code>app/services/google_chat_service.py</code> (what each message or button does), <code>google_chat_timelogs.py</code> (time logs), <code>google_chat_sync.py</code> (keeps cards up to date), <code>google_chat_client.py</code> (token check and sending), <code>app/domain/google_chat_text.py</code> and <code>google_chat_cards.py</code> (understanding text, drawing cards). <code>chat_status_service.py</code> and <code>app/domain/chat_status.py</code> set people's status. Tables: <code>google_chat_links</code>, <code>google_chat_cards</code>, <code>google_chat_statuses</code>. Tests: <code>tests/test_google_chat.py</code>, <code>tests/test_chat_status.py</code>.</p>
+<p>Celebrations: <code>app/domain/celebration_posts.py</code> (what a post says), <code>app/services/celebration_post_service.py</code> (who, when and once only), <code>app/api/celebrations.py</code>; <code>src/components/dashboard/celebrations</code>. Tables: <code>google_chat_spaces</code>, <code>celebration_channels</code>, <code>celebration_posts</code>. Tests: <code>tests/test_celebration_posts.py</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="runbooks.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Runbooks">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Runbooks
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="troubleshooting.html" class="md-footer__link md-footer__link--next" aria-label="Next: Troubleshooting by symptom">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Troubleshooting by symptom
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

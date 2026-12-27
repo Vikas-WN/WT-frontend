@@ -1,10 +1,26 @@
 "use client";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { useState } from "react";
+import { Award } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CertificateModal } from "@/components/learning-development/CertificateModal";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMyTrainingMarks } from "@/hooks/learning/useLearningTrainings";
 import { ApiError } from "@/api/error";
 import { hrmsService } from "@/services/hrms.service";
+import { notifyError } from "@/lib/notify";
 
 function myMarksErrorMessage(error: unknown): {
   message: string;
@@ -58,6 +74,7 @@ export function EmployeeTrainingMyMarks({
 }) {
   const qc = useQueryClient();
   const marksQ = useMyTrainingMarks(trainingId, Boolean(enabled && trainingId.trim()));
+  const [showCertificate, setShowCertificate] = useState(false);
 
   const enrollMut = useMutation({
     mutationFn: () => hrmsService.selfEnrollTraining(trainingId),
@@ -68,7 +85,20 @@ export function EmployeeTrainingMyMarks({
   });
 
   if (marksQ.isLoading) {
-    return <SectionLoading label="Loading your scores…" />;
+    return (
+      <div className="space-y-4" aria-hidden>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="rounded-xl border border-wt-border bg-wt-surface-2 p-4 space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-3 w-40" />
+            </div>
+          ))}
+        </div>
+        <TableRowsSkeleton rows={4} columns={4} />
+      </div>
+    );
   }
 
   if (marksQ.isError) {
@@ -77,18 +107,14 @@ export function EmployeeTrainingMyMarks({
       <div className="space-y-3">
         <p className="text-sm text-wt-text-muted">{message}</p>
         {showEnroll ? (
-          <button
-            type="button"
-            className="btn-primary px-4 py-2 text-sm"
-            disabled={enrollMut.isPending}
-            onClick={() =>
+          <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" disabled={enrollMut.isPending} onClick={() =>
               enrollMut.mutate(undefined, {
-                onError: (e) => alert(e instanceof Error ? e.message : String(e)),
+                onError: (e) => notifyError(e instanceof Error ? e.message : String(e)),
               })
             }
           >
             {enrollMut.isPending ? "Enrolling…" : "Enroll in this training"}
-          </button>
+          </Button>
         ) : null}
       </div>
     );
@@ -111,12 +137,20 @@ export function EmployeeTrainingMyMarks({
 
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" size="sm" onClick={() => setShowCertificate(true)}>
+          <Award className="mr-1.5 size-4" /> View Certificate
+        </Button>
+      </div>
+      {showCertificate ? (
+        <CertificateModal trainingId={trainingId} onClose={() => setShowCertificate(false)} />
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
           <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
             Overall score
           </p>
-          <p className="text-2xl font-semibold mt-1 text-indigo-700">
+          <p className="text-2xl font-semibold mt-1 text-[var(--wt-brand)]">
             {marks.finalScorePercent != null ? `${marks.finalScorePercent}%` : "—"}
           </p>
           <p className="text-xs text-wt-text-muted mt-1">
@@ -137,7 +171,9 @@ export function EmployeeTrainingMyMarks({
           </p>
           <p
             className={`text-lg font-semibold mt-1 ${
-              marks.allAssessmentsPublished ? "text-emerald-700" : "text-amber-700"
+              marks.allAssessmentsPublished
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-amber-700 dark:text-amber-300"
             }`}
           >
             {marks.allAssessmentsPublished ? "All published" : "Partially published"}
@@ -148,30 +184,30 @@ export function EmployeeTrainingMyMarks({
         </article>
       </div>
 
-      <div className="wt-scroll-both max-h-[min(70vh,520px)] overflow-auto rounded-lg border border-wt-border">
-        <table className="wt-scrollable-table text-sm">
-          <thead className="wt-table-sticky-head text-wt-text-muted">
-            <tr>
-              <th className="text-left px-3 py-2 font-medium">Assessment</th>
-              <th className="text-left px-3 py-2 font-medium">Weight</th>
-              <th className="text-left px-3 py-2 font-medium">Score (%)</th>
-              <th className="text-left px-3 py-2 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
+      <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]">
+        <WtTable>
+          <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Assessment</TableHead>
+              <TableHead>Weight</TableHead>
+              <TableHead>Score (%)</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {marks.assessments.map((a) => (
-              <tr key={a.assessmentId} className="border-t border-wt-border">
-                <td className="px-3 py-2">{a.name}</td>
-                <td className="px-3 py-2 text-wt-text-muted">
+              <TableRow key={a.assessmentId}>
+                <TableCell className="px-3 py-2">{a.name}</TableCell>
+                <TableCell className="px-3 py-2">
                   {a.weightPercent > 0 ? `${a.weightPercent}%` : "—"}
-                </td>
-                <td className="px-3 py-2 font-medium text-sky-700">{a.score}%</td>
-                <td className="px-3 py-2 text-emerald-700">Published</td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-3 py-2">{a.score}%</TableCell>
+                <TableCell className="px-3 py-2">Published</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </WtTable>
+      </ScrollableTable>
     </div>
   );
 }

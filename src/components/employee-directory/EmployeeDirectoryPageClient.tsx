@@ -1,30 +1,60 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import {
+  WT_TABLE_CELL_COMPACT_CLASS,
+  WT_TABLE_HEAD_COMPACT_CLASS,
+} from "@/components/dashboard/ui/tableLayout";
 import Link from "next/link";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useCallback } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/context/AuthContext";
+import { hrmsService } from "@/services/hrms.service";
 import { DASHBOARD_ROUTES, employeeDirectoryProfilePath } from "@/constants/routes";
+import { AccessRestricted } from "@/components/auth/AccessRestricted";
 import { useEmployeeDirectoryAccess } from "@/hooks/employee-directory/useEmployeeDirectoryAccess";
 import { useEmployeeDirectoryList } from "@/hooks/employee-directory/useEmployeeDirectoryList";
-import { hrmsService } from "@/services/hrms.service";
+import { useOnboardOptions } from "@/hooks/useOnboardOptions";
+import { EmployeeDeleteDialog } from "@/components/employee-directory/EmployeeDeleteDialog";
+import { EmployeePortalRoleSelect } from "@/components/employee-directory/EmployeePortalRoleSelect";
+import { EmployeeUserTypeSelect } from "@/components/employee-directory/EmployeeUserTypeSelect";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
+import { ManagementListCard, ManagementListContent } from "@/components/dashboard/ui/ManagementListCard";
+import { FieldLabel, SelectField } from "@/components/dashboard/ui/forms";
+import { FilterDisclosure } from "@/components/dashboard/ui/FilterDisclosure";
+import { SearchInput } from "@/components/dashboard/ui/SearchInput";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import {
   cleanEmployeeName,
+  extractSkillNames,
   onboardRowToListRow,
-  rowEmail,
+  rowDirectoryKey,
   rowEmpId,
+  rowHasSkill,
+  rowIsBirthdayToday,
+  rowIsOnline,
 } from "@/utils/employeeDirectory";
-import { EmployeeStatusBadge } from "@/components/employee-directory/EmployeeStatusBadge";
+import { directoryUserTypeFilterOptions, FALLBACK_ONBOARD_OPTIONS, resolveDirectoryUserTypes } from "@/utils/onboardFormOptions";
+import { DirectoryStatusSelect } from "@/components/employee-directory/DirectoryStatusSelect";
+import { DirectoryEmployeeNameCell } from "@/components/employee-directory/DirectoryEmployeeNameCell";
 import { TableSortHeader } from "@/components/dashboard/ui/TableSortHeader";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
-import {
-  SCROLLABLE_TABLE_CLASS,
-  ScrollableTable,
-  STICKY_TABLE_HEAD_CLASS,
-} from "@/components/dashboard/ui/ScrollableTable";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
 import { useClientPagination } from "@/hooks/useClientPagination";
+import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
+import { IconTrash } from "@/components/dashboard/ui/icons";
 import {
   activeSortDirectionForColumn,
   applyListSort,
@@ -32,39 +62,37 @@ import {
   sortOptionsForColumn,
   toggleColumnSort,
 } from "@/utils/listSort";
-
-const USER_TYPE_FILTER_OPTIONS = [
-  { value: "FULLTIME", label: "Full Time" },
-  { value: "INTERN", label: "Intern" },
-  { value: "CONSULTANT", label: "Consultant" },
-] as const;
-
-const USER_TYPE_SELECT_OPTIONS = [
-  { value: "", label: "All user types" },
-  ...USER_TYPE_FILTER_OPTIONS,
-];
-
-type UserTypeFilterValue = (typeof USER_TYPE_FILTER_OPTIONS)[number]["value"] | "";
+import { cn } from "@/lib/utils";
+import { isOffboardedUserStatus, normalizeEmployeeStatusKey } from "@/utils/userStatus";
+import { Users } from "lucide-react";
 
 const EMPLOYEE_DIRECTORY_PAGE_SIZE = 10;
 
 const LIST_COLUMNS: Array<{ key: string; label: string }> = [
-  { key: "name", label: "Employee Name" },
-  { key: "email", label: "Email" },
-  { key: "phone_number", label: "Phone" },
+  { key: "name", label: "Employee" },
   { key: "role", label: "Designation" },
+  { key: "portal_role", label: "Role" },
   { key: "band", label: "Band" },
   { key: "user_type", label: "User Type" },
-  { key: "work_mode", label: "Work Mode" },
-  { key: "date_of_joining", label: "Date of Joining" },
+  { key: "work_mode", label: "Mode" },
   { key: "status", label: "Status" },
 ];
 
-function isInvitedEmployeeStatus(status: unknown): boolean {
-  return String(status ?? "").trim().toUpperCase() === "INVITED";
-}
+const STAT_DOT = {
+  emerald: "bg-emerald-500",
+  brand: "bg-[var(--wt-brand)]",
+  amber: "bg-amber-500",
+  muted: "bg-wt-text-faint",
+} as const;
 
-function normalizeUserType(value: unknown): UserTypeFilterValue | string {
+const DIRECTORY_STATS = [
+  { key: "online", label: "Online", tone: "emerald" as const },
+  { key: "active", label: "Active", tone: "brand" as const },
+  { key: "invited", label: "Invited", tone: "amber" as const },
+  { key: "total", label: "Total", tone: "muted" as const },
+];
+
+function normalizeUserType(value: unknown): string {
   const normalized = String(value ?? "")
     .trim()
     .toUpperCase()
@@ -72,6 +100,7 @@ function normalizeUserType(value: unknown): UserTypeFilterValue | string {
   if (normalized === "FULLTIME") return "FULLTIME";
   if (normalized === "INTERN") return "INTERN";
   if (normalized === "CONSULTANT") return "CONSULTANT";
+  if (normalized === "HR") return "HR";
   return normalized;
 }
 
@@ -80,98 +109,213 @@ function hasCopyableValue(value: string | undefined): boolean {
   return Boolean(text) && text !== "—";
 }
 
-function CopyIcon() {
-  return (
-    <svg
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-function CopyValueButton({
-  value,
-  label,
-  onCopy,
-}: {
-  value: string;
-  label: string;
-  onCopy: (value: string, successMessage: string) => void;
-}) {
-  if (!hasCopyableValue(value)) return null;
-
-  return (
-    <button
-      type="button"
-      className="inline-flex shrink-0 items-center justify-center rounded p-1 text-wt-text-muted transition hover:bg-wt-surface-2 hover:text-wt-text"
-      aria-label={`Copy ${label}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onCopy(value, `${label} Copied Successfully`);
-      }}
-    >
-      <CopyIcon />
-    </button>
-  );
-}
-
 export function EmployeeDirectoryPageClient() {
   const router = useRouter();
+  const { user: authUser } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [userTypeFilter, setUserTypeFilter] = useState<UserTypeFilterValue>("");
+  const debouncedSearch = useSearchTerm(search);
+  const [userTypeFilter, setUserTypeFilter] = useState("");
+  const [primarySkillFilter, setPrimarySkillFilter] = useState("");
+  const [secondarySkillFilter, setSecondarySkillFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
   const [sortId, setSortId] = useState("doj_desc");
-  const [resendingInviteEmail, setResendingInviteEmail] = useState<string | null>(null);
-  const { toast, actionLoading, runAction, setToast } = useDashboardAction();
-  const { authStatus, canView: canViewDirectory, queriesEnabled } =
-    useEmployeeDirectoryAccess();
+  const [deleteTarget, setDeleteTarget] = useState<{
+    empId: string;
+    name: string;
+    email: string;
+  } | null>(null);
+  const onboardOptionsQ = useOnboardOptions();
+  const userTypeSelectOptions = useMemo(
+    () => directoryUserTypeFilterOptions(onboardOptionsQ.data),
+    [onboardOptionsQ.data]
+  );
+
+  const directoryUserTypeOptions = useMemo(
+    () => resolveDirectoryUserTypes(onboardOptionsQ.data ?? FALLBACK_ONBOARD_OPTIONS),
+    [onboardOptionsQ.data]
+  );
+  const {
+    authStatus,
+    canView: canViewDirectory,
+    canEdit: canEditDirectory,
+    canDelete,
+    queriesEnabled,
+  } = useEmployeeDirectoryAccess();
   const { data: rows = [], isLoading, isError, error, refetch } = useEmployeeDirectoryList({
     enabled: queriesEnabled,
   });
 
+  const primarySkillOptions = useMemo(() => {
+    const fromOptions = onboardOptionsQ.data?.primary_skills || [];
+    const fromRows = new Map<string, string>();
+    for (const row of rows) {
+      const record = row as unknown as Record<string, unknown>;
+      for (const skill of extractSkillNames(record.primary_skills ?? record.primarySkills)) {
+        const key = skill.toLowerCase();
+        if (!fromRows.has(key)) fromRows.set(key, skill);
+      }
+    }
+    const merged = new Map<string, string>();
+    for (const item of fromOptions) {
+      merged.set(item.value.toLowerCase(), item.label || item.value);
+    }
+    for (const [key, skill] of fromRows) {
+      if (!merged.has(key)) merged.set(key, skill);
+    }
+    return [{ value: "", label: "All Primary Skills" }].concat(
+      Array.from(merged.entries())
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([_, label]) => ({ value: label, label }))
+    );
+  }, [onboardOptionsQ.data, rows]);
+
+  const secondarySkillOptions = useMemo(() => {
+    const fromOptions = onboardOptionsQ.data?.secondary_skills || onboardOptionsQ.data?.primary_skills || [];
+    const fromRows = new Map<string, string>();
+    for (const row of rows) {
+      const record = row as unknown as Record<string, unknown>;
+      for (const skill of extractSkillNames(record.secondary_skills ?? record.secondarySkills)) {
+        const key = skill.toLowerCase();
+        if (!fromRows.has(key)) fromRows.set(key, skill);
+      }
+    }
+    const merged = new Map<string, string>();
+    for (const item of fromOptions) {
+      merged.set(item.value.toLowerCase(), item.label || item.value);
+    }
+    for (const [key, skill] of fromRows) {
+      if (!merged.has(key)) merged.set(key, skill);
+    }
+    return [{ value: "", label: "All Secondary Skills" }].concat(
+      Array.from(merged.entries())
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([_, label]) => ({ value: label, label }))
+    );
+  }, [onboardOptionsQ.data, rows]);
+
+  const departmentOptions = useMemo(() => {
+    const merged = new Map<string, string>();
+    for (const item of onboardOptionsQ.data?.departments ?? []) {
+      const label = (item.label || item.value || "").trim();
+      if (label) merged.set(label.toLowerCase(), label);
+    }
+    for (const row of rows) {
+      const record = row as unknown as Record<string, unknown>;
+      const dept = String(record.department ?? "").trim();
+      if (dept && !merged.has(dept.toLowerCase())) merged.set(dept.toLowerCase(), dept);
+    }
+    return [{ value: "", label: "All Departments" }].concat(
+      Array.from(merged.values())
+        .sort((a, b) => a.localeCompare(b))
+        .map((label) => ({ value: label, label }))
+    );
+  }, [onboardOptionsQ.data, rows]);
+
   const tableRows = useMemo(() => {
-    const needle = search.trim().toLowerCase();
+    const needle = debouncedSearch.trim().toLowerCase();
     const filtered = rows
       .map((row) => {
         const record = row as unknown as Record<string, unknown>;
         const empId = rowEmpId(record);
-        return { record, empId, display: onboardRowToListRow(row) };
+        const directoryKey = rowDirectoryKey(record);
+        return { record, empId, directoryKey, display: onboardRowToListRow(row) };
       })
-      .filter(({ empId, record, display }) => {
-        if (!empId) return false;
-        if (userTypeFilter && normalizeUserType(display.user_type) !== userTypeFilter) {
+      .filter(({ directoryKey, record, display, empId }) => {
+        // Keep invited/pre-emp-id rows visible via email so TOTAL matches the table.
+        if (!directoryKey) return false;
+        if (userTypeFilter && normalizeUserType(record.user_type ?? record.userType) !== userTypeFilter) {
           return false;
+        }
+        if (
+          departmentFilter &&
+          String(record.department ?? "").trim().toLowerCase() !==
+            departmentFilter.trim().toLowerCase()
+        ) {
+          return false;
+        }
+        if (primarySkillFilter) {
+          if (!rowHasSkill(record.primary_skills ?? record.primarySkills, primarySkillFilter)) {
+            return false;
+          }
+        }
+        if (secondarySkillFilter) {
+          if (!rowHasSkill(record.secondary_skills ?? record.secondarySkills, secondarySkillFilter)) {
+            return false;
+          }
         }
         if (!needle) return true;
         const haystack = [
           display.name,
           display.email,
+          display.personal_email,
           display.phone_number,
+          display.emp_id,
+          empId,
           display.role,
+          display.portal_role,
           display.band,
           display.user_type,
           display.work_mode,
           display.status,
+          display.primary_skills,
+          display.secondary_skills,
           cleanEmployeeName(record),
         ]
           .join(" ")
           .toLowerCase();
         return haystack.includes(needle);
       });
-    return applyListSort(filtered, sortId, EMPLOYEE_DIRECTORY_SORT_OPTIONS);
-  }, [rows, search, userTypeFilter, sortId]);
+
+    const sorted = applyListSort(filtered, sortId, EMPLOYEE_DIRECTORY_SORT_OPTIONS);
+    // Inactive employees always sink to the bottom after the chosen sort.
+    const activeish: typeof sorted = [];
+    const inactive: typeof sorted = [];
+    for (const row of sorted) {
+      const status = row.record.status ?? row.record.user_status ?? row.record.userStatus;
+      if (isOffboardedUserStatus(status)) inactive.push(row);
+      else activeish.push(row);
+    }
+    return [...activeish, ...inactive];
+  }, [
+    rows,
+    debouncedSearch,
+    userTypeFilter,
+    primarySkillFilter,
+    secondarySkillFilter,
+    departmentFilter,
+    sortId,
+  ]);
+
+  const directoryStats = useMemo(() => {
+    let online = 0;
+    let active = 0;
+    let invited = 0;
+    let total = 0;
+    for (const row of rows) {
+      const record = row as unknown as Record<string, unknown>;
+      if (!rowDirectoryKey(record)) continue;
+      total += 1;
+      if (rowIsOnline(record)) online += 1;
+      const status = normalizeEmployeeStatusKey(
+        record.status ?? record.user_status ?? record.userStatus
+      );
+      if (status === "ACTIVE") active += 1;
+      if (status === "INVITED") invited += 1;
+    }
+    return { total, online, active, invited };
+  }, [rows]);
 
   const pagination = useClientPagination(tableRows, {
     pageSize: EMPLOYEE_DIRECTORY_PAGE_SIZE,
-    resetKeys: [search, userTypeFilter, sortId],
+    resetKeys: [
+      debouncedSearch,
+      userTypeFilter,
+      primarySkillFilter,
+      secondarySkillFilter,
+      departmentFilter,
+      sortId,
+    ],
   });
 
   const handleCopyField = useCallback(
@@ -180,248 +324,424 @@ export function EmployeeDirectoryPageClient() {
       if (!hasCopyableValue(text)) return;
       try {
         await navigator.clipboard.writeText(text);
-        setToast({ type: "success", message: successMessage });
+        showSuccessToast(successMessage);
       } catch {
-        setToast({ type: "error", message: "Could not copy to clipboard." });
+        showErrorToast("Could not copy to clipboard.");
       }
     },
-    [setToast]
+    []
   );
 
-  const handleResendInvite = useCallback(
-    (email: string) => {
-      const normalized = email.trim().toLowerCase();
-      if (!normalized) return;
-      void runAction("Resend onboarding invite", async () => {
-        setResendingInviteEmail(normalized);
-        try {
-          await hrmsService.resendOnboardInvite({ email: normalized });
-        } finally {
-          setResendingInviteEmail(null);
-        }
-      });
+  const deleteEmployeeMutation = useMutation({
+    mutationFn: (empId: string) => hrmsService.deleteEmployee(empId),
+    onSuccess: async () => {
+      showSuccessToast("Employee deleted successfully");
+      setDeleteTarget(null);
+      await queryClient.invalidateQueries({ queryKey: ["employee-directory", "onboard"] });
+      await queryClient.invalidateQueries({ queryKey: ["offboarding"] });
     },
-    [runAction]
+    onError: (error: unknown) => {
+      showErrorToast(error instanceof Error ? error.message : "Could not delete employee.");
+    },
+  });
+
+  const actorEmail = (authUser?.email ?? "").trim().toLowerCase();
+
+  const handleRequestDelete = useCallback(
+    (empId: string, name: string, email: string) => {
+      if (email.trim().toLowerCase() === actorEmail) {
+        showErrorToast("You cannot delete your own account.");
+        return;
+      }
+      setDeleteTarget({ empId, name: cleanEmployeeName({ name }) || name, email });
+    },
+    [actorEmail]
   );
 
-  if (authStatus === "loading") {
-    return <DashboardPageShell>{null}</DashboardPageShell>;
-  }
+  const handleConfirmDelete = useCallback(() => {
+    if (deleteTarget?.empId) {
+      deleteEmployeeMutation.mutate(deleteTarget.empId);
+    }
+  }, [deleteTarget, deleteEmployeeMutation]);
 
-  if (!canViewDirectory) {
-    return (
-      <DashboardPageShell>
-        <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-8 shadow-sm">
-          <h3 className="text-lg font-semibold">Access Restricted</h3>
-          <p className="mt-2 text-sm text-wt-text-muted">
-            Employee Directory is available to HR and admin users only.
-          </p>
-          <Link href={DASHBOARD_ROUTES.overview} className="mt-4 inline-block text-sm text-blue-600 hover:underline">
-            Back to overview
-          </Link>
-        </div>
-      </DashboardPageShell>
-    );
+  if (authStatus !== "loading" && !canViewDirectory) {
+    return <AccessRestricted message="Employee Directory is available to HR and admin users only." backLabel="Back to Dashboard" />;
   }
 
   return (
     <DashboardPageShell className="wt-detail-page">
-      <DashboardToast toast={toast} position="top" />
-      <div className="wt-detail-scroll-root wt-detail-panel rounded-2xl border border-wt-border bg-wt-surface-1 shadow-sm">
-        <div className="wt-detail-panel__header border-b border-wt-border px-5 py-5 md:px-7 md:py-6">
-          <h3 className="text-lg font-semibold">All Employees</h3>
-          <div className="mt-4 flex items-stretch gap-2 overflow-visible">
-            <div className="min-w-0 flex-1">
-              <label className="sr-only" htmlFor="employee-directory-search">
-                Search
-              </label>
-              <input
-                id="employee-directory-search"
-                type="search"
-                className="input-field h-full w-full px-3 py-2.5 text-sm"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search"
-                aria-label="Search"
-              />
-            </div>
-            <div className="w-44 shrink-0">
-              <label className="sr-only" htmlFor="employee-directory-user-type">
-                User Type
-              </label>
-              <select
-                id="employee-directory-user-type"
-                className="input-field h-full w-full px-3 py-2.5 text-sm"
-                value={userTypeFilter}
-                onChange={(e) => setUserTypeFilter(e.target.value as UserTypeFilterValue)}
-                aria-label="User Type"
-              >
-                {USER_TYPE_SELECT_OPTIONS.map((opt) => (
-                  <option key={opt.value || "all"} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
+      <OnboardingGate>
+        <div className="space-y-5">
 
-        <div className="wt-detail-panel__body p-5 md:p-7">
-          {isError ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-              <p>Could not load employees.{error instanceof Error ? ` ${error.message}` : ""}</p>
-              <button type="button" className="btn-ghost mt-3 px-3 py-1.5 text-xs" onClick={() => void refetch()}>
-                Retry
-              </button>
-            </div>
-          ) : null}
-
-          {!isLoading && !isError && !tableRows.length ? (
-            <div className="rounded-xl border border-dashed border-wt-border bg-wt-surface-2/40 px-6 py-12 text-center">
-              <p className="text-sm font-medium text-wt-text">No employees to show</p>
-              <p className="mt-1 text-sm text-wt-text-muted">
-                {search.trim() || userTypeFilter
-                  ? "Try adjusting your search or filters."
-                  : "No employees were returned from the API."}
-              </p>
-            </div>
-          ) : null}
-
-          {!isLoading && !isError && tableRows.length ? (
-            <>
-              <div className="wt-detail-scroll-section min-h-0">
-                <ScrollableTable
-                  scrollChain
-                  maxHeightClass="max-h-[min(58vh,560px)]"
-                >
-                <table className={SCROLLABLE_TABLE_CLASS}>
-                  <thead className={STICKY_TABLE_HEAD_CLASS}>
-                    <tr>
-                      {LIST_COLUMNS.map((col) => {
-                        const columnSortOpts = sortOptionsForColumn(
-                          col.key,
-                          EMPLOYEE_DIRECTORY_SORT_OPTIONS
-                        );
-                        const activeDir = columnSortOpts.length
-                          ? activeSortDirectionForColumn(
-                              col.key,
-                              sortId,
-                              EMPLOYEE_DIRECTORY_SORT_OPTIONS
-                            )
-                          : null;
-                        return (
-                          <th
-                            key={col.key}
-                            className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold tracking-wide"
-                          >
-                            <TableSortHeader
-                              label={col.label}
-                              activeDirection={activeDir}
-                              sortable={columnSortOpts.length > 0}
-                              onSort={
-                                columnSortOpts.length
-                                  ? () =>
-                                      setSortId(
-                                        toggleColumnSort(
-                                          col.key,
-                                          sortId,
-                                          EMPLOYEE_DIRECTORY_SORT_OPTIONS
-                                        )
-                                      )
-                                  : undefined
-                              }
-                            />
-                          </th>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-wt-border">
-                    {pagination.pageItems.map(({ empId, display, record }) => {
-                      const workEmail = rowEmail(record);
-                      const showResendInvite =
-                        isInvitedEmployeeStatus(display.status) && Boolean(workEmail);
-                      const isResending =
-                        Boolean(workEmail) && resendingInviteEmail === workEmail.toLowerCase();
-
-                      return (
-                      <tr
-                        key={empId}
-                        className="cursor-pointer transition hover:bg-blue-50/50 dark:hover:bg-wt-surface-2"
-                        onClick={() => router.push(employeeDirectoryProfilePath(empId))}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            router.push(employeeDirectoryProfilePath(empId));
-                          }
-                        }}
-                        tabIndex={0}
-                        role="link"
-                        aria-label={`View profile for ${display.name}`}
-                      >
-                        {LIST_COLUMNS.map((col) => (
-                          <td key={col.key} className="whitespace-nowrap px-4 py-3">
-                            {col.key === "status" ? (
-                              <div className="inline-flex items-center gap-2">
-                                <EmployeeStatusBadge status={display.status} />
-                                {showResendInvite ? (
-                                  <button
-                                    type="button"
-                                    className="btn-action px-2.5 py-1 text-xs"
-                                    disabled={actionLoading || isResending}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleResendInvite(workEmail);
-                                    }}
-                                  >
-                                    {isResending ? "Sending…" : "Resend"}
-                                  </button>
-                                ) : null}
-                              </div>
-                            ) : col.key === "name" ? (
-                              <span className="font-medium text-blue-600">{display[col.key]}</span>
-                            ) : col.key === "email" ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <span className="text-wt-text">{display.email}</span>
-                                <CopyValueButton
-                                  value={display.email}
-                                  label="Email"
-                                  onCopy={(value, message) => void handleCopyField(value, message)}
-                                />
-                              </div>
-                            ) : col.key === "phone_number" ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <span className="text-wt-text">{display.phone_number}</span>
-                                <CopyValueButton
-                                  value={display.phone_number}
-                                  label="Phone Number"
-                                  onCopy={(value, message) => void handleCopyField(value, message)}
-                                />
-                              </div>
-                            ) : (
-                              display[col.key] ?? "—"
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                    })}
-                  </tbody>
-                </table>
-              </ScrollableTable>
+          <ManagementListCard
+            title="People"
+            description={`${directoryStats.total} people across WebKnot. Find anyone, see their role and how they work.`}
+            aboveCard={
+          <section className="wt-directory-stats grid grid-cols-2 sm:grid-cols-4">
+                {DIRECTORY_STATS.map((stat) => {
+                  const value = directoryStats[stat.key as keyof typeof directoryStats];
+                  return (
+                    <div
+                      key={stat.key}
+                      className="wt-directory-stat flex items-center justify-between gap-3 px-5 py-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-sm text-wt-text-muted">
+                          <span className={cn("size-2 rounded-full", STAT_DOT[stat.tone], stat.key === "online" && "animate-pulse-slow")} aria-hidden />
+                          {stat.label}
+                        </p>
+                        <p className="mt-2 font-[family-name:var(--font-brand)] text-[1.85rem] font-semibold leading-none tracking-tight text-wt-text">
+                          <AnimatedNumber value={Number(value) || 0} />
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            }
+            toolbar={
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div className="flex min-w-0 flex-col gap-1.5 xl:max-w-xs xl:flex-1">
+                  <FieldLabel label="Search" htmlFor="employee-directory-search" />
+                  <SearchInput
+                    id="employee-directory-search"
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="Search name, email, role…"
+                    aria-label="Search employees"
+                    className="h-10 border-wt-border bg-wt-surface-1 shadow-sm"
+                  />
+                </div>
+                <FilterDisclosure activeCount={[departmentFilter,userTypeFilter,primarySkillFilter,secondarySkillFilter].filter(Boolean).length}>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:flex xl:flex-wrap xl:items-end">
+                  <SelectField
+                    label="Department"
+                    className="w-full shrink-0 gap-1.5 xl:w-[11.5rem]"
+                    value={departmentFilter}
+                    onChange={setDepartmentFilter}
+                    options={departmentOptions}
+                    placeholder="All Departments"
+                    contentClassName="max-w-[min(20rem,calc(100vw-1rem))]"
+                  />
+                  <SelectField
+                    label="User Type"
+                    className="w-full shrink-0 gap-1.5 xl:w-[11rem]"
+                    value={userTypeFilter}
+                    onChange={setUserTypeFilter}
+                    options={userTypeSelectOptions}
+                    placeholder="All User Types"
+                  />
+                  <SelectField
+                    label="Primary Skill"
+                    className="w-full shrink-0 gap-1.5 xl:w-[11.5rem]"
+                    value={primarySkillFilter}
+                    onChange={setPrimarySkillFilter}
+                    options={primarySkillOptions}
+                    placeholder="All Primary Skills"
+                    contentClassName="max-w-[min(20rem,calc(100vw-1rem))]"
+                  />
+                  <SelectField
+                    label="Secondary Skill"
+                    className="w-full shrink-0 gap-1.5 xl:w-[11.5rem]"
+                    value={secondarySkillFilter}
+                    onChange={setSecondarySkillFilter}
+                    options={secondarySkillOptions}
+                    placeholder="All Secondary Skills"
+                    align="end"
+                    contentClassName="max-w-[min(20rem,calc(100vw-1rem))]"
+                  />
+                </div></FilterDisclosure>
               </div>
-              <ListPagination
-                className="mt-4"
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                totalItems={pagination.totalItems}
-                pageSize={pagination.pageSize}
-                onPageChange={pagination.setPage}
-              />
-            </>
-          ) : null}
+            }
+          >
+            {isError ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
+                <p>Could not load employees.{error instanceof Error ? ` ${error.message}` : ""}</p>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  className="mt-3 px-3 py-1.5 text-xs"
+                  onClick={() => void refetch()}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : null}
+
+            <ManagementListContent
+              isLoading={isLoading}
+              isEmpty={!isError && !tableRows.length}
+              emptyTitle="No employees to show"
+              emptyDescription={
+                debouncedSearch.trim() ||
+                userTypeFilter ||
+                departmentFilter ||
+                primarySkillFilter ||
+                secondarySkillFilter
+                  ? "Try adjusting your search or filters."
+                  : "No employees were returned from the API."
+              }
+              skeletonRows={8}
+              skeletonColumns={LIST_COLUMNS.length}
+            >
+              <>
+                <div className="wt-detail-scroll-section min-h-0 overflow-hidden rounded-2xl border border-wt-border/80">
+                  <div className="wt-table-quiet">
+                  <ScrollableTable scrollChain className="wt-directory-scroll" maxHeightClass="max-h-[min(68vh,640px)]">
+                    <WtTable className="wt-directory-table w-full min-w-[820px] text-sm">
+                      <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+                        <TableRow className="hover:bg-transparent">
+                          {LIST_COLUMNS.map((col) => {
+                            const columnSortOpts = sortOptionsForColumn(
+                              col.key,
+                              EMPLOYEE_DIRECTORY_SORT_OPTIONS
+                            );
+                            const activeDir = columnSortOpts.length
+                              ? activeSortDirectionForColumn(
+                                  col.key,
+                                  sortId,
+                                  EMPLOYEE_DIRECTORY_SORT_OPTIONS
+                                )
+                              : null;
+                            return (
+                              <TableHead
+                                key={col.key}
+                                className={cn(
+                                  WT_TABLE_HEAD_COMPACT_CLASS,
+                                  "bg-wt-surface-2/70 whitespace-nowrap",
+                                  col.key === "name" && "min-w-[11rem]",
+                                  col.key === "role" && "min-w-[10rem]",
+                                  col.key === "portal_role" && "min-w-[8.5rem]",
+                                  col.key === "band" && "min-w-[3.75rem]",
+                                  col.key === "user_type" && "min-w-[8.5rem]",
+                                  col.key === "work_mode" && "min-w-[4rem]",
+                                  col.key === "status" && "min-w-[6.5rem]"
+                                )}
+                              >
+                                <TableSortHeader
+                                  label={col.label}
+                                  activeDirection={activeDir}
+                                  sortable={columnSortOpts.length > 0}
+                                  className="h-8 max-w-full px-1.5 text-xs"
+                                  onSort={
+                                    columnSortOpts.length
+                                      ? () =>
+                                          setSortId(
+                                            toggleColumnSort(
+                                              col.key,
+                                              sortId,
+                                              EMPLOYEE_DIRECTORY_SORT_OPTIONS
+                                            )
+                                          )
+                                      : undefined
+                                  }
+                                />
+                              </TableHead>
+                            );
+                          })}
+                          {canDelete ? (
+                            <TableHead
+                              className={cn(
+                                WT_TABLE_HEAD_COMPACT_CLASS,
+                                "w-[2.75rem] bg-wt-surface-2/70 whitespace-nowrap text-right"
+                              )}
+                            >
+                              <span className="sr-only">Actions</span>
+                            </TableHead>
+                          ) : null}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pagination.pageItems.map(({ empId, directoryKey, display, record }) => {
+                          const openProfile = () => {
+                            if (!empId) {
+                              showErrorToast(
+                                "This person does not have an employee ID yet — open their profile after onboarding completes."
+                              );
+                              return;
+                            }
+                            router.push(employeeDirectoryProfilePath(empId));
+                          };
+                          return (
+                            <TableRow
+                              key={directoryKey}
+                              className="cursor-pointer border-wt-border/70 transition-colors hover:bg-[color-mix(in_srgb,var(--wt-brand)_6%,transparent)] dark:hover:bg-wt-surface-2"
+                              onClick={openProfile}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  openProfile();
+                                }
+                              }}
+                              tabIndex={0}
+                              role="link"
+                              aria-label={`View profile for ${display.name}`}
+                            >
+                              {LIST_COLUMNS.map((col) => (
+                                <TableCell
+                                  data-label={col.label}
+                                  key={col.key}
+                                  className={cn(
+                                    WT_TABLE_CELL_COMPACT_CLASS,
+                                    "py-2.5 whitespace-nowrap",
+                                    col.key === "status" ||
+                                      col.key === "portal_role" ||
+                                      col.key === "user_type"
+                                      ? "overflow-visible"
+                                      : "max-w-[16rem] overflow-hidden"
+                                  )}
+                                  title={
+                                    col.key === "status" ||
+                                    col.key === "portal_role" ||
+                                    col.key === "user_type"
+                                      ? undefined
+                                      : String(display[col.key] ?? "—")
+                                  }
+                                >
+                                  {col.key === "status" ? (
+                                    <DirectoryStatusSelect
+                                      empId={empId}
+                                      status={String(
+                                        record.status ??
+                                          record.user_status ??
+                                          record.userStatus ??
+                                          display.status ??
+                                          ""
+                                      )}
+                                      userType={String(record.user_type ?? record.userType ?? "")}
+                                      canEdit={
+                                        canEditDirectory &&
+                                        String(record.email ?? display.email ?? "")
+                                          .trim()
+                                          .toLowerCase() !==
+                                          String(authUser?.email ?? "")
+                                            .trim()
+                                            .toLowerCase()
+                                      }
+                                    />
+                                  ) : col.key === "name" ? (
+                                    <DirectoryEmployeeNameCell
+                                      name={display.name}
+                                      empId={display.emp_id}
+                                      profile={record}
+                                      isOnline={rowIsOnline(record)}
+                                      isBirthday={rowIsBirthdayToday(record)}
+                                      designation={display.role}
+                                      band={display.band}
+                                      department={display.department}
+                                      email={display.email}
+                                      phone={display.phone_number}
+                                      onCopy={(value, message) => void handleCopyField(value, message)}
+                                    />
+                                  ) : col.key === "portal_role" ? (
+                                    <EmployeePortalRoleSelect
+                                      email={String(record.email ?? display.email ?? "")}
+                                      portalRoles={record.portal_roles ?? record.portalRoles}
+                                      employeeStatus={
+                                        record.status ?? record.user_status ?? display.status
+                                      }
+                                      canEdit={
+                                        canEditDirectory &&
+                                        String(record.email ?? display.email ?? "")
+                                          .trim()
+                                          .toLowerCase() !==
+                                          String(authUser?.email ?? "")
+                                            .trim()
+                                            .toLowerCase()
+                                      }
+                                      compact
+                                    />
+                                  ) : col.key === "user_type" ? (
+                                    <EmployeeUserTypeSelect
+                                      empId={empId}
+                                      userType={record.user_type ?? record.userType}
+                                      bandId={record.band_id ?? record.bandId}
+                                      bandName={
+                                        record.band ?? record.band_name ?? record.bandName
+                                      }
+                                      department={record.department}
+                                      canEdit={
+                                        canEditDirectory &&
+                                        String(record.email ?? display.email ?? "")
+                                          .trim()
+                                          .toLowerCase() !==
+                                          String(authUser?.email ?? "")
+                                            .trim()
+                                            .toLowerCase()
+                                      }
+                                      options={directoryUserTypeOptions}
+                                    />
+                                  ) : (
+                                    <span className="block truncate text-sm text-wt-text">
+                                      {display[col.key] ?? "—"}
+                                    </span>
+                                  )}
+                                </TableCell>
+                              ))}
+                              {canDelete ? (
+                                <TableCell
+                                  className={cn(
+                                    WT_TABLE_CELL_COMPACT_CLASS,
+                                    "w-[2.75rem] py-2.5 whitespace-nowrap text-right"
+                                  )}
+                                >
+                                  {display.email.trim().toLowerCase() === actorEmail ? null : !empId ? null : (
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      className="text-wt-text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40"
+                                      disabled={deleteEmployeeMutation.isPending}
+                                      aria-label={`Delete ${display.name}`}
+                                      title="Delete employee"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRequestDelete(
+                                          empId,
+                                          String(record.name ?? display.name ?? ""),
+                                          String(record.email ?? display.email ?? "")
+                                        );
+                                      }}
+                                      onKeyDown={(e) => e.stopPropagation()}
+                                    >
+                                      <IconTrash />
+                                    </Button>
+                                  )}
+                                </TableCell>
+                              ) : null}
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </WtTable>
+                  </ScrollableTable>
+                  </div>
+                </div>
+                <ListPagination
+                  className="mt-3"
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  totalItems={pagination.totalItems}
+                  rangeStart={pagination.rangeStart}
+                  rangeEnd={pagination.rangeEnd}
+                  pageSize={pagination.pageSize}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                />
+              </>
+            </ManagementListContent>
+          </ManagementListCard>
         </div>
-      </div>
+      </OnboardingGate>
+      <EmployeeDeleteDialog
+        open={deleteTarget !== null}
+        employeeName={deleteTarget?.name ?? ""}
+        employeeEmail={deleteTarget?.email ?? ""}
+        loading={deleteEmployeeMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </DashboardPageShell>
   );
 }

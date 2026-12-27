@@ -1,4 +1,5 @@
 import { formatAllocatedHoursPercentLabel } from "@/utils/dashboard/validation";
+import { formatRoleDisplayValue } from "@/utils/roles";
 
 export function isManagerFlagTruthy(value: unknown): boolean {
   if (typeof value === "boolean") return value;
@@ -95,18 +96,31 @@ export function buildProjectCodeDisplayMap(projectRows: Array<Record<string, unk
   return map;
 }
 
+export function formatProjectDisplayLabel(
+  name?: string | null,
+  code?: string | null
+): string {
+  const nameText = String(name ?? "").trim();
+  const codeText = String(code ?? "").trim();
+  if (nameText) return nameText;
+  const upper = codeText.toUpperCase();
+  if (upper === "BENCH" || upper === "GLOBAL") return "Talent Pool";
+  // Never surface raw project codes in the UI.
+  return "—";
+}
+
 export function allocationProjectDisplayName(row: Record<string, unknown>): string {
   const title = allocationProjectTitleFromRow(row);
-  if (title) return title;
   const code = allocationProjectCode(row);
-  if (code.toUpperCase() === "BENCH") return "Bench";
+  if (title) return title;
+  if (code.toUpperCase() === "BENCH" || code.toUpperCase() === "GLOBAL") return "Talent Pool";
   const allocated = String(row.allocated_project ?? "").trim();
   if (allocated.includes("—")) {
     const name = allocated.split("—").slice(1).join("—").trim();
     if (name) return name;
   }
-  if (allocated && !allocated.includes("—")) return allocated;
-  return code || "—";
+  if (allocated && allocated !== code) return allocated;
+  return formatProjectDisplayLabel(null, code);
 }
 
 export function enrichAllocationRowsForDisplay(
@@ -141,11 +155,12 @@ export function enrichAllocationRowsForDisplay(
     const titleOnRow = allocationProjectTitleFromRow(row);
     let allocated_project = "";
     if (code) {
-      allocated_project = projectDisplayByCode[code] ?? (titleOnRow || code);
+      allocated_project =
+        projectDisplayByCode[code] ?? formatProjectDisplayLabel(titleOnRow, code);
     } else if (titleOnRow) {
       allocated_project = titleOnRow;
     } else {
-      allocated_project = "Project (no code on record)";
+      allocated_project = "—";
     }
 
     return { ...row, employee_name, allocated_project };
@@ -187,7 +202,9 @@ export function normalizeForecastRows(
       project_name: projectName || "—",
       employee_name: employeeName || "—",
       employee_email: email || "—",
-      role: String(row.role ?? row.project_role ?? row.projectRole ?? row.designation ?? "—").trim() || "—",
+      role: formatRoleDisplayValue(
+        row.role ?? row.project_role ?? row.projectRole ?? row.designation ?? "—"
+      ),
       billing_status: String(row.billing_status ?? row.billingStatus ?? "—").trim() || "—",
       end_date: String(row.end_date ?? row.endDate ?? "—").trim() || "—",
     } as Record<string, unknown>;

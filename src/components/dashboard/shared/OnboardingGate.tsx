@@ -24,6 +24,7 @@ export function OnboardingGate({
   const access = useDashboardAccess();
   const isOffboarded = isOffboardedProp ?? access.isOffboarded;
   const isPortalLocked = isPortalLockedProp ?? access.isPortalLocked;
+  // Exit survey has its own Personal nav page — do not replace Leave/Time Logs/etc.
   const requiresSelfOnboarding = isOffboarded
     ? false
     : (requiresSelfOnboardingProp ?? access.requiresSelfOnboarding);

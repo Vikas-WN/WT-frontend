@@ -1,0 +1,231 @@
+/*
+ * WebTrak "Calm & airy": the app-wide look (chosen 2026-12-02).
+ * Loaded last (after globals.css, workspace.css and identity.css) and built only on design tokens and stable hooks
+ * (wt-* classes, data-slot attributes), so every screen picks it up and removing the import in app/layout.tsx restores
+ * the previous look. Palette from docs/PULSE_DESIGN_PROMPT.md section 7.
+ *
+ *  - A light, quiet sidebar with a hairline edge; the active item is a soft brand pill.
+ *  - White surfaces on a near-white canvas, separated by hairlines rather than shadows.
+ *  - One confident brand blue; colour is kept for meaning (status, levels), not decoration.
+ *  - Sentence-case labels and table headings; generous spacing; calm motion.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --wt-brand: #3a56d4;
+  --wt-brand-hover: #2f49c0;
+  --wt-brand-active: #263ca3;
+  --wt-brand-text: #ffffff;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 7%, white);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 14%, transparent);
+
+  --wt-bg: #f6f6f7;
+  --wt-page-bg: #f6f6f7;
+  --wt-surface-1: #ffffff;
+  --wt-surface-2: #f9f9fa;
+  --wt-surface-3: #efeff2;
+
+  --wt-text: #0f1115;
+  --wt-text-muted: #52525b;
+  --wt-text-faint: #6b6b76;
+  --wt-border: rgba(15, 17, 21, 0.09);
+  --wt-border-md: rgba(15, 17, 21, 0.15);
+
+  --wt-shadow-sm: none;
+  --wt-shadow-md: 0 1px 2px rgba(15, 17, 21, 0.04), 0 8px 24px -12px rgba(15, 17, 21, 0.12);
+  --wt-shadow-lg: 0 2px 6px -2px rgba(15, 17, 21, 0.06), 0 24px 48px -16px rgba(15, 17, 21, 0.2);
+
+  --wt-sidebar-bg: #fbfbfc;
+  --wt-sidebar-surface-2: #ffffff;
+  --wt-sidebar-border: rgba(15, 17, 21, 0.08);
+  --wt-sidebar-text: #0f1115;
+  --wt-sidebar-text-muted: #52525b;
+  --wt-sidebar-text-faint: #6b6b76;
+  --wt-sidebar-hover-bg: rgba(15, 17, 21, 0.045);
+  --wt-sidebar-active-bg: color-mix(in srgb, var(--wt-brand) 9%, white);
+  --wt-sidebar-active-bg-collapsed: color-mix(in srgb, var(--wt-brand) 9%, white);
+  --wt-sidebar-active-text: var(--wt-brand);
+
+  --background: #f6f6f7;
+  --foreground: #0f1115;
+  --ring: var(--wt-brand);
+}
+
+:is(.dark, [data-theme="dark"]) {
+  --wt-brand: #7d9fdb;
+  --wt-brand-hover: #94b1e6;
+  --wt-brand-active: #6a8cc9;
+  --wt-brand-text: #0a1226;
+  --wt-brand-soft: color-mix(in srgb, var(--wt-brand) 13%, transparent);
+  --wt-brand-muted: color-mix(in srgb, var(--wt-brand) 22%, transparent);
+
+  --wt-bg: #0b0d12;
+  --wt-page-bg: #0b0d12;
+  --wt-surface-1: #12151c;
+  --wt-surface-2: #181c25;
+  --wt-surface-3: #1f242f;
+  --wt-text: #eef0f4;
+  --wt-text-muted: #a0a8b6;
+  --wt-text-faint: #8a92a1;
+  --wt-border: rgba(255, 255, 255, 0.085);
+  --wt-border-md: rgba(255, 255, 255, 0.14);
+
+  --wt-shadow-sm: none;
+  --wt-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+  --wt-shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -18px rgba(0, 0, 0, 0.8);
+
+  --wt-sidebar-bg: #0e1016;
+  --wt-sidebar-surface-2: #12151c;
+  --wt-sidebar-border: rgba(255, 255, 255, 0.07);
+  --wt-sidebar-text: #eef0f4;
+  --wt-sidebar-text-muted: #a0a8b6;
+  --wt-sidebar-text-faint: #8a92a1;
+  --wt-sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+  --wt-sidebar-active-bg: color-mix(in srgb, var(--wt-brand) 14%, transparent);
+  --wt-sidebar-active-bg-collapsed: color-mix(in srgb, var(--wt-brand) 16%, transparent);
+  --wt-sidebar-active-text: #c9d8f5;
+
+  --background: #0b0d12;
+  --foreground: #eef0f4;
+  --card: #12151c;
+  --popover: #181c25;
+  --muted: #181c25;
+  --muted-foreground: #a0a8b6;
+  --accent: #1f242f;
+  --secondary: #181c25;
+}
+
+/* ------------------------------------------------------------- sidebar */
+/* Undo the navy rail: the sidebar uses the normal (light or dark) tokens again, on its own quiet surface. */
+.wt-appsidebar {
+  --wt-surface-1: var(--wt-sidebar-surface-2);
+  --wt-surface-2: color-mix(in srgb, var(--wt-sidebar-text) 4%, transparent);
+  --wt-surface-3: color-mix(in srgb, var(--wt-sidebar-text) 8%, transparent);
+  --wt-border-md: color-mix(in srgb, var(--wt-sidebar-text) 14%, transparent);
+  --wt-brand-soft: var(--wt-sidebar-active-bg);
+  color-scheme: light;
+  background: var(--wt-sidebar-bg) !important;
+  border-right: 1px solid var(--wt-sidebar-border) !important;
+}
+:is(.dark, [data-theme="dark"]) .wt-appsidebar { color-scheme: dark; }
+.wt-appsidebar nav a,
+.wt-appsidebar .wt-nav-group { border-radius: 9px; color: var(--wt-sidebar-text-muted); font-weight: 500; }
+.wt-appsidebar nav a:hover,
+.wt-appsidebar .wt-nav-group:hover { color: var(--wt-sidebar-text); background: var(--wt-sidebar-hover-bg); }
+.wt-appsidebar nav a[aria-current="page"] {
+  background: var(--wt-sidebar-active-bg);
+  color: var(--wt-sidebar-active-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+.wt-appsidebar nav a[aria-current="page"]::before { display: none; }
+.wt-appsidebar nav a[aria-current="page"] svg { color: var(--wt-sidebar-active-text); }
+.wt-appsidebar .wt-section-badge { background: var(--wt-brand-muted) !important; color: var(--wt-brand) !important; }
+.wt-appsidebar [data-nav-section-label],
+.wt-appsidebar .wt-nav-section > p,
+.wt-appsidebar .wt-nav-section-title { color: var(--wt-sidebar-text-faint); letter-spacing: 0.06em; font-weight: 600; }
+.wt-appsidebar nav { scrollbar-color: color-mix(in srgb, var(--wt-sidebar-text) 18%, transparent) transparent; }
+
+/* --------------------------------------------------------------- header */
+.wt-app-header {
+  background: color-mix(in srgb, var(--wt-page-bg) 86%, transparent) !important;
+  backdrop-filter: saturate(1.2) blur(12px);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+  border-bottom: 1px solid var(--wt-border);
+}
+
+/* ------------------------------------------------------------ typography */
+.wt-page-hero h1,
+.wt-chrome-title h1 { font-size: clamp(1.6rem, 2vw, 1.95rem); font-weight: 650; letter-spacing: -0.03em; }
+.wt-page-eyebrow { color: var(--wt-text-faint); font-weight: 600; letter-spacing: 0.06em; }
+.wt-page-description { font-size: 14px; color: var(--wt-text-muted); }
+
+/* ------------------------------------------------------------- surfaces */
+/* Hairlines, not shadows: a card is a quiet white plane on the canvas. */
+.wt-content-panel,
+.wt-surface-card,
+[data-slot="card"],
+.wt-home-card,
+.wt-record-card {
+  border-radius: 14px;
+  border-color: var(--wt-border);
+  background: var(--wt-surface-1);
+  box-shadow: none;
+}
+.wt-home-card:hover { border-color: var(--wt-border-md); box-shadow: none; }
+/* The home greeting sits on the canvas, not in a box. */
+.wt-home-hero {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.wt-metric { border-radius: 14px; }
+
+/* --------------------------------------------------------------- tabs */
+[data-slot="tabs-list"][data-variant="default"] {
+  border: 1px solid var(--wt-border);
+  background: var(--wt-surface-2);
+  border-radius: 11px;
+  padding: 3px;
+  box-shadow: none;
+}
+[data-slot="tabs-indicator"] { height: 2px !important; background: var(--wt-brand) !important; }
+
+/* -------------------------------------------------------------- controls */
+[data-slot="button"] { border-radius: 9px; font-weight: 550; box-shadow: none; }
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] { border-radius: 9px; background: var(--wt-surface-1); border-color: var(--wt-border-md); box-shadow: none; }
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible { border-color: var(--wt-brand); box-shadow: 0 0 0 3px var(--wt-brand-muted); }
+[data-slot="select-content"],
+[data-slot="popover-content"],
+[data-slot="combobox-content"],
+[data-slot="dropdown-menu-content"] { border-radius: 12px; }
+.wt-modal-panel { border-radius: 18px; }
+
+/* ---------------------------------------------------------------- tables */
+/* Quiet headers: sentence case, muted, a single hairline underneath. */
+[data-slot="table-header"] [data-slot="table-row"],
+.wt-scrollable-table thead,
+.wt-data-view th { background: transparent; }
+[data-slot="table-head"],
+.wt-scrollable-table th,
+.wt-data-view th {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--wt-text-muted);
+  background-image: none !important;
+}
+[data-slot="table-header"] [data-slot="table-row"] { border-bottom: 1px solid var(--wt-border); }
+[data-slot="table-body"] [data-slot="table-row"]:hover { background: color-mix(in srgb, var(--wt-text) 2.5%, transparent); }
+/* Sticky headers: the card's own surface and one hairline, without the decorative gradient underline. */
+.wt-table-sticky-head th::after,
+.wt-scroll-both .wt-scrollable-table thead th::after,
+.wt-scroll-both [data-slot="table"] thead th::after,
+.wt-scroll-both-chain .wt-scrollable-table thead th::after,
+.wt-scroll-both-chain [data-slot="table"] thead th::after,
+.wt-scroll-chain .wt-scrollable-table thead th::after,
+.wt-scroll-chain [data-slot="table"] thead th::after { display: none; }
+.wt-table-sticky-head th,
+.wt-scroll-both .wt-scrollable-table thead th,
+.wt-scroll-both [data-slot="table"] thead th,
+.wt-scroll-both-chain .wt-scrollable-table thead th,
+.wt-scroll-both-chain [data-slot="table"] thead th,
+.wt-scroll-chain .wt-scrollable-table thead th,
+.wt-scroll-chain [data-slot="table"] thead th { background-color: var(--wt-surface-1) !important; }
+
+/* Home: the greeting no longer has a box, so give it back the gap workspace.css removes from page heroes. */
+.wt-page-scroll .wt-home-workspace > [data-page-hero] { margin-bottom: 1.75rem; }
+
+/* An empty-state panel inside a card: the card already frames it, so no second box or glow. */
+:is(.wt-content-panel, .wt-surface-card, [data-slot="card"], .wt-home-card, .wt-record-card) .wt-empty-panel {
+  border: 0;
+  background: transparent;
+}
+:is(.wt-content-panel, .wt-surface-card, [data-slot="card"], .wt-home-card, .wt-record-card) .wt-empty-glow { display: none; }

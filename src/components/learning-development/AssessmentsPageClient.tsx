@@ -1,5 +1,8 @@
 "use client";
 
+import { StoredDocumentLink } from "@/components/dashboard/ui/StoredDocumentLink";
+
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,6 +13,8 @@ import { DataTable, FileField, InputField } from "@/components/learning-developm
 import { TITLE_SORT_OPTIONS } from "@/utils/listSort";
 import { hrmsService } from "@/services/hrms.service";
 import { createEmptyAssessmentForm } from "@/utils/learningFormState";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { notifyError } from "@/lib/notify";
 
 export function AssessmentsPageClient() {
   const { user } = useAuth();
@@ -40,6 +45,7 @@ export function AssessmentsPageClient() {
   });
 
   return (
+    <LearningPageShell>
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between gap-4">
         <div>
@@ -47,7 +53,7 @@ export function AssessmentsPageClient() {
           <p className="text-sm text-wt-text-muted mt-1">Define weighted assessments with supporting documents.</p>
         </div>
         {trainingId ? (
-          <Link href={`/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}?tab=assessments`} className="text-sm font-medium text-indigo-600 hover:underline self-center">
+          <Link href={`/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}?tab=assessments`} className="text-sm font-medium text-[var(--wt-brand)] hover:underline self-center">
             Detail view
           </Link>
         ) : null}
@@ -68,14 +74,10 @@ export function AssessmentsPageClient() {
               <div className="min-w-[160px] flex-1">
                 <FileField label="Assessment PDF" required accept=".pdf,application/pdf" onPick={setFile} />
               </div>
-              <button
-                type="button"
-                className="btn-primary px-4 py-2 text-sm shrink-0"
-                disabled={uploadMut.isPending || !trainingId || !file}
-                onClick={() => uploadMut.mutate(undefined, { onError: (e) => alert(String(e)) })}
+              <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm shrink-0" disabled={uploadMut.isPending || !trainingId || !file} onClick={() => uploadMut.mutate(undefined, { onError: (e) => notifyError(String(e)) })}
               >
                 Upload
-              </button>
+              </Button>
             </div>
             <div className="w-full">
               <InputField label="Description" value={form.description} onChange={(v) => setForm((p) => ({ ...p, description: v }))} />
@@ -88,11 +90,12 @@ export function AssessmentsPageClient() {
         <DataTable
           title="List of assessments"
           columns={["name", "description", "file_url", "weight_percent"]}
-          rows={assessmentsQ.data ?? []}
+          rows={(assessmentsQ.data ?? []).map((row) => ({ ...row, file_url: <StoredDocumentLink value={row.file_url} /> }))}
           emptyLabel="No assessments."
           sortOptions={TITLE_SORT_OPTIONS}
         />
       </section>
     </div>
+    </LearningPageShell>
   );
 }

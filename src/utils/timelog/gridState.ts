@@ -1,3 +1,5 @@
+import { isTimelogDraft } from "@/utils/timelog/employeeEditability";
+
 export type TimelogGridRow = {
   clientKey: string;
   project_code: string;
@@ -8,6 +10,7 @@ export type TimelogGridRow = {
   hours_by_date: Record<string, string>;
   entry_ids_by_date?: Record<string, number>;
   status_by_date?: Record<string, string>;
+  manager_comment_by_date?: Record<string, string | null>;
 };
 
 export type TimelogWeekSnapshot = {
@@ -24,6 +27,7 @@ export type TimelogWeekSnapshot = {
     hours_by_date: Record<string, number>;
     entry_ids_by_date?: Record<string, number>;
     status_by_date?: Record<string, string>;
+    manager_comment_by_date?: Record<string, string | null>;
   }>;
   daily_totals: Record<string, number>;
   weekly_total: number;
@@ -43,7 +47,7 @@ export function createEmptyGridRow(dayKeys: string[]): TimelogGridRow {
 }
 
 export function gridRowsFromWeekSnapshot(snapshot: TimelogWeekSnapshot | null, dayKeys: string[]): TimelogGridRow[] {
-  if (!snapshot?.rows?.length) return [createEmptyGridRow(dayKeys)];
+  if (!snapshot?.rows?.length) return [];
   return snapshot.rows.map((row, index) => {
     const hours_by_date: Record<string, string> = {};
     for (const key of dayKeys) {
@@ -60,12 +64,13 @@ export function gridRowsFromWeekSnapshot(snapshot: TimelogWeekSnapshot | null, d
       hours_by_date,
       entry_ids_by_date: row.entry_ids_by_date,
       status_by_date: row.status_by_date,
+      manager_comment_by_date: row.manager_comment_by_date,
     };
   });
 }
 
 export function isTimelogCellEditable(status?: string): boolean {
-  return !status || status === "DRAFT" || status === "REJECTED";
+  return isTimelogDraft(status);
 }
 
 export function isRowMetadataEditable(row: TimelogGridRow, dayKeys: string[]): boolean {
@@ -98,14 +103,25 @@ export function hasSubmittableEntries(rows: TimelogGridRow[], dayKeys: string[])
 
 export function weekPayloadFromGridRows(
   rows: TimelogGridRow[],
-  dayKeys: string[]
+  dayKeys: string[],
+  primaryManagerEmails?: string[]
 ): Array<{
   project_code: string;
+  projectCode: string;
   task_category: string;
+  taskCategory: string;
   sub_category?: string;
+  subCategory?: string;
   comment?: string;
   hours_by_date: Record<string, number>;
+  hoursByDate: Record<string, number>;
+  primary_manager_emails?: string[];
+  primaryManagerEmails?: string[];
 }> {
+  const managers = (primaryManagerEmails ?? [])
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+
   return rows
     .filter((row) => row.project_code.trim() && row.task_category.trim())
     .map((row) => {
@@ -116,12 +132,26 @@ export function weekPayloadFromGridRows(
         if (Number.isFinite(n) && n > 0) hours_by_date[key] = n;
       }
       if (!Object.keys(hours_by_date).length) return null;
+      const projectCode = row.project_code.trim();
+      const taskCategory = row.task_category.trim();
+      const subCategory = row.sub_category.trim() || undefined;
+      const comment = row.comment.trim() || undefined;
       return {
-        project_code: row.project_code.trim(),
-        task_category: row.task_category.trim(),
-        sub_category: row.sub_category.trim() || undefined,
-        comment: row.comment.trim() || undefined,
+        project_code: projectCode,
+        projectCode,
+        task_category: taskCategory,
+        taskCategory,
+        sub_category: subCategory,
+        subCategory,
+        comment,
         hours_by_date,
+        hoursByDate: hours_by_date,
+        ...(managers.length
+          ? {
+              primary_manager_emails: managers,
+              primaryManagerEmails: managers,
+            }
+          : {}),
       };
     })
     .filter((row): row is NonNullable<typeof row> => row != null);

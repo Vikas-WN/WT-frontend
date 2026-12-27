@@ -2,9 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { GlobalLoadingOverlay } from "@/components/dashboard/ui/GlobalLoadingOverlay";
 import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
 
 /**
@@ -19,24 +17,37 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   const { status } = useAuth();
-  const router = useRouter();
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
             staleTime: 30_000,
-            refetchOnWindowFocus: false,
+            gcTime: 10 * 60_000,
+            refetchOnWindowFocus: true,
+            refetchOnReconnect: true,
           },
         },
       })
   );
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.replace("/login");
+    if (status !== "unauthenticated") return;
+    // Hard navigation, not router.replace: a session end must guarantee the
+    // protected page's entire component tree (state, timers, in-flight
+    // requests) is torn down immediately. An SPA replace only swaps the route
+    // once every ancestor has re-rendered to `status === "unauthenticated"`,
+    // which leaves a window (and, on some transitions, unmounted-but-still
+    // painted content) where the previous page stays visible/interactive
+    // behind the "Session Ended" cover — exactly what must never happen once
+    // the session is gone.
+    const intended = `${window.location.pathname}${window.location.search}`;
+    const login = new URL("/login", window.location.origin);
+    if (["/dashboard", "/onboarding", "/developers"].some((path) => intended.startsWith(path))) {
+      login.searchParams.set("redirect", intended);
     }
-  }, [status, router]);
+    window.location.replace(`${login.pathname}${login.search}`);
+  }, [status]);
 
   if (status === "loading") {
     return (
@@ -51,9 +62,6 @@ export default function ProtectedLayout({
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <GlobalLoadingOverlay />
-      {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 }

@@ -1,61 +1,98 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { PageHero } from "@/components/dashboard/ui/PageHero";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { EmployeeLearningCatalog } from "@/components/learning-development/EmployeeLearningCatalog";
+import { TeamTrainingCompletionPanel } from "@/components/learning-development/TeamTrainingCompletionPanel";
 import { TrainingCard } from "@/components/learning-development/TrainingCard";
 import { useHrTrainingsList } from "@/hooks/learning/useLearningTrainings";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
 
-function EmployeeLearningDashboard() {
+function EmployeeLearningDashboard({ showTeamCompletion = false }: { showTeamCompletion?: boolean }) {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Learning &amp; Development</h1>
-        <p className="text-sm text-wt-text-muted mt-1">
-          Browse optional open trainings available to everyone. Enroll to access materials and marks.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHero
+        raw
+        title="Learning"
+        description="Your trainings, and the open programs you can join. Enroll to access materials and marks."
+      />
       <EmployeeLearningCatalog />
+      {showTeamCompletion ? <TeamTrainingCompletionPanel /> : null}
     </div>
   );
 }
 
 function HrLearningDashboard() {
   const hrTrainingsQ = useHrTrainingsList();
-  const trainings = hrTrainingsQ.data ?? [];
+  const allTrainings = hrTrainingsQ.data ?? [];
   const isLoading = hrTrainingsQ.isLoading;
+  // UI state: which group of programs is showing.
+  const [group, setGroup] = useState<"active" | "cancelled" | "all">("active");
+  const isCancelled = (row: { status?: unknown }) => String(row.status ?? "").toUpperCase() === "CANCELLED";
+  const counts = {
+    active: allTrainings.filter((row) => !isCancelled(row)).length,
+    cancelled: allTrainings.filter(isCancelled).length,
+    all: allTrainings.length,
+  };
+  const trainings = group === "all" ? allTrainings : allTrainings.filter((row) => (group === "cancelled") === isCancelled(row));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Learning Overview</h1>
-          <p className="text-sm text-wt-text-muted mt-1">
-            Open a training card to manage sessions, trainers, trainees, attendance, and scores.
-          </p>
+    <div className="space-y-8">
+      <PageHero
+        raw
+        title="Learning"
+        description="Your trainings, and the programs you run for others. Open a card to manage sessions, trainers, trainees, attendance and scores."
+        action={
+          <Button
+            variant="brand"
+            nativeButton={false}
+            render={<Link href="/dashboard/learning-development/trainings?create=1" />}
+          >
+            <Plus className="size-4" /> New training
+          </Button>
+        }
+      />
+
+      <section className="space-y-5">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight text-wt-text">Programs</h2>
+          <SegmentedTabs
+            label="Program group"
+            value={group}
+            onChange={(value) => setGroup(value as "active" | "cancelled" | "all")}
+            options={[
+              { value: "active", label: `Active ${counts.active}` },
+              { value: "cancelled", label: `Cancelled ${counts.cancelled}` },
+              { value: "all", label: `All ${counts.all}` },
+            ]}
+          />
         </div>
-        <Link
-          href="/dashboard/learning-development/trainings?create=1"
-          className="btn-primary px-4 py-2 text-sm"
-        >
-          New training
-        </Link>
-      </div>
-
-      <article className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 max-w-xs">
-        <p className="text-xs text-wt-text-muted">Total trainings</p>
-        <p className="text-3xl font-semibold mt-1">{isLoading ? "…" : trainings.length}</p>
-      </article>
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Trainings</h2>
         {isLoading ? (
-          <SectionLoading label="Loading trainings…" />
+          <SectionLoading label="Loading Trainings…" />
         ) : trainings.length === 0 ? (
-          <p className="text-sm text-wt-text-muted">No trainings yet.</p>
+          <EmptyState
+            title={allTrainings.length === 0 ? "No Trainings Yet" : "Nothing in this group"}
+            description={allTrainings.length === 0 ? "Create your first training to start building the learning library." : "Try another group above."}
+            action={
+              <Button
+                variant="brand"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/dashboard/learning-development/trainings?create=1" />}
+              >
+                New Training
+              </Button>
+            }
+          />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {trainings.map((row) => {
               const id = String(row.id ?? "").trim();
               return (
@@ -77,6 +114,15 @@ export default function LearningDevelopmentDashboardPage() {
   const { user } = useAuth();
   const roles = user?.roles ?? [];
   const hasHrAccess = roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
+  const isManager = roles.includes("ROLE_MANAGER") || roles.includes("ROLE_DM");
 
-  return hasHrAccess ? <HrLearningDashboard /> : <EmployeeLearningDashboard />;
+  return (
+    <LearningPageShell>
+      {hasHrAccess ? (
+        <HrLearningDashboard />
+      ) : (
+        <EmployeeLearningDashboard showTeamCompletion={isManager} />
+      )}
+    </LearningPageShell>
+  );
 }

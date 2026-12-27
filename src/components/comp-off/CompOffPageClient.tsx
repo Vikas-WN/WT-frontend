@@ -1,23 +1,52 @@
 "use client";
 
+import { RequiredHint } from "@/components/ui/required-mark";
+import { REASON_COPY, REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
+import { giveFeedback } from "@/lib/feedback";
+import { Button } from "@/components/ui/button";
+import { PAGE_TAB_BODY_CLASS } from "@/components/dashboard/ui/PageTabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Clock, Loader2, Inbox } from "lucide-react";
+import { IconPencil, IconTrash } from "@/components/dashboard/ui/icons";
+import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { RequestReversalActions } from "@/components/dashboard/leave/RequestReversalActions";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { hrmsService } from "@/services/hrms.service";
 import { compOffService } from "@/services/compOff.service";
 import { InputField, SelectField, TextAreaField } from "@/components/dashboard/ui/forms";
+import { ProjectSelectField } from "@/components/comp-off/ProjectSelectField";
+import { Badge } from "@/components/ui/badge";
+import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
+import { RequestStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
+import { WtLoadingOverlay } from "@/components/dashboard/ui/WtLoader";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
-import { ProjectSelectField } from "@/components/comp-off/ProjectSelectField";
-import { WeekendMultiDateField } from "@/components/comp-off/WeekendMultiDateField";
+import { showMissingFieldsToast } from "@/lib/toast";
+
+import { DatePicker } from "@/components/ui/date-picker";
+import { LeaveManagerSelector } from "@/components/dashboard/leave/LeaveManagerSelector";
+import { LeaveAdditionalRecipientsSelector } from "@/components/dashboard/leave/LeaveAdditionalRecipientsSelector";
 import { useAccountManagerEmails } from "@/hooks/useAccountManagerEmails";
 import { useManagerPortfolioEmails } from "@/hooks/comp-off/useManagerPortfolioEmails";
 import { requestRowEmail } from "@/utils/learning/onboardOptions";
 import { isAccountManagerEmployeeUser } from "@/utils/roles";
-import { fetchSelfProfile } from "@/utils/selfProfile";
 import type { CompOffProjectOption } from "@/utils/compOffProjects";
 import {
   loadCompOffProjectCatalog,
@@ -28,7 +57,6 @@ import type { CompOffGrant } from "@/types/compOff";
 import {
   COMP_OFF_EARN_LIST_TYPE,
   COMP_OFF_USAGE_LIST_TYPE,
-  availableUnitsFromGrants,
   calendarDaysInclusive,
   grantExpiryDate,
   grantRemainingUnits,
@@ -40,14 +68,16 @@ import {
   effectiveRequestRowStatus,
   inferStatusFromAlreadyActedError,
   isAlreadyActedOnRequestError,
-  isWeekendYmd,
   normalizeCompOffRequestType,
   normalizeRequestStatus,
   pickRowField,
   isPendingRequestStatus,
+  remainingCreditUnitsFromGrants,
   requestEarnManagerStatus,
   requestRowId,
   requestRowStatus,
+  sameDayCompOffEarnDatesInUsageRange,
+  sameDayCompOffUsageErrorMessage,
   sortGrantsFifo,
 } from "@/utils/compOff";
 import {
@@ -57,7 +87,17 @@ import {
   requestHrStatus,
   requestManagerStatus,
 } from "@/utils/userRequest";
-import { compareApiDates, formatApiDateDisplay, normalizeToApiDate } from "@/utils/apiDate";
+import {
+  isAssignedCompOffUsageManager,
+  pickManagerEmailList,
+} from "@/utils/leaveManagerDisplay";
+import {
+  compareApiDates,
+  formatApiDate,
+  formatApiDateDisplay,
+  normalizeToApiDate,
+  parseApiDate,
+} from "@/utils/apiDate";
 import { UserRequestRejectDialog } from "@/components/dashboard/leave/UserRequestRejectDialog";
 import {
   compOffEarnActionLabel,
@@ -68,16 +108,26 @@ import {
   compOffEmployeeDisplayName,
   resolveEmployeeNamesByEmail,
 } from "@/utils/compOff/resolveEmployeeDisplayNames";
+import { fireConfetti } from "@/lib/confetti";
+import { morphRequestIntoForm } from "@/lib/entryMorph";
+import { useListGlide } from "@/hooks/requests/useListGlide";
+import { useRequestSend } from "@/hooks/requests/useRequestSend";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { CompOffCoin } from "@/components/dashboard/leave/request-motion/CompOffCoin";
 
 function todayYmd(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatApiDate(new Date());
 }
 
 function defaultRequestRange(): { from: string; to: string } {
-  const to = new Date();
-  const from = new Date();
-  from.setFullYear(from.getFullYear() - 1);
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  // Match Leave Team Requests: wide window so assigned earn credits are not
+  // hidden when the worked date falls outside the current calendar month.
+  const today = new Date();
+  const to = new Date(today);
+  to.setFullYear(to.getFullYear() + 1);
+  const from = new Date(to);
+  from.setDate(from.getDate() - 730);
+  return { from: formatApiDate(from), to: formatApiDate(to) };
 }
 
 function requestTypeLabel(type: unknown): string {
@@ -115,20 +165,30 @@ export function CompOffPageClient({
 }: CompOffPageClientProps = {}) {
   const earnOnly = flowScope === "earn";
   const pathname = usePathname();
+  const router = useRouter();
   const { user } = useAuth();
-  const { toast, actionLoading, runAction } = useDashboardAction();
+  const { actionLoading, actionBusyLabel, runAction } = useDashboardAction();
   const {
     hasHrAccess,
-    hasManagerAccess,
+    hasManagerAccess: hasProjectManagerRole,
+    hasDmAccess,
+    hasAccountManagerAccess,
     requiresSelfOnboarding,
   } = useDashboardAccess();
+
+  // A comp-off usage request may be routed to any leave approver — Project,
+  // Delivery or Account Manager (the backend accepts all of them in the Primary
+  // Managers picker and validates against that same set). Gating this review
+  // surface on ROLE_MANAGER alone meant a DM or AM named as the approver was
+  // notified about a request they had no team tab to action it on.
+  const hasManagerAccess =
+    hasProjectManagerRole || hasDmAccess || hasAccountManagerAccess;
 
   const userEmail = String(user?.email ?? "").trim().toLowerCase();
   const submitsToHrForReview = isAccountManagerEmployeeUser(user?.roles ?? []);
   const { data: accountManagerEmails = new Set<string>() } = useAccountManagerEmails();
   const managerOnlyReview = hasManagerAccess && !hasHrAccess;
   const isHrOnly = hasHrAccess && !hasManagerAccess;
-  const canApplyCompOff = !hasHrAccess && !hasManagerAccess;
   const {
     teamEmails: managerTeamEmails,
     loading: managerPortfolioLoading,
@@ -142,13 +202,9 @@ export function CompOffPageClient({
       setMainTab(forcedTab);
       return;
     }
-    if (!canApplyCompOff && (hasHrAccess || hasManagerAccess)) {
-      setMainTab("team");
-      return;
-    }
     if (pathname.includes("/dashboard/comp-off/team")) setMainTab("team");
     else if (pathname.includes("/dashboard/comp-off")) setMainTab("my");
-  }, [forcedTab, pathname, canApplyCompOff, hasHrAccess, hasManagerAccess]);
+  }, [forcedTab, pathname]);
 
   const [balanceUnits, setBalanceUnits] = useState<number | null>(null);
   const [balanceAsOf, setBalanceAsOf] = useState(todayYmd());
@@ -158,9 +214,13 @@ export function CompOffPageClient({
   const [projectOptions, setProjectOptions] = useState<CompOffProjectOption[]>([]);
   const [projectCatalog, setProjectCatalog] = useState<CompOffProjectCatalog | null>(null);
   const [managerEmailResolving, setManagerEmailResolving] = useState(false);
+  const [redirectingToProjects, setRedirectingToProjects] = useState(false);
+
+  const [selectedManagerEmails, setSelectedManagerEmails] = useState<string[]>([]);
+  const [selectedAdditionalManagerEmails, setSelectedAdditionalManagerEmails] = useState<string[]>([]);
 
   const [earnForm, setEarnForm] = useState({
-    worked_dates: [] as string[],
+    worked_date: "",
     project_code: "",
     manager_comp_off_email: "",
     comments: "",
@@ -171,9 +231,14 @@ export function CompOffPageClient({
     comments: "",
   });
   const [editingRequestId, setEditingRequestId] = useState("");
+  const [compOffSubTab, setCompOffSubTab] = useState<"apply" | "view">("apply");
 
   const [myRequests, setMyRequests] = useState<Array<Record<string, unknown>>>([]);
   const [myRequestsFlowFilter, setMyRequestsFlowFilter] = useState<"ALL" | "EARN" | "USAGE">("ALL");
+  const [myRequestsFrom, setMyRequestsFrom] = useState(() => defaultRequestRange().from);
+  const [myRequestsTo, setMyRequestsTo] = useState(() => defaultRequestRange().to);
+  const myRequestsCacheRef = useRef<Map<string, Array<Record<string, unknown>>>>(new Map());
+  const teamRequestsCacheRef = useRef<Map<string, Array<Record<string, unknown>>>>(new Map());
   const [teamRequests, setTeamRequests] = useState<Array<Record<string, unknown>>>([]);
   const [teamEmployeeNames, setTeamEmployeeNames] = useState<Record<string, string>>({});
   const [teamRequestUpdatingId, setTeamRequestUpdatingId] = useState<string | null>(null);
@@ -208,7 +273,7 @@ export function CompOffPageClient({
   }, [usageForm.request_from_date, usageForm.request_to_date]);
 
   const computedBalance = useMemo(
-    () => availableUnitsFromGrants(grants, balanceAsOf),
+    () => remainingCreditUnitsFromGrants(grants, balanceAsOf),
     [grants, balanceAsOf]
   );
 
@@ -238,12 +303,13 @@ export function CompOffPageClient({
   }, [myRequests]);
 
   const displayBalance = useMemo(() => {
-    if (balanceUnits !== null && balanceUnits > 0) return balanceUnits;
-    const apiComputed = computedBalance;
-    if (apiComputed > 0) return apiComputed;
-    return derivedBalanceFromRequests;
-  }, [balanceUnits, computedBalance, derivedBalanceFromRequests]);
-  const usingDerivedBalance = displayBalance === derivedBalanceFromRequests && displayBalance > 0;
+    // Prefer authoritative API balance, including zero (do not fall through to derived).
+    if (balanceUnits !== null) return Math.max(0, balanceUnits);
+    if (computedBalance > 0 || grants.length > 0) return Math.max(0, computedBalance);
+    return Math.max(0, derivedBalanceFromRequests);
+  }, [balanceUnits, computedBalance, derivedBalanceFromRequests, grants.length]);
+  const usingDerivedBalance =
+    balanceUnits === null && computedBalance <= 0 && displayBalance === derivedBalanceFromRequests && displayBalance > 0;
   const canUseCompOff = displayBalance > 0;
   const nearestExpiryDate = useMemo(() => {
     const asOf = normalizeToApiDate(balanceAsOf) || balanceAsOf;
@@ -266,6 +332,17 @@ export function CompOffPageClient({
       return t === "COMP_OFF";
     });
   }, [myRequests, myRequestsFlowFilter]);
+  const viewPagination = useClientPagination(filteredMyRequests, {
+    resetKeys: [myRequestsFrom, myRequestsTo],
+  });
+  /** The earn request just sent, on its way from the form to History. */
+  const requestSend = useRequestSend(myRequests, compOffSubTab === "view");
+  const historyRef = useListGlide<HTMLTableSectionElement>(
+    `${actionLoading}:${viewPagination.pageItems.map(requestRowId).join()}`
+  );
+  const teamPaginated = useClientPagination(teamRequests, {
+    resetKeys: [teamFilters.from, teamFilters.to, teamFilters.flow],
+  });
 
   const selectedProject = useMemo(
     () => projectOptions.find((p) => p.code === earnForm.project_code.trim()),
@@ -275,9 +352,13 @@ export function CompOffPageClient({
   const earnProjectLabel = useCallback(
     (row: Record<string, unknown>) => {
       const code = String(pickRowField(row, "project_code", "projectCode") ?? "").trim();
-      if (!code) return "—";
-      const option = projectOptions.find((p) => p.code === code);
-      return option?.label ?? code;
+      const name = String(pickRowField(row, "project_name", "projectName") ?? "").trim();
+      if (name && name !== code) return name;
+      if (code) {
+        const option = projectOptions.find((p) => p.code.toLowerCase() === code.toLowerCase());
+        return option?.label ?? code;
+      }
+      return "—";
     },
     [projectOptions]
   );
@@ -294,7 +375,9 @@ export function CompOffPageClient({
       let units: number | null = null;
       if (balanceRes.status === "fulfilled") {
         const b = compOffService.parseBalanceResponse(balanceRes.value);
-        const parsed = Number(b?.available_units ?? b?.availableUnits);
+        // Match resolveAvailableUnits(): prefer usable (post-reservation) units so the
+        // displayed balance never shows credits the submit-time check would reject.
+        const parsed = Number(b?.usable_units ?? b?.usableUnits ?? b?.available_units ?? b?.availableUnits);
         units = Number.isFinite(parsed) ? parsed : null;
         const asOfDate = String(b?.as_of_date ?? b?.asOfDate ?? asOf).trim();
         if (asOfDate) setBalanceAsOf(asOfDate);
@@ -307,7 +390,7 @@ export function CompOffPageClient({
         setGrants([]);
       }
       if (units === null && grantList.length) {
-        units = availableUnitsFromGrants(grantList, asOf);
+        units = remainingCreditUnitsFromGrants(grantList, asOf);
       }
       setBalanceUnits(units);
     } finally {
@@ -317,10 +400,7 @@ export function CompOffPageClient({
 
   const loadProfileBalanceFallback = useCallback(async () => {
     try {
-      const profile = await fetchSelfProfile(user?.roles ?? []);
-      const empId = String(profile?.emp_id ?? profile?.empId ?? "").trim();
-      if (!empId) return;
-      const balRes = await hrmsService.getEmployeeLeaveBalances(empId);
+      const balRes = await hrmsService.getMyLeaveBalance();
       const units = Number(balRes.data?.comp_off_balance);
       if (Number.isFinite(units) && balanceUnits === null) {
         setBalanceUnits(units);
@@ -328,7 +408,7 @@ export function CompOffPageClient({
     } catch {
       /* optional fallback */
     }
-  }, [balanceUnits, user?.roles]);
+  }, [balanceUnits]);
 
   const loadAssignedProjects = useCallback(async () => {
     try {
@@ -374,16 +454,31 @@ export function CompOffPageClient({
     [projectOptions, projectCatalog]
   );
 
+  // Only ever navigates to the Projects screen (HR). There is deliberately no
+  // branch that appends a typed name to `projectOptions`: that used to let any
+  // employee invent a project from this form, producing an option with no
+  // allocation and an empty manager email, which then had nowhere to route the
+  // earn request (BUG_ID_336). The picker is limited to the projects the
+  // employee is actually allocated to.
+  const onAddEarnProject = useCallback(() => {
+    setRedirectingToProjects(true);
+    const params = new URLSearchParams({ tab: "project" });
+    router.push(`${DASHBOARD_ROUTES.allocation}?${params.toString()}`);
+  }, [router]);
+
   const loadMyRequests = useCallback(async () => {
     if (!userEmail) {
       setMyRequests([]);
       return;
     }
-    const future = new Date();
-    future.setFullYear(future.getFullYear() + 2);
-    const from = "2000-01-01";
-    const to = future.toISOString().slice(0, 10);
-    const earnRows = await compOffService.listEarnRequestRows({ fromDate: from, toDate: to });
+    const from = myRequestsFrom || defaultRequestRange().from;
+    const to = myRequestsTo || defaultRequestRange().to;
+    const cacheKey = `${from}:${to}:${earnOnly}`;
+    const earnRows = await compOffService.listEarnRequestRows({
+      fromDate: from,
+      toDate: to,
+      selfOnly: true,
+    });
     let usageRows: Array<Record<string, unknown>> = [];
     if (!earnOnly) {
       try {
@@ -425,6 +520,7 @@ export function CompOffPageClient({
       );
       return compareApiDates(db, da);
     });
+    myRequestsCacheRef.current.set(cacheKey, deduped);
     setMyRequests(deduped);
     const hasApprovedEarn = deduped.some((row) => {
       const t = normalizeCompOffRequestType(row.request_type ?? row.requestType);
@@ -438,7 +534,7 @@ export function CompOffPageClient({
     if (shouldRefreshBalance) {
       void loadBalanceAndGrants();
     }
-  }, [userEmail, loadBalanceAndGrants, earnOnly]);
+  }, [userEmail, loadBalanceAndGrants, earnOnly, myRequestsFrom, myRequestsTo]);
 
   const applyTeamRequests = useCallback(async (merged: Array<Record<string, unknown>>) => {
     setTeamDecisions((prev) => {
@@ -475,11 +571,8 @@ export function CompOffPageClient({
       reason?: string | null
     ) => {
       if (!requestId) throw new Error("Invalid request id.");
-      if (flow === "COMP_OFF_EARN" && isHrOnly) {
-        throw new Error("HR can view earn requests but cannot approve or reject them.");
-      }
-      if (flow === "COMP_OFF_EARN" && !hasManagerAccess) {
-        throw new Error("Only the project manager can approve or reject earn requests.");
+      if (flow === "COMP_OFF_EARN" && !hasManagerAccess && !hasHrAccess) {
+        throw new Error("Only the project manager, then HR, can approve or reject earn requests.");
       }
       setTeamRequestUpdatingId(requestId);
       try {
@@ -494,27 +587,46 @@ export function CompOffPageClient({
           }
         } catch (error) {
           if (isAlreadyActedOnRequestError(error)) {
-            patchTeamRequestStatus(requestId, status);
-            return;
-          }
-          const inferred = inferStatusFromAlreadyActedError(error);
-          if (inferred === "APPROVED" || inferred === "REJECTED") {
-            patchTeamRequestStatus(requestId, inferred);
-            return;
+            const inferred = inferStatusFromAlreadyActedError(error);
+            if (inferred === "APPROVED" || inferred === "REJECTED") {
+              patchTeamRequestStatus(requestId, inferred);
+            }
+            teamRequestsCacheRef.current.clear();
+            // Always surface the conflict — another manager may have already decided.
+            throw error;
           }
           throw error;
         }
         patchTeamRequestStatus(requestId, status);
+        // Drop stale team list so other managers / next refresh see REJECTED/APPROVED.
+        teamRequestsCacheRef.current.clear();
+        if (status === "APPROVED" && flow === "COMP_OFF") {
+          void loadBalanceAndGrants();
+        }
       } finally {
         setTeamRequestUpdatingId(null);
       }
     },
-    [hasManagerAccess, isHrOnly, patchTeamRequestStatus]
+    [hasManagerAccess, hasHrAccess, isHrOnly, patchTeamRequestStatus, loadBalanceAndGrants]
   );
 
-  const loadTeamRequests = useCallback(async (opts?: { raiseOnError?: boolean }) => {
+  const loadTeamRequests = useCallback(async (opts?: { raiseOnError?: boolean; force?: boolean }) => {
     const from = teamFilters.from.trim() || defaultRequestRange().from;
     const to = teamFilters.to.trim() || defaultRequestRange().to;
+    const cacheKey = `${from}:${to}:${earnOnly}:${teamFilters.flow}:${managerOnlyReview}`;
+    if (!opts?.force) {
+      const cached = teamRequestsCacheRef.current.get(cacheKey);
+      if (cached) {
+        setTeamRequests(applyTeamRequestDecisions(cached, teamDecisionsRef.current));
+        const emails = cached.map((row) => requestRowEmail(row)).filter(Boolean);
+        if (emails.length) {
+          resolveEmployeeNamesByEmail(emails).then((names) => setTeamEmployeeNames(names)).catch(() => {});
+        }
+        return;
+      }
+    } else {
+      teamRequestsCacheRef.current.delete(cacheKey);
+    }
 
     try {
     const teamFlow = earnOnly ? "EARN" : teamFilters.flow;
@@ -522,7 +634,12 @@ export function CompOffPageClient({
       const team = managerTeamEmails;
       const emailCsv = Array.from(team).filter(Boolean).join(",");
       const skipEarn = teamFlow === "USAGE";
-      const skipUsage = earnOnly || teamFlow === "EARN" || !emailCsv;
+      // `emailCsv` is only a hint for the legacy path-based fallback inside
+      // listRequests — GET /userRequest already returns the usage requests
+      // routed to this manager, whoever raised them. Skipping the call whenever
+      // the team list came back empty meant a manager with no allocation-derived
+      // team saw no usage requests at all, however many were assigned to them.
+      const skipUsage = earnOnly || teamFlow === "EARN";
       const [earnSettled, usageSettled] = await Promise.allSettled([
         skipEarn
           ? Promise.resolve([] as Array<Record<string, unknown>>)
@@ -556,14 +673,21 @@ export function CompOffPageClient({
       merged = merged.filter((row) => {
         const t = normalizeCompOffRequestType(row.request_type ?? row.requestType);
         if (t !== "COMP_OFF_EARN" && t !== "COMP_OFF") return false;
-        const routedManager = String(
-          pickRowField(row, "manager_comp_off_email", "managerCompOffEmail") ?? ""
-        )
-          .trim()
-          .toLowerCase();
+        // Earn inbox from managerOnly already scopes to assigned managers — keep those rows.
+        if (t === "COMP_OFF_EARN") return true;
+        // Assigned to me — as the routed comp-off approver, or through the
+        // Primary / Secondary Managers picker on the request form. The picker's
+        // selection is stored in primary_manager_emails, so matching only on
+        // manager_comp_off_email (which the API did not even return until now)
+        // meant the whole rule collapsed to "is the requester on my team".
+        // A usage request routed to a manager outside that team was dropped
+        // here, which is why they got the notification but never the request.
+        if (isAssignedCompOffUsageManager(row, userEmail)) return true;
         const emp = requestRowEmail(row);
-        if (routedManager && userEmail && routedManager === userEmail) return true;
-        return emp ? team.has(emp) : false;
+        if (emp && team.has(emp)) return true;
+        // Routed by the backend (project manager, reporting manager or default approver) without a picker selection:
+        // nothing on the row names this manager, but GET /userRequest only returns what is in their inbox, so keep it.
+        return Boolean(emp) && emp !== userEmail;
       });
       const seenMgr = new Set<string>();
       merged = merged.filter((row) => {
@@ -573,6 +697,7 @@ export function CompOffPageClient({
         return true;
       });
       await applyTeamRequests(merged);
+      teamRequestsCacheRef.current.set(cacheKey, applyTeamRequestDecisions(merged, teamDecisionsRef.current));
       return;
     }
 
@@ -632,6 +757,7 @@ export function CompOffPageClient({
       return true;
     });
     await applyTeamRequests(merged);
+    teamRequestsCacheRef.current.set(cacheKey, applyTeamRequestDecisions(merged, teamDecisionsRef.current));
     } catch (error) {
       setTeamEmployeeNames({});
       setTeamRequests([]);
@@ -648,6 +774,17 @@ export function CompOffPageClient({
   ]);
 
   function openRejectDialog(requestId: string, flow: "COMP_OFF_EARN" | "COMP_OFF") {
+    const row = teamRequests.find((item) => requestRowId(item) === requestId);
+    if (row) {
+      const finalStatus = requestFinalStatus(row);
+      const managerStatus =
+        flow === "COMP_OFF_EARN" ? requestEarnManagerStatus(row) : requestManagerStatus(row);
+      if (finalStatus !== "PENDING" || managerStatus !== "PENDING") {
+        // Request already decided — hide reject and refresh from server.
+        void loadTeamRequests({ force: true });
+        return;
+      }
+    }
     setRejectReason("");
     setPendingReject({ requestId, flow });
   }
@@ -657,17 +794,25 @@ export function CompOffPageClient({
     const reason = rejectReason.trim();
     if (!reason) throw new Error("Reason is required when rejecting a request.");
     await decideTeamRequest(pendingReject.requestId, pendingReject.flow, "REJECTED", reason);
+    giveFeedback("reject");
     setPendingReject(null);
     setRejectReason("");
-    await loadTeamRequests();
+    await loadTeamRequests({ force: true });
   }
 
+  const canReviewTeam = managerOnlyReview || hasHrAccess;
+  const showMyCompOff =
+    forcedTab === "my" || (!forcedTab && mainTab !== "team");
+  const showTeamReview =
+    forcedTab === "team" ||
+    (!forcedTab && canReviewTeam && mainTab === "team");
+
   useEffect(() => {
-    if (!canApplyCompOff) return;
+    if (!showMyCompOff) return;
     void loadBalanceAndGrants();
     void loadAssignedProjects();
     void loadMyRequests();
-  }, [canApplyCompOff, loadBalanceAndGrants, loadAssignedProjects, loadMyRequests]);
+  }, [showMyCompOff, loadBalanceAndGrants, loadAssignedProjects, loadMyRequests]);
 
   useEffect(() => {
     if (balanceUnits === null && grants.length === 0 && !grantsLoading) {
@@ -695,13 +840,15 @@ export function CompOffPageClient({
   ]);
 
   useEffect(() => {
-    if (!embedded || forcedTab !== "team" || teamReloadKey === undefined) return;
-    if (!hasManagerAccess && !hasHrAccess) return;
+    if (!embedded || teamReloadKey === undefined) return;
+    const onTeam = forcedTab === "team" || mainTab === "team";
+    if (!onTeam || (!hasManagerAccess && !hasHrAccess)) return;
     if (managerOnlyReview && managerPortfolioLoading) return;
     void loadTeamRequests().catch(() => undefined);
   }, [
     embedded,
     forcedTab,
+    mainTab,
     teamReloadKey,
     hasManagerAccess,
     hasHrAccess,
@@ -711,87 +858,161 @@ export function CompOffPageClient({
   ]);
 
   useEffect(() => {
-    if (mainTab !== "my" || !canApplyCompOff) return;
-    void loadMyRequests();
-    void loadBalanceAndGrants();
-  }, [mainTab, canApplyCompOff, loadMyRequests, loadBalanceAndGrants]);
-
-  useEffect(() => {
-    if (mainTab !== "my" || !canApplyCompOff) return;
-    const refreshEmployeeView = () => {
+    if (!showMyCompOff) return;
+    if (!myRequestsFrom || !myRequestsTo) return;
+    const id = window.setTimeout(() => {
       void loadMyRequests();
-      void loadBalanceAndGrants();
-    };
-    window.addEventListener("focus", refreshEmployeeView);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") refreshEmployeeView();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("focus", refreshEmployeeView);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [mainTab, canApplyCompOff, loadMyRequests, loadBalanceAndGrants]);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [showMyCompOff, myRequestsFrom, myRequestsTo, loadMyRequests]);
 
   async function submitEarn() {
-    const workedDates = earnForm.worked_dates.map((d) => normalizeToApiDate(d.trim())).filter(Boolean);
+    const workedDate = normalizeToApiDate(earnForm.worked_date.trim());
     const projectCode = earnForm.project_code.trim();
-    let managerEmail = earnForm.manager_comp_off_email.trim().toLowerCase();
-    if (!managerEmail && selectedProject?.managerEmail) {
-      managerEmail = selectedProject.managerEmail;
-    }
-    if (!managerEmail && projectCatalog) {
-      managerEmail = await resolveCompOffManagerEmail(projectCode, projectCatalog);
-    }
     const comments = earnForm.comments.trim();
-    if (!projectCode) throw new Error("Project is required.");
-    if (!workedDates.length) throw new Error("At least one weekend worked date is required.");
-    for (const workedDate of workedDates) {
-      if (!isWeekendYmd(workedDate)) {
-        throw new Error("Worked dates must be weekends (Saturday or Sunday).");
-      }
+
+    const missingFields: string[] = [];
+    if (!projectCode) missingFields.push("Project");
+    if (!workedDate) missingFields.push("Worked Date");
+    else if (compareApiDates(workedDate, todayYmd()) > 0) missingFields.push("Valid Worked Date (cannot be in the future)");
+    if (!selectedManagerEmails.length) missingFields.push("At least one Primary Manager");
+    if (!selectedAdditionalManagerEmails.length) missingFields.push("At least one Secondary Manager");
+    if (!comments) missingFields.push("Comments");
+    else if (comments.length > 2000) missingFields.push("Comments (2000 characters or less)");
+
+    if (missingFields.length > 0) {
+      showMissingFieldsToast(missingFields, "submitting");
+      throw new Error("Validation failed");
     }
-    if (!comments) throw new Error("Comments are required.");
-    if (comments.length > 2000) throw new Error("Comments must be 2000 characters or less.");
-    if (editingRequestId) {
-      throw new Error("Editing earn requests is not supported. Revoke and submit a new earn request.");
+
+    const editingId = Number(editingRequestId);
+    const isEditing = Number.isFinite(editingId) && editingId > 0;
+    if (isEditing) {
+      // Earn has no update API — revoke the pending row, then create with the new details.
+      await compOffService.cancelEarnRequest(editingId);
     }
-    for (const workedDate of workedDates) {
-      await compOffService.createEarnRequest({
-        worked_date: workedDate,
-        workedDate,
-        project_code: projectCode,
-        projectCode,
-        work_description: comments,
-        workDescription: comments,
-      });
-    }
-    setEarnForm({ worked_dates: [], project_code: "", manager_comp_off_email: "", comments: "" });
+
+    await compOffService.createEarnRequest({
+      worked_date: workedDate,
+      workedDate,
+      project_code: projectCode,
+      projectCode,
+      work_description: comments,
+      workDescription: comments,
+      manager_emails: selectedManagerEmails,
+      managerEmails: selectedManagerEmails,
+      secondary_manager_emails: selectedAdditionalManagerEmails,
+      secondaryManagerEmails: selectedAdditionalManagerEmails,
+    });
+    myRequestsCacheRef.current.clear();
+    setEarnForm({ worked_date: "", project_code: "", manager_comp_off_email: "", comments: "" });
+    setSelectedManagerEmails([]);
+    setSelectedAdditionalManagerEmails([]);
     setEditingRequestId("");
-    await Promise.all([loadMyRequests(), loadBalanceAndGrants()]);
+    // An edited earn request is withdrawn and sent again, so it arrives as a new one.
+    requestSend.sent();
+    void loadMyRequests().catch(() => undefined);
+    void loadBalanceAndGrants();
+  }
+
+  function startEditEarnRequest(row: Record<string, unknown>) {
+    if (!isPendingRequestStatus(requestRowStatus(row))) {
+      return;
+    }
+    const requestId = requestRowId(row);
+    if (!requestId) return;
+    const workedDate = normalizeToApiDate(
+      String(
+        pickRowField(row, "worked_date", "workedDate", "request_from_date", "requestFromDate") ?? ""
+      )
+    );
+    const projectCode = String(pickRowField(row, "project_code", "projectCode") ?? "").trim();
+    const comments = String(
+      pickRowField(row, "work_description", "workDescription", "comments", "comment") ?? ""
+    ).trim();
+    const primary = pickManagerEmailList(row, "primary");
+    const secondary = pickManagerEmailList(row, "secondary");
+    void morphRequestIntoForm(requestId, () => {
+      setEditingRequestId(requestId);
+      setEarnForm({
+        worked_date: workedDate || "",
+        project_code: projectCode,
+        manager_comp_off_email: primary[0] ?? "",
+        comments,
+      });
+      setSelectedManagerEmails(primary);
+      setSelectedAdditionalManagerEmails(secondary);
+      setCompOffSubTab("apply");
+    });
+  }
+
+  function clearEarnEdit() {
+    setEditingRequestId("");
+    setEarnForm({ worked_date: "", project_code: "", manager_comp_off_email: "", comments: "" });
+    setSelectedManagerEmails([]);
+    setSelectedAdditionalManagerEmails([]);
+  }
+
+  async function revokeEarnRequest(requestId: string) {
+    const idNum = Number(requestId);
+    if (!Number.isFinite(idNum) || idNum <= 0) {
+      throw new Error("Could not resolve request id for revoke.");
+    }
+    try {
+      await compOffService.cancelEarnRequest(idNum);
+    } catch (error) {
+      myRequestsCacheRef.current.clear();
+      await loadMyRequests();
+      throw error;
+    }
+    myRequestsCacheRef.current.clear();
+    if (editingRequestId === requestId) {
+      clearEarnEdit();
+    }
+    await loadMyRequests();
   }
 
   async function submitUsage() {
     if (!canUseCompOff) {
       throw new Error(
-        "You have no comp-off balance. Submit an earn request and get manager approval first."
+        "No approved comp-off credits available. Submit an earn request and get it approved before applying for usage."
       );
     }
-    const fromDate = usageForm.request_from_date.trim();
-    const toDate = usageForm.request_to_date.trim();
+    const fromDate = normalizeToApiDate(usageForm.request_from_date.trim());
+    const toDate = normalizeToApiDate(usageForm.request_to_date.trim());
     const comments = usageForm.comments.trim();
-    if (!fromDate || !toDate) throw new Error("From date and to date are required.");
-    if (Date.parse(toDate) < Date.parse(fromDate)) {
-      throw new Error("To date cannot be earlier than from date.");
+
+    const missingFields: string[] = [];
+    if (!fromDate || !toDate) missingFields.push("From Date", "To Date");
+    else if (!parseApiDate(fromDate) || !parseApiDate(toDate)) missingFields.push("Valid From Date", "Valid To Date");
+    else if (compareApiDates(fromDate, toDate) > 0) missingFields.push("Valid date range (Start Date cannot be after End Date)");
+    if (calendarDaysInclusive(fromDate, toDate) < 1) missingFields.push("At least one calendar day");
+    if (comments.length > REQUEST_REASON_MAX_LENGTH) missingFields.push(REASON_COPY.validation(REQUEST_REASON_MAX_LENGTH));
+
+    if (missingFields.length > 0) {
+      showMissingFieldsToast(missingFields, "submitting");
+      throw new Error("Validation failed");
     }
+
     const days = calendarDaysInclusive(fromDate, toDate);
-    if (days < 1) throw new Error("Select at least one calendar day.");
-    if (displayBalance < days) {
+    const sameDayEarnDates = sameDayCompOffEarnDatesInUsageRange(grants, fromDate, toDate);
+    const available = await compOffService.resolveAvailableUnits(fromDate);
+    if (
+      (!Number.isFinite(available) || available < days) &&
+      sameDayEarnDates.length > 0
+    ) {
+      throw new Error(sameDayCompOffUsageErrorMessage(sameDayEarnDates));
+    }
+    if (!Number.isFinite(available) || available <= 0) {
       throw new Error(
-        `Insufficient comp-off balance. Available: ${displayBalance}, requested: ${days} day(s).`
+        "No approved comp-off credits available. Submit an earn request and get it approved before applying for usage."
       );
     }
-    if (comments.length > 200) throw new Error("Comments must be 200 characters or less.");
+    if (available < days) {
+      throw new Error(
+        `Insufficient comp-off balance. Available: ${available}, requested: ${days} day(s).`
+      );
+    }
     const payload = {
       request_type: "COMP_OFF",
       request_from_date: fromDate,
@@ -815,588 +1036,611 @@ export function CompOffPageClient({
     await loadMyRequests();
   }
 
-  const canReviewTeam = managerOnlyReview || hasHrAccess;
-  const showMyCompOff =
-    !earnOnly || forcedTab !== "team"
-      ? forcedTab === "my" || (!forcedTab && canApplyCompOff && mainTab !== "team")
-      : false;
-  const showTeamReview =
-    forcedTab === "team" ||
-    (earnOnly && embedded && canReviewTeam) ||
-    (!earnOnly && !forcedTab && canReviewTeam && (!canApplyCompOff || mainTab === "team"));
-
   const pageBody = (
-    <section className="space-y-4">
-      {!embedded ? <h2 className="text-xl font-semibold text-wt-text">Comp-off</h2> : null}
+    <section>
+      {!forcedTab && canReviewTeam ? (
+        <div className="flex items-center justify-between border-b border-wt-border/80 px-5 pb-4 pt-6">
+          <Tabs value={mainTab} onValueChange={(value) => setMainTab(value as "my" | "team")} className="gap-0">
+            <TabsList aria-label="Comp-off views" variant="default">
+              <TabsTrigger value="my">My Comp-off</TabsTrigger>
+              <TabsTrigger value="team">Team Review</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+      ) : null}
+      {showMyCompOff ? (
+        <div className={`${!embedded ? "pt-6" : ""} space-y-4 px-5 pb-5`}>
+          {!embedded ? <h2 className="text-xl font-semibold tracking-tight text-wt-text">Comp-off</h2> : null}
+          <Tabs value={compOffSubTab} onValueChange={(v) => setCompOffSubTab(v as "apply" | "view")} orientation="horizontal">
+            <TabsList variant="line" className="w-full justify-start border-b border-wt-border/80">
+              <TabsTrigger value="apply">Apply for Compensation Off</TabsTrigger>
+              <TabsTrigger value="view" data-request-target data-waiting={requestSend.waiting || undefined}>History</TabsTrigger>
+            </TabsList>
 
-      {!embedded && canApplyCompOff && canReviewTeam ? (
-              <div className="flex flex-wrap gap-2 border-b border-wt-border pb-3">
-                <button
-                  type="button"
-                  onClick={() => setMainTab("my")}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    mainTab === "my"
-                      ? "bg-wt-surface-3 text-wt-text"
-                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                  }`}
-                >
-                  My comp-off
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMainTab("team")}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    mainTab === "team"
-                      ? "bg-wt-surface-3 text-wt-text"
-                      : "text-wt-text-muted hover:bg-wt-surface-2"
-                  }`}
-                >
-                  Team review
-                </button>
-              </div>
-            ) : null}
-
-            {showMyCompOff ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-sm">Comp-off balance</h3>
-                        {earnOnly && canApplyCompOff ? (
-                          <p className="text-xs text-wt-text-muted mt-1">
-                            To use balance, submit a <strong>Comp off</strong> request under{" "}
-                            <strong>Leave requests</strong>.
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-2xl font-semibold text-wt-text">{displayBalance}</p>
-                        <p className="text-xs text-wt-text-muted">unit{displayBalance === 1 ? "" : "s"}</p>
-                      </div>
+            <TabsContent value="apply" className="pt-6">
+              <div className="space-y-4" data-request-form>
+                {/* Balance Card */}
+                <div className="bg-muted/40 rounded-xl p-6 shadow-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm text-muted-foreground flex items-center gap-1.5"><Clock className="size-3.5" />Comp Off Balance</p>
+                      <p className="text-3xl font-bold text-foreground mt-1">
+                        <AnimatedNumber value={displayBalance} decimals={Number.isInteger(displayBalance) ? 0 : 1} />{" "}
+                        <span className="text-lg font-normal text-muted-foreground">
+                          unit{displayBalance === 1 ? "" : "s"}
+                        </span>
+                      </p>
                     </div>
-                  </div>
-                  <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-sm">Next Expiry</h3>
-                        <p className="text-xs text-wt-text-muted mt-1">Nearest credit expiry date</p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-2xl font-semibold text-wt-text">
-                          {nearestExpiryDate ? formatApiDateDisplay(nearestExpiryDate) : "—"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className={`grid gap-4 ${earnOnly ? "lg:grid-cols-1" : "lg:grid-cols-2"}`}>
-                  <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-3">
-                    <div>
-                      <h3 className="font-semibold">Earn Credit</h3>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <ProjectSelectField
-                        label="Project"
-                        required
-                        value={earnForm.project_code}
-                        options={projectOptions}
-                        onChange={onEarnProjectChange}
-                      />
-                      <WeekendMultiDateField
-                        label="Worked date"
-                        required
-                        value={earnForm.worked_dates}
-                        onChange={(dates) => setEarnForm((p) => ({ ...p, worked_dates: dates }))}
-                        maxDates={2}
-                      />
-                    </div>
-                    <TextAreaField
-                      label="Comments"
-                      required
-                      value={earnForm.comments}
-                      onChange={(v) => setEarnForm((p) => ({ ...p, comments: v }))}
-                    />
-                    <button
-                      type="button"
-                      className="btn-primary px-3 py-2"
-                      disabled={
-                        actionLoading ||
-                        !earnForm.project_code.trim() ||
-                        !earnForm.worked_dates.length ||
-                        !earnForm.comments.trim() ||
-                        managerEmailResolving
-                      }
-                      onClick={() =>
-                        runAction(compOffEarnActionLabel(editingRequestId ? "update" : "submit"), submitEarn)
-                      }
-                    >
-                      {editingRequestId ? "Save earn request" : "Submit earn request"}
-                    </button>
-                  </div>
-
-                  {!earnOnly ? (
-                  <div
-                    className={`rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-3 ${
-                      !canUseCompOff ? "opacity-75" : ""
-                    }`}
-                  >
-                    <div>
-                      <h3 className="font-semibold">Use Comp-Off</h3>
-                      <p className="text-xs text-wt-text-muted mt-1">
-                        To use comp-off balance, submit a request from{" "}
-                        <strong>My leave requests</strong>.
+                    <div className="text-right shrink-0">
+                      <p className="text-xs text-muted-foreground">Next expiry</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">
+                        {nearestExpiryDate ? formatApiDateDisplay(nearestExpiryDate) : "\u2014"}
                       </p>
                     </div>
                   </div>
-                  ) : null}
                 </div>
 
-                <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold">{earnOnly ? "My earn requests" : "My requests"}</h3>
-                    <div className="flex items-end gap-2">
-                      {!earnOnly ? (
-                      <SelectField
-                        label="Flow"
-                        value={myRequestsFlowFilter}
-                        options={["ALL", "EARN", "USAGE"]}
-                        onChange={(v) =>
-                          setMyRequestsFlowFilter(v as "ALL" | "EARN" | "USAGE")
-                        }
-                      />
-                      ) : null}
-                      <button
-                        type="button"
-                        className="btn-primary px-3 py-2 text-sm"
-                        disabled={actionLoading}
-                        onClick={() => runAction("Refresh my comp-off requests", loadMyRequests)}
-                      >
-                        Refresh
-                      </button>
-                    </div>
-                  </div>
-                  {filteredMyRequests.length ? (
-                    <div className="wt-scroll-both max-h-[min(50vh,400px)] rounded-xl border border-wt-border">
-                      <table className="wt-scrollable-table text-sm">
-                        <thead className="wt-table-sticky-head text-wt-text-muted">
-                          <tr>
-                            {earnOnly ? (
-                              <>
-                                <th className="text-left px-3 py-2 font-medium">Project</th>
-                                <th className="text-left px-3 py-2 font-medium">Worked date</th>
-                              </>
-                            ) : (
-                              <>
-                                <th className="text-left px-3 py-2 font-medium">Type</th>
-                                <th className="text-left px-3 py-2 font-medium">From</th>
-                                <th className="text-left px-3 py-2 font-medium">To</th>
-                              </>
-                            )}
-                            <th className="text-left px-3 py-2 font-medium">Status</th>
-                            <th className="text-left px-3 py-2 font-medium">Manager status</th>
-                            {!earnOnly ? (
-                              <>
-                                <th className="text-left px-3 py-2 font-medium">Manager reason</th>
-                                <th className="text-left px-3 py-2 font-medium">HR status</th>
-                              </>
-                            ) : null}
-                            <th className="text-left px-3 py-2 font-medium">Comments</th>
-                            <th className="text-right px-3 py-2 font-medium">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredMyRequests.map((row, idx) => {
-                            const id = requestRowId(row);
-                            const status = requestRowStatus(row);
-                            const isPending = isPendingRequestStatus(status);
-                            const flow = normalizeCompOffRequestType(
-                              row.request_type ?? row.requestType
-                            );
-                            const canEdit = isPending && Boolean(id) && flow === "COMP_OFF";
-                            const mgrStatus =
-                              flow === "COMP_OFF_EARN"
-                                ? requestEarnManagerStatus(row)
-                                : requestManagerStatus(row);
-                            const mgrReason = earnOnly
-                              ? "—"
-                              : formatStageRejectionReason(
-                                  mgrStatus,
-                                  pickRowField(row, "manager_reason", "managerReason")
-                                );
-                            const hrSt =
-                              !earnOnly && flow === "COMP_OFF" ? requestHrStatus(row) : "—";
-                            return (
-                              <tr key={`${id || idx}`} className="border-t border-wt-border">
-                                {earnOnly ? (
-                                  <>
-                                    <td className="px-3 py-2 whitespace-nowrap">{earnProjectLabel(row)}</td>
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                      {String(
-                                        pickRowField(
-                                          row,
-                                          "worked_date",
-                                          "workedDate",
-                                          "request_from_date",
-                                          "requestFromDate"
-                                        ) ?? "—"
-                                      )}
-                                    </td>
-                                  </>
-                                ) : (
-                                  <>
-                                    <td className="px-3 py-2 whitespace-nowrap">{requestTypeLabel(flow)}</td>
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                      {String(
-                                        pickRowField(row, "request_from_date", "requestFromDate") ?? "—"
-                                      )}
-                                    </td>
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                      {String(
-                                        pickRowField(row, "request_to_date", "requestToDate") ?? "—"
-                                      )}
-                                    </td>
-                                  </>
-                                )}
-                                <td className="px-3 py-2 whitespace-nowrap">{status}</td>
-                                <td className="px-3 py-2 whitespace-nowrap">{mgrStatus}</td>
-                                {!earnOnly ? (
-                                  <>
-                                    <td
-                                      className="px-3 py-2 max-w-[140px] truncate"
-                                      title={mgrReason !== "—" ? mgrReason : undefined}
-                                    >
-                                      {mgrReason}
-                                    </td>
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                      {flow === "COMP_OFF" ? hrSt : "—"}
-                                    </td>
-                                  </>
-                                ) : null}
-                                <td className="px-3 py-2 max-w-[200px] truncate">
-                                  {String(
-                                    pickRowField(
-                                      row,
-                                      "comments",
-                                      "comment",
-                                      "description",
-                                      "remarks",
-                                      "work_description",
-                                      "workDescription"
-                                    ) ?? "—"
-                                  )}
-                                </td>
-                                <td className="px-3 py-2 text-right">
-                                  {isPending && id ? (
-                                    <div className="inline-flex gap-1">
-                                      {canEdit ? (
-                                        <button
-                                          type="button"
-                                          className="btn-action px-2 py-1 text-xs"
-                                          disabled={actionLoading}
-                                          onClick={() => {
-                                            setUsageForm({
-                                              request_from_date: String(
-                                                pickRowField(row, "request_from_date", "requestFromDate") ?? ""
-                                              ),
-                                              request_to_date: String(
-                                                pickRowField(row, "request_to_date", "requestToDate") ?? ""
-                                              ),
-                                              comments: String(
-                                                pickRowField(
-                                                  row,
-                                                  "comments",
-                                                  "comment",
-                                                  "description",
-                                                  "remarks"
-                                                ) ?? ""
-                                              ),
-                                            });
-                                            setEditingRequestId(id);
-                                          }}
-                                        >
-                                          Edit
-                                        </button>
-                                      ) : null}
-                                      <button
-                                        type="button"
-                                        className="rounded-lg px-2 py-1 text-xs border border-rose-600/30 text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        disabled={actionLoading}
-                                        onClick={() =>
-                                          runAction(
-                                            flow === "COMP_OFF_EARN"
-                                              ? compOffEarnActionLabel("revoke")
-                                              : compOffUsageActionLabel("revoke"),
-                                            async () => {
-                                              await compOffService.deleteRequest(Number(id));
-                                              if (editingRequestId === id) setEditingRequestId("");
-                                              await loadMyRequests();
-                                            }
-                                          )
-                                        }
-                                      >
-                                        Revoke
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <span className="text-wt-text-muted">—</span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-wt-text-muted">No comp-off requests yet.</p>
-                  )}
-                </div>
-              </div>
-            ) : showTeamReview ? (
-              <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
-                <div className="flex flex-wrap items-end gap-3">
-                  {!useParentTeamDates ? (
-                    <>
-                      <InputField
-                        label="From"
-                        type="date"
-                        value={teamFilters.from}
-                        onChange={(v) => setTeamFilters((p) => ({ ...p, from: v }))}
-                      />
-                      <InputField
-                        label="To"
-                        type="date"
-                        value={teamFilters.to}
-                        onChange={(v) => setTeamFilters((p) => ({ ...p, to: v }))}
-                      />
-                    </>
-                  ) : null}
-                  {(managerOnlyReview || hasHrAccess) && !earnOnly ? (
-                    <SelectField
-                      label="Flow"
-                      value={teamFilters.flow}
-                      options={[
-                        { value: "ALL", label: "All" },
-                        { value: "EARN", label: "Earn Credit" },
-                        { value: "USAGE", label: "Usage" },
-                      ]}
-                      onChange={(v) =>
-                        setTeamFilters((p) => ({
-                          ...p,
-                          flow: v as "ALL" | "EARN" | "USAGE",
-                        }))
+                {/* Earn Credit form */}
+                <div className="bg-muted/40 rounded-xl p-6 space-y-4 shadow-sm">
+                  <h3 className="font-semibold tracking-tight text-foreground">
+                    {editingRequestId ? "Edit Earn Credit" : "Earn Credit"}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ProjectSelectField
+                      label="Project"
+                      required
+                      value={earnForm.project_code}
+                      options={projectOptions}
+                      onChange={onEarnProjectChange}
+                      // Employees pick only from the projects they are actually
+                      // allocated to. Passing no handler removes the "Add …"
+                      // row entirely; it previously let anyone invent a project
+                      // by typing a name, which created a client-side option
+                      // with an empty manager email and no allocation behind it
+                      // (BUG_ID_336). HR keeps a shortcut that navigates to the
+                      // Projects screen — it never invents a project here.
+                      onAddProject={hasHrAccess ? onAddEarnProject : undefined}
+                      addProjectLabel={
+                        hasHrAccess
+                          ? (name) => `Go to Projects to create "${name}"`
+                          : undefined
+                      }
+                      selectOnAdd={false}
+                      disabled={actionLoading || redirectingToProjects}
+                      placeholder={
+                        hasHrAccess
+                          ? "Search projects or create new"
+                          : "Search your allocated projects"
                       }
                     />
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn-primary px-3 py-2 h-10"
-                    disabled={actionLoading}
-                    onClick={() =>
-                      runAction(compOffTeamReviewActionLabel("COMP_OFF", "fetch"), () =>
-                        loadTeamRequests({ raiseOnError: true })
-                      )
-                    }
-                  >
-                    Fetch requests
-                  </button>
+                    <DatePicker
+                      label="Worked date"
+                      required
+                      value={earnForm.worked_date}
+                      onChange={(v) => setEarnForm((p) => ({ ...p, worked_date: v }))}
+                      max={todayYmd()}
+                    />
+                  </div>
+                    <CompOffCoin worked={parseApiDate(earnForm.worked_date)} ready={Boolean(earnForm.project_code.trim() && parseApiDate(earnForm.worked_date))} />
+                  </div>
+
+                {/* Managers + Comments */}
+                <div className="bg-muted/40 rounded-xl p-6 space-y-4 shadow-sm">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <LeaveManagerSelector
+                        label="Primary Managers"
+                        required
+                        selectedEmails={selectedManagerEmails}
+                        onChange={(emails) => {
+                          setSelectedManagerEmails(emails);
+                          const primarySet = new Set(emails.map((e) => e.trim().toLowerCase()));
+                          setSelectedAdditionalManagerEmails((prev) =>
+                            prev.filter((e) => !primarySet.has(e.trim().toLowerCase()))
+                          );
+                        }}
+                        disabled={actionLoading}
+                      />
+                      {!selectedManagerEmails.length ? (
+                        <p className="text-xs text-destructive">Select at least one manager.</p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <LeaveAdditionalRecipientsSelector
+                        selectedEmails={selectedAdditionalManagerEmails}
+                        onChange={setSelectedAdditionalManagerEmails}
+                        excludedEmails={selectedManagerEmails}
+                        disabled={actionLoading}
+                      />
+                      {!selectedAdditionalManagerEmails.length ? (
+                        <p className="text-xs text-destructive">Select at least one secondary manager.</p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <TextAreaField
+                    label="Comments / Work Description"
+                    required
+                    value={earnForm.comments}
+                    onChange={(v) => setEarnForm((p) => ({ ...p, comments: v }))}
+                  />
+                  <RequiredHint />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="brand"
+                      type="button"
+                      className="px-3 py-2"
+                      disabled={
+                        actionLoading ||
+                        !earnForm.project_code.trim() ||
+                        !earnForm.worked_date.trim() ||
+                        !selectedManagerEmails.length ||
+                        !selectedAdditionalManagerEmails.length ||
+                        !earnForm.comments.trim()
+                      }
+                      data-request-send
+                      onClick={() => {
+                        requestSend.prepare();
+                        void runAction(
+                          compOffEarnActionLabel(editingRequestId ? "update" : "submit"),
+                          submitEarn
+                        );
+                      }}
+                    >
+                      {actionLoading
+                        ? editingRequestId
+                          ? "Saving…"
+                          : "Submitting…"
+                        : editingRequestId
+                          ? "Save Earn Request"
+                          : "Submit Earn Request"}
+                    </Button>
+                    {editingRequestId ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="px-3 py-2"
+                        disabled={actionLoading}
+                        onClick={clearEarnEdit}
+                      >
+                        Cancel edit
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
 
-                {teamRequests.length ? (
-                  <div className="wt-scroll-both max-h-[min(70vh,520px)] rounded-xl border border-wt-border">
-                    <table className="wt-scrollable-table text-sm">
-                      <thead className="wt-table-sticky-head text-wt-text-muted">
-                        <tr>
-                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Employee</th>
-                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Type</th>
-                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">From</th>
-                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">To</th>
-                          <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Description</th>
-                          {isHrOnly ? (
-                            <>
-                              <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Status</th>
-                              <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager status</th>
-                              <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager reason</th>
-                            </>
-                          ) : (
-                            <>
-                              <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager status</th>
-                              {!managerOnlyReview ? (
-                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">Manager reason</th>
-                              ) : null}
-                              {hasHrAccess ? (
-                                <th className="text-left px-3 py-2 font-medium whitespace-nowrap">HR status</th>
-                              ) : null}
-                              <th className="text-right px-3 py-2 font-medium whitespace-nowrap">Actions</th>
-                            </>
-                          )}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {teamRequests.map((row, idx) => {
-                          const id = requestRowId(row);
-                          const flow = normalizeCompOffRequestType(
-                            row.request_type ?? row.requestType
-                          );
-                          const finalStatus = requestFinalStatus(row);
-                          const managerStatus =
-                            flow === "COMP_OFF_EARN"
-                              ? requestEarnManagerStatus(row)
-                              : requestManagerStatus(row);
-                          const managerReason = formatStageRejectionReason(
-                            managerStatus,
-                            pickRowField(row, "manager_reason", "managerReason")
-                          );
-                          const hrStatus = requestHrStatus(row);
-                          const rowEmail = requestRowEmail(row);
-                          const isAm = rowEmail ? accountManagerEmails.has(rowEmail) : false;
-                          const routedManager = String(
-                            pickRowField(row, "manager_comp_off_email", "managerCompOffEmail") ?? ""
-                          )
-                            .trim()
-                            .toLowerCase();
-                          const managerRoutedOk =
-                            hasManagerAccess &&
-                            ((userEmail && routedManager === userEmail) ||
-                              (rowEmail ? managerTeamEmails.has(rowEmail) : false));
-                          const isRowUpdating = teamRequestUpdatingId === id;
-                          const canManagerActEarn =
-                            flow === "COMP_OFF_EARN" &&
-                            hasManagerAccess &&
-                            !isHrOnly &&
-                            managerStatus === "PENDING" &&
-                            managerRoutedOk;
-                          const canManagerActUsage =
-                            flow === "COMP_OFF" &&
-                            hasManagerAccess &&
-                            managerStatus === "PENDING" &&
-                            managerRoutedOk;
-                          const canHrActUsage =
-                            hasHrAccess &&
-                            flow === "COMP_OFF" &&
-                            canHrActOnCompOff(row, { hasHrAccess });
-                          const canReview =
-                            !isRowUpdating &&
-                            (canManagerActEarn || canManagerActUsage || canHrActUsage);
-                          const tone = (s: string) =>
-                            s === "APPROVED"
-                              ? "text-emerald-700"
-                              : s === "REJECTED"
-                                ? "text-rose-700"
-                                : "text-wt-text";
-                          return (
-                            <tr key={`${id || idx}`} className="border-t border-wt-border">
-                              <td className="px-3 py-2 whitespace-nowrap">
-                                {compOffEmployeeDisplayName(row, teamEmployeeNames)}
-                                {isAm ? (
-                                  <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
-                                    AM
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="px-3 py-2 whitespace-nowrap">{requestTypeLabel(flow)}</td>
-                              <td className="px-3 py-2 whitespace-nowrap">
-                                {String(
-                                  pickRowField(row, "request_from_date", "requestFromDate") ?? "—"
-                                )}
-                              </td>
-                              <td className="px-3 py-2 whitespace-nowrap">
-                                {String(
-                                  pickRowField(row, "request_to_date", "requestToDate") ?? "—"
-                                )}
-                              </td>
-                              <td
-                                className="px-3 py-2 max-w-[200px] truncate"
-                                title={String(
-                                  pickRowField(row, "comments", "comment", "description", "remarks") ?? ""
-                                )}
-                              >
-                                {String(
-                                  pickRowField(row, "comments", "comment", "description", "remarks") ?? "—"
-                                )}
-                              </td>
-                              {isHrOnly ? (
-                                <>
-                                  <td className={`px-3 py-2 whitespace-nowrap font-medium ${tone(finalStatus)}`}>
-                                    {finalStatus}
-                                  </td>
-                                  <td className={`px-3 py-2 whitespace-nowrap font-medium ${tone(managerStatus)}`}>
-                                    {managerStatus}
-                                  </td>
-                                  <td
-                                    className="px-3 py-2 max-w-[180px] truncate"
-                                    title={managerReason !== "—" ? managerReason : undefined}
-                                  >
-                                    {managerReason}
-                                  </td>
-                                </>
-                              ) : (
-                                <>
-                                  <td className={`px-3 py-2 whitespace-nowrap font-medium ${tone(managerStatus)}`}>
-                                    {managerStatus}
-                                  </td>
-                                  {!managerOnlyReview ? (
-                                    <td
-                                      className="px-3 py-2 max-w-[180px] truncate"
-                                      title={managerReason !== "—" ? managerReason : undefined}
-                                    >
-                                      {managerReason}
-                                    </td>
-                                  ) : null}
-                                  {hasHrAccess ? (
-                                    <td className={`px-3 py-2 whitespace-nowrap font-medium ${tone(hrStatus)}`}>
-                                      {flow === "COMP_OFF" ? hrStatus : "—"}
-                                    </td>
-                                  ) : null}
-                                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                                    {canReview && flow ? (
-                                      <div className="inline-flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          className="rounded-lg px-2.5 py-1.5 text-xs border border-emerald-600/25 text-emerald-800 bg-emerald-50/40 hover:bg-emerald-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                                          disabled={!id || isRowUpdating}
-                                          onClick={() =>
-                                            runAction(
-                                              compOffTeamReviewActionLabel(flow, "approve"),
-                                              async () => {
-                                                await decideTeamRequest(id, flow, "APPROVED");
-                                                await loadTeamRequests();
-                                              }
-                                            )
-                                          }
-                                        >
-                                          {isRowUpdating ? "…" : "Approve"}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="rounded-lg px-2.5 py-1.5 text-xs border border-rose-600/25 text-rose-800 bg-rose-50/40 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                                          disabled={!id || isRowUpdating}
-                                          onClick={() => openRejectDialog(id, flow)}
-                                        >
-                                          Reject
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <span className="text-wt-text-muted">—</span>
-                                    )}
-                                  </td>
-                                </>
-                              )}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                {!earnOnly ? (
+                  <div className="space-y-4">
+                    <h3 className="font-semibold tracking-tight text-foreground">Use Comp Off</h3>
+                    <p className="text-xs text-muted-foreground">
+                      To use comp-off balance, submit a request from{" "}
+                      <strong>My leave requests</strong>.
+                    </p>
                   </div>
-                ) : (
-                  <p className="text-sm text-wt-text-muted">
-                    No requests loaded. Click <strong>Fetch requests</strong>.
-                  </p>
-                )}
+                ) : null}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="view" className="pt-3">
+              <div className="flex items-center justify-between pb-3 border-b border-border/50">
+                <h3 className="text-base font-semibold tracking-tight">History</h3>
+                <div className="flex items-end gap-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs text-muted-foreground">From Date</span>
+                    <DatePicker label="" value={myRequestsFrom} onChange={(v) => { setMyRequestsFrom(v); myRequestsCacheRef.current.clear(); }} />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs text-muted-foreground">To Date</span>
+                    <DatePicker label="" value={myRequestsTo} onChange={(v) => { setMyRequestsTo(v); myRequestsCacheRef.current.clear(); }} />
+                  </div>
+                  <RefreshIconButton
+                    onClick={() => runAction("Refresh", loadMyRequests)}
+                    disabled={actionLoading}
+                    loading={actionLoading}
+                  />
+                </div>
+              </div>
+
+              {actionLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+              <ScrollableTable maxHeightClass="max-h-[min(50vh,380px)]">
+                <WtTable>
+                  <TableHeader className={`${WT_STICKY_TABLE_HEAD_CLASS} text-[11px] font-semibold tracking-wider text-muted-foreground bg-muted/40`}>
+                    <TableRow className="hover:bg-transparent h-10">
+                      <TableHead className="font-semibold px-3">Employee Name</TableHead>
+                      <TableHead className="font-semibold px-3">Date of Request</TableHead>
+                      <TableHead className="font-semibold px-3">Project</TableHead>
+                      <TableHead className="font-semibold px-3">Comp Off Days</TableHead>
+                      <TableHead className="font-semibold px-3">Status</TableHead>
+                      <TableHead className="font-semibold px-3 text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody ref={historyRef}>
+                    {viewPagination.pageItems.length ? (
+                      viewPagination.pageItems.map((row, idx) => {
+                        const id = requestRowId(row);
+                        const status = requestRowStatus(row);
+                        const finalStatus = requestFinalStatus(row);
+                        const flow = normalizeCompOffRequestType(row.request_type ?? row.requestType);
+                        const canEditOrRevoke =
+                          flow === "COMP_OFF_EARN" &&
+                          isPendingRequestStatus(finalStatus) &&
+                          isPendingRequestStatus(requestEarnManagerStatus(row)) &&
+                          Boolean(id);
+                        const dateDisplay =
+                          flow === "COMP_OFF_EARN"
+                            ? String(
+                                pickRowField(row, "worked_date", "workedDate", "request_from_date", "requestFromDate") ?? ""
+                              )
+                            : `${String(pickRowField(row, "request_from_date", "requestFromDate") ?? "")} \u2013 ${String(
+                                pickRowField(row, "request_to_date", "requestToDate") ?? ""
+                              )}`;
+                        const projectLabel = earnProjectLabel(row);
+                        const days = flow === "COMP_OFF_EARN"
+                          ? 1
+                          : calendarDaysInclusive(
+                              String(pickRowField(row, "request_from_date", "requestFromDate") ?? ""),
+                              String(pickRowField(row, "request_to_date", "requestToDate") ?? "")
+                            );
+                        return (
+                          <TableRow key={`${id || idx}`} data-leave-request-id={id || undefined} data-fresh={requestSend.freshIds.includes(id) || undefined} className={idx % 2 === 1 ? "bg-muted/20" : ""}>
+                            <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                              {String(
+                                pickRowField(row, "employee_name", "employeeName") ??
+                                  pickRowField(row, "emp_email", "empEmail") ??
+                                  user?.name ??
+                                  user?.email ??
+                                  "\u2014"
+                              )}
+                            </TableCell>
+                            <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                              {dateDisplay}
+                            </TableCell>
+                            <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                              {projectLabel}
+                            </TableCell>
+                            <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
+                              {days}
+                            </TableCell>
+                            <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                              <span className="wt-request-status inline-block"><RequestStatusBadge status={status} /></span>
+                            </TableCell>
+                            <TableCell className="px-3 py-2.5 text-right">
+                              {canEditOrRevoke ? (
+                                <div className="inline-flex items-center justify-end gap-0.5">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    type="button"
+                                    disabled={actionLoading}
+                                    onClick={() => startEditEarnRequest(row)}
+                                    className="text-muted-foreground hover:text-foreground"
+                                    title="Edit"
+                                  >
+                                    <IconPencil className="size-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={actionLoading}
+                                    onClick={() =>
+                                      runAction(compOffEarnActionLabel("revoke"), () =>
+                                        revokeEarnRequest(id)
+                                      )
+                                    }
+                                    className="text-muted-foreground hover:text-destructive"
+                                    title="Revoke"
+                                  >
+                                    <IconTrash className="size-4" />
+                                  </Button>
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground/50">—</span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={6} className="h-[200px] text-center align-middle">
+                          <div className="flex flex-col items-center gap-2">
+                            <Inbox className="size-8 text-muted-foreground/40" />
+                            <span className="text-sm text-muted-foreground">
+                              No applications yet.
+                            </span>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </WtTable>
+              </ScrollableTable>
+              )}
+              {viewPagination.totalItems > 0 ? (
+                <div className="border-t border-border/50 px-0 py-3">
+                  <ListPagination
+                    page={viewPagination.page}
+                    totalPages={viewPagination.totalPages}
+                    totalItems={viewPagination.totalItems}
+                    rangeStart={viewPagination.rangeStart}
+                    rangeEnd={viewPagination.rangeEnd}
+                    pageSize={viewPagination.pageSize}
+                    pageSizeOptions={viewPagination.pageSizeOptions}
+                    onPageChange={viewPagination.setPage}
+                    onPageSizeChange={viewPagination.setPageSize}
+                  />
+                </div>
+              ) : null}
+            </TabsContent>
+          </Tabs>
+        </div>
+      ) : null}
+
+      {showTeamReview ? (
+        <div className={`space-y-3 px-5 pb-4 ${!embedded ? "pt-4" : ""}`}>
+          {!embedded ? <h2 className="text-xl font-semibold text-wt-text">Comp-off</h2> : null}
+          <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <h3 className="text-base font-semibold tracking-tight">Applications</h3>
+            <div className="flex items-end gap-3">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">From Date</span>
+                <DatePicker label="" value={teamFilters.from} onChange={(v) => { setTeamFilters((p) => ({ ...p, from: v })); teamRequestsCacheRef.current.clear(); }} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">To Date</span>
+                <DatePicker label="" value={teamFilters.to} onChange={(v) => { setTeamFilters((p) => ({ ...p, to: v })); teamRequestsCacheRef.current.clear(); }} />
+              </div>
+              {(managerOnlyReview || hasHrAccess) && !earnOnly ? (
+                <SelectField
+                  label="Flow"
+                  value={teamFilters.flow}
+                  options={[
+                    { value: "ALL", label: "All" },
+                    { value: "EARN", label: "Earn Credit" },
+                    { value: "USAGE", label: "Usage" },
+                  ]}
+                  onChange={(v) =>
+                    setTeamFilters((p) => ({
+                      ...p,
+                      flow: v as "ALL" | "EARN" | "USAGE",
+                    }))
+                  }
+                />
+              ) : null}
+              <RefreshIconButton
+                onClick={() =>
+                  runAction(compOffTeamReviewActionLabel("COMP_OFF", "fetch"), () =>
+                    loadTeamRequests({ raiseOnError: true, force: true })
+                  )
+                }
+                disabled={actionLoading}
+                loading={actionLoading}
+                label="Refresh Team Requests"
+              />
+            </div>
+          </div>
+
+          {actionLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : teamPaginated.pageItems.length ? (
+            <>
+              <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]">
+              <WtTable>
+                <TableHeader className={`${WT_STICKY_TABLE_HEAD_CLASS} text-[11px] font-semibold tracking-wider text-muted-foreground bg-muted/40`}>
+                  <TableRow className="hover:bg-transparent h-10">
+                    <TableHead className="font-semibold px-3">Employee</TableHead>
+                    <TableHead className="font-semibold px-3">From</TableHead>
+                    <TableHead className="font-semibold px-3">To</TableHead>
+                    <TableHead className="font-semibold px-3">Description</TableHead>
+                    <TableHead className="font-semibold px-3">Manager status</TableHead>
+                    {hasHrAccess ? (
+                      <TableHead className="font-semibold px-3">HR status</TableHead>
+                    ) : null}
+                    <TableHead className="text-right font-semibold px-3">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {teamPaginated.pageItems.map((row, idx) => {
+                    const id = requestRowId(row);
+                    const flow = normalizeCompOffRequestType(
+                      row.request_type ?? row.requestType
+                    );
+                    const finalStatus = requestFinalStatus(row);
+                    const managerStatus =
+                      flow === "COMP_OFF_EARN"
+                        ? requestEarnManagerStatus(row)
+                        : requestManagerStatus(row);
+                    const managerReason = formatStageRejectionReason(
+                      managerStatus,
+                      pickRowField(row, "manager_reason", "managerReason")
+                    );
+                    const hrStatus = requestHrStatus(row);
+                    const rowEmail = requestRowEmail(row);
+                    const isAm = rowEmail ? accountManagerEmails.has(rowEmail) : false;
+                    const routedManager = String(
+                      pickRowField(row, "manager_comp_off_email", "managerCompOffEmail") ?? ""
+                    )
+                      .trim()
+                      .toLowerCase();
+                    const primaryManagers = pickManagerEmailList(row, "primary");
+                    const secondaryManagers = pickManagerEmailList(row, "secondary");
+                    const isAssignedEarnManager =
+                      flow === "COMP_OFF_EARN" &&
+                      Boolean(userEmail) &&
+                      (primaryManagers.some((email) => email.trim().toLowerCase() === userEmail) ||
+                        secondaryManagers.some((email) => email.trim().toLowerCase() === userEmail));
+                    const managerRoutedOk =
+                      hasManagerAccess &&
+                      (isAssignedEarnManager ||
+                        (userEmail && routedManager === userEmail) ||
+                        (rowEmail ? managerTeamEmails.has(rowEmail) : false));
+                    const isRowUpdating = teamRequestUpdatingId === id;
+                    const canManagerActEarn =
+                      flow === "COMP_OFF_EARN" &&
+                      (hasManagerAccess || isAssignedEarnManager) &&
+                      !isHrOnly &&
+                      finalStatus === "PENDING" &&
+                      managerStatus === "PENDING" &&
+                      managerRoutedOk;
+                    const canManagerActUsage =
+                      flow === "COMP_OFF" &&
+                      hasManagerAccess &&
+                      finalStatus === "PENDING" &&
+                      managerStatus === "PENDING" &&
+                      managerRoutedOk;
+                    const canHrActUsage =
+                      hasHrAccess &&
+                      flow === "COMP_OFF" &&
+                      canHrActOnCompOff(row, { hasHrAccess, actorEmail: user?.email });
+                    // Earn credit: the manager decides first, then HR approves (credit added) or rejects.
+                    const canHrActEarn =
+                      hasHrAccess &&
+                      flow === "COMP_OFF_EARN" &&
+                      finalStatus === "PENDING" &&
+                      managerStatus === "APPROVED";
+                    const canReview =
+                      !isRowUpdating &&
+                      (canManagerActEarn || canManagerActUsage || canHrActUsage || canHrActEarn);
+                    const renderStatusBadge = (value: string) => {
+                      if (value === "\u2014" || !value) {
+                        return <span className="text-muted-foreground">{value || "\u2014"}</span>;
+                      }
+                      return <RequestStatusBadge status={value} />;
+                    };
+                    return (
+                      <TableRow key={`${id || idx}`}>
+                        <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                          {compOffEmployeeDisplayName(row, teamEmployeeNames)}
+                          {isAm ? (
+                            <Badge variant="secondary" className={`ml-2 text-[10px] ${filledBadgeClass("info")}`}>
+                              AM
+                            </Badge>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                          {String(
+                            pickRowField(row, "request_from_date", "requestFromDate") ?? "\u2014"
+                          )}
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                          {String(
+                            pickRowField(row, "request_to_date", "requestToDate") ?? "\u2014"
+                          )}
+                        </TableCell>
+                        <TableCell
+                          className="px-3 py-2.5 max-w-[200px] truncate"
+                          title={String(
+                            pickRowField(row, "comments", "comment", "description", "remarks") ?? ""
+                          )}
+                        >
+                          {String(
+                            pickRowField(row, "comments", "comment", "description", "remarks") ?? "\u2014"
+                          )}
+                        </TableCell>
+                        <TableCell
+                          className="px-3 py-2.5 whitespace-nowrap"
+                          title={managerReason !== "\u2014" ? managerReason : undefined}
+                        >
+                          {renderStatusBadge(managerStatus)}
+                        </TableCell>
+                        {hasHrAccess ? (
+                          <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                            {flow === "COMP_OFF" || flow === "COMP_OFF_EARN" ? renderStatusBadge(hrStatus) : "\u2014"}
+                          </TableCell>
+                        ) : null}
+                        <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
+                          {canReview && flow ? (
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                className="border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10"
+                                disabled={!id || isRowUpdating}
+                                onClick={() =>
+                                  runAction(
+                                    compOffTeamReviewActionLabel(flow, "approve"),
+                                    async () => {
+                                      await decideTeamRequest(id, flow, "APPROVED");
+                                      giveFeedback("approve");
+                                      fireConfetti();
+                                      await loadTeamRequests({ force: true });
+                                    }
+                                  )
+                                }
+                              >
+                                {isRowUpdating ? "\u2026" : "Approve"}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="xs"
+                                disabled={!id || isRowUpdating}
+                                onClick={() => openRejectDialog(id, flow)}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          ) : (
+                            <RequestReversalActions
+                              row={row}
+                              actorEmail={userEmail}
+                              isHrOrAdmin={hasHrAccess}
+                              onChanged={async () => {
+                                // The page remembers decisions it just made; forget this one so the row shows its real status.
+                                teamDecisionsRef.current.delete(id);
+                                setTeamDecisions((prev) => {
+                                  const { [id]: _removed, ...rest } = prev;
+                                  return rest;
+                                });
+                                await loadTeamRequests({ force: true });
+                                void loadBalanceAndGrants();
+                              }}
+                              fallback={<span className="text-muted-foreground">{"\u2014"}</span>}
+                            />
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </WtTable>
+            </ScrollableTable>
+            {teamPaginated.totalItems > 0 ? (
+              <div className="border-t border-border/50 px-0 py-3">
+                <ListPagination
+                  page={teamPaginated.page}
+                  totalPages={teamPaginated.totalPages}
+                  totalItems={teamPaginated.totalItems}
+                  rangeStart={teamPaginated.rangeStart}
+                  rangeEnd={teamPaginated.rangeEnd}
+                  pageSize={teamPaginated.pageSize}
+                  pageSizeOptions={teamPaginated.pageSizeOptions}
+                  onPageChange={teamPaginated.setPage}
+                  onPageSizeChange={teamPaginated.setPageSize}
+                />
               </div>
             ) : null}
+            </>
+          ) : (
+            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+              {actionLoading ? (
+                <Loader2 className="size-5 animate-spin mr-2" />
+              ) : (
+                <span>
+                  No requests loaded. Click <strong>Fetch requests</strong>.
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
     </section>
   );
 
@@ -1411,7 +1655,7 @@ export function CompOffPageClient({
       description={
         pendingReject?.flow === "COMP_OFF_EARN"
           ? "A reason is required. Only the project manager can reject earn requests."
-          : "A reason is required when rejecting. Both manager and HR must approve usage before balance is consumed."
+          : "A reason is required when rejecting. Balance is consumed only after the manager approves usage."
       }
       reasonPlaceholder="Enter rejection reason"
       confirmLabel="Reject"
@@ -1439,7 +1683,12 @@ export function CompOffPageClient({
       <>
         <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>{pageBody}</OnboardingGate>
         {rejectDialog}
-        <DashboardToast toast={toast} />
+        {actionLoading ? (
+          <WtLoadingOverlay
+            label={actionBusyLabel ? `${actionBusyLabel}…` : "Processing request…"}
+          />
+        ) : null}
+        {redirectingToProjects ? <WtLoadingOverlay label="Opening Projects…" /> : null}
       </>
     );
   }
@@ -1450,7 +1699,12 @@ export function CompOffPageClient({
         <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>{pageBody}</OnboardingGate>
       </DashboardPageShell>
       {rejectDialog}
-      <DashboardToast toast={toast} />
+      {actionLoading ? (
+        <WtLoadingOverlay
+          label={actionBusyLabel ? `${actionBusyLabel}…` : "Processing request…"}
+        />
+      ) : null}
+      {redirectingToProjects ? <WtLoadingOverlay label="Opening Projects…" /> : null}
     </>
   );
 }

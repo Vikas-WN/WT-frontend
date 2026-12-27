@@ -1,10 +1,26 @@
 "use client";
 
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { SelectField } from "@/components/dashboard/ui/forms";
+import { ReportBarChart } from "@/components/reports/charts/ReportBarChart";
+import { ReportPieChart } from "@/components/reports/charts/ReportPieChart";
 import { prepareTableForDisplay } from "@/utils/tableDisplay";
 import { formatUILabel } from "@/utils/titleCase";
+import {
+  aggregateNumericByKey,
+  rowsToBarSeries,
+} from "@/utils/reports/reportChartData";
 
 const COLUMN_LABELS: Record<string, string> = {
   fy_start_year: "FY start year",
@@ -76,7 +92,7 @@ function ReportMetricCard({
       : accent === "emerald"
         ? "text-emerald-700"
         : accent === "sky"
-          ? "text-sky-700"
+          ? "text-[var(--wt-brand)]"
           : accent === "amber"
             ? "text-amber-700"
             : "text-wt-text";
@@ -110,43 +126,40 @@ function ReportTableCard({
 
   return (
     <section className="rounded-2xl border border-wt-border bg-wt-surface-1 overflow-hidden shadow-sm">
-      <div className="border-b border-wt-border bg-wt-surface-2/80 px-4 py-3 sm:px-5">
+      <div className="border-b border-wt-border bg-wt-surface-1 px-4 py-3 sm:px-5">
         <h4 className="font-semibold text-sm">{title}</h4>
         {description ? <p className="text-xs text-wt-text-muted mt-0.5">{description}</p> : null}
       </div>
       {!displayRows.length ? (
         <p className="px-4 py-8 text-sm text-wt-text-muted text-center sm:px-5">{emptyLabel}</p>
       ) : (
-        <div className="wt-scroll-both max-h-[min(360px,50vh)] overflow-auto">
-          <table className="wt-scrollable-table text-sm">
-            <thead className="wt-table-sticky-head text-wt-text-muted">
-              <tr>
+        <ScrollableTable maxHeightClass="max-h-[min(360px,50vh)]">
+          <WtTable>
+            <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+              <TableRow className="hover:bg-transparent">
                 {displayColumns.map((col) => (
-                  <th
-                    key={col}
-                    className="text-left px-4 py-2.5 font-medium whitespace-nowrap text-xs uppercase tracking-wide"
-                  >
+                  <TableHead key={col}>
                     {labelForColumn(col)}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {displayRows.map((row, idx) => (
-                <tr
+                <TableRow
                   key={idx}
-                  className="border-t border-wt-border hover:bg-wt-surface-2/50 transition-colors"
+                  className="hover:bg-wt-page-bg/50 transition-colors"
                 >
                   {displayColumns.map((col) => (
-                    <td key={col} className="px-4 py-2.5 whitespace-nowrap text-wt-text">
+                    <TableCell key={col} className="px-4 py-2.5 whitespace-nowrap">
                       {formatCell(col, row[col])}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </WtTable>
+        </ScrollableTable>
       )}
     </section>
   );
@@ -191,6 +204,47 @@ export function AttritionRetentionReports({
     (_, idx) => String(2019 + idx)
   );
 
+  const voluntarySplit = useMemo(() => {
+    const voluntaryCount = Number(voluntary?.voluntary_count ?? 0);
+    const involuntaryCount = Number(voluntary?.involuntary_count ?? 0);
+    return [
+      { name: "Voluntary", value: Number.isFinite(voluntaryCount) ? voluntaryCount : 0 },
+      { name: "Involuntary", value: Number.isFinite(involuntaryCount) ? involuntaryCount : 0 },
+    ].filter((slice) => slice.value > 0);
+  }, [voluntary]);
+
+  const roleChartData = useMemo(
+    () =>
+      aggregateNumericByKey(roleWiseRows, "role_or_designation", "exit_count", {
+        limit: 8,
+      }),
+    [roleWiseRows]
+  );
+
+  const managerChartData = useMemo(
+    () =>
+      rowsToBarSeries(managerWiseRows, "reporting_manager", [
+        { key: "exit_count", name: "Exits" },
+      ], { limit: 8 }),
+    [managerWiseRows]
+  );
+
+  const skillChartData = useMemo(
+    () =>
+      aggregateNumericByKey(criticalSkillRows, "critical_skill", "exit_count", {
+        limit: 8,
+      }),
+    [criticalSkillRows]
+  );
+
+  const tenureChartData = useMemo(
+    () =>
+      rowsToBarSeries(tenureBucketRows, "tenure_bucket", [
+        { key: "number_of_employees", name: "Employees" },
+      ], { limit: 10 }),
+    [tenureBucketRows]
+  );
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -202,7 +256,8 @@ export function AttritionRetentionReports({
         </div>
         <SelectField
           label="Financial year (start)"
-          className="min-w-[10rem]"
+          className="min-w-[13.5rem]"
+          contentClassName="min-w-[min(13.5rem,calc(100vw-1rem))] w-max max-w-[min(var(--available-width,100vw),calc(100vw-1rem))]"
           value={fyStartYear}
           onChange={onFyStartYearChange}
           options={fyOptions.map((year) => ({
@@ -212,7 +267,7 @@ export function AttritionRetentionReports({
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 min-w-0 sm:grid-cols-2 xl:grid-cols-4">
         <ReportMetricCard
           label="Overall attrition"
           value={formatCell("attrition_percent", overall?.attrition_percent)}
@@ -244,7 +299,7 @@ export function AttritionRetentionReports({
 
       <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:p-5">
         <h4 className="text-sm font-semibold mb-4">Voluntary vs Involuntary</h4>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 min-w-0 sm:grid-cols-3">
           <ReportMetricCard
             label="Voluntary"
             value={formatCell("voluntary_count", voluntary?.voluntary_count)}
@@ -259,7 +314,51 @@ export function AttritionRetentionReports({
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 min-w-0 lg:grid-cols-2">
+        <ReportPieChart
+          title="Exit Type Mix"
+          description="Share of voluntary vs involuntary exits"
+          data={voluntarySplit}
+          emptyLabel="No voluntary / involuntary split for this FY."
+        />
+        <ReportBarChart
+          title="Exits by Role"
+          description="Top roles by exit count"
+          data={roleChartData.map((d) => ({ name: d.name, exit_count: d.value }))}
+          categoryKey="name"
+          series={[{ dataKey: "exit_count", name: "Exits" }]}
+          layout="vertical"
+          emptyLabel="No role-wise exits for this FY."
+        />
+        <ReportBarChart
+          title="Exits by Manager"
+          description="Top reporting managers by exit count"
+          data={managerChartData}
+          categoryKey="name"
+          series={[{ dataKey: "exit_count", name: "Exits" }]}
+          layout="vertical"
+          emptyLabel="No manager-wise exits for this FY."
+        />
+        <ReportBarChart
+          title="Critical Skill Exits"
+          description="Exits tagged with a critical skill"
+          data={skillChartData.map((d) => ({ name: d.name, exit_count: d.value }))}
+          categoryKey="name"
+          series={[{ dataKey: "exit_count", name: "Exits", color: "#d97706" }]}
+          layout="vertical"
+          emptyLabel="No critical-skill exits for this FY."
+        />
+        <ReportBarChart
+          title="Tenure at Exit"
+          description="Employee count by tenure bucket"
+          data={tenureChartData}
+          categoryKey="name"
+          series={[{ dataKey: "number_of_employees", name: "Employees", color: "#0d9488" }]}
+          emptyLabel="No tenure bucket data for this FY."
+        />
+      </div>
+
+      <div className="grid gap-6 min-w-0 lg:grid-cols-2">
         <ReportTableCard
           title="Role-wise attrition"
           description="Exits grouped by role or designation"

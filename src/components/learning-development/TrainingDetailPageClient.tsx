@@ -1,5 +1,9 @@
 "use client";
 
+import { StoredDocumentLink } from "@/components/dashboard/ui/StoredDocumentLink";
+
+import { Button } from "@/components/ui/button";
+import { PageTabs, PAGE_TAB_BODY_CLASS } from "@/components/dashboard/ui/PageTabs";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,12 +20,15 @@ import {
   useTrainingTrainers,
 } from "@/hooks/learning/useLearningTrainings";
 import { useLearningTrainerDirectory } from "@/hooks/learning/useLearningTrainerDirectory";
-import { AttendancePageClient } from "@/components/learning-development/AttendancePageClient";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { EmployeeTrainingMyMarks } from "@/components/learning-development/EmployeeTrainingMyMarks";
 import { ScoresPageClient } from "@/components/learning-development/ScoresPageClient";
+import { AttendancePageClient } from "@/components/learning-development/AttendancePageClient";
 import { TrainingStatusControl } from "@/components/learning-development/TrainingStatusControl";
 import { SelectField } from "@/components/dashboard/ui/forms";
 import { AssignedTrainersList } from "@/components/learning-development/AssignedTrainersList";
+import { TrainingStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { MaterialVisibilityBadge } from "@/components/learning-development/MaterialVisibilityBadge";
 import { TrainingParticipantsList } from "@/components/learning-development/TrainingParticipantsList";
 import { DataTable, FileField, InputField } from "@/components/learning-development/ui/forms";
@@ -32,14 +39,14 @@ import {
   createEmptyMaterialForm,
   createEmptySessionForm,
 } from "@/utils/learningFormState";
-import { participantRowUserId } from "@/utils/learning/participants";
+import { TrainingAudienceAdder } from "@/components/learning-development/TrainingAudienceAdder";
 import {
   isMaterialVisibility,
   MATERIAL_VISIBILITY_OPTIONS,
 } from "@/utils/learning/materialVisibility";
+import { notifyError } from "@/lib/notify";
 import { hrmsService } from "@/services/hrms.service";
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
-import { DashboardToast } from "@/components/dashboard/shared/DashboardToast";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 
 const HR_TABS = [
@@ -47,9 +54,9 @@ const HR_TABS = [
   { id: "sessions", label: "Sessions" },
   { id: "trainers", label: "Trainers" },
   { id: "participants", label: "Trainees" },
+  { id: "attendance", label: "Attendance" },
   { id: "materials", label: "Materials" },
   { id: "assessments", label: "Assessments" },
-  { id: "attendance", label: "Attendance" },
   { id: "scores", label: "Scores" },
 ] as const;
 
@@ -86,7 +93,7 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
   const safeTab = tabs.some((t) => t.id === tab) ? tab : "overview";
 
   const qc = useQueryClient();
-  const { toast, runAction } = useDashboardAction();
+  const { runAction } = useDashboardAction();
   const tid = trainingId.trim();
 
   const detailQ = useTrainingDetail(tid, Boolean(tid), { employeeView: !hasHrAccess });
@@ -126,27 +133,12 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
     [directoryQ.data, assignedTrainerUserIds]
   );
 
-  const enrolledUserIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const row of participantsQ.data ?? []) {
-      const id = participantRowUserId(row);
-      if (id) ids.add(id);
-    }
-    return ids;
-  }, [participantsQ.data]);
-
-  const addTraineeOptions = useMemo(
-    () => (directoryQ.data ?? []).filter((o) => !enrolledUserIds.has(o.id)),
-    [directoryQ.data, enrolledUserIds]
-  );
-
   const training = detailQ.data ?? {};
 
   const [sessionForm, setSessionForm] = useState(createEmptySessionForm);
 
   const [trainerPick, setTrainerPick] = useState("");
   const [removingTrainerId, setRemovingTrainerId] = useState<string | null>(null);
-  const [participantPick, setParticipantPick] = useState("");
   const [updatingParticipantId, setUpdatingParticipantId] = useState<string | null>(null);
   const [materialForm, setMaterialForm] = useState(createEmptyMaterialForm);
   const [materialFile, setMaterialFile] = useState<File | null>(null);
@@ -189,17 +181,6 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
         setRemovingTrainerId(null);
       }
     });
-
-  const addParticipantMut = useMutation({
-    mutationFn: async () => {
-      const idNum = await resolveLearningTrainerUserId(participantPick);
-      await hrmsService.addTrainingParticipants(tid, { user_ids: [idNum], select_all: false });
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["learning", "participants", tid] });
-      setParticipantPick("");
-    },
-  });
 
   const updateParticipantStatus = (userId: string, status: "COMPLETED" | "WITHDRAWN") =>
     void runAction("Update trainee status", async () => {
@@ -257,13 +238,14 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
     () =>
       (materialsQ.data ?? []).map((row) => ({
         ...row,
+        material_url: <StoredDocumentLink value={row.material_url} />,
         visibility: <MaterialVisibilityBadge value={row.visibility} />,
       })),
     [materialsQ.data]
   );
 
   return (
-    <>
+    <LearningPageShell>
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -306,33 +288,35 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
             />
           </div>
         </div>
-        <button type="button" className="btn-ghost px-3 py-2 text-sm border border-wt-border rounded-lg" onClick={() => router.refresh()}>
-          Refresh view
-        </button>
+        <RefreshIconButton
+          onClick={() => router.refresh()}
+          label="Refresh View"
+        />
       </div>
 
       {detailQ.isError ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
           {detailQ.error instanceof Error
             ? detailQ.error.message
             : "This training is not available in the open catalog."}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2 border-b border-wt-border pb-2">
-        {tabs.map((t) => (
-          <Link
-            key={t.id}
-            href={`/dashboard/learning-development/trainings/${encodeURIComponent(tid)}?tab=${t.id}`}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-              safeTab === t.id ? "bg-wt-surface-3 text-wt-text" : "text-wt-text-muted hover:bg-wt-surface-2"
-            }`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
-
+      <section className="rounded-2xl border border-wt-border bg-wt-surface-1">
+      <PageTabs
+        embedded
+        value={safeTab}
+        onValueChange={(value) => {
+          router.push(
+            `/dashboard/learning-development/trainings/${encodeURIComponent(tid)}?tab=${value}`
+          );
+        }}
+        items={tabs.map((t) => ({
+          value: t.id,
+          label: t.label,
+        }))}
+      />
+      <div className={PAGE_TAB_BODY_CLASS}>
       {safeTab === "overview" && !detailQ.isError ? (
         hasHrAccess ? (
           <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-3">
@@ -370,7 +354,13 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
               </div>
               <div>
                 <dt className="text-wt-text-muted">Status</dt>
-                <dd className="font-medium">{String(training.status ?? "—")}</dd>
+                <dd className="font-medium">
+                  {training.status ? (
+                    <TrainingStatusBadge status={String(training.status)} />
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className="text-wt-text-muted">Dates</dt>
@@ -407,14 +397,10 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
                 <InputField label="Venue" value={sessionForm.venue} onChange={(v) => setSessionForm((p) => ({ ...p, venue: v }))} />
                 <InputField label="Meeting link" value={sessionForm.meeting_link} onChange={(v) => setSessionForm((p) => ({ ...p, meeting_link: v }))} />
               </div>
-              <button
-                type="button"
-                className="btn-primary px-4 py-2 text-sm"
-                disabled={sessionMut.isPending}
-                onClick={() => sessionMut.mutate(undefined, { onError: (e) => alert(e instanceof Error ? e.message : "Failed") })}
+              <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" disabled={sessionMut.isPending} onClick={() => sessionMut.mutate(undefined, { onError: (e) => notifyError(e instanceof Error ? e.message : "Failed") })}
               >
                 Create session
-              </button>
+              </Button>
             </section>
           ) : (
             <p className="text-sm text-wt-text-muted">Only HR/Admin can create sessions.</p>
@@ -445,14 +431,9 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
                 placeholder="Select trainer"
                 options={trainerOptions.map((o) => ({ value: o.id, label: o.label }))}
               />
-              <button
-                type="button"
-                className="btn-primary px-4 py-2 text-sm shrink-0"
-                disabled={!trainerPick}
-                onClick={assignTrainer}
-              >
+              <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm shrink-0" disabled={!trainerPick} onClick={assignTrainer} >
                 Assign
-              </button>
+              </Button>
             </div>
           ) : null}
           <AssignedTrainersList
@@ -469,29 +450,7 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
         <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
           <h2 className="font-semibold">Trainees</h2>
           {hasHrAccess ? (
-            <div className="flex flex-wrap items-end gap-3">
-              <SelectField
-                label="Add trainee"
-                required
-                className="min-w-[min(100%,280px)] flex-1 max-w-md"
-                value={participantPick}
-                onChange={setParticipantPick}
-                placeholder="Select trainee"
-                options={addTraineeOptions.map((o) => ({ value: o.id, label: o.label }))}
-              />
-              <button
-                type="button"
-                className="btn-primary px-4 py-2 text-sm shrink-0 disabled:opacity-40"
-                disabled={addParticipantMut.isPending || !participantPick}
-                onClick={() =>
-                  addParticipantMut.mutate(undefined, {
-                    onError: (e) => alert(e instanceof Error ? e.message : "Failed"),
-                  })
-                }
-              >
-                {addParticipantMut.isPending ? "Adding…" : "Add trainee"}
-              </button>
-            </div>
+            <TrainingAudienceAdder trainingId={tid} currentCount={participantsQ.data?.length ?? 0} />
           ) : null}
           <TrainingParticipantsList
             rows={participantsQ.data ?? []}
@@ -537,14 +496,10 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
               <div className="min-w-[160px] flex-1">
                 <FileField label="PDF" required accept=".pdf,application/pdf" onPick={setMaterialFile} />
               </div>
-              <button
-                type="button"
-                className="btn-primary px-4 py-2 text-sm shrink-0"
-                disabled={uploadMaterialMut.isPending || !materialFile}
-                onClick={() => uploadMaterialMut.mutate(undefined, { onError: (e) => alert(String(e)) })}
+              <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm shrink-0" disabled={uploadMaterialMut.isPending || !materialFile} onClick={() => uploadMaterialMut.mutate(undefined, { onError: (e) => notifyError(String(e)) })}
               >
                 Upload
-              </button>
+              </Button>
             </div>
           ) : null}
           <DataTable
@@ -572,14 +527,10 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
                 <div className="min-w-[160px] flex-1">
                   <FileField label="Assessment PDF" required accept=".pdf,application/pdf" onPick={setAssessmentFile} />
                 </div>
-                <button
-                  type="button"
-                  className="btn-primary px-4 py-2 text-sm shrink-0"
-                  disabled={uploadAssessmentMut.isPending || !assessmentFile}
-                  onClick={() => uploadAssessmentMut.mutate(undefined, { onError: (e) => alert(String(e)) })}
+                <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm shrink-0" disabled={uploadAssessmentMut.isPending || !assessmentFile} onClick={() => uploadAssessmentMut.mutate(undefined, { onError: (e) => notifyError(String(e)) })}
                 >
                   Upload
-                </button>
+                </Button>
               </div>
               <div className="w-full">
                 <InputField label="Description" value={assessmentForm.description} onChange={(v) => setAssessmentForm((p) => ({ ...p, description: v }))} />
@@ -589,14 +540,16 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
           <DataTable
             title="List of assessments"
             columns={["name", "description", "file_url", "weight_percent"]}
-            rows={assessmentsQ.data ?? []}
+            rows={(assessmentsQ.data ?? []).map((row) => ({ ...row, file_url: <StoredDocumentLink value={row.file_url} /> }))}
             emptyLabel="No assessments."
             sortOptions={TITLE_SORT_OPTIONS}
           />
         </section>
       ) : null}
 
-      {safeTab === "attendance" ? <AttendancePageClient fixedTrainingId={tid} /> : null}
+      {safeTab === "attendance" && hasHrAccess ? (
+        <AttendancePageClient fixedTrainingId={tid} />
+      ) : null}
       {safeTab === "scores" && hasHrAccess ? <ScoresPageClient fixedTrainingId={tid} /> : null}
       {safeTab === "scores" && !hasHrAccess ? (
         <section className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-4">
@@ -609,8 +562,9 @@ export function TrainingDetailPageClient({ trainingId }: { trainingId: string })
           <EmployeeTrainingMyMarks trainingId={tid} enabled={safeTab === "scores"} />
         </section>
       ) : null}
+      </div>
+      </section>
     </div>
-    <DashboardToast toast={toast} />
-    </>
+    </LearningPageShell>
   );
 }

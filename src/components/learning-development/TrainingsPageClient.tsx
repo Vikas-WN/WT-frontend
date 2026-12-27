@@ -1,5 +1,8 @@
 "use client";
 
+import { GraduationCap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -10,9 +13,13 @@ import {
 } from "@/hooks/learning/useLearningTrainings";
 import { useLearningTrainerDirectory } from "@/hooks/learning/useLearningTrainerDirectory";
 import { TrainingCard } from "@/components/learning-development/TrainingCard";
-import { InputField, SelectField, Sheet } from "@/components/learning-development/ui/forms";
+import { FieldLabel, InputField, SelectField, Sheet } from "@/components/learning-development/ui/forms";
+import { Field } from "@/components/ui/field";
+import { FORM_FIELD_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { Checkbox } from "@/components/ui/checkbox";
 import { TableSortHeader } from "@/components/dashboard/ui/TableSortHeader";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import {
   activeSortDirectionForColumn,
@@ -25,7 +32,29 @@ import { normalizeToApiDate } from "@/utils/apiDate";
 import { resolveLearningTrainerUserId } from "@/utils/learning/resolveTrainerUserId";
 import { createEmptyTrainingForm } from "@/utils/learningFormState";
 import { hrmsService } from "@/services/hrms.service";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EmployeeLearningCatalog } from "@/components/learning-development/EmployeeLearningCatalog";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { notifyError } from "@/lib/notify";
+import { AudiencePicker, isAudienceComplete } from "@/components/audience/AudiencePicker";
+import { AUDIENCE_COPY, TRAINING_AUDIENCE_COPY, describeAudience } from "@/constants/audience";
+import { useAudienceOptions } from "@/hooks/announcements/useAnnouncements";
+import { EMPTY_AUDIENCE, type AudienceSpec } from "@/types/audience";
+
+function TrainingCardsSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden>
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-3">
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-8 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function EmployeeTrainingsView() {
   return (
@@ -55,6 +84,15 @@ function HrTrainingsView() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(createEmptyTrainingForm);
   const [createTrainerId, setCreateTrainerId] = useState("");
+  /** Who the new training is for. Off = create it now and add people later from Trainees. */
+  const [assignNow, setAssignNow] = useState(true);
+  const [audience, setAudience] = useState<AudienceSpec>(EMPTY_AUDIENCE);
+  const audienceOptions = useAudienceOptions(sheetOpen && !editingId);
+  const audienceSummary = describeAudience(audience.scope, {
+    departments: audience.departments.length,
+    projects: audience.project_ids.length,
+    users: audience.user_ids.length,
+  });
 
   const updateMut = useUpdateTraining(editingId ?? undefined);
 
@@ -78,10 +116,16 @@ function HrTrainingsView() {
     resetKeys: [search, statusFilter, sortId],
   });
 
+  function resetAudience() {
+    setAssignNow(true);
+    setAudience(EMPTY_AUDIENCE);
+  }
+
   function openCreate() {
     setEditingId(null);
     setForm(createEmptyTrainingForm());
     setCreateTrainerId("");
+    resetAudience();
     setSheetOpen(true);
   }
 
@@ -90,6 +134,7 @@ function HrTrainingsView() {
     setEditingId(null);
     setForm(createEmptyTrainingForm());
     setCreateTrainerId("");
+    resetAudience();
     setSheetOpen(true);
     router.replace("/dashboard/learning-development/trainings", { scroll: false });
   }, [searchParams, router]);
@@ -105,6 +150,10 @@ function HrTrainingsView() {
       start_date: normalizeToApiDate(String(row.start_date ?? row.training_start ?? "")),
       end_date: normalizeToApiDate(String(row.end_date ?? row.training_end ?? "")),
       status: String(row.status ?? "DRAFT").trim(),
+      is_mandatory: Boolean(row.is_mandatory),
+      completion_deadline: row.completion_deadline
+        ? normalizeToApiDate(String(row.completion_deadline))
+        : "",
     });
     setSheetOpen(true);
   }
@@ -127,15 +176,21 @@ function HrTrainingsView() {
       start_date: sd,
       end_date: ed,
       status: form.status,
+      is_mandatory: form.is_mandatory,
+      completion_deadline: form.completion_deadline.trim() || null,
     };
     if (editingId) {
       await updateMut.mutateAsync(payload);
     } else {
       const name = form.name.trim();
       if (!name) throw new Error("Training name is required.");
+      if (assignNow && !isAudienceComplete(audience)) {
+        throw new Error(TRAINING_AUDIENCE_COPY.incomplete);
+      }
       const res = await createMut.mutateAsync({
         ...payload,
         name,
+        ...(assignNow ? { audience } : {}),
       });
       const created = ((res as { data?: unknown }).data ?? res) as Record<string, unknown> | null;
       const createdTrainingId = String(created?.id ?? "").trim();
@@ -158,16 +213,10 @@ function HrTrainingsView() {
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Trainings</h1>
           </div>
           <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              className="btn-primary px-3 py-2 text-sm"
-              onClick={() => refetch()}
-            >
-              Refresh
-            </button>
-            <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={openCreate}>
+            <RefreshIconButton onClick={() => void refetch()} />
+            <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" onClick={openCreate}>
               New training
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -183,32 +232,43 @@ function HrTrainingsView() {
               onChange={setStatusFilter}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-3 pb-2">
-            <TableSortHeader
-              label="Date"
-              activeDirection={activeSortDirectionForColumn(
-                "start_date",
-                sortId,
-                TRAINING_SORT_OPTIONS
-              )}
-              sortable
-              onSort={() =>
-                setSortId(toggleColumnSort("start_date", sortId, TRAINING_SORT_OPTIONS))
-              }
-            />
-            <TableSortHeader
-              label="Name"
-              activeDirection={activeSortDirectionForColumn("name", sortId, TRAINING_SORT_OPTIONS)}
-              sortable
-              onSort={() => setSortId(toggleColumnSort("name", sortId, TRAINING_SORT_OPTIONS))}
-            />
+          <div className="w-full sm:w-auto sm:flex-shrink-0">
+            <Field className={FORM_FIELD_CLASS}>
+              <FieldLabel label="Sort by" />
+              <div className="flex flex-wrap items-center gap-1 rounded-lg border border-wt-border bg-wt-surface-2/40 p-1">
+                <TableSortHeader
+                  label="Date"
+                  activeDirection={activeSortDirectionForColumn(
+                    "start_date",
+                    sortId,
+                    TRAINING_SORT_OPTIONS
+                  )}
+                  sortable
+                  onSort={() =>
+                    setSortId(toggleColumnSort("start_date", sortId, TRAINING_SORT_OPTIONS))
+                  }
+                  className="ml-0"
+                />
+                <TableSortHeader
+                  label="Name"
+                  activeDirection={activeSortDirectionForColumn("name", sortId, TRAINING_SORT_OPTIONS)}
+                  sortable
+                  onSort={() => setSortId(toggleColumnSort("name", sortId, TRAINING_SORT_OPTIONS))}
+                  className="ml-0"
+                />
+              </div>
+            </Field>
           </div>
         </div>
 
         {isLoading ? (
-          <p className="text-sm text-wt-text-muted py-8 text-center">Loading trainings…</p>
+          <TrainingCardsSkeleton />
         ) : filtered.length === 0 ? (
-          <p className="text-sm text-wt-text-muted py-8 text-center">No trainings match your filters.</p>
+          <EmptyState
+            title="No trainings match your filters"
+            description="Try adjusting or clearing the filters above."
+            icon={<GraduationCap className="size-5" aria-hidden />}
+          />
         ) : (
           <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -247,23 +307,22 @@ function HrTrainingsView() {
         onClose={() => setSheetOpen(false)}
         footer={
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="btn-ghost px-4 py-2 rounded-lg border border-wt-border"
-              onClick={() => setSheetOpen(false)}
+            <Button variant="outline" type="button" className="px-4 py-2 rounded-lg border border-wt-border" onClick={() => setSheetOpen(false)}
             >
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn-primary px-4 py-2"
-              disabled={createMut.isPending || updateMut.isPending}
-              onClick={() =>
-                submitForm().catch((e) => alert(e instanceof Error ? e.message : "Unable to save"))
+            </Button>
+            <Button variant="brand" type="button" className="px-4 py-2" disabled={createMut.isPending || updateMut.isPending} onClick={() =>
+                submitForm().catch((e) => notifyError(e instanceof Error ? e.message : "Unable to save"))
               }
             >
-              Save
-            </button>
+              {editingId
+                ? "Save"
+                : createMut.isPending
+                  ? TRAINING_AUDIENCE_COPY.creating
+                  : assignNow
+                    ? TRAINING_AUDIENCE_COPY.createAndAssign(audienceSummary)
+                    : TRAINING_AUDIENCE_COPY.create}
+            </Button>
           </div>
         }
       >
@@ -283,7 +342,9 @@ function HrTrainingsView() {
             required
             value={form.type}
             options={["MANDATORY", "OPTIONAL", "HYBRID"]}
-            onChange={(v) => setForm((p) => ({ ...p, type: v }))}
+            onChange={(v) =>
+              setForm((p) => ({ ...p, type: v, is_mandatory: v === "MANDATORY" ? true : p.is_mandatory }))
+            }
           />
           <SelectField
             label="Status"
@@ -307,6 +368,22 @@ function HrTrainingsView() {
             value={form.end_date}
             onChange={(v) => setForm((p) => ({ ...p, end_date: v }))}
           />
+          <label className="flex items-center gap-2 text-sm text-wt-text">
+            <Checkbox
+              checked={form.is_mandatory}
+              onCheckedChange={(v) => setForm((p) => ({ ...p, is_mandatory: Boolean(v) }))}
+            />
+            Mandatory — tracked for compliance, with a completion deadline
+          </label>
+          {form.is_mandatory ? (
+            <InputField
+              label="Completion deadline"
+              type="date"
+              value={form.completion_deadline}
+              onChange={(v) => setForm((p) => ({ ...p, completion_deadline: v }))}
+              description="Employees + their manager get reminded once overdue or due within 3 days."
+            />
+          ) : null}
           <div className="sm:col-span-2">
             <InputField
               label="Description"
@@ -325,6 +402,24 @@ function HrTrainingsView() {
               />
             </div>
           ) : null}
+          {!editingId ? (
+            <fieldset className="sm:col-span-2 space-y-3 border-t border-wt-border pt-4">
+              <legend className="text-sm font-semibold text-wt-text">{TRAINING_AUDIENCE_COPY.heading}</legend>
+              <label className="flex items-center gap-2 text-sm text-wt-text">
+                <Checkbox checked={assignNow} onCheckedChange={(v) => setAssignNow(Boolean(v))} />
+                {TRAINING_AUDIENCE_COPY.assignNow}
+              </label>
+              {!assignNow ? (
+                <p className="text-sm text-wt-text-muted">{TRAINING_AUDIENCE_COPY.assignLater}</p>
+              ) : audienceOptions.isLoading ? (
+                <p className="text-sm text-wt-text-muted">{AUDIENCE_COPY.loading}</p>
+              ) : audienceOptions.data ? (
+                <AudiencePicker options={audienceOptions.data} value={audience} onChange={setAudience} />
+              ) : (
+                <p className="text-sm text-rose-600 dark:text-rose-400">{AUDIENCE_COPY.error}</p>
+              )}
+            </fieldset>
+          ) : null}
         </div>
       </Sheet>
     </section>
@@ -336,5 +431,9 @@ export function TrainingsPageClient() {
   const roles = user?.roles ?? [];
   const hasHrAccess = roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
 
-  return hasHrAccess ? <HrTrainingsView /> : <EmployeeTrainingsView />;
+  return (
+    <LearningPageShell>
+      {hasHrAccess ? <HrTrainingsView /> : <EmployeeTrainingsView />}
+    </LearningPageShell>
+  );
 }

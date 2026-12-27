@@ -1,0 +1,9 @@
+# Who has to approve. The last line that fits a file counts.
+# Nobody can approve their own pull request, so each line needs a second owner.
+*                       @likhithr-webknot
+
+# What decides over sign-in and the checks themselves
+/.github/               @likhithr-webknot
+/ci/                    @likhithr-webknot
+/middleware.ts          @likhithr-webknot
+/src/app/api/           @likhithr-webknot

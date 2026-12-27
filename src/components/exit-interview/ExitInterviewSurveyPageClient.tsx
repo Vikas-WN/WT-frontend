@@ -1,30 +1,23 @@
 "use client";
 
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
-import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { ExitInterviewSurveyPanel } from "@/components/exit-interview/ExitInterviewSurveyPanel";
+import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 
 export function ExitInterviewSurveyPageClient() {
-  const { requiresSelfOnboarding, isOffboarded } = useDashboardAccess();
-
-  if (isOffboarded) {
-    return (
-      <DashboardPageShell>
-        <div className="mx-auto max-w-3xl">
-          <ExitInterviewSurveyPanel />
-        </div>
-      </DashboardPageShell>
-    );
-  }
+  const { requiresExitSurvey } = useDashboardAccess();
 
   return (
     <DashboardPageShell>
-      <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>
-        <div className="mx-auto max-w-3xl">
-          <ExitInterviewSurveyPanel />
-        </div>
-      </OnboardingGate>
+      <div className="w-full">
+        {requiresExitSurvey ? (
+          <ExitInterviewSurveyPanel enabledByStatus className="w-full" />
+        ) : (
+          <div className="w-full rounded-2xl border border-wt-border bg-wt-surface-1 px-5 py-6 text-sm text-wt-text-muted">
+            Exit survey is available only while you are serving notice.
+          </div>
+        )}
+      </div>
     </DashboardPageShell>
   );
 }

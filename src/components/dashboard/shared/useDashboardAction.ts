@@ -1,42 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "@/api/error";
+import { useCallback, useState } from "react";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import {
   formatActionErrorMessage,
   formatActionSuccessMessage,
 } from "@/utils/actionToast";
+import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
 export function useDashboardAction() {
-  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2800);
-    return () => window.clearTimeout(id);
-  }, [toast]);
+  const [actionBusyLabel, setActionBusyLabel] = useState<string | null>(null);
 
   const runAction = useCallback(async (label: string, fn: () => Promise<unknown>) => {
     setActionLoading(true);
+    setActionBusyLabel(label);
     try {
       await fn();
-      setToast({ type: "success", message: formatActionSuccessMessage(label) });
+      showSuccessToast(formatActionSuccessMessage(label));
+      return true;
     } catch (error) {
-      const backendMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : "";
-      setToast({
-        type: "error",
-        message: formatActionErrorMessage(label, backendMessage),
-      });
+      const backendMessage = toUserFriendlyApiErrorMessage(error, "");
+      showErrorToast(formatActionErrorMessage(label, backendMessage));
+      return false;
     } finally {
+      setActionBusyLabel(null);
       setActionLoading(false);
     }
   }, []);
 
-  return { toast, actionLoading, runAction, setToast };
+  return { actionLoading, actionBusyLabel, runAction };
 }

@@ -19,6 +19,9 @@ export interface CompOffGrant {
 export interface CompOffBalanceData {
   available_units?: number;
   availableUnits?: number;
+  /** Units free to request after pending reservations (when API provides it). */
+  usable_units?: number;
+  usableUnits?: number;
   as_of_date?: string;
   asOfDate?: string;
 }
@@ -44,6 +47,8 @@ export interface CompOffExpiryItem {
   status?: CompOffExpiryStatus;
   project_code?: string;
   projectCode?: string;
+  project_name?: string;
+  projectName?: string;
   work_description?: string;
   workDescription?: string;
 }

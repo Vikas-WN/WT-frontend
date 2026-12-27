@@ -1,5 +1,16 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  WT_STICKY_TABLE_HEAD_CLASS,
+  WtTable,
+} from "@/components/dashboard/ui/wtTable";
 import {
   subCategoriesFor,
   subCategoryRequired,
@@ -15,12 +26,14 @@ import {
   weeklyTotal,
 } from "@/utils/timelog/gridTotals";
 import type { TimelogGridRow } from "@/utils/timelog/gridState";
+import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
 import {
   dayHasSubmittedEntries,
   isRowMetadataEditable,
   isTimelogCellEditable,
 } from "@/utils/timelog/gridState";
 import { formatDayHeader, formatHoursDisplay } from "@/utils/timelog/weekDates";
+import { SearchableSelectCombobox } from "@/components/dashboard/ui/SearchableSelectCombobox";
 
 type WeeklyTimelogGridProps = {
   rows: TimelogGridRow[];
@@ -31,6 +44,7 @@ type WeeklyTimelogGridProps = {
   canApprove?: boolean;
   onApproveDay?: (dayKey: string) => void;
   onRejectDay?: (dayKey: string) => void;
+  onRowClick?: (row: TimelogGridRow) => void;
   onRowsChange: (rows: TimelogGridRow[]) => void;
 };
 
@@ -44,11 +58,7 @@ function readOnlyText(value: string | undefined | null, fallback = "—"): strin
 }
 
 function projectLabel(row: TimelogGridRow, projectOptions: TimelogProjectOption[]): string {
-  if (row.project_name?.trim()) return row.project_name.trim();
-  const selected = projectOptions.find(
-    (p) => p.project_code.toUpperCase() === row.project_code.trim().toUpperCase()
-  );
-  return readOnlyText(selected?.project_name ?? row.project_code);
+  return resolveTimelogProjectLabel(row, projectOptions);
 }
 
 function taskCategoryLabel(row: TimelogGridRow): string {
@@ -73,6 +83,7 @@ export function WeeklyTimelogGrid({
   canApprove = false,
   onApproveDay,
   onRejectDay,
+  onRowClick,
   onRowsChange,
 }: WeeklyTimelogGridProps) {
   const totals = dailyTotals(rows, dayKeys);
@@ -96,23 +107,24 @@ export function WeeklyTimelogGrid({
 
   return (
     <div className="space-y-3">
-      <div className="wt-scroll-both max-h-[min(70vh,520px)] overflow-auto rounded-xl border border-wt-border">
-        <table className="min-w-[1040px] w-full text-sm wt-scrollable-table">
-          <thead className="wt-table-sticky-head text-wt-text-muted">
+      <div className="wt-scroll-both overflow-x-auto rounded-lg border border-wt-border">
+        <table className="min-w-[1040px] w-full text-sm border-collapse">
+          <thead className="bg-wt-surface-2 text-wt-text-muted">
             <tr>
               <th className="text-left px-2 py-2 font-medium min-w-[120px]">Project</th>
               <th className="text-left px-2 py-2 font-medium min-w-[108px]">Task Category</th>
               <th className="text-left px-2 py-2 font-medium min-w-[120px]">Sub category</th>
               <th className="text-left px-2 py-2 font-medium min-w-[200px]">Description</th>
               {dayDates.map((d, i) => (
-                <th key={dayKeys[i]} className="text-center px-1 py-2 font-medium min-w-[2.75rem] w-11 whitespace-nowrap text-xs">
+                <TableHead key={dayKeys[i]} className="text-center px-1 py-2 min-w-[2.75rem] w-11 whitespace-nowrap">
                   {formatDayHeader(d)}
-                </th>
+                </TableHead>
               ))}
-              <th className="text-center px-2 py-2 font-medium min-w-[3rem]">Total</th>
+              <TableHead className="text-center px-2 py-2 min-w-[3rem]">Total</TableHead>
+              {readOnly && onRowClick ? <TableHead className="text-center px-2 py-2 min-w-[4rem]">Actions</TableHead> : null}
             </tr>
           </thead>
-          <tbody>
+          <TableBody>
             {rows.map((row) => {
               const selectedProject = projectOptions.find(
                 (p) => p.project_code.toUpperCase() === row.project_code.trim().toUpperCase()
@@ -123,103 +135,105 @@ export function WeeklyTimelogGrid({
                   ? [{ value: row.task_category, label: TASK_CATEGORY_LABELS[row.task_category] ?? row.task_category }]
                   : []);
               const subOptions = row.project_code && row.task_category
-                ? subCategoriesFor(row.project_code, row.task_category)
+                ? subCategoriesFor(row.project_code, row.task_category, projectOptions)
                 : [];
               const total = rowTotal(row.hours_by_date, dayKeys);
               const metadataEditable = isRowMetadataEditable(row, dayKeys);
 
               return (
-                <tr key={row.clientKey} className="border-t border-wt-border align-top">
+                <tr
+                  key={row.clientKey}
+                  className={`border-t border-wt-border align-top ${readOnly && onRowClick ? "cursor-pointer hover:bg-wt-surface-2" : ""}`}
+                  onClick={() => { if (readOnly && onRowClick) onRowClick(row); }}
+                >
                   {readOnly ? (
                     <>
-                      <td className="px-2 py-2 font-medium">{projectLabel(row, projectOptions)}</td>
-                      <td className="px-2 py-2">{taskCategoryLabel(row)}</td>
-                      <td className="px-2 py-2 text-wt-text-muted">{subCategoryLabel(row)}</td>
-                      <td className="px-2 py-2 min-w-[200px] text-wt-text-muted">
+                      <TableCell className="px-2 py-2">{projectLabel(row, projectOptions)}</TableCell>
+                      <TableCell className="px-2 py-2">{taskCategoryLabel(row)}</TableCell>
+                      <TableCell className="px-2 py-2">{subCategoryLabel(row)}</TableCell>
+                      <TableCell className="px-2 py-2 min-w-[200px]">
                         {readOnlyText(row.comment)}
-                      </td>
+                      </TableCell>
                       {dayKeys.map((key) => (
-                        <td key={key} className="px-1 py-2 text-center align-top tabular-nums">
+                        <TableCell key={key} className="px-1 py-2 text-center align-top tabular-nums">
                           {formatHoursDisplay(Number(row.hours_by_date[key] ?? 0))}
-                        </td>
+                        </TableCell>
                       ))}
                     </>
                   ) : (
                     <>
-                      <td className="px-2 py-2">
-                        <select
-                          className="input-field w-full px-2 py-1.5 text-sm"
+                      <TableCell className="px-2 py-2">
+                        <SearchableSelectCombobox
                           disabled={!metadataEditable}
                           value={row.project_code}
-                          onChange={(e) => {
-                            const project_code = e.target.value;
+                          onChange={(project_code) => {
                             const opt = projectOptions.find((p) => p.project_code === project_code);
                             const firstTask = opt?.task_categories[0]?.value ?? "";
+                            const subs =
+                              project_code && firstTask
+                                ? subCategoriesFor(project_code, firstTask, projectOptions)
+                                : [];
                             onRowsChange(
                               updateRow(rows, row.clientKey, {
                                 project_code,
                                 task_category: firstTask,
-                                sub_category: "",
+                                sub_category: subs[0] ?? "",
                               })
                             );
                           }}
-                        >
-                          <option value="">Select project</option>
-                          {projectOptions.map((p) => (
-                            <option key={p.project_code} value={p.project_code}>
-                              {p.project_name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-2 py-2">
-                        <select
-                          className="input-field w-full px-2 py-1.5 text-sm"
+                          options={projectOptions.map((p) => ({
+                            value: p.project_code,
+                            label: p.project_name,
+                          }))}
+                          placeholder="Search projects…"
+                          inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                          showChevron
+                        />
+                      </TableCell>
+                      <TableCell className="px-2 py-2">
+                        <SearchableSelectCombobox
                           disabled={!metadataEditable || !row.project_code}
                           value={row.task_category}
-                          onChange={(e) =>
+                          onChange={(task_category) => {
+                            const subs =
+                              row.project_code && task_category
+                                ? subCategoriesFor(row.project_code, task_category, projectOptions)
+                                : [];
                             onRowsChange(
                               updateRow(rows, row.clientKey, {
-                                task_category: e.target.value,
-                                sub_category: "",
+                                task_category,
+                                sub_category: subs[0] ?? "",
                               })
-                            )
-                          }
-                        >
-                          <option value="">Select task</option>
-                          {taskOptions.map((t) => (
-                            <option key={t.value} value={t.value}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-2 py-2">
+                            );
+                          }}
+                          options={taskOptions}
+                          placeholder="Search tasks…"
+                          inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                          showChevron
+                        />
+                      </TableCell>
+                      <TableCell className="px-2 py-2">
                         {subOptions.length ? (
-                          <select
-                            className="input-field w-full px-2 py-1.5 text-sm"
+                          <SearchableSelectCombobox
                             disabled={!metadataEditable || !row.task_category}
                             value={row.sub_category}
-                            onChange={(e) =>
-                              onRowsChange(updateRow(rows, row.clientKey, { sub_category: e.target.value }))
+                            onChange={(sub_category) =>
+                              onRowsChange(updateRow(rows, row.clientKey, { sub_category }))
                             }
-                          >
-                            <option value="">
-                              {subCategoryRequired(row.project_code, row.task_category)
-                                ? "Select sub category"
-                                : "—"}
-                            </option>
-                            {subOptions.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
+                            options={subOptions.map((value) => ({ value, label: value }))}
+                            placeholder={
+                              subCategoryRequired(row.project_code, row.task_category, projectOptions)
+                                ? "Search sub categories…"
+                                : "—"
+                            }
+                            inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                            showChevron
+                          />
                         ) : (
                           <span className="text-wt-text-muted text-xs py-2 block">—</span>
                         )}
-                      </td>
-                      <td className="px-2 py-2 min-w-[200px]">
+                      </TableCell>
+                      <TableCell className="px-2 py-2 min-w-[200px]">
                         <input
                           className="input-field w-full min-w-[180px] px-2 py-1.5 text-sm"
                           disabled={!metadataEditable}
@@ -227,103 +241,119 @@ export function WeeklyTimelogGrid({
                           onChange={(e) =>
                             onRowsChange(updateRow(rows, row.clientKey, { comment: e.target.value }))
                           }
-                          placeholder="Optional"
+                          placeholder="Description"
                           aria-label="Description"
                         />
-                      </td>
+                      </TableCell>
                       {dayKeys.map((key) => {
                         const cellStatus = row.status_by_date?.[key];
                         const cellEditable = isTimelogCellEditable(cellStatus);
                         return (
-                          <td key={key} className="px-1 py-2 text-center align-top">
+                          <TableCell key={key} className="px-1 py-2 text-center align-top">
                             <input
-                              type="number"
-                              min={0}
-                              max={24}
-                              step={0.01}
+                              type="text"
                               inputMode="decimal"
                               disabled={!cellEditable}
                               className="input-field w-11 max-w-[2.75rem] mx-auto px-0.5 py-1.5 text-xs text-center tabular-nums disabled:opacity-60"
                               value={row.hours_by_date[key] ?? ""}
                               onChange={(e) => {
-                                const hours_by_date = { ...row.hours_by_date, [key]: e.target.value };
+                                const raw = e.target.value;
+                                if (raw !== "" && !/^\d*\.?\d{0,2}$/.test(raw)) return;
+                                const hours_by_date = { ...row.hours_by_date, [key]: raw };
                                 onRowsChange(updateRow(rows, row.clientKey, { hours_by_date }));
                               }}
                             />
-                          </td>
+                          </TableCell>
                         );
                       })}
                     </>
                   )}
-                  <td className="px-2 py-2 text-center font-medium whitespace-nowrap tabular-nums">
+                    <TableCell className="px-2 py-2 text-center whitespace-nowrap tabular-nums">
                     {formatHoursDisplay(total)}
-                  </td>
+                  </TableCell>
+                  {readOnly && onRowClick ? (
+                    <TableCell className="px-2 py-2 text-center align-top">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onRowClick(row); }}
+                      >
+                        Edit
+                      </Button>
+                    </TableCell>
+                  ) : null}
                 </tr>
               );
             })}
-          </tbody>
+          </TableBody>
           <tfoot>
-            <tr className="border-t-2 border-wt-border bg-wt-surface-2 font-medium">
-              <td colSpan={4} className="px-2 py-2 text-right text-wt-text-muted">
+            <TableRow className="border-t-2 bg-wt-surface-1 font-medium">
+              <TableCell colSpan={4} className="px-2 py-2 text-right">
                 Daily totals
-              </td>
+              </TableCell>
               {dayKeys.map((key) => {
                 const total = totals[key] ?? 0;
                 return (
-                  <td
+                  <TableCell
                     key={key}
                     className={`px-2 py-2 text-center tabular-nums ${dailyHourHighlightClass(
                       dailyHourHighlight(total)
                     )}`}
                   >
                     {formatHoursDisplay(total)}
-                  </td>
+                  </TableCell>
                 );
               })}
-              <td className="px-2 py-2 text-center tabular-nums">{formatHoursDisplay(weekSum)}</td>
-            </tr>
+              <TableCell className="px-2 py-2 text-center tabular-nums">{formatHoursDisplay(weekSum)}</TableCell>
+              {readOnly && onRowClick ? <TableCell className="px-2 py-2" /> : null}
+            </TableRow>
             {canApprove ? (
-              <tr className="border-t border-wt-border bg-wt-surface-1">
-                <td colSpan={4} className="px-2 py-2 text-right text-xs text-wt-text-muted">
+              <TableRow className="bg-wt-surface-1">
+                <TableCell colSpan={4} className="px-2 py-2 text-right">
                   Day actions
-                </td>
+                </TableCell>
                 {dayKeys.map((key) => {
                   const showActions = dayHasSubmittedEntries(rows, key);
                   return (
-                    <td key={key} className="px-1 py-2 text-center align-top">
+                    <TableCell key={key} className="px-1 py-2 text-center align-top">
                       {showActions ? (
                         <div className="flex flex-col gap-1">
-                          <button
+                          <Button
                             type="button"
-                            className="rounded border border-emerald-300 px-1 py-0.5 text-[10px] font-medium text-emerald-700 hover:bg-emerald-50"
+                            variant="outline"
+                            size="xs"
+                            className="border-emerald-300 px-1 py-0.5 text-[10px] text-emerald-700 hover:bg-emerald-50"
                             onClick={() => onApproveDay?.(key)}
                           >
                             Approve
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className="rounded border border-rose-300 px-1 py-0.5 text-[10px] font-medium text-rose-700 hover:bg-rose-50"
+                            variant="destructive"
+                            size="xs"
+                            className="px-1 py-0.5 text-[10px]"
                             onClick={() => onRejectDay?.(key)}
                           >
                             Reject
-                          </button>
+                          </Button>
                         </div>
                       ) : (
                         <span className="text-xs text-wt-text-muted">—</span>
                       )}
-                    </td>
+                    </TableCell>
                   );
                 })}
-                <td className="px-2 py-2" />
-              </tr>
+                <TableCell className="px-2 py-2" />
+              </TableRow>
             ) : null}
           </tfoot>
         </table>
       </div>
       {!readOnly ? (
-        <button type="button" className="btn-ghost px-3 py-1.5 text-sm border border-wt-border rounded-lg" onClick={addRow}>
+        <Button variant="outline" size="sm" type="button" className="px-3 py-1.5 text-sm border border-wt-border rounded-lg" onClick={addRow}>
           Add row
-        </button>
+        </Button>
       ) : null}
     </div>
   );

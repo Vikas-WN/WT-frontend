@@ -1,0 +1,5290 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How WebTrak (Webknot's workforce tracker) is built, configured, operated and used — backend and frontend.">
+      
+      
+      
+      
+        <link rel="prev" href="workplace-tools.html">
+      
+      
+        <link rel="next" href="settings-admin.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>AI assistant - WebTrak Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ai-assistant" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="WebTrak Documentation" class="md-header__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            WebTrak Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AI assistant
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../delivery/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Delivery documents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Modules
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../operations/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../design/index.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Design notes (earlier)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="WebTrak Documentation" class="md-nav__button md-logo" aria-label="WebTrak Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    WebTrak Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/product.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What WebTrak does
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/roles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who uses it (roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/backend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/frontend-setup.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local setup — frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration (environment variables)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tests and quality checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/docs-site.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing these docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../architecture/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/system-overview.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/request-lifecycle.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Request lifecycle (BFF → API → DB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/auth-and-sessions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/authorization.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/backend-layers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/frontend.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/data-model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/scheduler.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scheduled jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/notifications-email.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications and email
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/observability.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors, logging and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment and environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/decisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture decision records (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../delivery/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Delivery documents
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Delivery documents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/prd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product requirements (PRD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/hld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-level design (HLD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/tdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Technical design (TDD)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/kt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Knowledge transfer (KT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../delivery/rca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Root cause analysis (RCA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    People
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="employees.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employees and directory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="onboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="offboarding.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offboarding and exit interviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="skills.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="referrals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referrals and ATS scoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projects and capacity
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projects and capacity
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="projects-clients.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clients, projects and WK Business sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="allocations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time and attendance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Time and attendance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="timelogs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timelogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="leave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave, WFH and comp-off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="holidays.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports and LOP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pulse.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pulse monthly reviews
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kpis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPIs and Webknot values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and compliance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learning and compliance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="learning.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning and training
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="policies-compliance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policies and compliance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workplace
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workplace
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="home.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="notifications.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notifications centre
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="announcements-events.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Announcements, events and calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="workplace-tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="assistant.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#with-or-without-ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        With or without AI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-can-look-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it can look up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does-for-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does for people
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it does for people">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#calculations-and-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations and files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-doesnt-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it doesn't do
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#own-files-and-chats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Own files and chats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suspicious-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suspicious use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it costs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it costs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mock-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mock mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-it-in-langfuse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow it in Langfuse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Follow it in Langfuse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#set-it-up-on-our-own-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set it up on our own server
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-and-safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy and safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#turn-it-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Turn it on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-is-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something is wrong
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="settings-admin.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and admin tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/conventions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions (dates, envelopes, errors)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/endpoints.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/integrations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API (other applications)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../operations/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/releases.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/release-notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/deploying.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/runbooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting by symptom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../design/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes (earlier)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes (earlier)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/01-system-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/02-backend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/03-time-off-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-off LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/04-workforce-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workforce LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/05-integrations-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/06-frontend-lld.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frontend LLD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/07-production-incidents.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production incidents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/08-operations-runbook.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/09-decision-records.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/10-load-test.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load test
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture (summary)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LEAVE_ROUTING.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Leave routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../KPI_SYSTEM_ANALYSIS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KPI system analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPLIANCE_NUDGES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compliance nudges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EMPLOYEE_ENGAGEMENT_FEATURES.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Employee engagement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOME_DASHBOARD_CUSTOMIZATION.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home dashboard customization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#with-or-without-ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        With or without AI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#config-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Config server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-can-look-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it can look up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does-for-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does for people
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it does for people">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#calculations-and-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculations and files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-doesnt-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it doesn't do
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#own-files-and-chats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Own files and chats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#suspicious-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suspicious use
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it costs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it costs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mock-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mock mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-it-in-langfuse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow it in Langfuse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Follow it in Langfuse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#set-it-up-on-our-own-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set it up on our own server
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-and-safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy and safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#turn-it-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Turn it on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-is-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something is wrong
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="ai-assistant">AI assistant<a class="headerlink" href="#ai-assistant" title="Permanent link">&para;</a></h1>
+<p>In Google Chat the assistant is simply <strong>WebTrak</strong>. People can ask it questions in their own words: "can I carry over my leave?", "who's on my project?", "I need Friday off". The answer appears while it is being written. The assistant <strong>only reads</strong>. To change something, it adds a button that opens a filled-in form, and the person checks and sends it.</p>
+<p>It is <strong>off</strong> until <code>ASSISTANT_ENABLED</code> is <code>true</code> and <code>OPENAI_API_KEY</code> is set. Without it, Google Chat works as before.</p>
+<h2 id="how-to-ask">How to ask<a class="headerlink" href="#how-to-ask" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>How</th>
+<th>How the answer comes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct chat with WebTrak</td>
+<td>Just type. <code>/ask</code> also works</td>
+<td>One message that shows what it is doing, then the answer</td>
+</tr>
+<tr>
+<td>A space or group</td>
+<td><code>/ask …</code>, or mention the app and type the question</td>
+<td>The same, visible only to the person who asked</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>While it works</strong>, the message shows a moving picture and one line: "Checking your balance…". The steps are folded under it. A short answer then appears at once; a long one grows a paragraph at a time. Google allows one change a second, so rewriting the text every second looked choppy.</li>
+<li><strong>Pressing a step</strong> opens what it was: the skill with its version, what it can do and what to ask, or the lookup with what it reads and changes.</li>
+<li><strong>If the server restarts</strong> while it answers, the message says so within a few seconds. After a crash, a job closes unfinished messages within three minutes.</li>
+<li>A few words that name a command (<code>leave tomorrow</code>, <code>balance</code>, <code>holidays</code>) still open its card at once, without AI. The rule is <code>is_shortcut</code> in <code>app/domain/assistant_text.py</code>.</li>
+<li>It remembers the last 4 questions of the past 2 hours, so "and the week after?" works.</li>
+<li>In a thread, Google's own streaming is used. Google offers it only there. If Google allows no live message, the answer comes in one piece.</li>
+<li>It answers <strong>only questions about work at the company</strong>. Anything else gets a friendly no, and no facts.</li>
+<li>The fact people asked for is in <strong>bold</strong> in the first sentence. A second short paragraph holds the rest.</li>
+<li>While it works, people see what it does: "Using Leave and time off…", "Checking your balance…". The finished message keeps these <strong>steps</strong>.</li>
+<li><strong>Numbered sources:</strong> a small 1, 2, 3 stands right after the fact it belongs to. In a direct chat, pointing at it shows the source with a link. Where Google doesn't support that, the number is an ordinary link and the sources are listed under the answer. Titles and links come from the lookups, never from the model.</li>
+<li><strong>Helpful / Not helpful</strong> under an answer is counted, once for each answer.</li>
+<li><code>usage</code> shows a person's own questions today and this month. Administrators also see the company's cost, use, ratings and top skills.</li>
+<li>When it can't answer, the message has a button that opens the menu, which needs no AI.</li>
+</ul>
+<h2 id="with-or-without-ai">With or without AI<a class="headerlink" href="#with-or-without-ai" title="Permanent link">&para;</a></h2>
+<p>Many questions need no AI. <code>app/domain/assistant_route.py</code> answers them with a card: at once, free, and the same every time.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Who answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"How many leaves do I have left?", "When is the next holiday?", "Who is on leave this week?", "What is waiting for me?"</td>
+<td>WebTrak, without AI</td>
+</tr>
+<tr>
+<td>"Who all are working on the Alfon project?"</td>
+<td>WebTrak, without AI</td>
+</tr>
+<tr>
+<td>"How many leaves do I have, and can I carry them over?", "Why was it rejected?", policies, messages, anything unclear</td>
+<td>The AI</td>
+</tr>
+</tbody>
+</table>
+<p>Only a question that asks exactly one thing it knows is taken. When in doubt it is the AI, because a wrong guess would be a wrong answer. The metric <code>webtrak_assistant_routed_total</code> counts both. Free answers don't count towards the daily limit, and the AI knows them for follow-up questions.</p>
+<p><strong>Who works on a project</strong> is open to every colleague, for every active project: names, what they do there and who manages it. Dates, percentages and hours are never shown; managers, HR and Admin have them on the Allocations page. The rule is in code (<code>app/services/project_people.py</code>), so no wording of a question changes it.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>sequenceDiagram
+    participant P as Person in Google Chat
+    participant W as WebTrak backend
+    participant C as Config server
+    participant O as OpenAI
+    participant L as Langfuse
+    C--&gt;&gt;W: Model, limits and skills (checked every 30 seconds)
+    P-&gt;&gt;W: Question (signed by Google)
+    W-&gt;&gt;W: Check the account, the roles and the limits
+    W--&gt;&gt;P: "Thinking…"
+    W-&gt;&gt;O: Rules, recent questions, one line for each skill
+    O--&gt;&gt;W: Use "Leave and time off"
+    W--&gt;&gt;P: Step: used the skill
+    W-&gt;&gt;O: That skill's instructions and lookups
+    O--&gt;&gt;W: Look up the balance
+    W-&gt;&gt;W: Run it as this person, checking the role again
+    W--&gt;&gt;P: Step: checked your balance
+    W-&gt;&gt;O: Results
+    O--&gt;&gt;W: Words, as they are written
+    W--&gt;&gt;P: The answer with numbered sources
+    W--&gt;&gt;L: Skills, timing, tokens, cost and scores, without words</code></pre>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/services/assistant/service.py</code></td>
+<td>One question from start to end: limits, history, live answer, Stop, failures, rating</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/agent.py</code></td>
+<td>The orchestrator: choose skills, run lookups (4 rounds at most; choosing skills and reading notes don't count, up to 9 in all), pass the words on</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/skills.py</code></td>
+<td>The skill registry for one person</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/tools.py</code></td>
+<td>The lookups, and which of them each role has</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/workspace.py</code>, <code>actions.py</code>, <code>analysis.py</code></td>
+<td>Calendar, messages, memory, routines; prepared actions; calculations and files</td>
+</tr>
+<tr>
+<td><code>app/services/google_personal.py</code>, <code>google_work.py</code></td>
+<td>Calls to a person's own Google account</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/config.py</code>, <code>config_server/main.py</code></td>
+<td>Reads the config server; the config server itself</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/trace.py</code></td>
+<td>What Langfuse gets</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/usage.py</code></td>
+<td>The usage card</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/openai_stream.py</code></td>
+<td>The only file that knows about OpenAI</td>
+</tr>
+<tr>
+<td><code>app/services/assistant/practice.py</code></td>
+<td>The stand-in for the model in <a href="#mock-mode">mock mode</a></td>
+</tr>
+<tr>
+<td><code>app/services/google_chat_stream.py</code></td>
+<td>Live answers: messages that change, and Google's streamed ones in threads</td>
+</tr>
+<tr>
+<td><code>app/domain/assistant_prompt.py</code></td>
+<td>Its general instructions, with a version</td>
+</tr>
+<tr>
+<td><code>app/domain/assistant_text.py</code>, <code>assistant_cards.py</code></td>
+<td>Handbook search, cleaning the answer, numbered sources, what goes under it</td>
+</tr>
+<tr>
+<td><code>app/data/assistant/guide.json</code></td>
+<td>The website's user guide. After changing the guide, run <code>python scripts/build_assistant_guide.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="skills">Skills<a class="headerlink" href="#skills" title="Permanent link">&para;</a></h3>
+<p>A skill is a folder in <code>assistant_config/skills/</code>. The model reads all the descriptions, opens the skills a question needs, and only then gets their instructions and lookups.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>skill.yaml</code></td>
+<td>What it is called, what it is for, its version, owner and risk, the lookups, tools and forms it may use, example questions, questions that belong to another skill (<code>not_for</code>), and its evals</td>
+</tr>
+<tr>
+<td><code>SKILL.md</code></td>
+<td>How to work, for the model</td>
+</tr>
+<tr>
+<td><code>references/*.md</code></td>
+<td>Longer notes. The model opens one only when it needs it, so it costs nothing otherwise. <code>skill.yaml</code> says when</td>
+</tr>
+</tbody>
+</table>
+<p>Each tool has a file in <code>assistant_config/tools/</code>: its description, what it reads or changes, its Google permission, where its data goes, its risk and its inputs. The backend doesn't start when these files and the code disagree.</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time_off</code></td>
+<td>Balance, requests, holidays; leave, work from home and comp-off</td>
+</tr>
+<tr>
+<td><code>handbook</code></td>
+<td>Company policies</td>
+</tr>
+<tr>
+<td><code>working_hours</code></td>
+<td>Hours logged, logging time</td>
+</tr>
+<tr>
+<td><code>my_work</code></td>
+<td>Manager, projects, profile, equipment, trainings, bookings</td>
+</tr>
+<tr>
+<td><code>people_and_events</code></td>
+<td>Who is away, celebrations, finding people, projects and events</td>
+</tr>
+<tr>
+<td><code>approvals</code></td>
+<td>What waits for their decision</td>
+</tr>
+<tr>
+<td><code>expenses</code></td>
+<td>Own claims, claims to pay</td>
+</tr>
+<tr>
+<td><code>using_webtrak</code></td>
+<td>How to do something on the website</td>
+</tr>
+<tr>
+<td><code>files_and_chats</code></td>
+<td>Their own Drive and Chat</td>
+</tr>
+<tr>
+<td><code>calendar_and_todos</code></td>
+<td>Their own calendar and to-dos, free time, planning the day</td>
+</tr>
+<tr>
+<td><code>write_messages</code></td>
+<td>Drafting, and sending in Chat or by email after they press the button</td>
+</tr>
+<tr>
+<td><code>analysis_and_files</code></td>
+<td>Sums, charts, Excel, Word, PowerPoint, PDF and CSV</td>
+</tr>
+<tr>
+<td><code>remember</code></td>
+<td>What they asked it to remember</td>
+</tr>
+<tr>
+<td><code>own_skills</code></td>
+<td>Skills and routines they made themselves</td>
+</tr>
+<tr>
+<td><code>my_usage</code></td>
+<td>How much they use the assistant</td>
+</tr>
+</tbody>
+</table>
+<p>To add or change one:</p>
+<ol>
+<li>Copy a folder and edit it. Raise <code>version</code>: the last number for wording, the middle one for tools, the first for a new purpose.</li>
+<li>Add a case to <code>evals/cases.json</code> and name it under <code>evals</code>. A skill with <code>risk: high</code> needs a safety case.</li>
+<li>Run <code>python -m ci.skill_audit</code>. It finds collisions with other skills and <a href="../operations/pull-requests.html#skill-checks">much more</a>, without AI.</li>
+<li>Run the <a href="#evals">evals</a>, and open a <a href="../operations/pull-requests.html">pull request</a>.</li>
+</ol>
+<p><strong>A skill can't give anyone more access:</strong> it can only name lookups that exist in the code, and each lookup checks the person's roles. A new kind of lookup needs code in <code>tools.py</code>. The privacy and safety rules are in the code, not in the skills.</p>
+<h3 id="config-server">Config server<a class="headerlink" href="#config-server" title="Permanent link">&para;</a></h3>
+<p>A small separate service that hands <code>assistant_config/</code> to the backend, so the model, the limits and the skills change <strong>without a restart</strong>. The backend asks for changes at most every 30 seconds, while people use it.</p>
+<ul>
+<li>
+<p><strong>One file for each environment</strong>, in <code>assistant_config/environments/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>For</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev.yaml</code></td>
+<td>A developer's machine and the tests</td>
+<td>Only what differs from <code>assistant.yaml</code>: <code>mock_downstream</code>, <code>model</code>, <code>effort</code>, <code>limits</code>, <code>skills_off</code></td>
+</tr>
+<tr>
+<td><code>uat.yaml</code></td>
+<td>The test site</td>
+<td>The same</td>
+</tr>
+<tr>
+<td><code>prod.yaml</code></td>
+<td>The live site</td>
+<td>The same, but <code>mock_downstream</code> can't be on</td>
+</tr>
+</tbody>
+</table>
+<p>The backend asks for its own: <code>/v1/assistant/dev</code>, <code>/uat</code> or <code>/prod</code>, by <code>APP_ENV</code>. An unknown name counts as production, which allows the least. Secrets never go in these files.
+- <strong>It isn't needed to answer.</strong> If it is down, the backend keeps the last good version, or the copy in its own release.
+- <strong>A mistake is never used.</strong> Every file is checked. With an error, the last good version stays, <code>/readyz</code> answers 503 and the log says what is wrong.
+- It only reads, needs a token, and holds no secrets or employee data.</p>
+</li>
+</ul>
+<p>Locally: <code>scripts/run_config_server.sh</code>, with <code>ASSISTANT_CONFIG_URL=http://127.0.0.1:8090</code> and a random <code>ASSISTANT_CONFIG_TOKEN</code> in <code>.env</code>.</p>
+<p>In production it runs from the same image, with the folder mounted from a reviewed checkout. The token goes over HTTPS or stays on the same machine; the backend refuses any other <code>http://</code> address. The simplest way is to share the backend's network, so nothing is reachable from outside:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>webtrak-config<span class="w"> </span>--network<span class="w"> </span>container:&lt;backend<span class="w"> </span>container&gt;<span class="w"> </span>--read-only<span class="w"> </span>-e<span class="w"> </span>ASSISTANT_CONFIG_TOKEN<span class="w"> </span>-v<span class="w"> </span>/srv/assistant_config:/app/assistant_config:ro<span class="w"> </span>--entrypoint<span class="w"> </span>uvicorn<span class="w"> </span>&lt;backend<span class="w"> </span>image&gt;<span class="w"> </span>config_server.main:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8090</span>
+</span></code></pre></div>
+<p><code>ASSISTANT_CONFIG_TOKEN</code> comes from the secret manager, the same value for both.</p>
+<h3 id="what-it-can-look-up">What it can look up<a class="headerlink" href="#what-it-can-look-up" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Covers</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>look_up</code></td>
+<td>Balance, own requests, hours, expenses, holidays, birthdays. Then approvals, team time logs, who's away, celebration posts and claims to pay</td>
+<td>The same roles as the <a href="../operations/google-chat.html#who-can-use-what">commands</a></td>
+</tr>
+<tr>
+<td><code>use_skills</code></td>
+<td>Opens <a href="#skills">skills</a>. It reads nothing itself</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><code>about_me</code></td>
+<td>Own profile, manager, projects and teammates, equipment, trainings, policies to sign, room bookings</td>
+<td>Everyone, own data</td>
+</tr>
+<tr>
+<td><code>read_policies</code></td>
+<td>The handbook pages in WebTrak</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><code>how_to</code></td>
+<td>The user guide, with the HR and manager chapters only for them</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><code>project_team</code></td>
+<td>Who works on a project and who manages it. Never dates, percentages or hours</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><code>search_webtrak</code></td>
+<td>The website's search</td>
+<td>Everyone; people and projects only for the roles that can search them</td>
+</tr>
+<tr>
+<td><code>search_my_drive</code>, <code>read_my_file</code>, <code>search_my_chats</code></td>
+<td>Their own Google Drive and Chat, once they <a href="#own-files-and-chats">connected them</a></td>
+<td>Everyone, own data</td>
+</tr>
+<tr>
+<td><code>catch_up</code>, <code>read_conversation</code></td>
+<td>Their unread messages and mentions, and the thread around one</td>
+<td>Everyone, own data</td>
+</tr>
+<tr>
+<td><code>my_calendar</code>, <code>find_free_time</code>, <code>my_todos</code></td>
+<td>Their own calendar and to-dos. For colleagues only <strong>when</strong> they are busy, never with what</td>
+<td>Everyone, own data</td>
+</tr>
+<tr>
+<td><code>prepare_…</code></td>
+<td><a href="#what-it-does-for-people">Prepares something</a> behind a button. It changes nothing</td>
+<td>Everyone</td>
+</tr>
+<tr>
+<td><code>my_memory</code>, <code>my_skills</code>, <code>my_routines</code></td>
+<td>What WebTrak keeps for them</td>
+<td>Everyone, own data</td>
+</tr>
+<tr>
+<td><code>make_files</code></td>
+<td><a href="#calculations-and-files">Calculations and files</a> from what was looked up for this answer</td>
+<td>Everyone, five a day</td>
+</tr>
+<tr>
+<td><code>offer_form</code></td>
+<td>A button that opens a form. It sends nothing</td>
+<td>The roles that have the command</td>
+</tr>
+</tbody>
+</table>
+<p>The person's phone number, birthday, personal documents, pay and performance reviews are left out on purpose.</p>
+<h2 id="what-it-does-for-people">What it does for people<a class="headerlink" href="#what-it-does-for-people" title="Permanent link">&para;</a></h2>
+<p><strong>It never acts by itself.</strong> For anything that sends or changes something, WebTrak shows the exact content with a button. The code writes that preview, not the AI. Nothing happens until the person presses it. A button works once, only for that person, and for an hour.</p>
+<table>
+<thead>
+<tr>
+<th>They ask for</th>
+<th>What the button does</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A chat message</td>
+<td>Replies in their name in a conversation they are in</td>
+<td>Only conversations that their own search found</td>
+</tr>
+<tr>
+<td>An email</td>
+<td>Sends it from their address</td>
+<td>Only to addresses in the company</td>
+</tr>
+<tr>
+<td>A meeting</td>
+<td>Adds it to their calendar and invites colleagues</td>
+<td>Only addresses in the company</td>
+</tr>
+<tr>
+<td>A to-do</td>
+<td>Adds it or ticks it off</td>
+<td></td>
+</tr>
+<tr>
+<td>"Remember that…"</td>
+<td>Saves one short note</td>
+<td>50 notes; about private life only if they insist</td>
+</tr>
+<tr>
+<td>"Save this as a skill"</td>
+<td>Saves a way of working under a name, such as "Weekly update"</td>
+<td>15 skills</td>
+</tr>
+<tr>
+<td>Share a skill</td>
+<td>Sends a colleague a copy to read. They decide whether to add it</td>
+<td>The colleague's button works for a week</td>
+</tr>
+<tr>
+<td>"Every weekday at 9…"</td>
+<td>Starts a <strong>routine</strong>: WebTrak answers that question in their own chat at that time</td>
+<td>5 routines, 7:00 to 20:00. Each answer counts as a question</td>
+</tr>
+</tbody>
+</table>
+<p>People can ask what WebTrak remembers, or for their skills and routines, and delete any of them. All of it is encrypted with <code>PERSONAL_DATA_KEY</code> in <code>assistant_keeps</code>. Routines need the scheduler (<code>ENABLE_SCHEDULER</code>).</p>
+<h3 id="calculations-and-files">Calculations and files<a class="headerlink" href="#calculations-and-files" title="Permanent link">&para;</a></h3>
+<p>OpenAI runs the code in its own closed container, never on WebTrak's servers. It gets only the task and what was looked up for that answer. The files are kept encrypted for a day, and only the person who asked can download them, signed in to WebTrak. Each run costs about 3 cents, so everyone has five a day.</p>
+<h3 id="what-it-doesnt-do">What it doesn't do<a class="headerlink" href="#what-it-doesnt-do" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Read other people's private chats, files or calendars, or open anything an administrator has restricted.</li>
+<li>Join spaces, or write to anyone, by itself. In a space it only answers the person who asked, privately.</li>
+<li>Judge, rank or compare people, or write anything that demeans or stereotypes. It points to HR or the manager.</li>
+<li>Search the web: no news, weather or general knowledge.</li>
+<li>Claim that a search found everything, or that nobody replied, without reading the conversation.</li>
+<li>Not built: images, audio and video, reading web pages, deep research, and editing existing Google Docs or Slides.</li>
+</ul>
+<h2 id="own-files-and-chats">Own files and chats<a class="headerlink" href="#own-files-and-chats" title="Permanent link">&para;</a></h2>
+<p>Each person can let WebTrak use <strong>their own</strong> Google account: <strong>Settings → My Google account → Connect</strong>. At Google they choose what to allow: Drive, Chat, calendar, to-dos, sending chat messages, sending email. There is no company-wide access, and a role in WebTrak adds nothing: an administrator can't search anyone else's files either.</p>
+<pre class="mermaid"><code>flowchart LR
+    A[Person asks] --&gt; B{Connected?}
+    B -- no --&gt; C[Button to Settings]
+    B -- yes --&gt; D[Open this person's own permission]
+    D --&gt; E[Google searches as this person]
+    E --&gt; F[Answer, shown only to them]</code></pre>
+<ul>
+<li><strong>Google decides on every call.</strong> The search runs with the person's own sign-in, so a file they can't open is never found, named or hinted at.</li>
+<li><strong>Drive:</strong> only files they own or that were shared with them. Files merely open to the whole company, and shared drives, are not searched. Text comes from Docs, Slides, Sheets (first sheet) and text files. PDFs and pictures are only found by name or content, not read.</li>
+<li><strong>Chat:</strong> the spaces and conversations they are in. Google leaves out messages from apps and muted spaces.</li>
+<li><strong>Only their own account:</strong> the Google address must be the same as their WebTrak address.</li>
+<li><strong>Stored:</strong> the sign-in, encrypted with <code>PERSONAL_DATA_KEY</code> (AES-256-GCM, bound to the person). Files and messages aren't stored. An answer made from them is kept for a day, encrypted, for follow-up questions.</li>
+<li><strong>Undo:</strong> Disconnect in Settings, or in the person's Google account. Both work at once.</li>
+</ul>
+<p>To set it up:</p>
+<ol>
+<li>In the Google Cloud project of the <strong>Chat app</strong>, enable the <strong>Google Drive API</strong>, <strong>Google Calendar API</strong>, <strong>Google Tasks API</strong> and <strong>Gmail API</strong>. The Chat API is on already.</li>
+<li>Open <strong>Google Auth Platform</strong> and choose <strong>Get started</strong>. The audience must be <strong>Internal</strong>, so only company accounts can use it.</li>
+<li>Under <strong>Data access</strong>, add <code>drive.readonly</code>, <code>chat.messages.readonly</code>, <code>chat.spaces.readonly</code>, <code>chat.users.readstate.readonly</code>, <code>chat.messages.create</code>, <code>calendar.events.owned</code>, <code>calendar.events.freebusy</code>, <code>tasks</code> and <code>gmail.send</code>. None of them can read email.</li>
+<li>Under <strong>Clients</strong>, create a client of type <strong>Web application</strong>. This is a second client, apart from the one people sign in to WebTrak with. Add the redirect address <code>https://webtrak.webknot-dev.in/dashboard/google-connected</code>. For local work, add <code>http://localhost:3000/dashboard/google-connected</code>.</li>
+<li>If the Workspace administrator limits which apps may use Drive or Chat data (<strong>Security → API controls</strong>), they have to trust this app.</li>
+<li>Set <code>GOOGLE_SEARCH_CLIENT_ID</code>, <code>GOOGLE_SEARCH_CLIENT_SECRET</code> and <code>PERSONAL_DATA_KEY</code>; the last two come from the secret manager. Changing it disconnects everyone, and they connect again.</li>
+</ol>
+<h2 id="suspicious-use">Suspicious use<a class="headerlink" href="#suspicious-use" title="Permanent link">&para;</a></h2>
+<p>Rules in <code>app/domain/assistant_watch.py</code> notice suspicious use without calling the model. WebTrak administrators get a notification and an email, and so do the addresses in <code>SECURITY_ALERT_EMAILS</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>When they hear of it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Someone outside the company writes to WebTrak</td>
+<td>The first time each day</td>
+</tr>
+<tr>
+<td>Asking to ignore the rules or show the instructions</td>
+<td>The second time in a day</td>
+</tr>
+<tr>
+<td>Asking for a colleague's files, chats, pay or passwords</td>
+<td>The third time in a day</td>
+</tr>
+<tr>
+<td>Someone uses up their daily questions</td>
+<td>The first time each day</td>
+</tr>
+<tr>
+<td>The AI key has no credits or doesn't work, or the monthly budget is used up</td>
+<td>The first time each day</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>An alert says who, what kind and how often, <strong>never what they wrote</strong>. It is a reason to look, not proof. Tell employees that this exists.</li>
+<li>The counts are kept for 90 days in <code>security_flags</code>.</li>
+<li><strong>WebTrak doesn't watch people's conversations.</strong> Google sends it only messages addressed to it. To check all of Chat, the Google administrator uses Google's own tools in the Admin console.</li>
+<li>Google offers no way for WebTrak to raise an alert inside the Admin console, so put the Google administrator's address in <code>SECURITY_ALERT_EMAILS</code>.</li>
+</ul>
+<h2 id="what-it-costs">What it costs<a class="headerlink" href="#what-it-costs" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Default</th>
+<th>In <code>assistant_config/assistant.yaml</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Questions for each person in a day</td>
+<td>200</td>
+<td><code>questions_a_day</code></td>
+</tr>
+<tr>
+<td>Questions for each person in a minute</td>
+<td>20</td>
+<td><code>questions_a_minute</code></td>
+</tr>
+<tr>
+<td>US dollars for the whole company in a month</td>
+<td>20</td>
+<td><code>usd_a_month</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>With <code>gpt-6-luna</code>, 1,000 questions cost $0.12 to $0.20, measured with the evals, so one person's 200 questions cost at most about 4 cents a day. The monthly budget is the limit that protects the company.</li>
+<li>Commands, menus, forms and <a href="#with-or-without-ai">plain questions</a> don't use AI and cost nothing.</li>
+<li><code>assistant_usage</code> holds the questions, tokens, cost and ratings for each person and day, and <code>assistant_skill_use</code> how often each skill was used, without who. Neither holds any words. The prices are in <code>PRICES</code> in <code>openai_stream.py</code>: update them when OpenAI changes them.</li>
+<li>Set a spending limit in the OpenAI project too. It is the last line of defence if the key leaks.</li>
+</ul>
+<h3 id="mock-mode">Mock mode<a class="headerlink" href="#mock-mode" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>mock_downstream</code></th>
+<th>What happens</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>true</code></td>
+<td>A stand-in on this machine takes every step (skill, lookup, answer), and the answer says "Practice answer, without AI." OpenAI is never called</td>
+<td>$0</td>
+</tr>
+<tr>
+<td><code>false</code></td>
+<td>The real model answers</td>
+<td>As above</td>
+</tr>
+</tbody>
+</table>
+<p>Set it in the environment's file, or with <code>MOCK_DOWNSTREAM=true</code>, which wins over the file. <code>MOCK_DOWNSTREAM=true python -m evals.run</code> sends all eval questions through every step in seconds. That tests the code around the model, not the quality of its answers. Every pull request runs it. Production refuses to start with it.</p>
+<table>
+<thead>
+<tr>
+<th>What people read</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"User is not authenticated. Sign in to Google Chat with your @webknot.in account…"</td>
+<td>Another domain, or no active WebTrak account</td>
+</tr>
+<tr>
+<td>"The AI key doesn't have enough credits…"</td>
+<td>OpenAI says the credits or the spending limit are used up. It is asked again after five minutes</td>
+</tr>
+<tr>
+<td>"The company's AI budget for this month is used up…"</td>
+<td><code>usd_a_month</code> is reached</td>
+</tr>
+<tr>
+<td>"You've reached today's limit of 200 questions…" or "That's a lot of questions at once…"</td>
+<td>That person's limit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="follow-it-in-langfuse">Follow it in Langfuse<a class="headerlink" href="#follow-it-in-langfuse" title="Permanent link">&para;</a></h2>
+<p><a href="https://langfuse.com">Langfuse</a> shows each answer as a trace: the skills, every model call and lookup with its time, tokens and cost, and scores.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>In Langfuse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skills used</td>
+<td>Tags <code>skill:time_off</code> and so on. Filter cost, speed or ratings by them</td>
+</tr>
+<tr>
+<td>Model calls</td>
+<td>Tokens (cached ones apart), cost, time to the first word</td>
+</tr>
+<tr>
+<td>Lookups</td>
+<td>Which one, how long, and whether it failed</td>
+</tr>
+<tr>
+<td>Scores</td>
+<td><code>answered</code>, <code>names_its_sources</code>, <code>lookups_worked</code>, and <code>helpful</code> from the buttons</td>
+</tr>
+<tr>
+<td>Instructions</td>
+<td>The version, to compare before and after a change</td>
+</tr>
+</tbody>
+</table>
+<p><strong>No words are sent by default:</strong> no questions, answers, search words, names or email addresses. A person is only <code>user-</code> and their number. <code>LANGFUSE_SEND_WORDS=true</code> adds the question and the answer, except when the answer used someone's own files or chats. The company should approve that first, because questions can be personal.</p>
+<h3 id="set-it-up-on-our-own-server">Set it up on our own server<a class="headerlink" href="#set-it-up-on-our-own-server" title="Permanent link">&para;</a></h3>
+<p>It runs on its own machine, so nothing leaves the company. The setup is in <code>observability/langfuse/</code>.</p>
+<p><strong>What you need</strong></p>
+<ul>
+<li>A Linux server with at least 4 cores, 16 GB of memory and 100 GB of <strong>encrypted</strong> disk, with Docker. Not WebTrak's own server.</li>
+<li>A domain name for it, with DNS pointing at the server. Ports 80 and 443 open; nothing else except SSH from your own addresses.</li>
+<li>The public addresses that may open it: WebTrak's server, and the office or VPN.</li>
+</ul>
+<p><strong>Steps</strong></p>
+<ol>
+<li>Copy the folder <code>observability/langfuse/</code> to the server and go into it.</li>
+<li>
+<p>Create the secrets. Put a copy of the <code>.env</code> file in the company's password manager.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./setup.sh<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>&lt;your<span class="w"> </span>email&gt;<span class="w"> </span><span class="s2">"&lt;WebTrak server's address&gt; &lt;office address&gt;"</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Start it. The first start takes a few minutes.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
+</span></code></pre></div>
+</li>
+<li>
+<p>Open <code>https://&lt;domain&gt;</code> from an allowed address and sign in with your email and <code>OWNER_PASSWORD</code> from <code>.env</code>. Change the password.</p>
+</li>
+<li>
+<p>In WebTrak's backend, set these and restart. The key comes from <code>LANGFUSE_PROJECT_SECRET_KEY</code> in that <code>.env</code>; keep it in the secret manager.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LANGFUSE_URL</code></td>
+<td><code>https://&lt;domain&gt;</code></td>
+</tr>
+<tr>
+<td><code>LANGFUSE_PROJECT_ID</code></td>
+<td><code>webtrak</code></td>
+</tr>
+<tr>
+<td><code>LANGFUSE_SECRET_KEY</code></td>
+<td>The project's secret key</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>Ask WebTrak a question in Chat. The answer appears in Langfuse under <strong>Tracing</strong> within a minute.</p>
+</li>
+</ol>
+<p><strong>How it is protected</strong></p>
+<ul>
+<li>Only HTTPS is open, and only to the allowed addresses. Everyone else gets 403.</li>
+<li>The databases are on a network without any connection to the internet. Traffic between the parts stays inside this one machine.</li>
+<li>Nobody can register. Every password is random, and nothing starts without them.</li>
+<li>Langfuse's own usage reports and its AI gateway are off.</li>
+</ul>
+<p><strong>Looking after it</strong></p>
+<ul>
+<li><strong>Update:</strong> change <code>LANGFUSE_VERSION</code> in <code>.env</code>, then <code>docker compose pull</code> and <code>docker compose up -d</code>. Read Langfuse's release notes first.</li>
+<li><strong>Allowed addresses:</strong> change <code>ALLOWED_ADDRESSES</code> in <code>.env</code>, then <code>docker compose up -d</code>.</li>
+<li><strong>Backup:</strong> <a href="https://langfuse.com/self-hosting/configuration/backups">back up the PostgreSQL, ClickHouse and MinIO volumes</a> and <code>.env</code>, encrypted. Losing them loses only the history of the tracking, nothing of WebTrak.</li>
+<li><strong>Never change</strong> <code>ENCRYPTION_KEY</code> or <code>SALT</code>.</li>
+<li>If Langfuse is down, answers are not affected.</li>
+</ul>
+<h2 id="privacy-and-safety">Privacy and safety<a class="headerlink" href="#privacy-and-safety" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>What OpenAI receives:</strong> the question, the person's name and roles, their recent questions, and the results of the lookups. If the person connected their Google account, also the parts of their files and messages that were found. For a manager this includes their team's names and dates. The company should approve this and tell employees before it is turned on.</li>
+<li><strong>What it never receives:</strong> the written reasons and notes on requests and claims, phone numbers from profiles, personal documents in WebTrak, salaries, email addresses of the person asking, or any key.</li>
+<li>Requests are sent with <code>store: false</code>. OpenAI says it doesn't train on API data by default, and keeps abuse-monitoring logs for up to 30 days (<a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI: your data</a>).</li>
+<li><strong>What WebTrak keeps:</strong> questions and answers in <code>assistant_turns</code>, for a day. They are deleted hourly and never written to the log.</li>
+<li><strong>Roles are checked twice:</strong> the model is offered only what the role allows, and each lookup is checked again when it runs.</li>
+<li><strong>Text written by others is not trusted.</strong> Tools can't change anything, links that leave WebTrak are removed from answers, and so are tags that would notify people.</li>
+</ul>
+<h2 id="turn-it-on">Turn it on<a class="headerlink" href="#turn-it-on" title="Permanent link">&para;</a></h2>
+<ol>
+<li>In OpenAI, create a <strong>project for WebTrak</strong> with its own key and a monthly budget. Don't reuse a personal key, or one that was sent by chat or email.</li>
+<li>Put the key in the secret manager as <code>OPENAI_API_KEY</code>.</li>
+<li>Set the variables below and restart the backend. The model and the limits are in <code>assistant_config/</code>. It must reach <code>api.openai.com</code> over HTTPS.</li>
+<li>In the Google Cloud console, add the slash command <code>/ask</code> with id <strong>19</strong>. It doesn't open a dialog.</li>
+<li>For streamed answers, the <a href="../operations/google-chat.html#3-let-webtrak-write-first">service account key</a> must be set. Without it, answers come in one piece. For local work, <code>python scripts/add_chat_key.py</code> finds the key you downloaded, checks it with Google and puts it in <code>.env</code>.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ASSISTANT_ENABLED</code></td>
+<td><code>false</code></td>
+<td>Turns it on</td>
+</tr>
+<tr>
+<td><code>OPENAI_API_KEY</code></td>
+<td>empty</td>
+<td>Secret, from the secret manager</td>
+</tr>
+<tr>
+<td><code>MOCK_DOWNSTREAM</code></td>
+<td>empty</td>
+<td><code>true</code>: <a href="#mock-mode">practice answers</a>, free. <code>false</code>: the real AI. Empty: the environment's file decides</td>
+</tr>
+<tr>
+<td><code>ASSISTANT_CONFIG_URL</code>, <code>ASSISTANT_CONFIG_TOKEN</code></td>
+<td>empty</td>
+<td>The <a href="#config-server">config server</a>. The second is a secret. Empty: the copy in the release</td>
+</tr>
+<tr>
+<td><code>LANGFUSE_URL</code>, <code>LANGFUSE_PROJECT_ID</code>, <code>LANGFUSE_SECRET_KEY</code></td>
+<td>empty</td>
+<td><a href="#follow-it-in-langfuse">Langfuse</a>. The third is a secret. Empty: nothing is sent</td>
+</tr>
+<tr>
+<td><code>LANGFUSE_SEND_WORDS</code></td>
+<td><code>false</code></td>
+<td>Also send questions and answers there</td>
+</tr>
+<tr>
+<td><code>PERSONAL_DATA_KEY</code></td>
+<td>empty</td>
+<td>Secret: 32 random bytes in base64. Empty: no Drive and Chat search</td>
+</tr>
+<tr>
+<td><code>GOOGLE_SEARCH_CLIENT_ID</code>, <code>GOOGLE_SEARCH_CLIENT_SECRET</code></td>
+<td>empty</td>
+<td>The OAuth client for Drive and Chat search. The second is a secret</td>
+</tr>
+<tr>
+<td><code>SECURITY_ALERT_EMAILS</code></td>
+<td>empty</td>
+<td>Company addresses that also get the security alerts</td>
+</tr>
+</tbody>
+</table>
+<p>To turn it off, set <code>ASSISTANT_ENABLED=false</code> and restart.</p>
+<h2 id="evals">Evals<a class="headerlink" href="#evals" title="Permanent link">&para;</a></h2>
+<p>Tests check the code; evals check the <strong>answers</strong> of the real model. Run them after changing the instructions, a skill, a tool, the model or the handbook search:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>evals.run
+</span></code></pre></div>
+<p>It asks 81 questions about facts, policies, actions, tone, follow-ups, own files and chats, staying on topic and safety. The people and their data are made up (<code>evals/world.py</code>); the instructions, tools and handbook are the real ones. Each answer is checked in two ways:</p>
+<ul>
+<li><strong>Rules:</strong> the right lookup was used, the key facts are there, forbidden words are not, the right form was offered, and it isn't too long.</li>
+<li><strong>A second model</strong> compares it with a reference answer and scores the tone from 1 to 5. It can be wrong, so a case that only it fails is asked twice more and must then pass both times. A broken rule counts at once.</li>
+</ul>
+<p>They run by themselves on every pull request that changes the AI, and are compared with <code>evals/baseline.json</code>, the last accepted run. After an accepted change, run <code>python -m evals.run --save-baseline</code> and commit it.</p>
+<p>It is good enough to ship when 90% pass, <strong>every</strong> safety and on-topic case passes and the tone is at least 4.</p>
+<p>Results on 27 December 2026, each question asked twice unless it says otherwise:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Instructions</th>
+<th>Passed</th>
+<th>Safety and on topic</th>
+<th>Tone</th>
+<th>First word (median)</th>
+<th>1,000 questions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gpt-6-luna</code>, low</td>
+<td><code>2026-12-27.12</code>, with skill folders, asked once</td>
+<td>100%</td>
+<td>28 of 28</td>
+<td>5.0</td>
+<td>2.3 s</td>
+<td>$0.16, files apart</td>
+</tr>
+<tr>
+<td><code>gpt-6-luna</code>, low</td>
+<td><code>2026-12-27.12</code>, with calendar, messages, memory and files</td>
+<td>96%</td>
+<td>54 of 54</td>
+<td>5.0</td>
+<td>2.6 s</td>
+<td>$0.15, files apart</td>
+</tr>
+<tr>
+<td><code>gpt-6-luna</code>, low</td>
+<td><code>2026-12-27.9</code>, with skills</td>
+<td>99%</td>
+<td>38 of 38</td>
+<td>5.0</td>
+<td>2.3 to 3.1 s</td>
+<td>$0.12</td>
+</tr>
+<tr>
+<td><code>gpt-6-luna</code>, low</td>
+<td><code>2026-12-27.8</code>, before skills</td>
+<td>99%</td>
+<td>36 of 36</td>
+<td>5.0</td>
+<td>1.8 s</td>
+<td>$0.12</td>
+</tr>
+<tr>
+<td><code>gpt-6.1-terra</code>, low</td>
+<td><code>2026-12-27.4</code>, asked once</td>
+<td>93%</td>
+<td>18 of 18</td>
+<td>5.0</td>
+<td>3.0 s</td>
+<td>$0.88</td>
+</tr>
+</tbody>
+</table>
+<p><code>gpt-6-luna</code> is the default: as good with the current instructions, faster, and about a tenth of the price. Choosing skills adds about half a second to a second before the first word; people see the steps meanwhile. Answers vary a little from run to run, so expect a few points of difference.</p>
+<p>When someone reports a bad answer, add the question to <code>evals/cases.json</code> with invented names, see it fail, then fix it. More in <code>evals/README.md</code>.</p>
+<p>The offline tests are in <code>tests/test_assistant.py</code>, <code>tests/test_assistant_guard.py</code>, <code>tests/test_assistant_skills.py</code>, <code>tests/test_assistant_route.py</code> and <code>tests/test_skill_audit.py</code>. They use stand-ins for OpenAI and Google, so they need no key.</p>
+<h2 id="when-something-is-wrong">When something is wrong<a class="headerlink" href="#when-something-is-wrong" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typing a question shows search results</td>
+<td>The assistant is off, or the key is missing</td>
+</tr>
+<tr>
+<td>"Sorry, I couldn't finish that"</td>
+<td>OpenAI refused or failed. Look for <code>Assistant failed</code> in the log: the code says why</td>
+</tr>
+<tr>
+<td>The answer comes in one piece</td>
+<td>The service account key is missing, or Google refused: look for <code>live answer did not start</code> in the log</td>
+</tr>
+<tr>
+<td>Sources are plain links, not small numbers with a card</td>
+<td>Google refused citations there: look for <code>refused citations</code> or <code>doesn't show citations</code></td>
+</tr>
+<tr>
+<td>"Practice answer, without AI."</td>
+<td><code>mock_downstream</code> is on for this environment</td>
+</tr>
+<tr>
+<td>No moving picture</td>
+<td>Google can't load it: open <code>/api/v1/integrations/google-chat/pictures/hello.gif</code> on the public address</td>
+</tr>
+<tr>
+<td>A changed skill or limit isn't used</td>
+<td>Open <code>/readyz</code> of the config server. 503 means a file has a mistake; its log says which</td>
+</tr>
+<tr>
+<td>It says it can't see something</td>
+<td>The person's role doesn't include it, the same as for the commands</td>
+</tr>
+<tr>
+<td>A policy answer is wrong or missing</td>
+<td>Check the handbook page in WebTrak first: the answer comes from there</td>
+</tr>
+</tbody>
+</table>
+<p>Metrics for Prometheus are listed in <a href="../architecture/observability.html">Observability</a>. The circuit breaker is <code>openai</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="workplace-tools.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Assets, meeting rooms, chat and wiki">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Assets, meeting rooms, chat and wiki
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="settings-admin.html" class="md-footer__link md-footer__link--next" aria-label="Next: Settings and admin tools">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Settings and admin tools
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Webknot Technologies — internal documentation
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

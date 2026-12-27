@@ -2,11 +2,11 @@ import { cleanEmployeeName } from "@/utils/employeeDirectory";
 import { parseApiDate } from "@/utils/apiDate";
 import { compareSortValues, type ListSortOption } from "@/utils/listSort";
 import type { OffboardListItem } from "@/types/offboard";
-import { normalizeEmployeeStatusKey } from "@/utils/userStatus";
-import { exitInterviewSubmissionDetailPath } from "@/constants/routes";
+import { isServingNoticeUserStatus } from "@/utils/userStatus";
+import { isLwdOnlyOffboarding } from "@/utils/offboardingFormState";
 
 export type ExitSurveyFollowUpRow = OffboardListItem & {
-  is_in_notice?: boolean;
+  is_serving_notice?: boolean;
 };
 
 export const DEFAULT_EXIT_SURVEY_LWD_SORT_ID = "lwd_desc";
@@ -50,8 +50,6 @@ export function sortExitSurveyFollowUpRows(
   });
 }
 
-export { exitInterviewSubmissionDetailPath };
-
 const FOLLOW_UP_DAYS = 60;
 
 export function computeExitSurveyFollowUpWindow(reference = new Date()) {
@@ -88,11 +86,18 @@ export function pickLastWorkingDay(row: Record<string, unknown>): string {
   ).trim();
 }
 
-export function isInNoticeEmployee(row: Record<string, unknown>): boolean {
-  return normalizeEmployeeStatusKey(row.status) === "IN_NOTICE";
+export function isServingNoticeEmployee(row: Record<string, unknown>): boolean {
+  return isServingNoticeUserStatus(row.status);
 }
 
-export function mapInNoticeFollowUpRow(row: Record<string, unknown>): ExitSurveyFollowUpRow | null {
+/** @deprecated Use isServingNoticeEmployee */
+export function isInNoticeEmployee(row: Record<string, unknown>): boolean {
+  return isServingNoticeEmployee(row);
+}
+
+export function mapServingNoticeFollowUpRow(
+  row: Record<string, unknown>
+): ExitSurveyFollowUpRow | null {
   const emp_id = String(row.emp_id ?? row.empId ?? "").trim() || null;
   const email = String(row.email ?? "").trim();
   if (!emp_id && !email) return null;
@@ -107,9 +112,12 @@ export function mapInNoticeFollowUpRow(row: Record<string, unknown>): ExitSurvey
     can_view_submission: false,
     submission_status: "PENDING",
     lookup_id: emp_id || email,
-    is_in_notice: true,
+    is_serving_notice: true,
   };
 }
+
+/** @deprecated Use mapServingNoticeFollowUpRow */
+export const mapInNoticeFollowUpRow = mapServingNoticeFollowUpRow;
 
 function followUpRowKey(row: ExitSurveyFollowUpRow): string {
   const emp = String(row.emp_id ?? "").trim().toLowerCase();
@@ -121,12 +129,37 @@ function followUpRowKey(row: ExitSurveyFollowUpRow): string {
   return "";
 }
 
-export function followUpRowLookupId(row: ExitSurveyFollowUpRow): string {
+export function followUpRowLookupId(row: {
+  lookup_id?: string | null;
+  emp_id?: string | null;
+  email?: string | null;
+}): string {
   return String(row.lookup_id ?? row.emp_id ?? row.email ?? "").trim();
 }
 
-export function canViewExitSurveySubmission(row: ExitSurveyFollowUpRow): boolean {
-  return row.can_view_submission === true;
+export function canViewExitSurveySubmission(row: {
+  can_view_submission?: boolean;
+  exit_survey_submitted?: boolean;
+  submission_status?: string | null;
+}): boolean {
+  if (row.can_view_submission === true) return true;
+  if (row.exit_survey_submitted === true) return true;
+  return row.submission_status === "SUBMITTED";
+}
+
+/** HR detail page for a submitted exit survey (`lookup_id` = emp_id or email). */
+export function exitSurveySubmissionDetailHref(row: {
+  lookup_id?: string | null;
+  emp_id?: string | null;
+  email?: string | null;
+  can_view_submission?: boolean;
+  exit_survey_submitted?: boolean;
+  submission_status?: string | null;
+}): string | null {
+  if (!canViewExitSurveySubmission(row)) return null;
+  const lookupId = followUpRowLookupId(row);
+  if (!lookupId || lookupId === "—") return null;
+  return `/dashboard/exit-interview/submissions/${encodeURIComponent(lookupId)}`;
 }
 
 export type ExitSurveyStatusFilter = "PENDING" | "COMPLETED";
@@ -150,7 +183,9 @@ export function filterExitSurveyFollowUpByStatus(
 }
 
 export function isResendableFollowUpRow(row: ExitSurveyFollowUpRow): boolean {
-  return row.can_resend_exit_survey === true && Boolean(String(row.emp_id ?? "").trim());
+  if (!Boolean(String(row.emp_id ?? "").trim())) return false;
+  if (isExitSurveyCompleted(row)) return false;
+  return row.can_resend_exit_survey === true;
 }
 
 export function resendableEmpIdFromRow(row: ExitSurveyFollowUpRow): string {
@@ -160,6 +195,45 @@ export function resendableEmpIdFromRow(row: ExitSurveyFollowUpRow): string {
 export function resendableEmpIdsFromRows(rows: ExitSurveyFollowUpRow[]): string[] {
   return Array.from(
     new Set(rows.filter(isResendableFollowUpRow).map(resendableEmpIdFromRow).filter(Boolean))
+  );
+}
+
+export function isResendableOffboardListRow(row: {
+  emp_id?: string | null;
+  exit_survey_submitted?: boolean;
+  submission_status?: string;
+  can_resend_exit_survey?: boolean;
+  user_type?: string | null;
+  exit_type?: string | null;
+}): boolean {
+  if (!Boolean(String(row.emp_id ?? "").trim())) return false;
+  if (row.exit_survey_submitted === true) return false;
+  if (row.submission_status === "SUBMITTED") return false;
+  // Consultant/Intern/Contractual exits have no resignation flow behind them and are
+  // not eligible for an Exit Survey — the list endpoint's can_resend_exit_survey flag
+  // doesn't reliably reflect that, so don't rely on it alone (the resend action itself
+  // rejects these with "Exit survey is not applicable for this employee").
+  if (isLwdOnlyOffboarding({ userType: row.user_type, exitType: row.exit_type })) return false;
+  return row.can_resend_exit_survey === true;
+}
+
+export function resendableOffboardEmpIds(
+    rows: Array<{
+      emp_id?: string | null;
+      exit_survey_submitted?: boolean;
+      submission_status?: string;
+      can_resend_exit_survey?: boolean;
+      user_type?: string | null;
+      exit_type?: string | null;
+    }>
+): string[] {
+  return Array.from(
+    new Set(
+      rows
+        .filter(isResendableOffboardListRow)
+        .map((row) => String(row.emp_id ?? "").trim())
+        .filter(Boolean)
+    )
   );
 }
 
@@ -193,7 +267,7 @@ function matchesFollowUpType(row: Record<string, unknown>, type: string): boolea
     .toUpperCase() === filter;
 }
 
-export function filterInNoticeFollowUpRows(
+export function filterServingNoticeFollowUpRows(
   onboardRows: Array<Record<string, unknown>>,
   options: {
     search?: string;
@@ -203,9 +277,9 @@ export function filterInNoticeFollowUpRows(
   }
 ): ExitSurveyFollowUpRow[] {
   return onboardRows
-    .filter(isInNoticeEmployee)
+    .filter(isServingNoticeEmployee)
     .filter((row) => matchesFollowUpType(row, options.type ?? ""))
-    .map(mapInNoticeFollowUpRow)
+    .map(mapServingNoticeFollowUpRow)
     .filter((row): row is ExitSurveyFollowUpRow => Boolean(row))
     .filter((row) => {
       const lwd = row.last_working_day?.trim();
@@ -223,9 +297,12 @@ export function filterInNoticeFollowUpRows(
     .filter((row) => matchesFollowUpSearch(row, options.search ?? ""));
 }
 
+/** @deprecated Use filterServingNoticeFollowUpRows */
+export const filterInNoticeFollowUpRows = filterServingNoticeFollowUpRows;
+
 export function mergeExitSurveyFollowUpRows(
   offboardItems: OffboardListItem[],
-  inNoticeItems: ExitSurveyFollowUpRow[]
+  servingNoticeItems: ExitSurveyFollowUpRow[]
 ): ExitSurveyFollowUpRow[] {
   const merged = new Map<string, ExitSurveyFollowUpRow>();
 
@@ -235,12 +312,12 @@ export function mergeExitSurveyFollowUpRows(
     const email = String(row.email ?? "").trim();
     merged.set(key, {
       ...row,
-      is_in_notice: false,
+      is_serving_notice: false,
       lookup_id: row.lookup_id ?? row.emp_id ?? (email && email !== "—" ? email : undefined),
     });
   }
 
-  for (const row of inNoticeItems) {
+  for (const row of servingNoticeItems) {
     const key = followUpRowKey(row);
     if (!key || merged.has(key)) continue;
     merged.set(key, row);
