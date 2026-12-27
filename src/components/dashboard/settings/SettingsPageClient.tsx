@@ -28,6 +28,7 @@ import { normalizeRoles } from "@/utils/roles";
 import { SeasonalThemeSettingsSection } from "@/components/dashboard/settings/SeasonalThemeSettingsSection";
 import { CelebrationPrivacySection } from "@/components/dashboard/settings/CelebrationPrivacySection";
 import { GoogleAccountSection } from "@/components/dashboard/settings/GoogleAccountSection";
+import { useGoogleAccount } from "@/hooks/integrations/useGoogleAccount";
 import { GoogleChatSettingsSection } from "@/components/dashboard/settings/GoogleChatSettingsSection";
 import { TimelogTaskSettings } from "@/components/dashboard/settings/TimelogTaskSettings";
 import { PulseScoreSettingsSection } from "@/components/dashboard/settings/PulseScoreSettingsSection";
@@ -213,6 +214,7 @@ export function SettingsPageClient() {
 
   const canManageTimelogTasks = normalizeRoles(user?.roles ?? []).includes("ROLE_ADMIN");
 
+  const googleAccount = useGoogleAccount().data;
   const canManagePulseScoring = useMemo(() => {
     const roles = normalizeRoles(user?.roles ?? []);
     return roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
@@ -227,7 +229,7 @@ export function SettingsPageClient() {
       <OnboardingGate>
         <div className="mx-auto w-full max-w-6xl space-y-7 wt-soft-in">
           <PageHero eyebrow="Make it yours" title="Settings" description="A workspace that feels right for you. Adjust the details, then save your preferences." action={<span className="flex items-center gap-2 rounded-lg border border-wt-border bg-wt-surface-1 px-3 py-2 text-xs text-wt-text-muted"><Clock3 className="size-3.5"/>{clock}</span>}/>
-          <div className="wt-settings-workspace"><SettingsNavigation admin={canManagePulseScoring} timelogAdmin={canManageTimelogTasks} /><div className="min-w-0 space-y-6">
+          <div className="wt-settings-workspace"><SettingsNavigation admin={canManagePulseScoring} timelogAdmin={canManageTimelogTasks} googleAccount={Boolean(googleAccount?.available)} /><div className="min-w-0 space-y-6">
 
 
           <section id="settings-appearance" className="rounded-3xl border border-wt-border bg-wt-surface-1 p-5 shadow-sm dark:bg-wt-surface-2 dark:shadow-none sm:p-6">
