@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { FieldLabel } from "@/components/ui/field";
@@ -28,9 +29,7 @@ function SecondaryManagersLabel() {
   return (
     <FieldLabel>
       Secondary managers
-      <span className="text-destructive" aria-hidden>
-        *
-      </span>
+      <RequiredMark />
     </FieldLabel>
   );
 }

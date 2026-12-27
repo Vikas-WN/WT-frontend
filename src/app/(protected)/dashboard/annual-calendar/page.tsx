@@ -3,4 +3,3 @@ import { AnnualCalendarPageClient } from "@/components/dashboard/annual-calendar
 export default function DashboardAnnualCalendarPage() {
   return <AnnualCalendarPageClient />;
 }
-

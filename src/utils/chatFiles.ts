@@ -65,9 +65,15 @@ const SLASH: Record<string, string> = {
   "/party": "🎉🥳🎉",
 };
 
-export function applySlashCommand(text: string): string {
+/** The commands above, for the shortcut list. */
+export const TEXT_COMMANDS = Object.entries(SLASH).map(([command, result]) => ({ command, result }));
+
+/** `escape` prepares what the command adds for the kind of text it is added to (Markdown). */
+export function applySlashCommand(text: string, escape: (added: string) => string = (added) => added): string {
   const match = /^(\/[a-z]+)(?:\s+([\s\S]*))?$/.exec(text.trim());
   if (!match || !(match[1] in SLASH)) return text;
   const rest = (match[2] ?? "").trim();
-  return rest ? `${rest} ${SLASH[match[1]]}` : SLASH[match[1]];
+  const added = escape(SLASH[match[1]]);
+  if (!rest) return added;
+  return `${rest}${rest.endsWith("```") ? "\n" : " "}${added}`; // nothing may follow the end of a code block on its line
 }

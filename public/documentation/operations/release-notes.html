@@ -11,7 +11,7 @@
       
       
       
-        <link rel="prev" href="releases.html">
+        <link rel="prev" href="pull-requests.html">
       
       
         <link rel="next" href="deploying.html">
@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2805,6 +2835,8 @@
       
         
       
+        
+      
     
     
     
@@ -2894,6 +2926,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -2961,6 +3021,17 @@
     <span class="md-ellipsis">
       
         Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-27 — Corrections to approved time logs, celebrations in Google Chat
       
     </span>
   </a>
@@ -3778,6 +3849,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-27 — Corrections to approved time logs, celebrations in Google Chat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-12-26-expense-claims-overwork-alerts-google-chat-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3835,6 +3917,37 @@
 <li><strong>Deployment record:</strong> the environment's frontend deployment log.</li>
 </ul>
 <p>This page records changes that matter to operators and documentation readers. It is not a replacement for the in-app release-notes entries.</p>
+<h2 id="2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat">2026-12-27 — Corrections to approved time logs, celebrations in Google Chat<a class="headerlink" href="#2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat" title="Permanent link">&para;</a></h2>
+<p>Status: pending deployment.</p>
+<ul>
+<li><strong>Google Chat answers no longer look stuck.</strong> One moving line, folded steps that open when pressed, and the whole answer at once. An answer that a restart cuts off says so. Migration <code>20261228_01</code>.</li>
+<li><strong>"Who works on …?"</strong> works for every active project and every colleague, without dates or percentages.</li>
+<li>Plain questions are <a href="../modules/assistant.html#with-or-without-ai">answered without AI</a>, free. <a href="../modules/assistant.html#mock-mode">Mock mode</a> (<code>MOCK_DOWNSTREAM</code>) never calls OpenAI.</li>
+<li><a href="../modules/assistant.html#config-server">One settings file for each environment</a>, <code>assistant_config/environments/</code>. Set <code>APP_ENV</code> to <code>dev</code>, <code>uat</code> or <code>prod</code>; anything else counts as production. The config server's address changed to <code>/v1/assistant/&lt;environment&gt;</code>: deploy it together with the backend.</li>
+<li>Celebrations: a message from every manager under their own name in one post, a test in the chosen space, and pictures served by the backend. Migration <code>20261228_02</code>. To list a person's own spaces, add the permission <code>chat.spaces.readonly</code> in the Google console; they then choose <strong>Allow more</strong> in Settings.</li>
+<li><strong>Poetry</strong> replaces the <code>requirements</code> files, and black, isort and pre-commit format the code. The Docker image is built from <code>poetry.lock</code>: a server that installs packages without Docker must use <code>poetry sync --only main</code>.</li>
+<li>The website chat has formatting, mentions and shortcuts, and there is a <a href="../architecture/frontend.html#developer-portal">developer portal</a> at <code>/developers</code>.</li>
+<li>A merged pull request's branch <a href="pull-requests.html#after-the-merge">is deleted by itself</a>.</li>
+<li>Deploy the backend first: migration <code>20261227_01</code> adds one nullable column to <code>time_log</code>, <code>20261227_02</code> adds three tables, <code>20261227_03</code> and <code>20261227_04</code> one each.</li>
+<li><a href="google-chat.html#celebrations-in-shared-spaces">Celebrations in Google Chat</a> are off until HR turns them on. They need the service account key and WebTrak in each space.</li>
+<li>Google Chat can show <a href="google-chat.html#6-show-who-is-away-as-their-status-optional">who is away as their status</a>. It is off until a Workspace super administrator allows it and <code>GOOGLE_CHAT_STATUS_FOR</code> is set.</li>
+<li><a href="../modules/assistant.html">The AI assistant</a>, an AI assistant in Google Chat, is off until <code>ASSISTANT_ENABLED</code> and <code>OPENAI_API_KEY</code> are set. The company must first approve sending questions to OpenAI. Add <code>/ask</code> (id 19) in the console.</li>
+<li>The assistant can search each person's own Google Drive and Chat after they connect them. This needs <code>PERSONAL_DATA_KEY</code> and <a href="../modules/assistant.html#own-files-and-chats">these Google settings</a>. It is limited to 200 questions a day for each person and $20 a month for the company (<code>assistant_config/assistant.yaml</code>). Set <code>SECURITY_ALERT_EMAILS</code> to the Google administrator's address.</li>
+<li>Optional for the assistant: its <a href="../modules/assistant.html#config-server">config server</a>, so limits and skills change without a restart, and <a href="../modules/assistant.html#set-it-up-on-our-own-server">Langfuse on its own server</a>. Both are off until their variables are set. The migrations are <code>20261227_06</code> and <code>20261227_07</code>.</li>
+<li><strong>Privacy fix:</strong> when someone added WebTrak to a chat between two people, both saw the welcome with that person's name and menu, and WebTrak would have sent notifications there until their next message. Only a person's own chat with WebTrak now counts as private.</li>
+<li><strong>Security:</strong> Next.js went from 16.2.4 to 16.5.3, and the other frontend packages were updated. The old version had critical holes that let strangers run code on the server. <strong>Deploy the frontend soon.</strong></li>
+<li><strong>Fix:</strong> people whose settings failed to load saw the "What's new" dialog again.</li>
+<li><strong>Fix:</strong> the assistant refuses to save a skill, note or routine that tries to change its rules.</li>
+<li>Every backend package now has an exact version and a checksum, in <code>poetry.lock</code>.</li>
+<li>New: <a href="pull-requests.html">checks, a review comment and an approval for every pull request</a>. An administrator has to switch the approval on.</li>
+<li><strong>Fix:</strong> WebTrak answered every question in a thread. It now answers in the main conversation unless the question was asked in a thread.</li>
+<li>New: calendar, to-dos, catching up, sending after a button press, memory, own skills, routines, calculations and files (<a href="../modules/assistant.html#what-it-does-for-people">what it does</a>). They need <code>PERSONAL_DATA_KEY</code>; the Google parts also need these <a href="../modules/assistant.html#own-files-and-chats">APIs and permissions</a>.</li>
+<li>Google Chat commands are role-based: everyone has the personal ones, and each role adds its own.</li>
+<li>The Google Chat app has nine more commands, ids 10 to 18: add them in the <a href="google-chat.html#2-add-the-slash-commands">console</a> after deploying the backend.</li>
+<li>Google Chat follows the website's rules more closely: leave asks for two managers, and who's away is for managers, HR and Admin. Anything typed that is not a command is now searched for.</li>
+<li>The Chat app has its own avatar: after deploying the frontend, set the avatar URL in the console to <code>/icons/webtrak-chat-avatar.png</code> on the public address.</li>
+<li>Employees can correct an approved time log. Only HR or an Admin can approve the change; see <a href="../modules/timelogs.html#correcting-an-approved-entry">Correcting an approved entry</a>.</li>
+</ul>
 <h2 id="2026-12-26-expense-claims-overwork-alerts-google-chat-app">2026-12-26 — Expense claims, overwork alerts, Google Chat app<a class="headerlink" href="#2026-12-26-expense-claims-overwork-alerts-google-chat-app" title="Permanent link">&para;</a></h2>
 <p>Status: pending deployment to UAT and prod.</p>
 <ul>
@@ -3902,7 +4015,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="releases.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Branches and releases">
+          <a href="pull-requests.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Pull requests (checks, review, approval)">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -3912,7 +4025,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Branches and releases
+                Pull requests (checks, review, approval)
               </div>
             </div>
           </a>

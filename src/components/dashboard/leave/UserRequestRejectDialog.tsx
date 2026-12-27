@@ -59,6 +59,7 @@ export function UserRequestRejectDialog({
         </h2>
         <p className="text-sm leading-relaxed text-wt-text-muted">{description}</p>
         <InputField
+          required
           label={reasonLabel}
           value={reason}
           onChange={onReasonChange}

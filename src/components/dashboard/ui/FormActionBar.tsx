@@ -1,3 +1,4 @@
+import { RequiredHint } from "@/components/ui/required-mark";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { UI_COPY } from "@/constants/uiCopy";
@@ -49,6 +50,7 @@ export function FormActionBar({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           {children}
+          <RequiredHint />
           {hint ? <p className="text-sm text-wt-text-muted">{hint}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">

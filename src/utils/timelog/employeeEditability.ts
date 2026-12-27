@@ -14,9 +14,28 @@ export function isTimelogDraft(status?: string | null): boolean {
   return !normalized || normalized === "DRAFT";
 }
 
-/** Drafts can be edited; a rejected entry can be corrected, which makes it a draft again until it is resubmitted. */
+export function isApprovedTimelog(status?: string | null): boolean {
+  return normalizeTimelogStatus(status) === "APPROVED";
+}
+
+/** Everything but an entry waiting for a decision. A rejected entry becomes a draft again; see `isApprovedCorrection`. */
 export function isEmployeeTimelogEditable(status?: string | null): boolean {
-  return isTimelogDraft(status) || isRejectedTimelog(status);
+  return isTimelogDraft(status) || isRejectedTimelog(status) || isApprovedTimelog(status);
+}
+
+type ReviewedEntry = { status: string; approved_version?: unknown };
+
+/** Changing this entry goes straight to HR and Admin: it is approved, or was before they sent its correction back. */
+export function isApprovedCorrection(entry?: ReviewedEntry | null): boolean {
+  return Boolean(entry && (isApprovedTimelog(entry.status) || entry.approved_version));
+}
+
+const CORRECTION_REVIEWERS = ["ROLE_HR", "ROLE_ADMIN"];
+
+/** Whether to offer Approve/Reject. Corrections of approved entries are for HR and Admin only (the API enforces it). */
+export function canDecideTimelog(entry: ReviewedEntry, roles: readonly string[]): boolean {
+  if (!isManagerTimelogDecisionActionable(entry.status)) return false;
+  return !entry.approved_version || roles.some((role) => CORRECTION_REVIEWERS.includes(role));
 }
 
 /** Entries that take up time in the day. Rejected ones count towards nothing until they are corrected. */

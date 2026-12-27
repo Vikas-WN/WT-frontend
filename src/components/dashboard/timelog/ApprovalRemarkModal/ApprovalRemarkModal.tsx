@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Button } from "@/components/ui/button";
 import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
 import { useState } from "react";
@@ -57,16 +58,19 @@ function RemarkForm({
         <h2 className="text-lg font-semibold">{title}</h2>
         {description ? <p className="text-sm text-wt-text-muted">{description}</p> : null}
         {showRemarkField ? (
+          <div className="space-y-1.5">
+          <label htmlFor="approval-remark" className="text-sm font-medium text-wt-text">Reason <RequiredMark /></label>
           <textarea
+            id="approval-remark"
             className="min-h-[80px] w-full resize-y rounded-lg border border-wt-border bg-wt-surface-2 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-wt-brand"
             required
-            aria-label="Rejection remark (required)"
             placeholder={remarkPlaceholder}
             value={remark}
             onChange={(e) => setRemark(e.target.value)}
             disabled={loading}
             autoFocus
           />
+          </div>
         ) : null}
         <div className="flex justify-end gap-2">
           <Button variant="outline" size="sm" type="button" onClick={onCancel} disabled={loading}>

@@ -425,7 +425,7 @@ export function LeavePageClient() {
   >([]);
   const [myActiveAllocations, setMyActiveAllocations] = useState<
     Array<Record<string, unknown>>
-  >([]);  
+  >([]);
   const [profileAssignedProjectsLoading, setProfileAssignedProjectsLoading] = useState(false);
   const [timelogs, setTimelogs] = useState<Array<Record<string, unknown>>>([]);
   const [managerEmailsForHr, setManagerEmailsForHr] = useState<string[]>([]);
@@ -856,7 +856,7 @@ export function LeavePageClient() {
       });
     }
   }, [leaveSubTab]);
-  
+
   useEffect(() => {
     if (!editingLeaveRequestId && leaveSubTab === "my" && selfProfile?.reporting_manager) {
       const reportingManager = String(selfProfile.reporting_manager).trim();
@@ -1912,7 +1912,7 @@ export function LeavePageClient() {
                                         ),
                                         async () => {
                                         const missingFields: string[] = [];
-                                        
+
                                         const fromDate = normalizeToApiDate(
                                           leaveRequestForm.request_from_date.trim()
                                         );
@@ -1930,18 +1930,18 @@ export function LeavePageClient() {
                                         } else if (compareApiDates(toDate, fromDate) < 0) {
                                           missingFields.push("Valid date range (Start Date cannot be after End Date)");
                                         }
-                                        
+
                                         const comments = leaveRequestForm.comments.trim();
                                         if (!comments) {
                                           missingFields.push("Comments");
                                         } else if (comments.length > REQUEST_REASON_MAX_LENGTH) {
                                           missingFields.push(REASON_COPY.validation(REQUEST_REASON_MAX_LENGTH));
                                         }
-                                        
+
                                         if (leaveRequestForm.is_half_day && fromDate !== toDate) {
                                           missingFields.push("Valid Half-day date (From and To Date must be the same)");
                                         }
-                                        
+
                                         const requestType = leaveRequestForm.request_type;
                                         const needsClientApproval =
                                           requiresClientApproval &&
@@ -1957,7 +1957,7 @@ export function LeavePageClient() {
                                         ) {
                                           missingFields.push(LEAVE_ATTACHMENT_COPY.missing);
                                         }
-                                        
+
                                         if (
                                           (normalizeUserRequestType(requestType) === "LEAVE" ||
                                            normalizeUserRequestType(requestType) === "OPTIONAL" ||
@@ -1966,7 +1966,7 @@ export function LeavePageClient() {
                                         ) {
                                           missingFields.push("At least one Primary Manager");
                                         }
-                                        
+
                                         if (
                                           (normalizeUserRequestType(requestType) === "LEAVE" ||
                                            normalizeUserRequestType(requestType) === "OPTIONAL" ||
@@ -1975,7 +1975,7 @@ export function LeavePageClient() {
                                         ) {
                                           missingFields.push("At least one Secondary Manager");
                                         }
-                                        
+
                                         if (missingFields.length > 0) {
                                           showMissingFieldsToast(missingFields, editingLeaveRequestId ? "updating" : "submitting");
                                           // Scroll to first invalid field

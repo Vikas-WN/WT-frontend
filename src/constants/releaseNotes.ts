@@ -34,6 +34,101 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-27-05",
+    releasedOn: "2026-12-27",
+    title: "Write chat messages the way you want",
+    highlights: [
+      {
+        area: "Chat",
+        title: "Formatting, links, lists and code",
+        description: "Use the bar above the message, or type Markdown. Show or hide the bar with the Aa button.",
+      },
+      {
+        area: "Chat",
+        title: "Mention people and use shortcuts",
+        description: "Type @ to mention someone in the conversation, or / to open a shortcut.",
+      },
+      {
+        area: "Google Chat",
+        title: "Ask who works on a project",
+        description: "Ask WebTrak \"Who works on …?\" to see the names and who manages it. Dates and percentages stay private.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-27-04",
+    releasedOn: "2026-12-27",
+    title: "WebTrak answers your questions in Google Chat",
+    highlights: [
+      {
+        area: "Google Chat",
+        title: "Ask in your own words",
+        description: "WebTrak answers questions about your leave, time logs, projects and company policies, and numbers its sources, so you can check each answer.",
+      },
+      {
+        area: "Google Chat",
+        title: "See what it is doing",
+        description: "While WebTrak works, you see each step, in direct chats and in spaces. In a space, only you see the answer. Type usage to see how many questions you asked.",
+      },
+      {
+        area: "Settings",
+        title: "Your own Google account, if you allow it",
+        description: "Connect your Google account and WebTrak can search your files and chats, check your calendar and to-dos, and prepare messages and meetings. Nothing is sent until you press the button.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-27-03",
+    releasedOn: "2026-12-27",
+    title: "Allocations, easier to read",
+    highlights: [
+      {
+        area: "My allocations",
+        title: "See how long you have on each project",
+        description: "Each project shows your share of time and a bar with the days left. Open it to see your managers and team.",
+      },
+      {
+        area: "Projects",
+        title: "A clearer Projects & capacity page",
+        description: "HR and Admin see who is ending soon and who has free time. Choose a person to see everything they are on, now and before.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-27-02",
+    releasedOn: "2026-12-27",
+    title: "Celebrations in Google Chat",
+    highlights: [
+      {
+        area: "Celebrations",
+        title: "Birthdays, work anniversaries and new joiners",
+        description: "WebTrak can share them in the company's Google Chat spaces. Managers are asked for a few words before a work anniversary on their team.",
+      },
+      {
+        area: "Settings",
+        title: "You choose what is shared about you",
+        description: "Under Settings, What Google Chat shows about you, you can opt out. Your age is never shown, and your phone number only if you say yes.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-27-01",
+    releasedOn: "2026-12-27",
+    title: "Correct approved time logs, and a tidier team calendar",
+    highlights: [
+      {
+        area: "Time logs",
+        title: "Fix an entry after it was approved",
+        description: "Open the day, choose Correct on the approved entry and send your change. HR or an Admin approves it, and it counts as pending until then.",
+      },
+      {
+        area: "Team time",
+        title: "The team calendar has pages",
+        description: "See 10 people at a time, or choose up to 100. Search still finds anyone on the team.",
+      },
+    ],
+  },
+  {
     id: "2026-12-26-02",
     releasedOn: "2026-12-26",
     title: "Expense claims and faster search",

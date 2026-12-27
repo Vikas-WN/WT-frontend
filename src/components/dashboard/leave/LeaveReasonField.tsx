@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useId } from "react";
 import { LimitedTextarea } from "@/components/dashboard/ui/LimitedTextarea";
 import { REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
@@ -22,9 +23,7 @@ export function LeaveReasonField({
     <Field className={FORM_FIELD_CLASS}>
       <ShadcnFieldLabel htmlFor={fieldId}>
         {formatUILabel("Reason for Leave")}
-        <span className="text-destructive" aria-hidden>
-          *
-        </span>
+        <RequiredMark />
       </ShadcnFieldLabel>
       <LimitedTextarea id={fieldId} value={value} onChange={onChange} max={REQUEST_REASON_MAX_LENGTH} disabled={disabled} placeholder="Enter reason for your leave..." />
     </Field>
@@ -46,9 +45,7 @@ export function WfhReasonField({
     <Field className={FORM_FIELD_CLASS}>
       <ShadcnFieldLabel htmlFor={fieldId}>
         {formatUILabel("Reason")}
-        <span className="text-destructive" aria-hidden>
-          *
-        </span>
+        <RequiredMark />
       </ShadcnFieldLabel>
       <LimitedTextarea id={fieldId} value={value} onChange={onChange} max={REQUEST_REASON_MAX_LENGTH} disabled={disabled} placeholder="Enter reason for your request..." />
     </Field>

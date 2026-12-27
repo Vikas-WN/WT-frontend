@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3482,6 +3512,8 @@
       
         
       
+        
+      
     
     
     
@@ -3551,6 +3583,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -5006,7 +5066,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>474 operations</strong> in <strong>57 areas</strong>.</p>
+<p><strong>486 operations</strong> in <strong>57 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5065,11 +5125,11 @@
 </tr>
 <tr>
 <td><a href="#celebrations">celebrations</a></td>
-<td>2</td>
+<td>8</td>
 </tr>
 <tr>
 <td><a href="#chat">chat</a></td>
-<td>21</td>
+<td>22</td>
 </tr>
 <tr>
 <td><a href="#client">client</a></td>
@@ -5109,7 +5169,7 @@
 </tr>
 <tr>
 <td><a href="#google-chat">google-chat</a></td>
-<td>1</td>
+<td>6</td>
 </tr>
 <tr>
 <td><a href="#handbook">handbook</a></td>
@@ -5995,6 +6055,42 @@
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/celebrations/channels</code></td>
+<td>Which Google Chat space gets which post (HR)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/celebrations/channels/{kind}</code></td>
+<td>Choose the space for a kind of post (HR)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/celebrations/posts</code></td>
+<td>Google Chat celebrations of the next two weeks</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/celebrations/posts/preview</code></td>
+<td>Send a test post to me, or to the chosen space (HR)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/celebrations/posts/skip</code></td>
+<td>Leave out one post, or put it back (HR)</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/celebrations/posts/words</code></td>
+<td>Write the message for a work anniversary</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/celebrations/react</code></td>
 <td>React to a today's-celebration entry</td>
@@ -6059,6 +6155,12 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/chat/conversations/{conversation_id}/attachments</code></td>
 <td>Send a file (photo, video, audio, document) with an optional caption</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/chat/conversations/{conversation_id}/members</code></td>
+<td>Who is in a conversation (to mention them)</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
@@ -6791,6 +6893,36 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/assistant/files/{number}</code></td>
+<td>A file the assistant made for me</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/integrations/google-account</code></td>
+<td>Whether I let WebTrak search my Google Drive and Chat</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/integrations/google-account</code></td>
+<td>Take the permission back, here and at Google</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/integrations/google-account/finish</code></td>
+<td>Back from Google: save the permission, encrypted</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/integrations/google-account/start</code></td>
+<td>Google's page where I allow it</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/integrations/google-chat/status</code></td>
@@ -8777,7 +8909,7 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/whos-out</code></td>
 <td>Who's out (team calendar)</td>
-<td>Manager, DM, HR, Admin</td>
+<td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>
 </table>

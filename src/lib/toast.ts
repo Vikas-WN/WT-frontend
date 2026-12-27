@@ -49,15 +49,15 @@ export function showWarningToast(message: string, id?: string) {
  */
 export function showMissingFieldsToast(missingFields: string[], action: string = "submit"): void {
   if (!missingFields.length) return;
-  
+
   const fieldList = missingFields
     .map((field) => `• ${field}`)
     .join("\n");
-    
-  const message = 
+
+  const message =
     missingFields.length === 1
       ? `Please fill in the required field:\n${fieldList}`
       : `Please fill in the following required fields before ${action}:\n${fieldList}`;
-      
+
   showErrorToast(message, `missing-fields-${action}`);
 }

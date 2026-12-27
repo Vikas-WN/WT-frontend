@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2803,6 +2833,8 @@
       
         
       
+        
+      
     
     
     
@@ -2872,6 +2904,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4087,6 +4147,9 @@ are also treated as talent pool for routing and reporting (<code>is_talent_pool_
 <li>A project manager can't be assigned on BENCH or GLOBAL.</li>
 </ul>
 <h3 id="24-lists-current-vs-history">2.4 Lists: current vs history<a class="headerlink" href="#24-lists-current-vs-history" title="Permanent link">&para;</a></h3>
+<p>Since 27 Dec 2026 a row shows a timeline with the days left, and choosing a person opens a side panel with all their
+allocations, now and past. Deallocating always asks for confirmation. The shared pieces are in the frontend's
+<code>components/dashboard/allocation/</code>, with the date rules in <code>utils/allocationTimeline.ts</code>.</p>
 <p>The HR allocation page has a project-grouped list and a "People allocations" list (filters: end date, status, type,
 project, client). Since Oct 2026 both have <strong>Current / History</strong>:</p>
 <table>

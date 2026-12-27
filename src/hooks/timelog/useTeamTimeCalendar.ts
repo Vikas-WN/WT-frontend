@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { hrmsService } from "@/services/hrms.service";
 import { apiDateToInputValue, inputValueToApiDate } from "@/utils/apiDate";
 import {
@@ -17,6 +17,7 @@ export function useTeamTimeCalendar(view: TeamCalendarView, start: string) {
   const query = useQuery({
     queryKey: ["team-time-calendar", view, start],
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await hrmsService.getTeamTimeCalendar({
         year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)),
@@ -30,15 +31,17 @@ export function useTeamTimeCalendar(view: TeamCalendarView, start: string) {
       return { ...res.data, ...normalizeTeamCalendarDates(res.data, apiDateToInputValue), pending };
     },
   });
+  // While another week loads, only the people are carried over, so the page on screen is kept. Never the old hours.
+  const data = query.isPlaceholderData ? undefined : query.data;
   return {
     days,
     today: isoDay(new Date()),
     people: query.data?.people ?? [],
-    pending: query.data?.pending ?? {},
-    hoursByEmail: query.data?.hours ?? {},
-    absencesByEmail: query.data?.absences ?? {},
-    holidays: query.data?.holidays ?? [],
-    loading: query.isLoading,
+    pending: data?.pending ?? {},
+    hoursByEmail: data?.hours ?? {},
+    absencesByEmail: data?.absences ?? {},
+    holidays: data?.holidays ?? [],
+    loading: query.isLoading || query.isPlaceholderData,
     refreshing: query.isFetching,
     error: query.error ? "Could not load the team calendar." : null,
     reload: () => void query.refetch(),

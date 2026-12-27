@@ -253,6 +253,8 @@ export function notificationCategoryLabel(
       return "Internship";
     case "ANNOUNCEMENT":
       return "Announcement";
+    case "CHAT_MENTION":
+      return "Chat";
     case "BUG_REPORTED":
     case "BUG_UPDATED":
       return "Bug report";
@@ -265,6 +267,8 @@ export function notificationCategoryLabel(
       return "Expense";
     case "OVERWORK_ALERT":
       return "Long weeks";
+    case "SECURITY_ALERT":
+      return "Security";
     case "EVENT_INVITE":
     case "EVENT_UPDATED":
     case "EVENT_REMINDER":
@@ -274,6 +278,8 @@ export function notificationCategoryLabel(
       return "Form";
     case "BIRTHDAY_WISH":
       return "Birthday";
+    case "CELEBRATION_WORDS":
+      return "Work anniversary";
     case "EMPLOYEE_ID_UPDATED":
       return "Profile";
     case "LOP_REPORT_READY":
@@ -427,6 +433,9 @@ export function resolveNotificationHref(
 
     case "OVERWORK_ALERT":
       return DASHBOARD_ROUTES["timelog-team"];
+
+    case "CELEBRATION_WORDS":
+      return DASHBOARD_ROUTES.celebrations;
 
     case "EXPENSE_SUBMITTED":
     case "EXPENSE_NEEDS_PAYMENT":

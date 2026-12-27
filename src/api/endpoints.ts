@@ -258,6 +258,7 @@ export const endpoints = {
     join: (id: number) => `${api}/chat/channels/${id}/join`,
     leave: (id: number) => `${api}/chat/channels/${id}/leave`,
     members: (id: number) => `${api}/chat/channels/${id}/members`,
+    conversationMembers: (id: number) => `${api}/chat/conversations/${id}/members`,
     messages: (id: number) => `${api}/chat/conversations/${id}/messages`,
     read: (id: number) => `${api}/chat/conversations/${id}/read`,
     message: (id: number) => `${api}/chat/messages/${id}`,
@@ -529,8 +530,23 @@ export const endpoints = {
     acknowledge: (id: number) => `${api}/overwork-alerts/${id}/acknowledge`,
   },
 
+  celebrationPosts: {
+    base: `${api}/celebrations/posts`,
+    words: `${api}/celebrations/posts/words`,
+    skip: `${api}/celebrations/posts/skip`,
+    preview: `${api}/celebrations/posts/preview`,
+    channels: `${api}/celebrations/channels`,
+    channel: (kind: string) => `${api}/celebrations/channels/${kind}`,
+  },
+
   googleChat: {
     status: `${api}/integrations/google-chat/status`,
+  },
+
+  googleAccount: {
+    mine: `${api}/integrations/google-account`,
+    start: `${api}/integrations/google-account/start`,
+    finish: `${api}/integrations/google-account/finish`,
   },
 
   keyShares: {

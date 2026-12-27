@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { AlertTriangle, RotateCw } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -24,13 +25,14 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="share-name">{COPY.name}</Label>
-          <Input id="share-name" value={values.name} maxLength={SHARE_NAME_MAX} autoComplete="off" onChange={(e) => change({ name: e.target.value })} />
+          <Label htmlFor="share-name">{COPY.name}<RequiredMark /></Label>
+          <Input id="share-name" aria-required value={values.name} maxLength={SHARE_NAME_MAX} autoComplete="off" onChange={(e) => change({ name: e.target.value })} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="share-email">{COPY.email}</Label>
+          <Label htmlFor="share-email">{COPY.email}<RequiredMark /></Label>
           <Input
             id="share-email"
+            aria-required
             type="email"
             value={values.email}
             autoComplete="off"
@@ -86,7 +88,7 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
 
       <label className="flex cursor-pointer items-start gap-2.5 text-sm text-wt-text">
         <Checkbox className="mt-0.5" checked={values.acknowledged} onCheckedChange={(checked) => change({ acknowledged: checked === true })} />
-        {COPY.acknowledge}
+        <span>{COPY.acknowledge} <RequiredMark /></span>
       </label>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useRef, useState, useCallback, useEffect } from "react";
 import {
   Briefcase,
@@ -142,7 +143,7 @@ export function ReferralForm({
         <>
           <div className="space-y-2">
             <label className="text-sm font-medium text-wt-text">
-              {REFERRAL_FORM_COPY.selectPosition} <span className="text-destructive">*</span>
+              {REFERRAL_FORM_COPY.selectPosition} <RequiredMark />
             </label>
             <Combobox
               value={selectedJob?.title ?? ""}
@@ -151,7 +152,7 @@ export function ReferralForm({
               onInputValueChange={handleInputValueChange}
               onOpenChange={handleOpenChange}
               itemToStringValue={(v) => v}
-              
+
             >
               <ComboboxInput
                 placeholder={REFERRAL_FORM_COPY.choosePosition}
@@ -193,7 +194,7 @@ export function ReferralForm({
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-wt-text">
-              {REFERRAL_FORM_COPY.candidateName} <span className="text-destructive">*</span>
+              {REFERRAL_FORM_COPY.candidateName} <RequiredMark />
             </label>
             <div className="relative mt-[5px]">
               <User className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-muted" />
@@ -211,7 +212,7 @@ export function ReferralForm({
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-wt-text">
-              {REFERRAL_FORM_COPY.candidateEmail} <span className="text-destructive">*</span>
+              {REFERRAL_FORM_COPY.candidateEmail} <RequiredMark />
             </label>
             <div className="relative mt-[5px]">
               <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-muted" />
@@ -230,7 +231,7 @@ export function ReferralForm({
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-wt-text">
-              {REFERRAL_FORM_COPY.candidatePhone} <span className="text-destructive">*</span>
+              {REFERRAL_FORM_COPY.candidatePhone} <RequiredMark />
             </label>
             <div className="relative mt-[5px]">
               <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-muted" />
@@ -266,7 +267,7 @@ export function ReferralForm({
         <>
           <div className="space-y-2">
             <label className="text-sm font-medium text-wt-text">
-              {REFERRAL_FORM_COPY.resume} <span className="text-destructive">*</span>
+              {REFERRAL_FORM_COPY.resume} <RequiredMark />
             </label>
             <ResumeDropZone file={resume} onPick={onPickResume} />
           </div>

@@ -272,10 +272,10 @@ export function onboardRowToListRow(row: OnboardRowInput): Record<string, string
       ? "—"
       : String(record.band ?? record.band_name ?? record.bandName ?? "").trim() || "—",
     date_of_joining: formatDirectoryDate(
-      record.date_of_joining 
-      ?? record.doj 
-      ?? record.joining_date 
-      ?? record.joiningDate 
+      record.date_of_joining
+      ?? record.doj
+      ?? record.joining_date
+      ?? record.joiningDate
       ?? record.dateOfJoining
     ),
     date_of_birth: formatDirectoryDate(record.date_of_birth ?? record.dob),
@@ -367,7 +367,7 @@ export function profileToEditForm(profile: Record<string, unknown>): EmployeePro
     (profile.secondary_skills as Array<Record<string, unknown>> | undefined) ??
     (profile.secondarySkills as Array<Record<string, unknown>> | undefined) ??
     [];
-  
+
   const secondarySkills: SkillRating[] = secondarySkillsRaw.map((item) => ({
     skill: String(item.skill ?? item.name ?? "").trim(),
     self_rating: Number(item.self_rating ?? item.rating ?? item.level ?? 3),

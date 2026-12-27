@@ -2674,6 +2674,8 @@
       
         
       
+        
+      
     
     
     
@@ -2818,6 +2820,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3065,6 +3095,8 @@
       
         
       
+        
+      
     
     
     
@@ -3134,6 +3166,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4574,6 +4634,34 @@
 <td><code>send_joining_day_welcome</code>: ACTIVE users who joined in the last 3 days (<code>_WELCOME_CATCH_UP_DAYS</code>) and have no <code>WELCOME</code> notification yet. Also posts a company announcement (category <code>CELEBRATION</code>, audience ALL, expires in 3 days) authored by the first active HR/Admin.</td>
 <td>The joiner; everyone through the announcement</td>
 <td>In-app <code>WELCOME</code> + welcome email + announcement</td>
+</tr>
+<tr>
+<td><code>celebration_posts_hourly</code></td>
+<td>hourly 09:20 to 18:20</td>
+<td><code>post_celebrations</code>: posts today's birthdays, work anniversaries and joiners in the Google Chat spaces HR chose, each once, and asks managers for their message 5 days before an anniversary. Does nothing while no kind is on.</td>
+<td>The chosen space; the manager</td>
+<td>Google Chat; in-app, email and Chat to the manager</td>
+</tr>
+<tr>
+<td><code>google_chat_statuses</code></td>
+<td>every 15 min</td>
+<td><code>sync_chat_statuses</code>: sets or clears people's Google Chat status from today's approved leave and work from home. Does nothing until <code>GOOGLE_CHAT_STATUS_FOR</code> is set</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>assistant_routines</code></td>
+<td>every 5 minutes</td>
+<td><code>run_assistant_routines</code>: answers the questions people asked the AI assistant to answer regularly, in their own chat</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>assistant_forget_hourly</code></td>
+<td>hourly at :25</td>
+<td><code>forget_assistant_turns</code>: deletes questions to the AI assistant that are more than a day old, and old usage and security counts</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td><code>exit_interview_reminder_daily</code></td>

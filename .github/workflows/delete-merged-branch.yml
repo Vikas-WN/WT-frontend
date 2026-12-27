@@ -1,0 +1,36 @@
+# Deletes a pull request's branch once it is merged. The shared branches always stay.
+# GitHub's own setting ("Automatically delete head branches") does the same; only an administrator can turn it on.
+name: Delete merged branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete:
+    name: Delete the merged branch
+    if: >-
+      github.event.pull_request.merged
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !contains(fromJSON('["develop", "uat", "prod", "master", "main"]'), github.event.pull_request.head.ref)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: write # to delete the branch
+      pull-requests: read # to see whether another pull request still needs it
+    steps:
+      - name: Delete it, unless it got new commits or another pull request uses it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          MERGED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now="$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha 2>/dev/null)" || { echo "It is already gone."; exit 0; }
+          if [ "$now" != "$MERGED" ]; then echo "It has commits that were not merged, so it stays."; exit 0; fi
+          open="$(gh pr list --head "$BRANCH" --state open --json number --jq length)"
+          based="$(gh pr list --base "$BRANCH" --state open --json number --jq length)"
+          if [ "$open" != 0 ] || [ "$based" != 0 ]; then echo "Another open pull request uses it, so it stays."; exit 0; fi
+          gh api --method DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH"

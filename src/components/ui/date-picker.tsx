@@ -1,5 +1,6 @@
 "use client"
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useState, useCallback } from "react"
 import { CalendarIcon } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
@@ -85,9 +86,7 @@ export function DatePicker({
         <FieldLabel>
           {label}
           {required ? (
-            <span className="text-destructive" aria-hidden>
-              *
-            </span>
+            <RequiredMark />
           ) : null}
         </FieldLabel>
       ) : null}

@@ -83,13 +83,14 @@ function EndsPicker({ form, minDate }: { form: RepeatForm; minDate: string }) {
       </div>
       {form.ends === "count" ? (
         <InputField
+          required
           label={COPY.countLabel}
           value={form.count}
           onChange={form.setCount}
           type="number"
         />
       ) : (
-        <DatePickerField label={COPY.untilLabel} value={form.until} onChange={form.setUntil} min={minDate} />
+        <DatePickerField required label={COPY.untilLabel} value={form.until} onChange={form.setUntil} min={minDate} />
       )}
     </div>
   );

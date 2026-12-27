@@ -2151,6 +2151,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#correcting-an-approved-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting an approved entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#correcting-a-rejected-entry" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2702,6 +2713,8 @@
       
         
       
+        
+      
     
     
     
@@ -2849,6 +2862,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3096,6 +3137,8 @@
       
         
       
+        
+      
     
     
     
@@ -3165,6 +3208,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4031,6 +4102,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#correcting-an-approved-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting an approved entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#correcting-a-rejected-entry" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4501,9 +4583,20 @@
     SUBMITTED --&gt; APPROVED: reviewer approves
     SUBMITTED --&gt; SUBMITTED: escalate at 48 and 96 hours
     SUBMITTED --&gt; REJECTED: reviewer rejects with reason
+    APPROVED --&gt; SUBMITTED: employee corrects it (HR or Admin decides)
     APPROVED --&gt; [*]
     REJECTED --&gt; DRAFT: employee corrects it</code></pre>
-<p><code>APPROVED</code> is <strong>final</strong>. <code>SUBMITTED</code> is locked until a reviewer decides. <code>REJECTED</code> goes back to the employee, who corrects it and submits it again.</p>
+<p>An <code>APPROVED</code> entry changes only through a <a href="#correcting-an-approved-entry">correction that HR or an Admin approves</a>. <code>SUBMITTED</code> is locked until a reviewer decides. <code>REJECTED</code> goes back to the employee, who corrects it and submits it again.</p>
+<h3 id="correcting-an-approved-entry">Correcting an approved entry<a class="headerlink" href="#correcting-an-approved-entry" title="Permanent link">&para;</a></h3>
+<p>An employee can change their own approved entry, but the project manager cannot approve that change. Only HR or an Admin can.</p>
+<ol>
+<li>On the approved entry the employee chooses <strong>Correct</strong>, changes it and selects <strong>Send to HR</strong>. There is no draft step, and the day's other drafts are not sent.</li>
+<li>The entry becomes <code>SUBMITTED</code> and counts as pending, not approved, until it is decided. <code>approved_version</code> keeps the entry as it was approved.</li>
+<li>HR and Admins are notified and see it at once under <strong>Time logs waiting for you</strong>, with what was approved before. An HR employee's own correction goes to Admins only, and nobody decides their own.</li>
+<li>The manager still sees the entry in <strong>Team time</strong>, marked "Changed after approval · Waiting for HR or an Admin", without Approve or Reject. The 48-hour second reviewers do not get it either.</li>
+<li><strong>Approve</strong> makes the corrected entry the approved one and clears <code>approved_version</code>. <strong>Reject</strong> sends it back with a remark; the next correction goes to HR and Admin again. While it is rejected its hours count towards nothing.</li>
+</ol>
+<p>An unchanged entry is refused (<code>400 NO_CHANGES</code>). A manager's decision returns <code>403 HR_REVIEW_REQUIRED</code>; day and week decisions skip the entry and count it in <code>skipped_count</code>. The rules are in <code>app/domain/timelog_corrections.py</code> and <code>TimeLogService._assert_timelog_decision_scope</code>.</p>
 <h3 id="correcting-a-rejected-entry">Correcting a rejected entry<a class="headerlink" href="#correcting-a-rejected-entry" title="Permanent link">&para;</a></h3>
 <ol>
 <li>The rejection notification opens the day. The entry shows the reviewer's remark and <strong>Fix &amp; resubmit</strong>; the panel's footer reads "1 rejected entry to fix".</li>
@@ -4539,7 +4632,7 @@
 </ol>
 <p>Who may decide an entry (<code>_actor_is_assigned_timelog_approver</code>): Admin; the project's Project, <strong>Delivery</strong> or <strong>Account</strong> Manager; the manager the employee selected on the entry; and HR while it is waiting. Before 21/12/2026 a project's Delivery and Account Managers saw Approve day/week on Team time but every decision returned 403.</p>
 <p><code>GET /timelog/employee/entries</code> returns only the dates asked for. It used to fill an empty range with the person's last month of entries, so an empty day (usually today) showed other days' work.
-5. On <strong>Team time</strong>, the calendar separates approved and pending hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Week</strong> (the default) shows Monday to Sunday; <strong>Month</strong> shows every day of the month in compact cells (<code>approved+pending</code>, the full wording in each cell's tooltip). Neither view goes past the current week or month. Selecting a name opens that person's entries for the whole week or month. <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</p>
+5. On <strong>Team time</strong>, the calendar separates approved and pending hours per person per day alongside leave, WFH and holidays (<code>GET /api/v1/timelog/team/calendar</code>). <strong>Week</strong> (the default) shows Monday to Sunday; <strong>Month</strong> shows every day of the month in compact cells (<code>approved+pending</code>, the full wording in each cell's tooltip). Neither view goes past the current week or month. People are listed 10 to a page (up to 100, set under <strong>Rows</strong>); search covers everyone, and changing the week or month keeps the page. Selecting a name opens that person's entries for the whole week or month. <strong>Export</strong> opens the monthly PDF dialog (see <a href="reports.html">Reports and LOP</a>).</p>
 </div>
 <div class="tabbed-block">
 <ul>
@@ -4589,7 +4682,7 @@
 <p><strong>Status changes</strong></p>
 <ol>
 <li><code>POST /timelog</code> creates an entry directly as <code>SUBMITTED</code>. <code>POST /timelog/draft</code> and <code>PUT /timelog/week</code> create <code>DRAFT</code> entries.</li>
-<li>Editing a draft keeps it <code>DRAFT</code>; editing a <code>REJECTED</code> entry makes it <code>DRAFT</code> again. Editing a <code>SUBMITTED</code> or <code>APPROVED</code> entry, or deleting anything but a draft, returns <code>409 INVALID_STATE</code>.</li>
+<li>Editing a draft keeps it <code>DRAFT</code>; editing a <code>REJECTED</code> entry makes it <code>DRAFT</code> again. Editing an <code>APPROVED</code> entry sends it to HR and Admin (see <a href="#correcting-an-approved-entry">Correcting an approved entry</a>). Editing a <code>SUBMITTED</code> entry, or deleting anything but a draft, returns <code>409 INVALID_STATE</code>.</li>
 <li>Submitting a day or a week moves every <code>DRAFT</code> in that range to <code>SUBMITTED</code>. If there are none, the API returns <code>400 NO_DRAFT_ENTRIES</code>.</li>
 <li>On day submit, the stamped managers are the selected ones (or those already on the drafts), plus every approver of the projects involved. BENCH and GLOBAL are skipped. On week submit, each entry keeps its own managers unless the request sends an override.</li>
 <li>Only <code>SUBMITTED</code> entries can be decided. A stale individual decision returns <code>409</code> ("Only submitted timelogs can be approved or rejected"). A batch decision silently skips entries that are not <code>SUBMITTED</code>.</li>
@@ -4718,6 +4811,11 @@
 <td><code>manager_comment</code></td>
 <td>text, nullable</td>
 <td>Required for rejection, optional for approval</td>
+</tr>
+<tr>
+<td><code>approved_version</code></td>
+<td>jsonb, nullable</td>
+<td>The entry as last approved, while its correction waits for HR or an Admin</td>
 </tr>
 <tr>
 <td><code>primary_manager_emails</code></td>
@@ -4860,7 +4958,7 @@
 <td>PUT</td>
 <td><code>/timelog/{id}</code></td>
 <td>Owner</td>
-<td>Edit a draft or correct a rejected entry</td>
+<td>Edit a draft, correct a rejected entry, or send a change to an approved entry to HR and Admin</td>
 </tr>
 <tr>
 <td>DELETE</td>

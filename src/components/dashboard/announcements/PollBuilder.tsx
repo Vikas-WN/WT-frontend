@@ -49,6 +49,7 @@ export function PollBuilder({
             <div className="min-w-0 flex-1">
               <InputField
                 label={POLL_COPY.optionPlaceholder(index + 1)}
+                required={index < POLL_LIMITS.minOptions}
                 value={option}
                 onChange={(label) => setOption(index, label)}
                 placeholder={POLL_COPY.optionPlaceholder(index + 1)}

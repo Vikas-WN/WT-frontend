@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TIMELOG_REVIEW_COPY as COPY, TIMELOG_REVIEW_INVALIDATE } from "@/constants/timelogReview";
 import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
 import { hrmsService } from "@/services/hrms.service";
+import { useTimelogDecider } from "@/hooks/timelog/useTimelogDecider";
 import type { TimelogDecision } from "@/types/timelogReview";
 import { inputValueToApiDate } from "@/utils/apiDate";
 import { reviewWeek } from "@/utils/timelog/teamCalendar";
@@ -34,7 +35,8 @@ export function useTimelogReview(entries: readonly DayTimelogEntry[], range: Rev
   const [armed, setArmed] = useState<{ scope: ReviewScope; target: string } | null>(null);
   const [message, setMessage] = useState("");
 
-  const pending = useMemo(() => entries.filter((e) => e.status === "SUBMITTED"), [entries]);
+  const canDecide = useTimelogDecider();
+  const pending = useMemo(() => entries.filter(canDecide), [entries, canDecide]);
   const days = useMemo(() => [...new Set(pending.map((e) => toIsoDateKey(e.log_date)))].sort(), [pending]);
   const weeks = useMemo(
     () => [...new Set(days.map(mondayOf))].filter((monday) => monday >= range.start && sundayOf(monday) <= range.end),

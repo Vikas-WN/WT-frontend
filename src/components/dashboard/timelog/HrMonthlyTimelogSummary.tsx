@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
 import {
   TableBody,
@@ -13,6 +14,7 @@ import {
 } from "@/components/dashboard/ui/wtTable";
 import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
 import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import {
   formatMonthYearLabel,
   formatSummaryHours,
@@ -43,6 +45,8 @@ export function HrMonthlyTimelogSummary({
   onRefresh,
   onRowClick,
 }: HrMonthlyTimelogSummaryProps) {
+  // Each month lists different people, so it starts at the first page.
+  const pagination = useClientPagination(rows, { resetKeys: [month.year, month.month] });
   const defaultWeekForRow = (row: HrMonthlyTimelogRow): string | null => {
     const withHours = weekStarts.find((weekStart) => Number(row.hoursByWeek[weekStart] ?? 0) > 0);
     return withHours ?? weekStarts[0] ?? null;
@@ -95,7 +99,7 @@ export function HrMonthlyTimelogSummary({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => {
+              {pagination.pageItems.map((row) => {
                 const openWeek = defaultWeekForRow(row);
                 const rowClickable = Boolean(onRowClick && openWeek);
                 return (
@@ -136,6 +140,19 @@ export function HrMonthlyTimelogSummary({
           </WtTable>
         </ScrollableTable>
       )}
+      {!loading && pagination.showPagination ? (
+        <ListPagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          rangeStart={pagination.rangeStart}
+          rangeEnd={pagination.rangeEnd}
+          pageSize={pagination.pageSize}
+          pageSizeOptions={pagination.pageSizeOptions}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      ) : null}
     </div>
   );
 }

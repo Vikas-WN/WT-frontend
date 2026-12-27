@@ -117,6 +117,12 @@ export const LazyExpensesPageClient = lazyPage(
   "Loading expenses…"
 );
 
+export const LazyCelebrationsPageClient = lazyPage(
+  () => import("@/components/dashboard/celebrations/CelebrationsPageClient"),
+  "CelebrationsPageClient",
+  "Loading celebrations…"
+);
+
 export const LazyWhosOutPageClient = lazyPage(
   () => import("@/components/dashboard/whos-out/WhosOutPageClient"),
   "WhosOutPageClient",

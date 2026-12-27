@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredHint, RequiredMark } from "@/components/ui/required-mark";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -116,9 +117,7 @@ export function LeaveRequestForm({
           <Field className="sm:col-span-2">
             <FieldLabel>
               Leave type
-              <span className="text-destructive" aria-hidden>
-                *
-              </span>
+              <RequiredMark />
               <span
                 title="Leave — Deducts from your primary/secondary leave balance.&#10;Optional Leave — Deducts from your primary/secondary leave balance (mutually exclusive with paired holiday).&#10;Comp Off — Deducts from your approved Comp Off credit balance."
                 className="inline-flex align-middle ml-1 cursor-help"
@@ -318,9 +317,7 @@ export function LeaveRequestForm({
         <Field>
           <FieldLabel htmlFor="leave-comments">
             Comments
-            <span className="text-destructive" aria-hidden>
-              *
-            </span>
+            <RequiredMark />
           </FieldLabel>
           <Textarea
             placeholder="Add the context your approver needs."
@@ -335,9 +332,7 @@ export function LeaveRequestForm({
           <Field>
             <FieldLabel htmlFor="leave-client-approval-email">
               {LEAVE_ATTACHMENT_COPY.label}
-              <span className="text-destructive" aria-hidden>
-                *
-              </span>
+              <RequiredMark />
             </FieldLabel>
             <p className="text-xs leading-relaxed text-wt-text-muted">{LEAVE_ATTACHMENT_COPY.hint}</p>
             <input
@@ -395,7 +390,8 @@ export function LeaveRequestForm({
           </Field>
         ) : null}
 
-        <div className="flex justify-end pt-4 border-t border-border/40 mt-6">
+        <div className="flex items-center justify-between pt-4 border-t border-border/40 mt-6">
+          <RequiredHint />
           <div className="flex items-center gap-3">
             <Button
               variant="brand"

@@ -168,7 +168,8 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const value = useMemo<UserPreferencesContextValue>(
     () => ({
       preferences,
-      isLoading: query.isLoading && enabled,
+      // Not `query.isLoading`: that is false for a moment before the request starts and between attempts.
+      isLoading: query.isPending && enabled,
       loadFailed: query.isError,
       isSaving: mutation.isPending,
       setTheme,
@@ -176,7 +177,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       markReleaseSeen,
       refresh,
     }),
-    [preferences, query.isLoading, query.isError, enabled, mutation.isPending, setTheme, updatePreferences, markReleaseSeen, refresh]
+    [preferences, query.isPending, query.isError, enabled, mutation.isPending, setTheme, updatePreferences, markReleaseSeen, refresh]
   );
 
   return (

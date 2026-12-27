@@ -43,7 +43,7 @@ export default function ProtectedLayout({
     // the session is gone.
     const intended = `${window.location.pathname}${window.location.search}`;
     const login = new URL("/login", window.location.origin);
-    if (intended.startsWith("/dashboard") || intended.startsWith("/onboarding")) {
+    if (["/dashboard", "/onboarding", "/developers"].some((path) => intended.startsWith(path))) {
       login.searchParams.set("redirect", intended);
     }
     window.location.replace(`${login.pathname}${login.search}`);

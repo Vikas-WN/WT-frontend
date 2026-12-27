@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useState } from "react";
 import { CalendarDays, Check, X } from "lucide-react";
 
@@ -69,10 +70,11 @@ export function QuickActionCard({
       {rejecting ? (
         <div className="wt-fade-up mt-5 space-y-3">
           <label htmlFor="reject-reason" className="text-sm font-medium text-wt-text">
-            {COPY.rejectReasonLabel}
+            {COPY.rejectReasonLabel} <RequiredMark />
           </label>
           <textarea
             id="reject-reason"
+            aria-required
             autoFocus
             rows={3}
             value={reason}

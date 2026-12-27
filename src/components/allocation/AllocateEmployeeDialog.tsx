@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { InputField, SelectField } from "@/components/dashboard/ui/forms";
+import { AllocateSteps } from "@/components/allocation/AllocateSteps";
 import { AllocatedPercentSelect } from "@/components/allocation/AllocatedPercentSelect";
 import { CurrentAllocationHint } from "@/components/allocation/CurrentAllocationHint";
 import { EmployeeCurrentAllocationsPanel } from "@/components/allocation/EmployeeCurrentAllocationsPanel";
@@ -387,22 +388,7 @@ export function AllocateEmployeeDialog({
       maxWidthClass="max-w-3xl"
     >
       {!isEditMode ? (
-        <ol className="mb-4 flex flex-wrap gap-2 text-xs font-medium">
-          {ALLOCATE_STEPS.map((label, index) => (
-            <li
-              key={label}
-              className={`rounded-full px-3 py-1 ${
-                index === stepIndex
-                  ? "bg-wt-brand text-white"
-                  : index < stepIndex
-                    ? "bg-wt-surface-2 text-wt-text"
-                    : "bg-wt-surface-1 text-wt-text-muted"
-              }`}
-            >
-              {index + 1}. {label}
-            </li>
-          ))}
-        </ol>
+        <AllocateSteps steps={ALLOCATE_STEPS} current={stepIndex} />
       ) : null}
       <FormSection title={isEditMode ? "People Allocation" : step}>
         {isEditMode || step === "Employee" ? (

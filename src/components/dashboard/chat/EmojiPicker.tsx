@@ -1,59 +1,47 @@
 "use client";
 
 import { Smile } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { CHAT_EMOJI_PICKER, CHAT_COPY as COPY } from "@/constants/chat";
+import { ComposerButton } from "@/components/dashboard/chat/composer/ComposerButton";
+import { Popover, PopoverContent, PopoverPortal, PopoverPositioner, PopoverTrigger } from "@/components/ui/popover";
+import { CHAT_COPY as COPY, CHAT_EMOJI_PICKER } from "@/constants/chat";
 
-/** The smiley button beside the composer: opens a small grid of emoji and hands back the one picked. */
+/** The smiley button under the text box: opens a small grid of emoji and hands back the one picked. */
 export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
-  // UI state: whether the grid is open.
+  // UI state: whether the grid is open. After a pick the text box has the focus; it must not go back to this button.
   const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
 
-  // Side effect: close when you click elsewhere or press Escape.
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+  function toggle(next: boolean) {
+    if (next) picked.current = false;
+    setOpen(next);
+  }
+  function pick(emoji: string) {
+    picked.current = true;
+    setOpen(false);
+    onPick(emoji);
+  }
 
   return (
-    <div ref={wrap} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={COPY.emoji}
-        aria-expanded={open}
-        title={COPY.emoji}
-        className="grid size-9 shrink-0 place-items-center rounded-xl text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
-      >
-        <Smile className="size-5" aria-hidden />
-      </button>
-      {open ? (
-        <div className="absolute bottom-11 right-0 z-20 grid w-64 grid-cols-6 gap-0.5 rounded-xl border border-wt-border bg-wt-surface-1 p-2 shadow-lg">
-          {CHAT_EMOJI_PICKER.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => {
-                onPick(emoji);
-                setOpen(false);
-              }}
-              className="grid size-9 place-items-center rounded-lg text-xl transition-transform hover:scale-110 hover:bg-wt-surface-2"
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
+    <Popover open={open} onOpenChange={toggle}>
+      <PopoverTrigger render={<ComposerButton icon={Smile} label={COPY.emoji} />} />
+      <PopoverPortal>
+        <PopoverPositioner side="top" align="start" sideOffset={6}>
+          <PopoverContent aria-label={COPY.emoji} finalFocus={() => !picked.current} className="grid w-64 grid-cols-6 gap-0.5 border-wt-border bg-wt-surface-1 p-2">
+            {CHAT_EMOJI_PICKER.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => pick(emoji)}
+                className="grid size-9 place-items-center rounded-lg text-xl outline-none transition-transform hover:scale-110 hover:bg-wt-surface-2 focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]"
+              >
+                {emoji}
+              </button>
+            ))}
+          </PopoverContent>
+        </PopoverPositioner>
+      </PopoverPortal>
+    </Popover>
   );
 }

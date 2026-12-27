@@ -39,6 +39,7 @@ export function middleware(request: NextRequest) {
     if (
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/onboarding") ||
+      pathname.startsWith("/developers") ||
       pathname.startsWith("/documentation")
     ) {
       loginUrl.searchParams.set("redirect", intended);

@@ -1,10 +1,12 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { Companion } from "@/components/mascot/Companion";
 import { COMPANIONS, companionById } from "@/constants/companions";
 import { PET_COPY, PET_NAME } from "@/constants/petCopy";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { useAuth } from "@/context/AuthContext";
 import { useActiveSeason } from "@/hooks/seasonal/useActiveSeason";
 import type { SeasonalThemeId } from "@/types/seasonal";
@@ -106,8 +108,10 @@ export function KnotPet() {
   const { user } = useAuth();
   const [enabled, setEnabled] = usePetEnabled();
   const season = useActiveSeason();
+  const pathname = usePathname();
   const size = useSyncExternalStore(subscribeViewport, readPetSize, serverPetSize);
-  if (!size || !enabled) return null;
+  // Chat has its buttons along the bottom, exactly where the companion walks.
+  if (!size || !enabled || pathname?.startsWith(DASHBOARD_ROUTES.chat)) return null;
   const firstName = (user?.name ?? "").trim().split(/\s+/)[0] || null;
   return <Pet key={size} size={size} firstName={firstName} season={season} onHide={() => setEnabled(false)} />;
 }

@@ -1,0 +1,40 @@
+# Runs on the files of each commit. Once per clone: pipx install pre-commit && pre-commit install
+# By hand, on everything: pre-commit run --all-files. The pull request checks run the same tools.
+minimum_pre_commit_version: "4.0.0"
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+        args: [--unsafe] # only the syntax: MkDocs and Compose have tags of their own
+      - id: check-toml
+      - id: check-json
+        exclude: ^tsconfig.*\.json$
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: [--maxkb=2000]
+      - id: end-of-file-fixer
+        exclude: ^(app/data/|public/)
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: ^(app/data/|public/)
+  # Passwords and keys never reach a commit.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint
+        entry: pnpm exec eslint --quiet
+        language: system
+        files: ^src/.*\.tsx?$
+      - id: types
+        name: types
+        entry: pnpm exec tsc --noEmit
+        language: system
+        files: \.tsx?$
+        pass_filenames: false

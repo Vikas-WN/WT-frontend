@@ -2613,6 +2613,8 @@
       
         
       
+        
+      
     
     
     
@@ -2757,6 +2759,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3004,6 +3034,8 @@
       
         
       
+        
+      
     
     
     
@@ -3073,6 +3105,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4413,6 +4473,16 @@
 <td><code>result</code> = <code>sent</code> | <code>failed</code> | <code>skipped</code></td>
 </tr>
 <tr>
+<td>AI assistant</td>
+<td><code>webtrak_assistant_answers_total</code>, <code>webtrak_assistant_first_word_seconds</code>, <code>webtrak_assistant_tokens_total</code></td>
+<td><code>result</code> = <code>ok</code> | <code>failed</code> | <code>slow</code> | <code>stopped</code>; <code>direction</code> = <code>in</code> | <code>out</code></td>
+</tr>
+<tr>
+<td>AI assistant, in detail</td>
+<td><code>webtrak_assistant_skills_total</code>, <code>webtrak_assistant_lookups_total</code>, <code>webtrak_assistant_cost_usd_total</code>, <code>webtrak_assistant_ratings_total</code>, <code>webtrak_assistant_config_total</code></td>
+<td><code>skill</code>; <code>tool</code>, <code>result</code>; <code>model</code>; <code>rating</code> = <code>helpful</code> | <code>not_helpful</code>; <code>result</code> = <code>new</code> | <code>same</code> | <code>failed</code>. Single answers are followed in <a href="../modules/assistant.html#follow-it-in-langfuse">Langfuse</a></td>
+</tr>
+<tr>
 <td>Browser (RUM)</td>
 <td><code>webtrak_web_vital</code>, <code>webtrak_web_vital_rating_total</code>, <code>webtrak_page_views_total</code>, <code>webtrak_client_errors_total</code>, <code>webtrak_client_api_failures_total</code>, <code>webtrak_feature_events_total</code>, <code>webtrak_telemetry_rejected_total</code></td>
 <td>see code</td>
@@ -4473,6 +4543,11 @@
 <td><code>object_storage</code></td>
 <td>Linode Object Storage (<code>app/services/linode_object_storage_service.py</code>)</td>
 <td>Outages (status 500 or above). A 404 passes through.</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td>The AI assistant (<code>app/services/assistant/openai_stream.py</code>)</td>
+<td><code>ModelError</code></td>
 </tr>
 </tbody>
 </table>

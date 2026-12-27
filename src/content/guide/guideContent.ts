@@ -136,7 +136,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       },
       {
         title: "Submit for approval",
-        body: "Submit the week when complete. Rejected weeks can be corrected and resubmitted from the same view.",
+        body: "Submit the week when complete. Rejected entries can be corrected and resubmitted from the same view. To change an approved entry, choose Correct on it; HR or an Admin approves the change.",
       },
     ],
   },

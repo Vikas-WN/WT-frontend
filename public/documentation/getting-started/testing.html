@@ -2497,6 +2497,8 @@
       
         
       
+        
+      
     
     
     
@@ -2641,6 +2643,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2888,6 +2918,8 @@
       
         
       
+        
+      
     
     
     
@@ -2957,6 +2989,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -3817,6 +3877,7 @@
 - <code>@pytest.mark.integration</code> tests use <code>httpx.AsyncClient(ASGITransport(app=app))</code> and self-skip unless a migrated DB is reachable.
 - Async tests use <code>@pytest.mark.asyncio</code>.</p>
 <p>Helpers: <code>tests/auth_helpers.py</code> (<code>session_token()</code>, <code>session_cookie()</code>).</p>
+<p><strong>Evals:</strong> <code>python -m evals.run</code> checks the answers of the <a href="../modules/assistant.html#evals">AI assistant</a> with the real model. It needs <code>OPENAI_API_KEY</code>, costs a little, and isn't part of <code>pytest</code>.</p>
 <h2 id="frontend">Frontend<a class="headerlink" href="#frontend" title="Permanent link">&para;</a></h2>
 <p>In <code>WT-frontend</code>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pnpm<span class="w"> </span>lint<span class="w">                  </span><span class="c1"># ESLint</span>
@@ -3827,6 +3888,7 @@
 <p><code>pnpm test:e2e:whats-new</code> runs the "What's new" dialog check in a real Chrome against a mock API.</p>
 <h2 id="before-finishing-a-change">Before finishing a change<a class="headerlink" href="#before-finishing-a-change" title="Permanent link">&para;</a></h2>
 <ul>
+<li>The same checks run on every <a href="../operations/pull-requests.html">pull request</a>.</li>
 <li>Run targeted tests for changed area.</li>
 <li>Run broader suite when practical.</li>
 <li>For backend API/behavior changes, also run relevant frontend typecheck/tests if contract changed.</li>
