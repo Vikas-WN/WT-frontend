@@ -25,6 +25,8 @@ out
 README.md
 CLAUDE.md
 AGENTS.md
+.cursor
+.cursorrules
 api_contract.md
 DATE_API_CONTRACT.md
 

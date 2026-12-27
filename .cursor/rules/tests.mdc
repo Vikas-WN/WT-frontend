@@ -1,0 +1,9 @@
+---
+description: Unit and browser tests
+globs: scripts/tests/**,scripts/e2e/**
+alwaysApply: false
+---
+
+- Unit tests use Node's own runner: `scripts/tests/<name>.test.mjs`, run with `pnpm test:unit`. They import the TypeScript directly.
+- Test the rule in `src/utils` or `src/constants`, with invented names only.
+- `pnpm test:e2e:whats-new` opens a real Chrome with a made-up API.

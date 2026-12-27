@@ -13,6 +13,7 @@ export const GOOGLE_ACCOUNT_COPY = {
   drive: "Google Drive",
   chat: "Google Chat",
   spaces: "Names of my Chat spaces",
+  addApp: "Add WebTrak to my Chat spaces",
   calendar: "Calendar",
   todos: "To-dos",
   writeChat: "Send chat messages",
