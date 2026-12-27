@@ -32,7 +32,7 @@ import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/hooks/useClientPagination";
 import { useComplianceNudges } from "@/hooks/compliance/useComplianceNudges";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { formatApiDateDisplay } from "@/utils/apiDate";
@@ -110,7 +110,7 @@ export function CompliancePageClient() {
 
   const [category, setCategory] = useState<ComplianceCategory>("missing_documents");
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useSearchTerm(search);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 

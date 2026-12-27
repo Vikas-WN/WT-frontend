@@ -18,7 +18,8 @@ import { FormSection } from "@/components/dashboard/ui/FormSection";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/hooks/useClientPagination";
 import { showErrorToast } from "@/lib/toast";
-import { Pencil, Search, Wallet } from "lucide-react";
+import { Pencil, Wallet } from "lucide-react";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useHrLeaveBalancesList, validateLeaveBalanceYear } from "@/hooks/leave/useHrLeaveBalancesList";
 import { FILTER_BAR_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { cn } from "@/lib/utils";
@@ -47,10 +48,9 @@ export function HrLeaveBalancesPanel({
   const currentYear = today.getFullYear();
   const [year, setYear] = useState(String(currentYear));
   const [search, setSearch] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
+  const appliedSearch = useSearchTerm(search);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [yearError, setYearError] = useState<string | null>(null);
   const [editingEmployee, setEditingEmployee] = useState<LeaveBalancesListItem | null>(null);
 
   const { user } = useAuth();
@@ -78,7 +78,7 @@ export function HrLeaveBalancesPanel({
   });
 
   useEffect(() => {
-    // API failures only. Period validation is toasting from applySearch — never pair with success.
+    // API failures only. Period problems show under Year.
     if (!periodValid || !balancesQ.error) return;
     const message =
       balancesQ.error instanceof Error
@@ -105,32 +105,6 @@ export function HrLeaveBalancesPanel({
   const rangeStart = totalElements ? page * pageSize + 1 : 0;
   const rangeEnd = Math.min(totalElements, (page + 1) * pageSize);
 
-  function applySearch() {
-    try {
-      validateLeaveBalanceYear(year);
-      setYearError(null);
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Select a valid year before searching.";
-      const isYearIssue = /year/i.test(message);
-      setYearError(isYearIssue ? message : null);
-      // Single validation toast — do not load and do not show success.
-      showErrorToast(message);
-      return;
-    }
-
-    const next = search.trim();
-    if (next === appliedSearch.trim() && page === 0) {
-      // Silent refetch only after validation passed. Never use runAction here.
-      void balancesQ.refetch();
-      return;
-    }
-    setAppliedSearch(next);
-    setPage(0);
-  }
-
   return (
     <FormSection
       title="Leave Balances"
@@ -138,20 +112,17 @@ export function HrLeaveBalancesPanel({
       className="rounded-2xl shadow-sm"
     >
       <div className="space-y-6">
-        <form
-          className={cn(FILTER_BAR_CLASS)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            applySearch();
-          }}
-        >
+        <div className={cn(FILTER_BAR_CLASS)} role="search">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="min-w-0 flex-1 lg:flex-[2]">
               <InputField
                 label="Search"
                 type="search"
                 value={search}
-                onChange={setSearch}
+                onChange={(value) => {
+                  setSearch(value);
+                  setPage(0);
+                }}
                 placeholder="Name, Email, Emp Id"
               />
             </div>
@@ -162,26 +133,16 @@ export function HrLeaveBalancesPanel({
                 value={year}
                 onChange={(value) => {
                   setYear(value);
-                  setYearError(null);
                   setPage(0);
                 }}
                 options={YEAR_OPTIONS}
                 placeholder="Select year"
                 contentClassName="w-auto min-w-[7rem]"
-                error={yearError}
+                error={periodValid ? null : "Select a valid year."}
               />
             </div>
-            <Button
-              variant="brand"
-              type="submit"
-              className="h-10 w-full shrink-0 gap-2 px-5 lg:w-auto"
-              disabled={actionLoading || loading}
-            >
-              <Search className="size-4" />
-              Search
-            </Button>
           </div>
-        </form>
+        </div>
 
         <ScrollableTable
           maxHeightClass="max-h-[min(60vh,480px)]"

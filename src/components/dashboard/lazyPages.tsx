@@ -111,6 +111,12 @@ export const LazyChatPageClient = lazyPage(
   "Loading chat…"
 );
 
+export const LazyExpensesPageClient = lazyPage(
+  () => import("@/components/dashboard/expenses/ExpensesPageClient"),
+  "ExpensesPageClient",
+  "Loading expenses…"
+);
+
 export const LazyWhosOutPageClient = lazyPage(
   () => import("@/components/dashboard/whos-out/WhosOutPageClient"),
   "WhosOutPageClient",

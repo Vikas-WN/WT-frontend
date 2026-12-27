@@ -32,7 +32,6 @@ export function categoryLabel<T extends string>(options: ReadonlyArray<CategoryO
 }
 
 export const LIST_PAGE_SIZE = 12;
-export const LIST_SEARCH_DELAY_MS = 300;
 
 export const LIST_FILTER_COPY = {
   all: "All",

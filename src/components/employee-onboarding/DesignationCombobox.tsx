@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/api/error";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { hrmsService } from "@/services/hrms.service";
 import type { Designation } from "@/types/masters";
 import { parseDesignation, parseDesignationList } from "@/utils/masters";
@@ -14,8 +15,6 @@ import {
   designationLengthError,
 } from "@/utils/dashboard/validation";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 export function DesignationCombobox({
   bandId,
@@ -52,6 +51,7 @@ export function DesignationCombobox({
   const [isCreating, setIsCreating] = useState(false);
   const [lengthError, setLengthError] = useState<string | null>(null);
 
+  const searchTerm = useSearchTerm(query);
   const prerequisitesMet = bandId > 0 && Boolean(department.trim());
   const isDisabled = disabled || !prerequisitesMet;
 
@@ -65,32 +65,32 @@ export function DesignationCombobox({
       setOptions([]);
       return;
     }
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        setIsSearching(true);
-        try {
-          const res = await hrmsService.searchDesignations({
-            band_id: bandId,
-            department: department.trim(),
-            search: query.trim() || undefined,
-          });
-          setOptions(parseDesignationList(res));
-        } catch (error) {
-          setOptions([]);
-          const message =
-            error instanceof ApiError
+    // A newer search cancels this one, so an old answer can never replace a newer list.
+    const controller = new AbortController();
+    void (async () => {
+      setIsSearching(true);
+      try {
+        const res = await hrmsService.searchDesignations(
+          { band_id: bandId, department: department.trim(), search: searchTerm || undefined },
+          controller.signal
+        );
+        if (!controller.signal.aborted) setOptions(parseDesignationList(res));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setOptions([]);
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error
               ? error.message
-              : error instanceof Error
-                ? error.message
-                : "Could not load designations.";
-          onError?.(message);
-        } finally {
-          setIsSearching(false);
-        }
-      })();
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
-  }, [bandId, department, query, prerequisitesMet, onError]);
+              : "Could not load designations.";
+        onError?.(message);
+      } finally {
+        if (!controller.signal.aborted) setIsSearching(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [bandId, department, searchTerm, prerequisitesMet, onError]);
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -116,6 +116,7 @@ export function DesignationCombobox({
     Boolean(trimmedQuery) &&
     !hasExactMatchInList &&
     !isSearching &&
+    searchTerm === trimmedQuery &&
     prerequisitesMet;
 
   const selectDesignation = useCallback(

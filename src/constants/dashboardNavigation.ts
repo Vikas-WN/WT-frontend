@@ -232,6 +232,12 @@ export const dashboardNavigation: NavItem[] = [
         icon: "layoutGrid",
       },
       {
+        id: "expenses",
+        label: "Expenses",
+        roles: ENGAGE_ROLES,
+        icon: "layoutGrid",
+      },
+      {
         id: "annual-calendar",
         label: "Annual Calendar",
         roles: [

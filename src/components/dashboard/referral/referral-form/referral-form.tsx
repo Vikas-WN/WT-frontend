@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/combobox";
 import { ResumeDropZone } from "@/components/dashboard/referral/resume-drop-zone/resume-drop-zone";
 import { useReferralJobsInfinite } from "@/components/dashboard/referral/hooks/use-referral-jobs-infinite";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { Timeline } from "@/components/dashboard/referral/referral-form/timeline";
 import {
   REFERRAL_FORM_COPY,
@@ -74,7 +74,7 @@ export function ReferralForm({
 }: ReferralFormProps) {
   const [isFiltering, setIsFiltering] = useState(false);
   const [filterText, setFilterText] = useState("");
-  const debouncedFilter = useDebouncedValue(filterText, 300);
+  const debouncedFilter = useSearchTerm(filterText);
   const { jobs, isLoading, isFetchingNextPage, hasMore, error, loadMore } = useReferralJobsInfinite(debouncedFilter);
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
 

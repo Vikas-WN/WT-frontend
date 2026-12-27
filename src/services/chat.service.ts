@@ -18,8 +18,8 @@ const JSON_BODY = { contentType: "application/json" } as const;
 const json = (value: unknown) => ({ ...JSON_BODY, body: JSON.stringify(value) });
 
 export const chatService = {
-  people(q: string) {
-    return apiClient.get<ApiEnvelope<ChatPerson[]>>(endpoints.chat.people, { query: { q } });
+  people(q: string, signal?: AbortSignal) {
+    return apiClient.get<ApiEnvelope<ChatPerson[]>>(endpoints.chat.people, { query: { q }, signal });
   },
   conversations() {
     return apiClient.get<ApiEnvelope<ChatConversation[]>>(endpoints.chat.conversations);

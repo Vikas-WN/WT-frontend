@@ -9,7 +9,7 @@ import type { WeeklyUtilization, WeeklyUtilizationQuery } from "@/types/utilizat
 export function useWeeklyUtilization(params: WeeklyUtilizationQuery) {
   return useQuery({
     queryKey: [...UTILIZATION_QUERY_KEY, params.start ?? "", params.weeks ?? 0, params.department ?? "", params.search ?? ""],
-    queryFn: async (): Promise<WeeklyUtilization | null> => (await utilizationService.weekly(params)).data ?? null,
+    queryFn: async ({ signal }): Promise<WeeklyUtilization | null> => (await utilizationService.weekly(params, signal)).data ?? null,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });

@@ -2216,6 +2216,8 @@
       
         
       
+        
+      
     
     
     
@@ -2332,6 +2334,34 @@
     
   
     Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
   
 
     
@@ -3033,6 +3063,8 @@
       
         
       
+        
+      
     
     
     
@@ -3186,6 +3218,34 @@
     
   
     Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
   
 
     
@@ -4220,6 +4280,11 @@
 <td><code>400</code></td>
 <td>Retention for <code>purge_old_analytics_page_views_daily</code>.</td>
 </tr>
+<tr>
+<td><code>OVERWORK_WEEKLY_HOURS</code> / <code>OVERWORK_WEEKS</code></td>
+<td><code>45</code> / <code>3</code></td>
+<td>When <code>overwork_alerts_weekly</code> tells a manager: more than this many hours, this many weeks in a row.</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition warning">
@@ -4467,6 +4532,13 @@
 <td><code>remind_hr_to_close_past_review_windows_throttled</code> → <code>ReferenceService.remind_hr_to_close_past_windows_throttled</code>: while an earlier month's Pulse window is still open.</td>
 <td>Each HR/Admin, at most once every 3 days (<code>CLOSE_WINDOW_REMINDER_EVERY_DAYS</code>)</td>
 <td>In-app <code>PULSE_WINDOW_CLOSE_REMINDER</code></td>
+</tr>
+<tr>
+<td><code>overwork_alerts_weekly</code></td>
+<td>Tuesday 10:30</td>
+<td><code>send_overwork_alerts</code> → <code>OverworkService.run</code>: people who logged more than <code>OVERWORK_WEEKLY_HOURS</code> in each of the last <code>OVERWORK_WEEKS</code> whole weeks. Quiet for 28 days after an alert. See <a href="../modules/timelogs.html#overwork-alerts">Timelogs</a>.</td>
+<td>Their manager; HR too when nobody has answered after 7 days, or when there is no manager</td>
+<td>In-app <code>OVERWORK_ALERT</code> + email + Google Chat</td>
 </tr>
 </tbody>
 </table>

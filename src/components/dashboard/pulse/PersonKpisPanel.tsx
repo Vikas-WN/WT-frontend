@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PULSE_QUERY_KEYS } from "@/constants/pulse";
 import { useWindowCandidates } from "@/hooks/pulse/usePulse";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { hrmsService } from "@/services/hrms.service";
@@ -211,7 +211,7 @@ function PersonSet({ userId }: { userId: number }) {
 export function PersonKpisPanel() {
   const [query, setQuery] = useState("");
   const [userId, setUserId] = useState<number | null>(null);
-  const debounced = useDebouncedValue(query, 300);
+  const debounced = useSearchTerm(query);
   const candidates = useWindowCandidates(debounced);
   const people = useQuery({ queryKey: [...PULSE_QUERY_KEYS.all, "person-kpis", "people"], queryFn: () => hrmsService.getPeopleWithKpis() });
   const searching = query.trim().length > 0;

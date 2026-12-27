@@ -1967,6 +1967,8 @@
       
         
       
+        
+      
     
     
     
@@ -2259,6 +2261,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#overwork-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overwork alerts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#edge-cases-and-gotchas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2343,6 +2356,34 @@
     
   
     Holiday calendars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="expenses.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expense claims
   
 
     
@@ -3053,6 +3094,8 @@
       
         
       
+        
+      
     
     
     
@@ -3206,6 +3249,34 @@
     
   
     Runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/google-chat.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Chat app
   
 
     
@@ -4063,6 +4134,17 @@
     <span class="md-ellipsis">
       
         Notifications and emails
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overwork-alerts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overwork alerts
       
     </span>
   </a>
@@ -4958,6 +5040,15 @@
 </tbody>
 </table>
 <p>Companion emails are sent by <code>NotificationService</code> for the types in <code>_COMPANION_EMAIL_TYPES</code>. They respect the user's <code>email_notifications</code> preference. A failed notification or email is logged and does not undo the status change.</p>
+<h2 id="overwork-alerts">Overwork alerts<a class="headerlink" href="#overwork-alerts" title="Permanent link">&para;</a></h2>
+<p>Every Tuesday morning, a manager is told about each person who logged more than 45 hours in each of the last three whole weeks (Tuesday, so Monday can be used to fill in the week before). The alert shows the hours week by week at the top of <strong>Team time</strong>. The manager chooses what they did (talked to them, reduced their work, planned time off, a short-term push that is ending, or something else) and can add a note.</p>
+<ul>
+<li>If nobody answers within 7 days, or the person has no manager, HR is told too.</li>
+<li>After an alert, the same person is not raised again for 28 days.</li>
+<li>The person's manager, HR and Admin can see it. The person cannot, and nobody sees one about themselves.</li>
+<li>Draft hours don't count; the limits are <code>OVERWORK_WEEKLY_HOURS</code> and <code>OVERWORK_WEEKS</code>.</li>
+</ul>
+<p>Code: <code>app/services/overwork_service.py</code>, <code>app/domain/overwork_rules.py</code>, <code>app/api/overwork.py</code>; <code>src/components/dashboard/overwork</code>. Table: <code>overwork_alerts</code>.</p>
 <h2 id="edge-cases-and-gotchas">Edge cases and gotchas<a class="headerlink" href="#edge-cases-and-gotchas" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Manager-wide CSV/XLSX export</p>

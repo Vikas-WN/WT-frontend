@@ -7,14 +7,14 @@ import { ChatAvatar } from "@/components/dashboard/chat/ChatAvatar";
 import { Input } from "@/components/ui/input";
 import { CHAT_COPY as COPY } from "@/constants/chat";
 import { useChatPeople } from "@/hooks/chat/useChatActions";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import type { ChatPerson } from "@/types/chat";
 
 /** Type a name, pick a colleague. Used to start a message and to add people to a channel. */
 export function PersonPicker({ onPick, exclude = [], autoFocus = true }: { onPick: (person: ChatPerson) => void; exclude?: readonly number[]; autoFocus?: boolean }) {
   // UI state: the search text.
   const [text, setText] = useState("");
-  const term = useDebouncedValue(text, 250);
+  const term = useSearchTerm(text);
   const people = useChatPeople(term);
   const results = (people.data ?? []).filter((p) => !exclude.includes(p.user_id));
 

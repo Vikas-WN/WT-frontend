@@ -231,6 +231,10 @@ function buildSafeUpstreamResponseHeaders(upstream: Response): Headers {
   const cacheControl = upstream.headers.get("cache-control");
   if (cacheControl) headers.set("cache-control", cacheControl);
 
+  // Uploaded files open in the browser: it must not guess a more dangerous type than the one the API checked.
+  const contentTypeOptions = upstream.headers.get("x-content-type-options");
+  if (contentTypeOptions) headers.set("x-content-type-options", contentTypeOptions);
+
   const getSetCookie = (upstream.headers as Headers & { getSetCookie?: () => string[] })
     .getSetCookie;
   const cookies = typeof getSetCookie === "function" ? getSetCookie.call(upstream.headers) : [];

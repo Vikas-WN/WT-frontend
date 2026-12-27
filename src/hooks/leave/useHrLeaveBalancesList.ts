@@ -40,14 +40,14 @@ export function useHrLeaveBalancesList(params: {
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<LeaveBalancesListData> => {
+    queryFn: async ({ signal }): Promise<LeaveBalancesListData> => {
       const yearNum = validateLeaveBalanceYear(year);
       const res = await hrmsService.getLeaveBalancesList({
         page,
         size: pageSize,
         search: trimmedSearch || undefined,
         year: yearNum,
-      });
+      }, signal);
       return (
         res.data ?? {
           items: [],

@@ -19,7 +19,7 @@ export function useAnnouncementsFeed(params: ListParams & { unread?: boolean } =
     queryKey: ANNOUNCEMENT_QUERY_KEYS.feedPage(params),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async () => (await announcementService.feed(params)).data ?? EMPTY_PAGE,
+    queryFn: async ({ signal }) => (await announcementService.feed(params, signal)).data ?? EMPTY_PAGE,
     staleTime: 30_000,
     refetchInterval: ANNOUNCEMENT_REFRESH_MS,
     refetchOnWindowFocus: "always",
@@ -40,7 +40,7 @@ export function useManagedAnnouncements(enabled: boolean, params: ListParams = {
     queryKey: ANNOUNCEMENT_QUERY_KEYS.managedPage(params),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async () => (await announcementService.managed(params)).data ?? EMPTY_PAGE,
+    queryFn: async ({ signal }) => (await announcementService.managed(params, signal)).data ?? EMPTY_PAGE,
     staleTime: 30_000,
   });
 }

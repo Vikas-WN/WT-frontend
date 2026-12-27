@@ -1515,7 +1515,7 @@ export const hrmsService = {
     band?: string;
     year?: number;
     month?: number;
-  } = {}) {
+  } = {}, signal?: AbortSignal) {
     const query: Record<string, string> = {
       page: String(params.page ?? 0),
       size: String(Math.min(params.size ?? 50, 500)),
@@ -1527,6 +1527,7 @@ export const hrmsService = {
     if (params.month != null) query.month = String(params.month);
     return apiClient.get<ApiEnvelope<LeaveBalancesListData>>(endpoints.userRequest.leaveBalances, {
       query,
+      signal,
     });
   },
 
@@ -1551,13 +1552,13 @@ export const hrmsService = {
     );
   },
 
-  getLeaveManagerOptions(params?: { search?: string }) {
+  getLeaveManagerOptions(params?: { search?: string }, signal?: AbortSignal) {
     const query: Record<string, string> = {};
     if (params?.search?.trim()) query.search = params.search.trim();
     // Prefer /employees/managers (Role=Manager/DM, any user type). Legacy leave-request path kept as alias.
     return apiClient.get<ApiEnvelope<{ items: LeaveManagerOption[] } | LeaveManagerOption[]>>(
       endpoints.employees.managers,
-      { query }
+      { query, signal }
     );
   },
 
@@ -1583,9 +1584,10 @@ export const hrmsService = {
   },
 
   /** Command-palette cross-entity search (employees / projects / clients). */
-  globalSearch(q: string) {
+  globalSearch(q: string, signal?: AbortSignal) {
     return apiClient.get<ApiEnvelope<GlobalSearchResults>>(endpoints.search, {
       query: { q },
+      signal,
     });
   },
 
@@ -1634,14 +1636,14 @@ export const hrmsService = {
     page?: number;
     pageSize?: number;
     q?: string;
-  }) {
+  }, signal?: AbortSignal) {
     const query: Record<string, string> = {
       category: params.category,
       page: String(params.page ?? 0),
       page_size: String(params.pageSize ?? 10),
     };
     if (params.q?.trim()) query.q = params.q.trim();
-    return apiClient.get<ApiEnvelope<ComplianceNudgesData>>(endpoints.complianceNudges, { query });
+    return apiClient.get<ApiEnvelope<ComplianceNudgesData>>(endpoints.complianceNudges, { query, signal });
   },
 
   /** Company Policies & Handbook. "space" stays on the wire for API parity with the backend. */
@@ -1651,13 +1653,13 @@ export const hrmsService = {
     size?: number;
     category?: string;
     search?: string;
-  }) {
+  }, signal?: AbortSignal) {
     const query: Record<string, string> = { space: params.space };
     if (params.page != null) query.page = String(params.page);
     if (params.size != null) query.size = String(params.size);
     if (params.category?.trim()) query.category = params.category.trim();
     if (params.search?.trim()) query.search = params.search.trim();
-    return apiClient.get<ApiEnvelope<PaginatedWikiPages>>(endpoints.wiki.pages, { query });
+    return apiClient.get<ApiEnvelope<PaginatedWikiPages>>(endpoints.wiki.pages, { query, signal });
   },
 
   listWikiCategories(space: WikiSpace) {
@@ -1688,7 +1690,8 @@ export const hrmsService = {
 
   /** Asset Tracking (Office Admin / HR / Admin). */
   listAssets(
-    params: { page?: number; size?: number; category?: string; status?: string; search?: string } = {}
+    params: { page?: number; size?: number; category?: string; status?: string; search?: string } = {},
+    signal?: AbortSignal
   ) {
     const query: Record<string, string> = {};
     if (params.page != null) query.page = String(params.page);
@@ -1696,7 +1699,7 @@ export const hrmsService = {
     if (params.category?.trim()) query.category = params.category.trim();
     if (params.status?.trim()) query.status = params.status.trim();
     if (params.search?.trim()) query.search = params.search.trim();
-    return apiClient.get<ApiEnvelope<PaginatedAssets>>(endpoints.assets.root, { query });
+    return apiClient.get<ApiEnvelope<PaginatedAssets>>(endpoints.assets.root, { query, signal });
   },
 
   listAssetCategories() {
@@ -1716,10 +1719,10 @@ export const hrmsService = {
     });
   },
 
-  searchAssetRoster(search?: string) {
+  searchAssetRoster(search?: string, signal?: AbortSignal) {
     const query: Record<string, string> = {};
     if (search?.trim()) query.search = search.trim();
-    return apiClient.get<ApiEnvelope<AssetRosterEmployee[]>>(endpoints.assets.roster, { query });
+    return apiClient.get<ApiEnvelope<AssetRosterEmployee[]>>(endpoints.assets.roster, { query, signal });
   },
 
   getMyAssets() {
@@ -1883,13 +1886,13 @@ export const hrmsService = {
   },
 
   /** GET /masters/designations — bare array, optional `search`. */
-  searchDesignations(params: { band_id: number; department: string; search?: string }) {
+  searchDesignations(params: { band_id: number; department: string; search?: string }, signal?: AbortSignal) {
     const query: Record<string, string> = {
       band_id: String(params.band_id),
       department: params.department,
     };
     if (params.search?.trim()) query.search = params.search.trim();
-    return apiClient.get<ApiEnvelope<Designation[]>>(endpoints.masters.designations, { query });
+    return apiClient.get<ApiEnvelope<Designation[]>>(endpoints.masters.designations, { query, signal });
   },
 
   /** POST /masters/designations — bare object (HR/Admin). */
@@ -1996,9 +1999,10 @@ export const hrmsService = {
   },
 
   /** HR/Admin: active employees to open an individual window for. */
-  searchPulseWindowCandidates(query: string) {
+  searchPulseWindowCandidates(query: string, signal?: AbortSignal) {
     return apiClient.get<EmployeeSummary[]>(endpoints.monthlySubmissions.windowCandidates, {
       query: query.trim() ? { q: query.trim() } : undefined,
+      signal,
     });
   },
 
@@ -2304,6 +2308,7 @@ export const hrmsService = {
       page?: number;
       size?: number;
     } = {},
+    signal?: AbortSignal,
   ) {
     const query: Record<string, string> = {};
     if (params.search?.trim()) query.search = params.search.trim();
@@ -2315,7 +2320,7 @@ export const hrmsService = {
     if (params.includeProjects) query.include_projects = "true";
     if (params.page != null) query.page = String(params.page);
     if (params.size != null) query.size = String(params.size);
-    return apiClient.get<unknown>(endpoints.masters.clients, { query });
+    return apiClient.get<unknown>(endpoints.masters.clients, { query, signal });
   },
 
   listAccountManagers(search?: string) {

@@ -83,14 +83,14 @@ export function useClientsPage({
   const clientsQuery = useQuery({
     queryKey: ["clients", "page", search ?? "", status ?? "all", includeProjects, page, size],
     enabled,
-    queryFn: async (): Promise<ClientListPage> => {
+    queryFn: async ({ signal }): Promise<ClientListPage> => {
       const res = await hrmsService.listClients({
         ...(search ? { search } : {}),
         ...(status ? { status } : {}),
         includeProjects,
         page,
         size,
-      });
+      }, signal);
       return parseClientListPage(res);
     },
     staleTime: 30_000,

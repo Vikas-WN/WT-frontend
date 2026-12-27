@@ -33,7 +33,7 @@ import { WtLoader } from "@/components/dashboard/ui/WtLoader";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { defaultDashboardPathForRoles } from "@/constants/routes";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useOnboardOptions } from "@/hooks/useOnboardOptions";
 import { parseBandsList } from "@/utils/masters";
 import { FALLBACK_ONBOARD_OPTIONS } from "@/utils/onboardFormOptions";
@@ -92,7 +92,7 @@ export function EmployeePageClient() {
   } | null>(null);
   const [invitedNameSearch, setInvitedNameSearch] = useState("");
 
-  const debouncedInvitedNameSearch = useDebouncedValue(invitedNameSearch, 300);
+  const debouncedInvitedNameSearch = useSearchTerm(invitedNameSearch);
 
   const invitedListFromDateRef = useRef(invitedListFromDate);
   const invitedListToDateRef = useRef(invitedListToDate);

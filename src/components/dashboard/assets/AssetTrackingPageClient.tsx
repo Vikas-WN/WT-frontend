@@ -42,6 +42,8 @@ import {
   MODAL_PANEL_CLASS,
 } from "@/components/dashboard/ui/uiLayout";
 import { ApiError } from "@/api/error";
+import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
+import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { hrmsService } from "@/services/hrms.service";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
@@ -71,29 +73,7 @@ const ASSET_STATUS_CHIPS: ReadonlyArray<{ value: AssetStatus | ""; label: string
   { value: "LOST", label: "Lost", dot: "bg-red-600", count: (s) => s.lost },
 ];
 
-type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
 
-/** File-local copy of the small async-fetch hook used across dashboard
- *  pages — see HomePageClient's own copy for why it isn't shared. */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({ status: "loading", data: null });
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const data = await fn();
-        if (alive) setState({ status: "done", data });
-      } catch {
-        if (alive) setState({ status: "error", data: null });
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
-}
 
 
 const NEXT_STATUS_OPTIONS = [
@@ -150,22 +130,22 @@ export function AssetTrackingPageClient() {
   const deniedNoticeRef = useRef(false);
   const urlTagConsumedRef = useRef(false);
 
-  const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const search = useSearchTerm(searchInput);
   const [category, setCategory] = useState("");
   const [statusFilter, setStatusFilter] = useState<AssetStatus | "">("");
   const [listTick, setListTick] = useState(0);
   const refresh = useCallback(() => setListTick((t) => t + 1), []);
 
   const listQuery = useLoad(
-    () =>
+    (signal) =>
       canManage
         ? hrmsService.listAssets({
             size: 100,
             category: category || undefined,
             status: statusFilter || undefined,
             search: search || undefined,
-          })
+          }, signal)
         : Promise.resolve(null),
     [canManage, category, statusFilter, search, listTick]
   );
@@ -216,21 +196,21 @@ export function AssetTrackingPageClient() {
   const importInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
 
-  // Assignee search inside the Assign dialog — debounced, triggered by user typing.
+  // Assignee search inside the Assign dialog. A newer search (or closing the dialog) cancels the one before it.
+  const assignTerm = useSearchTerm(assignSearch);
   useEffect(() => {
     if (!assignTarget) return;
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await hrmsService.searchAssetRoster(assignSearch);
-          setAssignResults(res.data ?? []);
-        } catch {
-          setAssignResults([]);
-        }
-      })();
-    }, 250);
-    return () => window.clearTimeout(handle);
-  }, [assignTarget, assignSearch]);
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const res = await hrmsService.searchAssetRoster(assignTerm, controller.signal);
+        if (!controller.signal.aborted) setAssignResults(res.data ?? []);
+      } catch {
+        if (!controller.signal.aborted) setAssignResults([]);
+      }
+    })();
+    return () => controller.abort();
+  }, [assignTarget, assignTerm]);
 
   const categoryOptions = useMemo(() => {
     const cats: string[] = categoriesQuery.data?.data ?? [];
@@ -591,10 +571,6 @@ export function AssetTrackingPageClient() {
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setSearch(searchInput.trim());
-              }}
-              onBlur={() => setSearch(searchInput.trim())}
               placeholder="Search tag, brand, model, serial, holder…"
               className="flex-1"
             />
