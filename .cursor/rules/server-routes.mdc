@@ -1,0 +1,10 @@
+---
+description: The part of the site that runs on the server
+globs: src/app/api/**,middleware.ts,src/lib/**,next.config.ts
+alwaysApply: false
+---
+
+- `src/app/api/v1/[...path]/route.ts` passes requests on to the backend. Don't add rewrites in `next.config.ts`: they would be fixed at build time.
+- `middleware.ts` only sends signed-out people to the sign-in page. It is not a permission check.
+- Tokens stay in HttpOnly cookies. Validate every path and address that comes from the browser.
+- Never log a token, a cookie or a request body.

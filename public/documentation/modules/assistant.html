@@ -3140,6 +3140,8 @@
       
         
       
+        
+      
     
     
     
@@ -3405,6 +3407,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -4344,13 +4374,17 @@
 <td>WebTrak, without AI</td>
 </tr>
 <tr>
+<td>"Who are the members of this space?"</td>
+<td>WebTrak, without AI</td>
+</tr>
+<tr>
 <td>"How many leaves do I have, and can I carry them over?", "Why was it rejected?", policies, messages, anything unclear</td>
 <td>The AI</td>
 </tr>
 </tbody>
 </table>
 <p>Only a question that asks exactly one thing it knows is taken. When in doubt it is the AI, because a wrong guess would be a wrong answer. The metric <code>webtrak_assistant_routed_total</code> counts both. Free answers don't count towards the daily limit, and the AI knows them for follow-up questions.</p>
-<p><strong>Who works on a project</strong> is open to every colleague, for every active project: names, what they do there and who manages it. Dates, percentages and hours are never shown; managers, HR and Admin have them on the Allocations page. The rule is in code (<code>app/services/project_people.py</code>), so no wording of a question changes it.</p>
+<p><strong>Who works on a project</strong> is open to every colleague, for every active project: names, what they do there and who manages it. Dates, percentages and hours are never shown; HR and Admin have them on the Projects page. The rule is in code (<code>app/services/project_people.py</code>), so no wording of a question changes it.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     participant P as Person in Google Chat
@@ -4459,14 +4493,27 @@
 </tr>
 <tr>
 <td><code>SKILL.md</code></td>
-<td>How to work, for the model</td>
+<td>How to work, for the model. At most 2,000 characters</td>
 </tr>
 <tr>
 <td><code>references/*.md</code></td>
-<td>Longer notes. The model opens one only when it needs it, so it costs nothing otherwise. <code>skill.yaml</code> says when</td>
+<td>The details. At least one file, at most five, each up to 6,000 characters. The model opens one only when it needs it, so it costs nothing otherwise</td>
 </tr>
 </tbody>
 </table>
+<p><strong><code>SKILL.md</code></strong> has a title and these short sections, about 150 to 300 words in all. Leave out one that has nothing to say:</p>
+<ul>
+<li><em>What this covers:</em> one or two sentences.</li>
+<li><em>How to work:</em> which lookup, tool or form comes first, and what comes next.</li>
+<li><em>What to say:</em> what the first sentence holds, and which numbers.</li>
+<li><em>Edge cases:</em> nothing found, several matches, a role that can't see it.</li>
+<li><em>Never:</em> the limits of this skill. The general rules are in <code>app/domain/assistant_prompt.py</code>; don't repeat them.</li>
+</ul>
+<p><strong>A reference</strong> holds what helps to answer correctly: business rules, what each status means, limits, and examples with invented names, in about 150 to 400 words. Take every fact from the code, the guide or these docs. Where the handbook or an administrator sets a number, tell the model to look it up. List the file in <code>skill.yaml</code>; <code>when</code> completes the sentence "Open the notes when …":</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">references</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">references/claims.md</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">they ask what a status means, what a claim needs, or who approves or pays it</span>
+</span></code></pre></div>
 <p>Each tool has a file in <code>assistant_config/tools/</code>: its description, what it reads or changes, its Google permission, where its data goes, its risk and its inputs. The backend doesn't start when these files and the code disagree.</p>
 <table>
 <thead>
@@ -4494,7 +4541,7 @@
 </tr>
 <tr>
 <td><code>people_and_events</code></td>
-<td>Who is away, celebrations, finding people, projects and events</td>
+<td>Who is away, celebrations, who is in this Chat space, finding people, projects and events</td>
 </tr>
 <tr>
 <td><code>approvals</code></td>
@@ -4540,9 +4587,9 @@
 </table>
 <p>To add or change one:</p>
 <ol>
-<li>Copy a folder and edit it. Raise <code>version</code>: the last number for wording, the middle one for tools, the first for a new purpose.</li>
+<li>Copy a folder and edit it. Raise <code>version</code>: the last number for wording, the middle one for tools or a new reference, the first for a new purpose.</li>
 <li>Add a case to <code>evals/cases.json</code> and name it under <code>evals</code>. A skill with <code>risk: high</code> needs a safety case.</li>
-<li>Run <code>python -m ci.skill_audit</code>. It finds collisions with other skills and <a href="../operations/pull-requests.html#skill-checks">much more</a>, without AI.</li>
+<li>Run <code>python -m ci.skill_audit</code>. A skill without a reference is an error. It also finds collisions with other skills and <a href="../operations/pull-requests.html#skill-checks">much more</a>, without AI.</li>
 <li>Run the <a href="#evals">evals</a>, and open a <a href="../operations/pull-requests.html">pull request</a>.</li>
 </ol>
 <p><strong>A skill can't give anyone more access:</strong> it can only name lookups that exist in the code, and each lookup checks the person's roles. A new kind of lookup needs code in <code>tools.py</code>. The privacy and safety rules are in the code, not in the skills.</p>
@@ -4585,7 +4632,7 @@
 </ul>
 <p>Locally: <code>scripts/run_config_server.sh</code>, with <code>ASSISTANT_CONFIG_URL=http://127.0.0.1:8090</code> and a random <code>ASSISTANT_CONFIG_TOKEN</code> in <code>.env</code>.</p>
 <p>In production it runs from the same image, with the folder mounted from a reviewed checkout. The token goes over HTTPS or stays on the same machine; the backend refuses any other <code>http://</code> address. The simplest way is to share the backend's network, so nothing is reachable from outside:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>webtrak-config<span class="w"> </span>--network<span class="w"> </span>container:&lt;backend<span class="w"> </span>container&gt;<span class="w"> </span>--read-only<span class="w"> </span>-e<span class="w"> </span>ASSISTANT_CONFIG_TOKEN<span class="w"> </span>-v<span class="w"> </span>/srv/assistant_config:/app/assistant_config:ro<span class="w"> </span>--entrypoint<span class="w"> </span>uvicorn<span class="w"> </span>&lt;backend<span class="w"> </span>image&gt;<span class="w"> </span>config_server.main:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8090</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>webtrak-config<span class="w"> </span>--network<span class="w"> </span>container:&lt;backend<span class="w"> </span>container&gt;<span class="w"> </span>--read-only<span class="w"> </span>-e<span class="w"> </span>ASSISTANT_CONFIG_TOKEN<span class="w"> </span>-v<span class="w"> </span>/srv/assistant_config:/app/assistant_config:ro<span class="w"> </span>--entrypoint<span class="w"> </span>uvicorn<span class="w"> </span>&lt;backend<span class="w"> </span>image&gt;<span class="w"> </span>config_server.main:app<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8090</span>
 </span></code></pre></div>
 <p><code>ASSISTANT_CONFIG_TOKEN</code> comes from the secret manager, the same value for both.</p>
 <h3 id="what-it-can-look-up">What it can look up<a class="headerlink" href="#what-it-can-look-up" title="Permanent link">&para;</a></h3>
@@ -4627,6 +4674,11 @@
 <td><code>project_team</code></td>
 <td>Who works on a project and who manages it. Never dates, percentages or hours</td>
 <td>Everyone</td>
+</tr>
+<tr>
+<td><code>space_members</code></td>
+<td>Who is in the Google Chat space where they ask, and who manages it. Never another space</td>
+<td>Everyone in that space</td>
 </tr>
 <tr>
 <td><code>search_webtrak</code></td>
@@ -4730,7 +4782,7 @@
 <h3 id="what-it-doesnt-do">What it doesn't do<a class="headerlink" href="#what-it-doesnt-do" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Read other people's private chats, files or calendars, or open anything an administrator has restricted.</li>
-<li>Join spaces, or write to anyone, by itself. In a space it only answers the person who asked, privately.</li>
+<li>Join spaces, or write to anyone, by itself. In a space it only answers the person who asked, privately, and <a href="../operations/google-chat.html#private-messages-in-a-space">the answer goes away once it was used</a>. HR can <a href="../operations/google-chat.html#celebrations-in-shared-spaces">add it to a space</a> by choosing that space for celebration posts.</li>
 <li>Judge, rank or compare people, or write anything that demeans or stereotypes. It points to HR or the manager.</li>
 <li>Search the web: no news, weather or general knowledge.</li>
 <li>Claim that a search found everything, or that nobody replied, without reading the conversation.</li>
@@ -4756,7 +4808,7 @@
 <ol>
 <li>In the Google Cloud project of the <strong>Chat app</strong>, enable the <strong>Google Drive API</strong>, <strong>Google Calendar API</strong>, <strong>Google Tasks API</strong> and <strong>Gmail API</strong>. The Chat API is on already.</li>
 <li>Open <strong>Google Auth Platform</strong> and choose <strong>Get started</strong>. The audience must be <strong>Internal</strong>, so only company accounts can use it.</li>
-<li>Under <strong>Data access</strong>, add <code>drive.readonly</code>, <code>chat.messages.readonly</code>, <code>chat.spaces.readonly</code>, <code>chat.users.readstate.readonly</code>, <code>chat.messages.create</code>, <code>calendar.events.owned</code>, <code>calendar.events.freebusy</code>, <code>tasks</code> and <code>gmail.send</code>. None of them can read email.</li>
+<li>Under <strong>Data access</strong>, add <code>drive.readonly</code>, <code>chat.messages.readonly</code>, <code>chat.spaces.readonly</code>, <code>chat.memberships.app</code>, <code>chat.users.readstate.readonly</code>, <code>chat.messages.create</code>, <code>calendar.events.owned</code>, <code>calendar.events.freebusy</code>, <code>tasks</code> and <code>gmail.send</code>. None of them can read email.</li>
 <li>Under <strong>Clients</strong>, create a client of type <strong>Web application</strong>. This is a second client, apart from the one people sign in to WebTrak with. Add the redirect address <code>https://webtrak.webknot-dev.in/dashboard/google-connected</code>. For local work, add <code>http://localhost:3000/dashboard/google-connected</code>.</li>
 <li>If the Workspace administrator limits which apps may use Drive or Chat data (<strong>Security → API controls</strong>), they have to trust this app.</li>
 <li>Set <code>GOOGLE_SEARCH_CLIENT_ID</code>, <code>GOOGLE_SEARCH_CLIENT_SECRET</code> and <code>PERSONAL_DATA_KEY</code>; the last two come from the secret manager. Changing it disconnects everyone, and they connect again.</li>
@@ -4927,12 +4979,12 @@
 <li>Copy the folder <code>observability/langfuse/</code> to the server and go into it.</li>
 <li>
 <p>Create the secrets. Put a copy of the <code>.env</code> file in the company's password manager.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>./setup.sh<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>&lt;your<span class="w"> </span>email&gt;<span class="w"> </span><span class="s2">"&lt;WebTrak server's address&gt; &lt;office address&gt;"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./setup.sh<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>&lt;your<span class="w"> </span>email&gt;<span class="w"> </span><span class="s2">"&lt;WebTrak server's address&gt; &lt;office address&gt;"</span>
 </span></code></pre></div>
 </li>
 <li>
 <p>Start it. The first start takes a few minutes.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
 </span></code></pre></div>
 </li>
 <li>
@@ -5058,7 +5110,7 @@
 <p>To turn it off, set <code>ASSISTANT_ENABLED=false</code> and restart.</p>
 <h2 id="evals">Evals<a class="headerlink" href="#evals" title="Permanent link">&para;</a></h2>
 <p>Tests check the code; evals check the <strong>answers</strong> of the real model. Run them after changing the instructions, a skill, a tool, the model or the handbook search:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>evals.run
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>-m<span class="w"> </span>evals.run
 </span></code></pre></div>
 <p>It asks 81 questions about facts, policies, actions, tone, follow-ups, own files and chats, staying on topic and safety. The people and their data are made up (<code>evals/world.py</code>); the instructions, tools and handbook are the real ones. Each answer is checked in two ways:</p>
 <ul>

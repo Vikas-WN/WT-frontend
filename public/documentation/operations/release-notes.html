@@ -2837,6 +2837,8 @@
       
         
       
+        
+      
     
     
     
@@ -3207,6 +3209,34 @@
     
   
     Security practices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="security-review.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security review (NightFalcon)
   
 
     
@@ -3920,6 +3950,10 @@
 <h2 id="2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat">2026-12-27 — Corrections to approved time logs, celebrations in Google Chat<a class="headerlink" href="#2026-12-27-corrections-to-approved-time-logs-celebrations-in-google-chat" title="Permanent link">&para;</a></h2>
 <p>Status: pending deployment.</p>
 <ul>
+<li><strong>Google Chat, in the console:</strong> add the permission <code>chat.memberships.app</code> under <strong>Data access</strong>, so WebTrak can add itself to a space HR chooses. People who connected their Google account before choose <strong>Allow more</strong> once.</li>
+<li>Private answers in a space <a href="google-chat.html#private-messages-in-a-space">go away once they were used</a>, and "who is in this space?" has an answer.</li>
+<li>Every skill of the assistant has detailed notes with references. The user guide uses the menu names people really see.</li>
+<li>For developers: <code>AGENTS.md</code> and <code>.cursor/rules/</code> in both repositories, and <a href="security-review.html">a deep security review</a> with Intuit's NightFalcon.</li>
 <li><strong>Google Chat answers no longer look stuck.</strong> One moving line, folded steps that open when pressed, and the whole answer at once. An answer that a restart cuts off says so. Migration <code>20261228_01</code>.</li>
 <li><strong>"Who works on …?"</strong> works for every active project and every colleague, without dates or percentages.</li>
 <li>Plain questions are <a href="../modules/assistant.html#with-or-without-ai">answered without AI</a>, free. <a href="../modules/assistant.html#mock-mode">Mock mode</a> (<code>MOCK_DOWNSTREAM</code>) never calls OpenAI.</li>

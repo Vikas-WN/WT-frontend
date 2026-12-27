@@ -106,7 +106,7 @@ function buildDocumentItems(profile: Record<string, unknown>): DocumentItem[] {
       label: "Exit Survey",
       href: null,
       onFile: true,
-      note: "Submitted — view under Personal → Exit Survey.",
+      note: "Submitted — view under Me → Exit survey.",
     });
   }
 

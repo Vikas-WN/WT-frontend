@@ -21,6 +21,7 @@ export function GoogleAccountSection() {
     { label: COPY.drive, on: status.drive },
     { label: COPY.chat, on: status.chat },
     { label: COPY.spaces, on: status.spaces },
+    { label: COPY.addApp, on: status.add_app },
     { label: COPY.calendar, on: status.calendar },
     { label: COPY.todos, on: status.todos },
     { label: COPY.writeChat, on: status.write_chat },

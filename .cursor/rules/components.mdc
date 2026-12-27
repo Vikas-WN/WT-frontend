@@ -1,0 +1,11 @@
+---
+description: React components and pages
+globs: src/app/**/*.tsx,src/components/**/*.tsx
+alwaysApply: false
+---
+
+- A component only shows things: at most 200 lines, no API calls, no business logic, no words written into the JSX.
+- Reuse `src/components/dashboard/ui` and `src/components/ui` first. Primitives are `@base-ui/react`, not Radix.
+- Style with Tailwind and `cn()`, with the `wt-` colours so light and dark both work.
+- Show loading, empty and error states. Everything works with a keyboard and has a name for a screen reader.
+- A comment says why a `useState` or `useEffect` is needed.

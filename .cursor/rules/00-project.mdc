@@ -1,0 +1,12 @@
+---
+description: What the WebTrak website is and the rules that always hold
+globs:
+alwaysApply: true
+---
+
+The full guide is @AGENTS.md. Read it before the first change.
+
+- This repository is public: no internal addresses, names, customer data or secrets.
+- Route → page client → components. API calls in `src/services`, logic in `src/hooks`, types in `src/types`, words and query keys in `src/constants`.
+- Never `any`. Never a raw error on screen. The backend decides who may do what.
+- pnpm only. Before you finish: typecheck, lint, unit tests, build.

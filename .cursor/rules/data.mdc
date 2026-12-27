@@ -1,0 +1,11 @@
+---
+description: Hooks, services, types and constants
+globs: src/hooks/**,src/services/**,src/types/**,src/api/**,src/constants/**
+alwaysApply: false
+---
+
+- TanStack Query for server data: queries read, mutations write, then refresh the queries they change. Never copy API data into `useState`.
+- Query keys and every address come from constants (`src/api/endpoints.ts`).
+- A service only calls the API and returns typed data. Responses are `{ message, data }`.
+- Dates in the API are `dd/mm/yyyy`: convert them with `src/utils/apiDate.ts`.
+- Show failures with `toUserFriendlyApiErrorMessage`.

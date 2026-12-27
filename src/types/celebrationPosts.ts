@@ -52,6 +52,13 @@ export interface CelebrationChannels {
   spaces: CelebrationSpace[];
   /** Whether the reader's own spaces are in the list too, or would be once they allow it. */
   own_spaces: "SHOWN" | "CONNECT" | "OFF";
+  /** The reader let WebTrak add itself to a space they choose. */
+  can_add: boolean;
+}
+
+export interface CelebrationChannelChange extends CelebrationChannel {
+  /** They agreed that WebTrak is added to the space first. */
+  add_webtrak?: boolean;
 }
 
 export type CelebrationPreview = { kind: CelebrationPostKind; to: "me" | "space" } & Partial<CelebrationOccasion>;
