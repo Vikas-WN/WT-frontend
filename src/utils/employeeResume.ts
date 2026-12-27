@@ -203,4 +203,3 @@ export function formatResumeCellValue(value: unknown): string {
   const text = String(value).trim();
   return text || "—";
 }
-

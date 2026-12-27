@@ -1,0 +1,21 @@
+# WebTrak website: rules for AI editors
+Next.js (App Router), React 19, TypeScript strict, Tailwind 4, TanStack Query. CLAUDE.md has the full guide; read it first. The API is in ../webtrak1.0.
+This repository is public: no internal addresses, names, customer data or secrets.
+
+## Structure
+- app route -> page client -> components. API calls only in src/services, logic in src/hooks, types in src/types, words and query keys in src/constants.
+- Components only show things: at most 200 lines, no API calls, no business logic, no words written into the JSX.
+- TanStack Query for server data. No fetching in useEffect. Say in a comment why a useState or useEffect is needed.
+- Always show loading and error states, never a raw error.
+
+## Rules
+- Never use any. Type every request and response.
+- Dates in the API are dd/mm/yyyy. Convert them with src/utils/apiDate.ts.
+- The browser calls /api/v1/* on this site; the server passes it on. Don't add rewrites in next.config.ts.
+- The backend decides who may do what. Hiding a button is not a permission check, and the roles cookie can't be trusted.
+- Never put HTML from a person or the API into the page. Render Markdown with the allow-list only.
+- Reuse components/dashboard/ui and components/ui before writing a new one. Support light, dark, phone and keyboard.
+
+## Before you finish
+- pnpm only. Run: pnpm exec tsc --noEmit, pnpm lint, pnpm test:unit, pnpm build.
+- Announce a visible change at the top of src/constants/releaseNotes.ts.

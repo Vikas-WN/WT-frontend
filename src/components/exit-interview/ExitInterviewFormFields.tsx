@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import type { FormField } from "@/types/exit-interview";
 import { ReadonlyDateField } from "@/components/dashboard/ui/forms";
 import { isReadonlyField, textareaPlaceholder } from "@/utils/exitInterview";
@@ -189,7 +190,7 @@ export function ExitInterviewFormFields({
           >
             <p className="text-sm font-medium text-wt-text">
               {field.label}
-              {field.required && !readonly ? <span className="text-destructive"> *</span> : null}
+              {field.required && !readonly ? <RequiredMark /> : null}
             </p>
 
             <div className="mt-3">

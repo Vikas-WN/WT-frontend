@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Hash, Lock, X } from "lucide-react";
 import { useState } from "react";
 
@@ -63,11 +64,11 @@ export function NewChannelDialog({ onClose, onOpen }: { onClose: () => void; onO
       <div className="space-y-4">
         <div>
           <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="channel-name">
-            {COPY.channelName}
+            {COPY.channelName} <RequiredMark />
           </label>
           <div className="relative">
             {isPrivate ? <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-faint" aria-hidden /> : <Hash className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-faint" aria-hidden />}
-            <Input id="channel-name" value={name} onChange={(e) => setName(e.target.value)} className="pl-9" autoFocus placeholder="project-alpha" maxLength={60} />
+            <Input id="channel-name" aria-required value={name} onChange={(e) => setName(e.target.value)} className="pl-9" autoFocus placeholder="project-alpha" maxLength={60} />
           </div>
           <p className="mt-1.5 text-xs text-wt-text-muted">{slug.length >= 2 ? `#${slug}` : COPY.channelNameHint}</p>
         </div>
@@ -170,14 +171,18 @@ export function ReportMessageDialog({ messageId, onClose }: { messageId: number;
       loading={report.isPending}
       maxWidthClass="max-w-md"
     >
+      <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="report-reason">
+        {COPY.reportReason} <RequiredMark />
+      </label>
       <textarea
+        id="report-reason"
+        aria-required
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         maxLength={500}
         rows={4}
         autoFocus
         placeholder={COPY.reportPlaceholder}
-        aria-label={COPY.reportPlaceholder}
         className="w-full resize-y rounded-xl border border-wt-border bg-wt-surface-1 px-3 py-2 text-sm text-wt-text outline-none focus:border-[var(--wt-brand)]"
       />
     </WtFormDialog>

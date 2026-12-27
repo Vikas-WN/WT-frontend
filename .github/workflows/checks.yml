@@ -1,0 +1,150 @@
+# Runs on every pull request. The backend's docs/operations/pull-requests.md explains each check.
+# Only `pull_request`, never `pull_request_target`: code from a pull request must not run with this repository's secrets.
+name: Checks
+
+on:
+  pull_request:
+    branches: [develop, uat, prod, main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  app:
+    name: Tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The same versions as in the Dockerfile.
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+      - name: Unit tests
+        run: pnpm test:unit
+      - name: Types
+        if: always()
+        run: pnpm exec tsc --noEmit
+      - name: Lint
+        if: always()
+        run: pnpm exec eslint src --quiet
+      - name: Production build
+        run: pnpm build
+      - name: The built app answers
+        env:
+          PORT: "3000"
+        run: |
+          node .next/standalone/server.js > app.log 2>&1 &
+          for _ in $(seq 30); do
+            if curl -fsS -o /dev/null http://localhost:3000/login; then exit 0; fi
+            sleep 1
+          done
+          tail -50 app.log
+          exit 1
+      - name: The "What's new" dialog in Chrome
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          NEXT_BUILD_DIR: .next-preview
+        run: pnpm test:e2e:whats-new
+
+  security:
+    name: Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - name: Install the scanners
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLo actionlint.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSLo zizmor.tgz https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          sha256sum -c <<'SUMS'
+          3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  zizmor.tgz
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz
+          8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tgz
+          SUMS
+          tar -xzf gitleaks.tgz gitleaks && tar -xzf actionlint.tgz actionlint && tar -xzf zizmor.tgz
+      - name: Passwords and keys
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="$BASE..HEAD" .'
+      - name: Packages with known holes
+        if: always()
+        run: |
+          pnpm audit --json > packages.json || true
+          python3 ci/vulnerabilities.py < packages.json
+      - name: These workflow files
+        if: always()
+        run: |
+          "$RUNNER_TEMP/actionlint" -color
+          "$RUNNER_TEMP/zizmor" --offline .github/workflows
+
+  review:
+    name: Review comment
+    if: always() && github.event_name == 'pull_request' && !cancelled()
+    needs: [app, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # to write its comment
+    steps:
+      - *checkout
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # The review runs from the target branch, so a pull request can't change its own reviewer.
+      - name: Take the reviewer from the target branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/reviewer"
+          from=HEAD
+          if git cat-file -e "$BASE:ci/pr_review.py" 2>/dev/null; then from="$BASE"; fi
+          git show "$from:ci/pr_review.py" > "$RUNNER_TEMP/reviewer/pr_review.py"
+          git show "$from:ci/review.json" > "$RUNNER_TEMP/reviewer/review.json"
+      - name: Write the comment
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
+          AI_REVIEW: ${{ vars.AI_REVIEW }}
+          REVIEW_OPENAI_API_KEY: ${{ secrets.REVIEW_OPENAI_API_KEY }}
+        run: python "$RUNNER_TEMP/reviewer/pr_review.py" --post
+
+  passed:
+    name: All checks passed
+    if: always()
+    needs: [app, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every check has to be green
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

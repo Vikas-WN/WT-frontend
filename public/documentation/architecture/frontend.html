@@ -1177,6 +1177,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#developer-portal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Developer portal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2851,6 +2862,8 @@
       
         
       
+        
+      
     
     
     
@@ -2995,6 +3008,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3242,6 +3283,8 @@
       
         
       
+        
+      
     
     
     
@@ -3311,6 +3354,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4176,6 +4247,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#developer-portal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Developer portal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4599,18 +4681,19 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── exit-survey/[token]/       # public, magic-link exit survey
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── quick-action/[token]/      # public, review a request from an email link
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── api-docs/                  # public, REST API reference (fixed light theme)
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── integrations-api/          # integrations API reference (fixed light theme)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── integrations-api/          # redirects to /developers/reference
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── (protected)/
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── layout.tsx             # auth gate + QueryClientProvider
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── dashboard/
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   │   ├── layout.tsx         # nav, preferences, command palette, shortcuts, chrome, onboarding guard, What's new
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   │   ├── error.tsx          # dashboard error boundary
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│   │   ├── page.tsx           # dashboard landing
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│   │   └── {module}/page.tsx  # ~70 module routes
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   └── guide/
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│       ├── layout.tsx         # same chrome as dashboard, without onboarding guard / What's new
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│       └── error.tsx
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>└── api/                       # BFF route handlers (see below)
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── developers/            # developer portal
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   ├── dashboard/
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   │   ├── layout.tsx         # nav, preferences, command palette, shortcuts, chrome, onboarding guard, What's new
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│   │   ├── error.tsx          # dashboard error boundary
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│   │   ├── page.tsx           # dashboard landing
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   │   └── {module}/page.tsx  # ~70 module routes
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│   └── guide/
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│       ├── layout.tsx         # same chrome as dashboard, without onboarding guard / What's new
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│       └── error.tsx
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>└── api/                       # BFF route handlers (see below)
 </span></code></pre></div>
 <h3 id="root-layout">Root layout<a class="headerlink" href="#root-layout" title="Permanent link">&para;</a></h3>
 <p><code>src/app/layout.tsx</code> is a server component. It:</p>
@@ -4705,19 +4788,22 @@
 <td>Removed. <code>next.config.ts</code> permanently redirects it to <code>/documentation/api/endpoints.html</code>.</td>
 </tr>
 <tr>
+<td><code>/developers</code></td>
+<td>Developer portal</td>
+<td>Any signed-in person who has the link; in the menu for Admin only.</td>
+</tr>
+<tr>
 <td><code>/integrations-api</code></td>
-<td><code>IntegrationsApiPage</code></td>
-<td>Integrations (API-key) reference, fixed light theme.</td>
+<td>—</td>
+<td>The old address. Redirects to the portal's API reference.</td>
 </tr>
 </tbody>
 </table>
 <p><code>src/app/documentation/page.tsx</code> redirects <code>/documentation/</code> to <code>public/documentation/index.html</code>, the generated MkDocs
 Material site. The route is protected by middleware; it is only available after sign-in. See the
 <a href="../delivery/hld.html">documentation HLD</a>.</p>
-<div class="admonition warning">
-<p class="admonition-title"><code>/integrations-api</code> is not in the middleware's public list</p>
-<p><code>middleware.ts</code> treats <code>/login</code>, <code>/exit-survey</code>, <code>/quick-action</code>, <code>/api-docs</code> and <code>/api/*</code> as public, but not <code>/integrations-api</code>. A visitor without session cookies is therefore redirected to <code>/login</code>. Whether that is intended is not verified; the page itself does not sit in the <code>(protected)</code> group.</p>
-</div>
+<h3 id="developer-portal">Developer portal<a class="headerlink" href="#developer-portal" title="Permanent link">&para;</a></h3>
+<p><code>/developers</code> is for people who connect other systems to WebTrak: getting started, a reference of the integration endpoints with examples to copy, paging, errors, security and the service's health. The endpoints are described in <code>src/constants/developerPortal/</code>; change them together with <a href="../api/integrations.html">Integrations</a>. It never shows or asks for a real key: examples read it from an environment variable, and an Admin creates keys under <strong>Apps &amp; keys</strong>.</p>
 <h2 id="page-pattern-thin-route-lazy-pageclient">Page pattern: thin route, lazy PageClient<a class="headerlink" href="#page-pattern-thin-route-lazy-pageclient" title="Permanent link">&para;</a></h2>
 <p>Route files are thin. The preferred pattern is that <code>page.tsx</code> renders a lazily loaded client component registered in <code>src/components/dashboard/lazyPages.tsx</code>:</p>
 <div class="language-tsx highlight"><span class="filename">src/app/(protected)/dashboard/leave/page.tsx</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">LazyLeavePageClient</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/components/dashboard/lazyPages"</span><span class="p">;</span>

@@ -119,4 +119,3 @@ export function Cricketer({ progress, shot, sleeve, legs, torso, head }: Cricket
     </>
   );
 }
-

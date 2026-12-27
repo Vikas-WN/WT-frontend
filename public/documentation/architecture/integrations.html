@@ -2790,6 +2790,8 @@
       
         
       
+        
+      
     
     
     
@@ -2934,6 +2936,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3181,6 +3211,8 @@
       
         
       
+        
+      
     
     
     
@@ -3250,6 +3282,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4462,6 +4522,38 @@
 <td>Off by default; a failed message is logged and never blocks the request or decision behind it</td>
 </tr>
 <tr>
+<td>OpenAI</td>
+<td>Outbound</td>
+<td>HTTPS, server-sent events, bearer key</td>
+<td><code>app/services/assistant/openai_stream.py</code></td>
+<td><code>ASSISTANT_ENABLED</code>, <code>OPENAI_API_KEY</code></td>
+<td>Off by default; circuit breaker <code>openai</code>; the person gets a short apology and the commands keep working</td>
+</tr>
+<tr>
+<td>Assistant config server</td>
+<td>Outbound</td>
+<td>HTTPS (or the same machine), bearer token</td>
+<td><code>app/services/assistant/config.py</code>, <code>config_server/</code></td>
+<td><code>ASSISTANT_CONFIG_URL</code>, <code>ASSISTANT_CONFIG_TOKEN</code></td>
+<td>Off by default; the last good version, or the copy in the release, stays in use</td>
+</tr>
+<tr>
+<td>Langfuse</td>
+<td>Outbound</td>
+<td>HTTPS, OpenTelemetry and JSON, bearer key</td>
+<td><code>app/services/assistant/trace.py</code></td>
+<td><code>LANGFUSE_URL</code>, <code>LANGFUSE_PROJECT_ID</code>, <code>LANGFUSE_SECRET_KEY</code></td>
+<td>Off by default; sent in the background, so a failure only loses the trace</td>
+</tr>
+<tr>
+<td>Google Drive and Chat search</td>
+<td>Outbound</td>
+<td>HTTPS, the person's own OAuth token</td>
+<td><code>app/services/google_personal.py</code></td>
+<td><code>PERSONAL_DATA_KEY</code>, <code>GOOGLE_SEARCH_CLIENT_ID</code>, <code>GOOGLE_SEARCH_CLIENT_SECRET</code></td>
+<td>Off without the key; the person is asked to connect, or told it couldn't be opened</td>
+</tr>
+<tr>
 <td>SMTP</td>
 <td>Outbound</td>
 <td>SMTP + STARTTLS or SMTPS</td>
@@ -4529,7 +4621,7 @@
 <td>Relay assistant</td>
 <td>Retired</td>
 <td>n/a</td>
-<td>No code in either repository</td>
+<td>No code in either repository; replaced by <a href="../modules/assistant.html">the AI assistant</a></td>
 <td>n/a</td>
 <td>n/a</td>
 </tr>

@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useMemo, useState } from "react";
 import { Save } from "lucide-react";
 
@@ -226,7 +227,7 @@ export function AdminEditSubmissionForm({
 
       <div>
         <label className="text-sm font-semibold text-wt-text" htmlFor="edit-reason">
-          Reason for the change <span className="text-rose-600">*</span>
+          Reason for the change <RequiredMark />
         </label>
         <textarea
           id="edit-reason"

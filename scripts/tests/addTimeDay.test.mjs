@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { addMinutes, buildDayTimeline, findOverlap, lastEndTime, quickDurations } from "../../src/utils/timelog/dayTimeline.ts";
-import { countedEntries, isEmployeeTimelogEditable, isTimelogDraft, remarkLabel } from "../../src/utils/timelog/employeeEditability.ts";
+import { approvedValues } from "../../src/utils/timelog/approvedVersion.ts";
+import { canDecideTimelog, countedEntries, isApprovedCorrection, isEmployeeTimelogEditable, isTimelogDraft, remarkLabel } from "../../src/utils/timelog/employeeEditability.ts";
 import { summarizeDay } from "../../src/utils/timelog/daySummary.ts";
 import { fillShares, trimWeeks, usualHours, weekInView, weekTotals } from "../../src/utils/timelog/weekProgress.ts";
 
@@ -85,12 +86,12 @@ test("a day is complete once enough is submitted and nothing is left in drafts",
   assert.equal(summarizeDay([{ status: "REJECTED", hours: 8 }], 8).complete, false);
 });
 
-test("a rejected entry can be corrected but not deleted; waiting and approved ones are locked", () => {
+test("a rejected entry can be corrected but not deleted; a waiting one is locked", () => {
   const allowed = (status) => [isEmployeeTimelogEditable(status), isTimelogDraft(status)];
   assert.deepEqual(allowed("DRAFT"), [true, true]);
   assert.deepEqual(allowed("rejected"), [true, false]);
   assert.deepEqual(allowed("SUBMITTED"), [false, false]);
-  assert.deepEqual(allowed("APPROVED"), [false, false]);
+  assert.deepEqual(allowed("APPROVED"), [true, false]);
 });
 
 test("a rejected entry leaves its time free and is counted as something to fix", () => {
@@ -107,4 +108,23 @@ test("a remark on a corrected entry reads as an earlier one until the next decis
   assert.equal(remarkLabel("REJECTED"), "Remark:");
   assert.equal(remarkLabel("DRAFT"), "Earlier remark:");
   assert.equal(remarkLabel("SUBMITTED"), "Earlier remark:");
+});
+
+test("changing an approved entry is a correction, and only HR or an Admin is offered the decision", () => {
+  const approved = { status: "APPROVED" };
+  const waiting = { status: "SUBMITTED", approved_version: { hours: 2 } };
+  assert.ok(isEmployeeTimelogEditable("APPROVED") && !isEmployeeTimelogEditable("SUBMITTED"));
+  assert.ok(isApprovedCorrection(approved) && isApprovedCorrection({ ...waiting, status: "REJECTED" }));
+  assert.ok(!isApprovedCorrection({ status: "REJECTED" }) && !isApprovedCorrection(null));
+  assert.equal(canDecideTimelog(waiting, ["ROLE_MANAGER", "ROLE_EMPLOYEE"]), false);
+  assert.ok(canDecideTimelog(waiting, ["ROLE_HR"]) && canDecideTimelog(waiting, ["ROLE_ADMIN"]));
+  assert.ok(canDecideTimelog({ status: "SUBMITTED" }, ["ROLE_MANAGER"]));
+  assert.equal(canDecideTimelog(approved, ["ROLE_ADMIN"]), false);
+});
+
+test("the reviewer sees only what the correction changed", () => {
+  const was = { project_code: "P1", project_name: "One", log_date: "22/12/2026", hours: 2, start_time: "09:00", end_time: "11:00", task_category: "GENERAL", sub_category: null, description: "Notes" };
+  assert.deepEqual(approvedValues(was, { ...was }), []);
+  assert.deepEqual(approvedValues(was, { ...was, hours: 3, end_time: "12:00" }), ["09:00 – 11:00, 2h"]);
+  assert.deepEqual(approvedValues(was, { ...was, project_code: "P2", description: "More" }), ["One", "“Notes”"]);
 });

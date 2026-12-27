@@ -26,6 +26,8 @@ import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useAuth } from "@/context/AuthContext";
 import { normalizeRoles } from "@/utils/roles";
 import { SeasonalThemeSettingsSection } from "@/components/dashboard/settings/SeasonalThemeSettingsSection";
+import { CelebrationPrivacySection } from "@/components/dashboard/settings/CelebrationPrivacySection";
+import { GoogleAccountSection } from "@/components/dashboard/settings/GoogleAccountSection";
 import { GoogleChatSettingsSection } from "@/components/dashboard/settings/GoogleChatSettingsSection";
 import { TimelogTaskSettings } from "@/components/dashboard/settings/TimelogTaskSettings";
 import { PulseScoreSettingsSection } from "@/components/dashboard/settings/PulseScoreSettingsSection";
@@ -477,6 +479,8 @@ export function SettingsPageClient() {
           </section>
 
           <GoogleChatSettingsSection />
+          <GoogleAccountSection />
+          <CelebrationPrivacySection />
           {canManageTimelogTasks ? <div id="settings-timelog-tasks"><TimelogTaskSettings /></div> : null}
           {canManagePulseScoring ? <div id="settings-seasonal"><SeasonalThemeSettingsSection /></div> : null}
           {canManagePulseScoring ? <div id="settings-scoring"><PulseScoreSettingsSection /></div> : null}

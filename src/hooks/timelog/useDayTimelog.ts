@@ -29,7 +29,7 @@ import type {
 import { buildTimelogEntryPayload, primaryManagerEmailsFromEntries } from "@/utils/timelog/entryManager";
 import { validateTimelogHours } from "@/utils/timelog/hoursValidation";
 import { hoursBetween, validateEntryTimes } from "@/utils/timelog/entryTimes";
-import { isEmployeeTimelogEditable, isRejectedTimelog, isTimelogDraft } from "@/utils/timelog/employeeEditability";
+import { isApprovedCorrection, isEmployeeTimelogEditable, isRejectedTimelog, isTimelogDraft } from "@/utils/timelog/employeeEditability";
 import { morphIntoCard, morphIntoForm } from "@/lib/entryMorph";
 import { useSubmitWave } from "@/hooks/timelog/useSubmitWave";
 import { ADD_TIME_COPY } from "@/constants/addTimelog";
@@ -406,24 +406,29 @@ export function useDayTimelog() {
             task_category: form.task_category || undefined,
           });
         }
-        try {
-          await hrmsService.submitTimelogDate({
-            log_date: selectedDate,
-            date: selectedDate,
-            primaryManagerEmails: entryPayload.primaryManagerEmails,
-            primary_manager_emails: entryPayload.primary_manager_emails,
-          });
-        } catch (error) {
-          // The entry is saved as a draft by now, so show it as one.
-          await refreshLogs();
-          throw error;
+        // A changed approved entry is already with HR and Admin. Submitting the day would send unrelated drafts too.
+        const correcting = isApprovedCorrection(editingEntry);
+        if (!correcting) {
+          try {
+            await hrmsService.submitTimelogDate({
+              log_date: selectedDate,
+              date: selectedDate,
+              primaryManagerEmails: entryPayload.primaryManagerEmails,
+              primary_manager_emails: entryPayload.primary_manager_emails,
+            });
+          } catch (error) {
+            // The entry is saved as a draft by now, so show it as one.
+            await refreshLogs();
+            throw error;
+          }
         }
         // Form first, then the new statuses: the change plays on the day, not hidden behind the form.
         await dismissForm();
         beginWave(selectedDate, selectedDayEntries);
         await refreshLogs();
         settleWave();
-        showSuccessToast(isRejectedTimelog(editingEntry?.status) ? ADD_TIME_COPY.saved.resubmitted : ADD_TIME_COPY.saved.submitted);
+        if (correcting) showSuccessToast(ADD_TIME_COPY.saved.corrected);
+        else showSuccessToast(isRejectedTimelog(editingEntry?.status) ? ADD_TIME_COPY.saved.resubmitted : ADD_TIME_COPY.saved.submitted);
       }),
     [selectedDate, selectedDayEntries, handleAction, refreshLogs, dismissForm, beginWave, settleWave, editingEntry, maxEntryHours]
   );

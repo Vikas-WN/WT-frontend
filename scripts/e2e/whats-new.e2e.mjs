@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { launchChrome } from "./cdp.mjs";
 import { startMockApi } from "./mock-api.mjs";
 import { RELEASE_NOTES } from "../../src/constants/releaseNotes.ts";
+import { formatReleaseDate } from "../../src/utils/whatsNew.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "scripts", "e2e", "out");
@@ -82,7 +83,7 @@ async function main() {
     const text = await page.evaluate(dialogText());
     check("first visit: the dialog appears", true);
     check("it says what's new, and lists every highlight of the release", text.includes("What's new") && LATEST.highlights.every((h) => text.includes(h.title)), "");
-    check("it shows the release date", text.includes("30 Sep 2026"));
+    check("it shows the release date", text.includes(formatReleaseDate(LATEST.releasedOn)));
     check("focus is on the dismiss button (Enter closes it)", (await page.evaluate(`document.activeElement?.innerText?.trim()`)) === "Got it");
     check("nothing is recorded just by seeing it", s.lastSeen === null && s.puts.length === 0);
     await page.screenshot(join(OUT, "1-dialog-first-visit.png"));

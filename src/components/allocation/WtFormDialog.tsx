@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredHint } from "@/components/ui/required-mark";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ export function WtFormDialog({
         </div>
 
         <div className={MODAL_FOOTER_CLASS}>
+          {onSubmit && submitLabel ? <RequiredHint className="mr-auto self-center" /> : null}
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>

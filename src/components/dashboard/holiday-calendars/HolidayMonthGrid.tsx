@@ -61,4 +61,3 @@ export function HolidayMonthGrid({ data, year, today }: { data: YearMonth; year:
     </div>
   );
 }
-

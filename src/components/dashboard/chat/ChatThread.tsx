@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowLeft, LogOut, Users } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 
-import { ChatAvatar } from "@/components/dashboard/chat/ChatAvatar";
-import { ChatComposer } from "@/components/dashboard/chat/ChatComposer";
+import { ChatThreadHeader } from "@/components/dashboard/chat/ChatThreadHeader";
 import { MessageBubble } from "@/components/dashboard/chat/MessageBubble";
 import { Button } from "@/components/ui/button";
 import { CHAT_COPY as COPY, CHAT_LIMITS, CHAT_QUERY_KEYS } from "@/constants/chat";
@@ -14,6 +13,12 @@ import { chatService } from "@/services/chat.service";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ChatConversation } from "@/types/chat";
 import { buildThreadRows, lastRealId } from "@/utils/chatMessages";
+
+/** The text editor is a large library: it loads after the messages, and only here. */
+const ChatComposer = dynamic(() => import("@/components/dashboard/chat/ChatComposer").then((m) => m.ChatComposer), {
+  ssr: false,
+  loading: () => <div className="h-[8.5rem] border-t border-wt-border bg-wt-surface-1" aria-hidden />,
+});
 
 interface Props {
   conversation: ChatConversation;
@@ -80,7 +85,7 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
       if (updated) thread.patchMessage(id, { body: updated.body, edited: true });
       return true;
     } catch {
-      notifyError("Couldn't save that change.");
+      notifyError(COPY.saveError);
       return false;
     }
   }
@@ -109,41 +114,9 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
     }
   }
 
-  const isChannel = conversation.kind === "CHANNEL";
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-3 border-b border-wt-border px-3 py-2.5">
-        <button type="button" onClick={onBack} className="grid size-9 place-items-center rounded-lg text-wt-text-muted hover:bg-wt-surface-2 md:hidden" aria-label="Back to conversations">
-          <ArrowLeft className="size-5" aria-hidden />
-        </button>
-        <ChatAvatar
-          name={conversation.title}
-          channel={isChannel}
-          isPrivate={conversation.is_private}
-          userId={conversation.partner?.user_id}
-          hasPhoto={conversation.partner?.has_photo}
-        />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-wt-text">{conversation.title}</h2>
-          <p className="flex items-center gap-1.5 truncate text-xs text-wt-text-muted">
-            {isChannel ? (
-              <>
-                <Users className="size-3.5 shrink-0" aria-hidden />
-                {COPY.members(conversation.member_count)}
-                {conversation.topic ? <span className="truncate">· {conversation.topic}</span> : null}
-              </>
-            ) : (
-              conversation.partner?.department ?? ""
-            )}
-          </p>
-        </div>
-        {isChannel ? (
-          <Button variant="ghost" size="sm" onClick={() => onLeave(conversation.id)} title={COPY.leave}>
-            <LogOut className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{COPY.leave}</span>
-          </Button>
-        ) : null}
-      </header>
+      <ChatThreadHeader conversation={conversation} onBack={onBack} onLeave={onLeave} />
 
       <div
         ref={scroller}
@@ -202,7 +175,7 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
         )}
       </div>
 
-      <ChatComposer to={conversation.title} autoFocusKey={conversation.id} onSend={(body, file) => (file ? thread.sendFile(file, body, myName) : thread.send(body, myName))} />
+      <ChatComposer conversationId={conversation.id} to={conversation.title} onSend={(body, file) => (file ? thread.sendFile(file, body, myName) : thread.send(body, myName))} />
     </div>
   );
 }

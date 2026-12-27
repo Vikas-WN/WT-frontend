@@ -65,4 +65,3 @@ export function approvalTab(type: string): "comp_off" | "wfh" | "leave" | "all" 
 export function canApproveInline(type: string): boolean {
   return approvalTab(type) === "leave" || approvalTab(type) === "wfh";
 }
-

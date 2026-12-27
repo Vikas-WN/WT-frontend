@@ -2563,6 +2563,8 @@
       
         
       
+        
+      
     
     
     
@@ -2707,6 +2709,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2954,6 +2984,8 @@
       
         
       
+        
+      
     
     
     
@@ -3023,6 +3055,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4055,6 +4115,34 @@
 <tr>
 <td><code>GOOGLE_CHAT_SERVICE_ACCOUNT_JSON</code></td>
 <td>Secret: the service account key, from the secret manager</td>
+</tr>
+<tr>
+<td><code>GOOGLE_CHAT_STATUS_FOR</code></td>
+<td>Whose Chat status follows approved leave: empty, <code>all</code>, or email addresses</td>
+</tr>
+<tr>
+<td><code>ASSISTANT_ENABLED</code>, <code>OPENAI_API_KEY</code></td>
+<td>The <a href="../modules/assistant.html#turn-it-on">AI assistant</a>. The key is a secret</td>
+</tr>
+<tr>
+<td><code>ASSISTANT_CONFIG_URL</code>, <code>ASSISTANT_CONFIG_TOKEN</code></td>
+<td>Its <a href="../modules/assistant.html#config-server">config server</a>, for the model, limits and skills. The token is a secret</td>
+</tr>
+<tr>
+<td><code>LANGFUSE_URL</code>, <code>LANGFUSE_PROJECT_ID</code>, <code>LANGFUSE_SECRET_KEY</code>, <code>LANGFUSE_SEND_WORDS</code></td>
+<td>Follow its answers in <a href="../modules/assistant.html#follow-it-in-langfuse">Langfuse</a>. The key is a secret</td>
+</tr>
+<tr>
+<td><code>GOOGLE_SEARCH_CLIENT_ID</code>, <code>GOOGLE_SEARCH_CLIENT_SECRET</code></td>
+<td>The OAuth client for that search, in the Chat app's Google Cloud project. The second is a secret</td>
+</tr>
+<tr>
+<td><code>PERSONAL_DATA_KEY</code></td>
+<td>Secret. Encrypts people's own <a href="../modules/assistant.html#own-files-and-chats">Google sign-ins</a>. Empty: no Drive and Chat search</td>
+</tr>
+<tr>
+<td><code>SECURITY_ALERT_EMAILS</code></td>
+<td>Who also hears about <a href="../modules/assistant.html#suspicious-use">suspicious use</a>, such as the Google administrator</td>
 </tr>
 <tr>
 <td><code>OVERWORK_WEEKLY_HOURS</code> / <code>OVERWORK_WEEKS</code></td>

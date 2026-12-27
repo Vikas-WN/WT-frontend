@@ -1,11 +1,7 @@
-import type { Metadata } from "next";
-import { IntegrationsApiPage } from "@/components/integrations-api/IntegrationsApiPage";
+import { permanentRedirect } from "next/navigation";
+import { DEVELOPERS_PATH } from "@/constants/developerPortal/routes";
 
-export const metadata: Metadata = {
-  title: "Integrations API Reference — WebTrak",
-  description: "WebTrak external integrations API — access projects, allocations, and employees via API key.",
-};
-
+/** The old integrations page is now the developer portal, which also understands its "#section" links. */
 export default function IntegrationsApiRoutePage() {
-  return <IntegrationsApiPage />;
+  permanentRedirect(DEVELOPERS_PATH);
 }

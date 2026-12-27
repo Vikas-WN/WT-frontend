@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, FileDown, Loader2, Search } from "lucide-react";
+import { ArrowUpRight, CodeXml, FileDown, Loader2, Search } from "lucide-react";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { Button } from "@/components/ui/button";
 import { GuideFigure } from "@/components/guide/GuideFigure";
@@ -21,6 +21,8 @@ import {
   type GuideHandbookKind,
 } from "@/content/guide/guideContent";
 import { PULSE_HANDBOOK_COPY } from "@/content/guide/pulseChapters";
+import { PORTAL_LINK_COPY } from "@/constants/developerPortal/copy";
+import { dashboardHref } from "@/constants/routes";
 import { notifyError } from "@/lib/notify";
 import { exportGuidePdf } from "@/utils/guide/exportGuidePdf";
 import { cn } from "@/lib/utils";
@@ -180,6 +182,17 @@ export function GuidePageClient() {
             >
               <ArrowUpRight className="size-4" />
               Documentation
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href={dashboardHref("developers")} aria-label={PORTAL_LINK_COPY.aria} />}
+              className="gap-1.5"
+            >
+              <CodeXml className="size-4" />
+              {PORTAL_LINK_COPY.label}
             </Button>
             <Button
               type="button"

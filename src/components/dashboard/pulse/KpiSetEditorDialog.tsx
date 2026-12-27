@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, Check, Pencil } from "lucide-react";
 
@@ -192,7 +193,7 @@ export function KpiSetEditorDialog({
       <div className="space-y-5">
         <div>
           <label className="text-sm font-medium text-wt-text" htmlFor="kpi-set-designation">
-            Designation
+            Designation <RequiredMark />
           </label>
           <input
             id="kpi-set-designation"

@@ -30,6 +30,8 @@ import { formatApiDateDisplay } from "@/utils/apiDate";
 import { formatOpportunityLabel } from "@/utils/opportunity";
 import type { OpportunityRecord } from "@/types/opportunity";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PEOPLE_ALLOCATIONS_COPY } from "@/constants/peopleAllocations";
 
 function OpportunityStatus({ status }: { status: string | null }) {
   if (!status) return <span className="text-wt-text-muted">—</span>;
@@ -78,6 +80,8 @@ export function ProjectEmployeesDetailDialog({
 }) {
   const [search, setSearch] = useState("");
   const [deallocatingId, setDeallocatingId] = useState<number | null>(null);
+  // UI state: the allocation waiting for "Deallocate?" to be confirmed.
+  const [confirming, setConfirming] = useState<{ id: number; name: string } | null>(null);
   const debouncedSearch = useSearchTerm(search);
   const code = projectCode.trim();
   const wkClientId = String(clientExternalId ?? "").trim() || null;
@@ -396,7 +400,7 @@ export function ProjectEmployeesDetailDialog({
                           className="text-rose-600 hover:bg-rose-500/10 hover:text-rose-700"
                           disabled={row.allocationId == null || deallocatingId === row.allocationId}
                           title="Deallocate from project (returns to talent pool)"
-                          onClick={() => void handleDeallocate(row.allocationId)}
+                          onClick={() => row.allocationId != null && setConfirming({ id: row.allocationId, name: row.employeeName })}
                         >
                           <Trash2 className="size-4" aria-hidden />
                           Deallocate
@@ -410,6 +414,18 @@ export function ProjectEmployeesDetailDialog({
           )}
         </section>
       </div>
+      <ConfirmDialog
+        open={confirming !== null}
+        tone="danger"
+        title={confirming ? PEOPLE_ALLOCATIONS_COPY.confirmDeallocateTitle(confirming.name, titleName) : ""}
+        description={PEOPLE_ALLOCATIONS_COPY.confirmDeallocateBody}
+        confirmLabel={PEOPLE_ALLOCATIONS_COPY.confirmDeallocate}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          void handleDeallocate(confirming?.id);
+          setConfirming(null);
+        }}
+      />
     </WtFormDialog>
   );
 }

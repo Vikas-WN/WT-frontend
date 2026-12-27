@@ -295,7 +295,7 @@ Each codebase ships as one Docker image (`webtrak-frontend`, `webtrak-backend`, 
 | Image | Build | Runtime |
 | --- | --- | --- |
 | Frontend | `node:22-alpine`, 3 stages (deps → builder → runner), pnpm 9.15.9, `pnpm build` (Next.js production build with TypeScript check) | `pnpm start` on port 3000 |
-| Backend | `python:3.12-slim`, `pip install -r requirements.txt`, runs as non-root `appuser` | `docker-entrypoint.sh`: `alembic upgrade head`, then `uvicorn app.main:app` on port 8080 |
+| Backend | `python:3.12-slim`, packages from `poetry.lock`, runs as non-root `appuser` | `docker-entrypoint.sh`: `alembic upgrade head`, then `uvicorn app.main:app` on port 8080 |
 
 **Environments:** develop (`webtrak.webknot-dev.in`, API `webtrak-api.webknot-dev.in`) and UAT, plus local dev. The compose file that builds the `:uat` images is not in either repo.
 

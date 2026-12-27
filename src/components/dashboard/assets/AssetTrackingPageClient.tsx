@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -843,7 +844,7 @@ export function AssetTrackingPageClient() {
             <div className={MODAL_BODY_CLASS}>
               <div className="space-y-4">
                 <div>
-                  <p className="mb-1.5 text-sm font-medium text-wt-text">Employee</p>
+                  <p className="mb-1.5 text-sm font-medium text-wt-text">Employee <RequiredMark /></p>
                   {assignSelected ? (
                     <div className="flex items-center justify-between rounded-lg border border-wt-border bg-wt-surface-2 px-3 py-2">
                       <div>

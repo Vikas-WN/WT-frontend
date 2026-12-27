@@ -38,3 +38,11 @@ export function avatarTone(name: string): string {
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
+
+/** People whose name matches what was typed after "@": those where a word starts with it come first. */
+export function matchPeople<T extends { name: string }>(people: readonly T[], query: string, limit: number): T[] {
+  const typed = query.trim().toLowerCase();
+  const starts = (name: string) => name.startsWith(typed) || name.includes(` ${typed}`);
+  const matches = people.filter((person) => person.name.toLowerCase().includes(typed));
+  return [...matches.filter((m) => starts(m.name.toLowerCase())), ...matches.filter((m) => !starts(m.name.toLowerCase()))].slice(0, limit);
+}

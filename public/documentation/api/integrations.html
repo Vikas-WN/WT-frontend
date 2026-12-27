@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3192,6 +3222,8 @@
       
         
       
+        
+      
     
     
     
@@ -3261,6 +3293,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -5149,6 +5209,7 @@
 <p>Roles a key can hold: <code>ROLE_EMPLOYEE</code>, <code>ROLE_HR</code>, <code>ROLE_MANAGER</code>, <code>ROLE_FINANCE</code>, <code>ROLE_AM</code>, <code>ROLE_DM</code>, <code>ROLE_OFFICE_ADMIN</code>, and the permission <code>ROLE_INTEGRATION_STAFFING_WRITE</code>. Never <code>ROLE_ADMIN</code>.</p>
 <p>Good practice: one key per consuming application, named after it; an expiry of 6–12 months with a reminder to rotate; revoke as soon as an application is retired.</p>
 <h2 id="known-limitations">Known limitations<a class="headerlink" href="#known-limitations" title="Permanent link">&para;</a></h2>
+<p>Each key has its own list of allowed IP addresses and its own limit of requests a minute. Fill in the addresses when you create a key.</p>
 <table>
 <thead>
 <tr>
@@ -5158,12 +5219,8 @@
 </thead>
 <tbody>
 <tr>
-<td>No per-key IP allow-list or rate limit</td>
-<td>Restrict by network (only expose the backend host to the networks that need it) and keep keys in a secret manager</td>
-</tr>
-<tr>
-<td>A key's role applies to all <code>/api/v1</code> routes</td>
-<td>Give integration keys only <code>ROLE_HR</code> (and staffing write if needed)</td>
+<td>A key with <strong>Full API access</strong> works on every <code>/api/v1</code> route its roles allow</td>
+<td>Leave it off. Without it, a key works only on <code>/api/v1/integrations</code></td>
 </tr>
 <tr>
 <td><code>GET /staffing-requests/{id}</code> is not limited to the key that created the request</td>

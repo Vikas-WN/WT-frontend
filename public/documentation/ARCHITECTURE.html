@@ -2412,6 +2412,8 @@
       
         
       
+        
+      
     
     
     
@@ -2556,6 +2558,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2803,6 +2833,8 @@
       
         
       
+        
+      
     
     
     
@@ -2872,6 +2904,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4003,7 +4063,7 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <tbody>
 <tr>
 <td>WT-frontend</td>
-<td>Next.js 16.2 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript</td>
+<td>Next.js 16.5 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript</td>
 <td>34 dashboard modules, ~360-line endpoint registry</td>
 </tr>
 <tr>
@@ -4338,7 +4398,7 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 <tr>
 <td>Alerts and Chat</td>
-<td><code>overwork_alerts</code>, <code>google_chat_links</code>, <code>google_chat_cards</code></td>
+<td><code>overwork_alerts</code>, <code>google_chat_links</code>, <code>google_chat_cards</code>, <code>google_chat_statuses</code>, <code>assistant_turns</code>, <code>assistant_usage</code>, <code>assistant_skill_use</code>, <code>assistant_keeps</code>, <code>google_accounts</code>, <code>security_flags</code>, <code>google_chat_spaces</code>, <code>celebration_channels</code>, <code>celebration_posts</code></td>
 </tr>
 <tr>
 <td>Platform</td>
@@ -4398,6 +4458,12 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <td>—</td>
 <td><code>google_chat</code></td>
 <td>Time-off requests and approvals from Google Chat, over the same services</td>
+</tr>
+<tr>
+<td>AI assistant</td>
+<td>—</td>
+<td><code>assistant/</code></td>
+<td>Answers work questions in Google Chat through OpenAI: picks skills, then uses their read-only lookups. Model, limits and skills come from <code>assistant_config/</code>, or live from <code>config_server/</code>. Traces go to Langfuse when set. Uses Drive, Chat, calendar, to-dos and mail only with the person's own Google sign-in, and sends or changes something only after they press a button</td>
 </tr>
 <tr>
 <td>Projects and allocation</td>
@@ -4579,12 +4645,12 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 <tr>
 <td>Backend</td>
-<td><code>python:3.12-slim</code>, <code>pip install -r requirements.txt</code>, runs as non-root <code>appuser</code></td>
+<td><code>python:3.12-slim</code>, packages from <code>poetry.lock</code>, runs as non-root <code>appuser</code></td>
 <td><code>docker-entrypoint.sh</code>: <code>alembic upgrade head</code>, then <code>uvicorn app.main:app</code> on port 8080</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Environments:</strong> develop (<code>webtrak.webknot-dev.in</code>, API <code>webtrak-api.webknot-dev.in</code>) and UAT, plus local dev. The compose file that builds the <code>:uat</code> images is not in either repo.</p>
+<p><strong>Environments:</strong> production (<code>webtrak.webknot-dev.in</code>, API <code>webtrak-api.webknot-dev.in</code>) and UAT, plus local dev. The compose file that builds the <code>:uat</code> images is not in either repo.</p>
 <p><strong>Key configuration</strong></p>
 <table>
 <thead>
@@ -4652,10 +4718,10 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 </tbody>
 </table>
-<p><strong>Build pipeline:</strong> there is no CI config in either repo. Type errors surface only during <code>pnpm build</code> in the Docker build (as in the UAT build failure fixed on 23 Sep 2026), and backend tests are not run before images are built.</p>
+<p><strong>Build pipeline:</strong> every pull request runs <code>.github/workflows/checks.yml</code> in its repository: tests, types, builds, migrations, assistant skills, evals and security. See <code>docs/operations/pull-requests.md</code> in the backend.</p>
 <p><strong>Mismatch to fix:</strong> the backend Dockerfile says <code>EXPOSE 8000</code>, but uvicorn listens on 8080.</p>
 <h2 id="quality-risks-and-roadmap">Quality, risks and roadmap<a class="headerlink" href="#quality-risks-and-roadmap" title="Permanent link">&para;</a></h2>
-<p>The biggest risk is that nothing checks a change before it reaches a Docker build: there is no CI, backend tests don't run in the pipeline, and frontend lint isn't enforced.</p>
+<p>Since December 2026 every pull request is checked before it is merged. Green checks and an approval are only enforced once the owner of the repositories switches the branch rules on.</p>
 <p><strong>Testing today</strong></p>
 <table>
 <thead>
@@ -4689,11 +4755,6 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>No CI pipeline</td>
-<td>Type and test failures found at deploy time</td>
-<td>Add CI: <code>tsc --noEmit</code>, <code>eslint</code>, <code>pnpm build</code>; <code>pytest</code> on Python 3.12 against a throwaway Postgres</td>
-</tr>
 <tr>
 <td>Shared DB with legacy Java backend</td>
 <td>Schema or JSON-shape changes can break the other app</td>
@@ -4733,7 +4794,7 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </table>
 <p><strong>Roadmap (suggested order)</strong></p>
 <ol>
-<li>CI for both repos, with branch protection on the deploy branch.</li>
+<li>Switch on the branch rules for both repos (<code>.github/rulesets/</code>).</li>
 <li>Fix the existing ESLint errors and make lint blocking.</li>
 <li>Pin the scheduler to one instance and to IST.</li>
 <li>Refresh <code>README.md</code> / <code>CODEBASE.md</code> and link this document from both.</li>

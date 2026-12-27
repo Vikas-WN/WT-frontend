@@ -2530,6 +2530,8 @@
       
         
       
+        
+      
     
     
     
@@ -2674,6 +2676,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2921,6 +2951,8 @@
       
         
       
+        
+      
     
     
     
@@ -2990,6 +3022,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -3874,21 +3934,18 @@
 <h1 id="docs-site-mkdocs">Docs site (MkDocs)<a class="headerlink" href="#docs-site-mkdocs" title="Permanent link">&para;</a></h1>
 <p>The docs site is built with MkDocs Material from <code>mkdocs.yml</code>.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-docs.txt
-</span></code></pre></div>
-<p><code>requirements-docs.txt</code> currently contains:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdocs-material&gt;=9.5,&lt;10
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>docs
 </span></code></pre></div>
 <h2 id="build">Build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict
 </span></code></pre></div>
 <p><code>--strict</code> catches broken nav/references in the new docs pages (older notes under <code>docs/</code> have relaxed validation configured in <code>mkdocs.yml</code>).</p>
 <h2 id="serve-locally">Serve locally<a class="headerlink" href="#serve-locally" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>mkdocs<span class="w"> </span>serve
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>mkdocs<span class="w"> </span>serve
 </span></code></pre></div>
 <h2 id="publishing-to-the-frontend">Publishing to the frontend<a class="headerlink" href="#publishing-to-the-frontend" title="Permanent link">&para;</a></h2>
 <p>The deployed docs are a static build inside <code>WT-frontend/public/documentation/</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>scripts/build_frontend_docs.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>scripts/build_frontend_docs.py
 </span></code></pre></div>
 <p>The script accepts <code>--frontend /path/to/WT-frontend</code>. It removes the previous generated directory, runs
 <code>mkdocs build --strict</code>, and writes the new site. Commit the generated frontend files with the frontend change, promote
@@ -3902,7 +3959,7 @@ public: middleware redirects users without a session to <code>/login</code>.</p>
 </div>
 <h2 id="api-endpoint-reference">API endpoint reference<a class="headerlink" href="#api-endpoint-reference" title="Permanent link">&para;</a></h2>
 <p><code>docs/api/endpoints.md</code> is generated from the FastAPI app:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>scripts/gen_api_reference.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>scripts/gen_api_reference.py
 </span></code></pre></div>
 <p>Run this after route changes. The generator imports the app and reuses the auth-guard walk used by <code>tests/test_route_auth_coverage.py</code>.</p>
 <h2 id="content-rules">Content rules<a class="headerlink" href="#content-rules" title="Permanent link">&para;</a></h2>

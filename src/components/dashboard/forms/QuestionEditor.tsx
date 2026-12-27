@@ -44,7 +44,7 @@ export function QuestionEditor({
         </div>
       </div>
 
-      <InputField label="Question" value={question.label} onChange={(label) => onChange({ ...question, label })} placeholder="What do you want to ask?" />
+      <InputField required label="Question" value={question.label} onChange={(label) => onChange({ ...question, label })} placeholder="What do you want to ask?" />
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
           label="Answer type"
@@ -64,6 +64,7 @@ export function QuestionEditor({
       </div>
       {isChoice ? (
         <TextAreaField
+          required
           label="Options (one per line)"
           value={question.options.join("\n")}
           onChange={(text) => onChange({ ...question, options: text.split("\n") })}

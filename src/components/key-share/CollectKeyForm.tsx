@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,9 +52,10 @@ export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySh
       ))}
 
       <div className="mt-6 space-y-1.5">
-        <Label htmlFor="access-code">{COPY.code}</Label>
+        <Label htmlFor="access-code">{COPY.code}<RequiredMark /></Label>
         <Input
           id="access-code"
+          aria-required
           value={page.code}
           maxLength={20}
           autoComplete="off"
@@ -71,7 +73,7 @@ export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySh
 
       <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-wt-text">
         <Checkbox className="mt-0.5" checked={page.accepted} onCheckedChange={(checked) => page.setAccepted(checked === true)} />
-        {COPY.accept}
+        <span>{COPY.accept} <RequiredMark /></span>
       </label>
 
       <Button type="submit" variant="brand" size="lg" className="mt-5 w-full" disabled={!page.canOpen}>

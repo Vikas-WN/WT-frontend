@@ -1,4 +1,4 @@
-import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
+import type { ApprovedTimelogVersion, DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
 import type { TimelogWeekSnapshot } from "@/utils/timelog/gridState";
 import { toIsoDateKey } from "@/utils/timelog/weekDates";
 
@@ -175,6 +175,7 @@ export function normalizeDayTimelogEntry(raw: unknown, fallbackId = 0): DayTimel
       null,
     reviewed_by: readString(row.reviewed_by, row.reviewedBy) || null,
     reviewed_at: readString(row.reviewed_at, row.reviewedAt) || null,
+    approved_version: (row.approved_version as ApprovedTimelogVersion | null | undefined) ?? null,
     created_at: readString(row.created_at, row.createdAt),
     updated_at: readString(row.updated_at, row.updatedAt),
   };

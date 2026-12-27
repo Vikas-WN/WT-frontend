@@ -265,7 +265,7 @@ Changes (develop, Nov 2026):
 | --- | --- | --- |
 | A | INC-32: a busy/unreachable database during the actor lookup returns **503 "busy, try again"**, never 403 `account_inactive` (still fail-closed: token roles are never trusted) | `app/api/access.py`, `tests/test_actor_lookup_unavailable.py` |
 | B | Load the signed-in user + roles **once**, on one connection (`UserRepository.get_login_state`); GET/HEAD requests reuse them instead of querying again | `app/core/request_actor_cache.py`, `app/repositories/user_repository.py`, `app/middleware/actor_roles.py`, `tests/test_request_actor_cache.py` |
-| C | `uvicorn[standard]` (uvloop + httptools) | `requirements.txt` |
+| C | `uvicorn[standard]` (uvloop + httptools) | `pyproject.toml` |
 | D | Configurable workers: `UVICORN_WORKERS` (default **1**; migrations at start-up turned off when > 1) | `docker-entrypoint.sh`, `.env.example` |
 
 **Found on the way — plain `uvicorn --workers` adds ~40 ms to every keep-alive response.** With `--workers`, uvicorn

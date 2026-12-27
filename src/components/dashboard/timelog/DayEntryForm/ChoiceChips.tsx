@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,7 @@ export function ChoiceChips({ label, value, options, onChange }: Props) {
   const name = useId();
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-sm leading-none font-medium text-wt-text">{label}<span className="text-destructive" aria-hidden> *</span></legend>
+      <legend className="mb-2 text-sm leading-none font-medium text-wt-text">{label}<RequiredMark /></legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label

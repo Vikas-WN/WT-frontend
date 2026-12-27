@@ -31,7 +31,8 @@ import { cn } from "@/lib/utils";
 import { formatUiStatusLabel } from "@/utils/statusLabel";
 import { TASK_CATEGORY_LABELS } from "@/utils/timelog/categories";
 import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
-import { isManagerTimelogDecisionActionable } from "@/utils/timelog/employeeEditability";
+import { useTimelogDecider } from "@/hooks/timelog/useTimelogDecider";
+import { ApprovedVersion } from "../ApprovedVersion";
 import { toIsoDateKey } from "@/utils/timelog/weekDates";
 import { timelogStatusBadgeClass } from "@/utils/timelog/statusTone";
 import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
@@ -207,6 +208,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
     void queryClient.refetchQueries({ queryKey: ["project-timelogs-approved-totals"] });
   }, [selectEmployee, queryClient]);
 
+  const canDecide = useTimelogDecider();
   const applyTimelogStatus = useCallback(
     async (entryId: number, status: "APPROVED" | "REJECTED", remark = "") => {
       const entry = employeeEntries.find((item) => item.id === entryId);
@@ -324,7 +326,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
                     </TableHeader>
                     <TableBody>
                       {entriesPagination.pageItems.map((entry: DayTimelogEntry) => {
-                        const isActionable = isManagerTimelogDecisionActionable(entry.status);
+                        const isActionable = canDecide(entry);
                         return (
                           <TableRow key={`${entry.id}-${toIsoDateKey(entry.log_date)}`}>
                             <TableCell className="tabular-nums">
@@ -338,6 +340,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
                               <span className="line-clamp-3 break-words whitespace-pre-wrap" title={entry.description || undefined}>
                                 {entry.description?.trim() || "—"}
                               </span>
+                              <ApprovedVersion entry={entry} canDecide={isActionable} />
                             </TableCell>
                             <TableCell className="text-center tabular-nums">{entry.hours}h</TableCell>
                             <TableCell className="text-center">

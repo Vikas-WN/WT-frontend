@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredHint } from "@/components/ui/required-mark";
 import { REASON_COPY, REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
 import { giveFeedback } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
@@ -869,7 +870,7 @@ export function CompOffPageClient({
     const workedDate = normalizeToApiDate(earnForm.worked_date.trim());
     const projectCode = earnForm.project_code.trim();
     const comments = earnForm.comments.trim();
-    
+
     const missingFields: string[] = [];
     if (!projectCode) missingFields.push("Project");
     if (!workedDate) missingFields.push("Worked Date");
@@ -878,7 +879,7 @@ export function CompOffPageClient({
     if (!selectedAdditionalManagerEmails.length) missingFields.push("At least one Secondary Manager");
     if (!comments) missingFields.push("Comments");
     else if (comments.length > 2000) missingFields.push("Comments (2000 characters or less)");
-    
+
     if (missingFields.length > 0) {
       showMissingFieldsToast(missingFields, "submitting");
       throw new Error("Validation failed");
@@ -980,19 +981,19 @@ export function CompOffPageClient({
     const fromDate = normalizeToApiDate(usageForm.request_from_date.trim());
     const toDate = normalizeToApiDate(usageForm.request_to_date.trim());
     const comments = usageForm.comments.trim();
-    
+
     const missingFields: string[] = [];
     if (!fromDate || !toDate) missingFields.push("From Date", "To Date");
     else if (!parseApiDate(fromDate) || !parseApiDate(toDate)) missingFields.push("Valid From Date", "Valid To Date");
     else if (compareApiDates(fromDate, toDate) > 0) missingFields.push("Valid date range (Start Date cannot be after End Date)");
     if (calendarDaysInclusive(fromDate, toDate) < 1) missingFields.push("At least one calendar day");
     if (comments.length > REQUEST_REASON_MAX_LENGTH) missingFields.push(REASON_COPY.validation(REQUEST_REASON_MAX_LENGTH));
-    
+
     if (missingFields.length > 0) {
       showMissingFieldsToast(missingFields, "submitting");
       throw new Error("Validation failed");
     }
-    
+
     const days = calendarDaysInclusive(fromDate, toDate);
     const sameDayEarnDates = sameDayCompOffEarnDatesInUsageRange(grants, fromDate, toDate);
     const available = await compOffService.resolveAvailableUnits(fromDate);
@@ -1162,6 +1163,7 @@ export function CompOffPageClient({
                     value={earnForm.comments}
                     onChange={(v) => setEarnForm((p) => ({ ...p, comments: v }))}
                   />
+                  <RequiredHint />
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="brand"

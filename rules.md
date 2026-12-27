@@ -117,14 +117,14 @@ src/
 - data transformation
 - streaming logic
 - Zustand usage directly (unless UI state)
-- No inline javascript inside jsx , if needed create utility or function then use 
+- No inline javascript inside jsx , if needed create utility or function then use
 
 #### ✅ Allowed:
 - rendering UI
 - handling UI events (pass to hooks)
 
 #### Constraints:
-- Max 200 lines STRICT , if more that split into separate components 
+- Max 200 lines STRICT , if more that split into separate components
 
 ---
 
@@ -143,7 +143,7 @@ ALL LOGIC MUST LIVE IN HOOKS
 
 - ✅ Allowed ONLY for:
   - UI state (input, modal)
-  
+
 - ✅ MUST justify usage in comment
 
 ---

@@ -2679,6 +2679,8 @@
       
         
       
+        
+      
     
     
     
@@ -2823,6 +2825,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -3070,6 +3100,8 @@
       
         
       
+        
+      
     
     
     
@@ -3139,6 +3171,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -5231,9 +5291,49 @@
 <td>Emoji reactions to birthdays and anniversaries</td>
 </tr>
 <tr>
+<td><code>celebration_post.py</code></td>
+<td><code>google_chat_spaces</code>, <code>celebration_channels</code>, <code>celebration_posts</code></td>
+<td>Celebration posts in Google Chat: known spaces, where each kind goes, and what was written and posted</td>
+</tr>
+<tr>
 <td><code>certification.py</code></td>
 <td><code>certifications</code></td>
 <td>Certification catalogue used in Pulse</td>
+</tr>
+<tr>
+<td><code>assistant_turn.py</code></td>
+<td><code>assistant_turns</code></td>
+<td>Questions to the AI assistant, its answers and their rating, kept for a day</td>
+</tr>
+<tr>
+<td><code>assistant_turn.py</code></td>
+<td><code>assistant_usage</code></td>
+<td>Questions, tokens and cost for each person and day, without any words; kept for 400 days</td>
+</tr>
+<tr>
+<td><code>assistant_turn.py</code></td>
+<td><code>assistant_skill_use</code></td>
+<td>How many answers used each skill on a day, without who asked; kept for 400 days</td>
+</tr>
+<tr>
+<td><code>assistant_keep.py</code></td>
+<td><code>assistant_keeps</code></td>
+<td>For one person, encrypted: memories, own skills, routines, prepared actions (an hour) and files (a day)</td>
+</tr>
+<tr>
+<td><code>assistant_turn.py</code></td>
+<td><code>google_accounts</code></td>
+<td>A person's own permission to search their Google Drive and Chat; the token is encrypted</td>
+</tr>
+<tr>
+<td><code>assistant_turn.py</code></td>
+<td><code>security_flags</code></td>
+<td>How often something suspicious happened, by day, kind and person; kept for 90 days</td>
+</tr>
+<tr>
+<td><code>google_chat.py</code></td>
+<td><code>google_chat_links</code>, <code>google_chat_cards</code>, <code>google_chat_statuses</code></td>
+<td>The Google Chat app: who is connected, the cards sent, and the status WebTrak set for someone</td>
 </tr>
 <tr>
 <td><code>chat.py</code></td>

@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type LeaveManagerOption } from "@/services/hrms.service";
 import { Badge } from "@/components/ui/badge";
@@ -173,9 +174,7 @@ export function LeaveManagerSelector({
       <FieldLabel>
         {label}
         {required ? (
-          <span className="text-destructive" aria-hidden>
-            *
-          </span>
+          <RequiredMark />
         ) : null}
       </FieldLabel>
 

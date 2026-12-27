@@ -14,7 +14,7 @@
         <link rel="prev" href="announcements-events.html">
       
       
-        <link rel="next" href="settings-admin.html">
+        <link rel="next" href="assistant.html">
       
       
         
@@ -2434,6 +2434,8 @@
       
         
       
+        
+      
     
     
     
@@ -2791,6 +2793,34 @@
   
   
     <li class="md-nav__item">
+      <a href="assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="settings-admin.html" class="md-nav__link">
         
   
@@ -3018,6 +3048,8 @@
       
         
       
+        
+      
     
     
     
@@ -3087,6 +3119,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -4230,6 +4290,8 @@ Bug reports are covered on <a href="settings-admin.html">Settings and admin tool
 <li>Messages and files are delivered by polling ("messages after id N"); web push is sent in the background when push is configured.</li>
 <li>Edit or delete your own messages; react with emojis; report a message to HR with a reason.</li>
 <li>HR/Admin see reported messages with a few messages of context and resolve them. They cannot browse other chats.</li>
+<li><strong>Formatting:</strong> bold, italic, underline, strikethrough, three heading sizes, links, lists, quotes, code, code blocks and dividers, with the bar, shortcuts or typed Markdown. <strong>Aa</strong> shows or hides the bar.</li>
+<li><strong>@</strong> mentions someone in the conversation: they get a notification that says who and where, not what. <strong>/</strong> opens shortcuts.</li>
 </ol>
 </div>
 <div class="tabbed-block">
@@ -4387,7 +4449,7 @@ recipient's answers are JSONB on <code>form_recipients</code>.</p>
 </tr>
 <tr>
 <td>various</td>
-<td><code>/chat/*</code> (21 operations)</td>
+<td><code>/chat/*</code> (22 operations)</td>
 <td>Any signed-in user</td>
 <td>Conversations, messages, files, reactions, channels, reports</td>
 </tr>
@@ -4459,6 +4521,7 @@ recipient's answers are JSONB on <code>form_recipients</code>.</p>
 <h2 id="notifications-and-emails">Notifications and emails<a class="headerlink" href="#notifications-and-emails" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Forms: <code>FORM_REQUEST</code> to every recipient when a form is sent (plus an email when the sender ticks <code>notify_by_email</code>); <code>FORM_REMINDER</code> in-app only when the sender reminds non-responders.</li>
+<li>Chat messages are stored as Markdown, with <code>++underline++</code> and <code>@[Name](user:123)</code> as additions. The backend replaces the name with the real one and removes mentions of people who aren't in the conversation (<code>app/domain/chat_markdown.py</code>). The website shows only an allow-list of elements, never HTML or pictures (<code>ChatMarkdown.tsx</code>).</li>
 <li>Chat: web push for new messages when push is configured; unread counts via <code>GET /chat/unread-count</code>.</li>
 <li>Assets and meeting rooms send no notifications (not found in the services).</li>
 </ul>
@@ -4532,13 +4595,13 @@ recipient's answers are JSONB on <code>form_recipients</code>.</p>
         
         
           
-          <a href="settings-admin.html" class="md-footer__link md-footer__link--next" aria-label="Next: Settings and admin tools">
+          <a href="assistant.html" class="md-footer__link md-footer__link--next" aria-label="Next: AI assistant">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Settings and admin tools
+                AI assistant
               </div>
             </div>
             <div class="md-footer__button md-icon">

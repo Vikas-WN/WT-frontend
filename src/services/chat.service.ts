@@ -45,6 +45,10 @@ export const chatService = {
   addMembers(id: number, userIds: number[]) {
     return apiClient.post<ApiEnvelope<{ added: number }>>(endpoints.chat.members(id), json({ user_ids: userIds }));
   },
+  /** The other people in a conversation, for the "@" list. */
+  conversationMembers(id: number) {
+    return apiClient.get<ApiEnvelope<ChatPerson[]>>(endpoints.chat.conversationMembers(id));
+  },
   messages(id: number, params: { beforeId?: number; afterId?: number; limit?: number } = {}) {
     const query: Record<string, string> = {};
     if (params.beforeId) query.before_id = String(params.beforeId);

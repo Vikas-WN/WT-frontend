@@ -10,9 +10,9 @@ for filepath in files:
             content = f.read()
     except Exception:
         continue
-    
+
     modified = False
-    
+
     # 1. Imports
     if 'import { SkillsMultiSelectField }' in content:
         content = re.sub(
@@ -33,7 +33,7 @@ for filepath in files:
 
     # 3. JSX replacement
     jsx_pattern = r'<SkillsMultiSelectField[\s\S]*?</SkillsMultiSelectField>|<SkillsMultiSelectField[\s\S]*?/>'
-    
+
     if re.search(jsx_pattern, content):
         content = re.sub(jsx_pattern, '<SkillRatingsListInput label="Primary Skills" value={selfProfileForm.primary_skills} onChange={(v) => setSelfProfileForm((prev) => ({ ...prev, primary_skills: v }))} />', content)
         modified = True
@@ -58,7 +58,7 @@ for filepath in files:
     if re.search(payload_pattern_2, content):
         content = re.sub(payload_pattern_2, 'const secondary_skills = selfProfileForm.secondary_skills;', content)
         modified = True
-        
+
     if modified:
         with open(filepath, 'w') as f:
             f.write(content)

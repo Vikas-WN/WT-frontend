@@ -753,6 +753,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#packages-and-formatting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packages and formatting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2541,6 +2552,8 @@
       
         
       
+        
+      
     
     
     
@@ -2685,6 +2698,34 @@
     
   
     Assets, meeting rooms, chat and wiki
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/assistant.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
   
 
     
@@ -2932,6 +2973,8 @@
       
         
       
+        
+      
     
     
     
@@ -3001,6 +3044,34 @@
     
   
     Branches and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/pull-requests.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pull requests (checks, review, approval)
   
 
     
@@ -3822,6 +3893,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#packages-and-formatting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packages and formatting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3898,12 +3980,12 @@
 <ul>
 <li>Python 3.12 (matches Docker image)</li>
 <li>PostgreSQL reachable from <code>DATABASE_URL</code></li>
-<li><code>pip</code>/venv</li>
+<li><a href="https://python-poetry.org/docs/#installation">Poetry</a> 2.2 or newer: <code>pipx install poetry==2.5.3</code></li>
 </ul>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>poetry<span class="w"> </span>sync<span class="w"> </span>--with<span class="w"> </span>dev,docs,ci<span class="w">   </span><span class="c1"># makes .venv with the exact versions of poetry.lock</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pre-commit<span class="w"> </span>install<span class="w">               </span><span class="c1"># checks and formats what you commit</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env
 </span></code></pre></div>
 <p>Edit <code>.env</code> with at least:</p>
@@ -3913,6 +3995,31 @@
 <li>Google OAuth values if you need real sign-in (<code>GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI</code>)</li>
 <li><code>FRONTEND_REDIRECT_URI</code> / <code>WEBTRAK_PUBLIC_URL</code> for local links</li>
 </ul>
+<h2 id="packages-and-formatting">Packages and formatting<a class="headerlink" href="#packages-and-formatting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Add a package</td>
+<td><code>poetry add &lt;name&gt;</code> (<code>--group dev</code> for a tool). Commit <code>pyproject.toml</code> and <code>poetry.lock</code> together</td>
+</tr>
+<tr>
+<td>Upgrade</td>
+<td><code>poetry update &lt;name&gt;</code></td>
+</tr>
+<tr>
+<td>Format everything</td>
+<td><code>isort . &amp;&amp; black .</code>, or let <code>pre-commit</code> do it for the files you commit</td>
+</tr>
+</tbody>
+</table>
+<p><code>pyproject.toml</code> lists the packages we chose and the settings of black, isort and pytest. <code>poetry.lock</code> holds the exact versions with checksums. There are no <code>requirements.txt</code> files. <code>.cursorrules</code> holds the short rules for AI editors.</p>
+<p>To see who really wrote a line, skip the commit that only formatted the code: <code>git config blame.ignoreRevsFile .git-blame-ignore-revs</code>.</p>
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>main.py
 </span></code></pre></div>

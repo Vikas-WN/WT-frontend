@@ -26,7 +26,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Confir
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next && !loading) onCancel(); }}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/45 backdrop-blur-sm" />
+        <AlertDialog.Backdrop forceRender className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/45 backdrop-blur-sm" />
         <AlertDialog.Popup className="wt-confirm-panel fixed left-1/2 top-1/2 z-[201] max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
           <div className="p-6 sm:p-7">
             <span className={cn("mb-5 grid size-11 place-items-center rounded-xl", danger ? "bg-rose-500/10 text-rose-600 dark:text-rose-300" : "bg-wt-brand-soft text-wt-brand")}>
