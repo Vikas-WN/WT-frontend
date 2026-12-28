@@ -1,7 +1,7 @@
 # WebTrak 2.0: test report, limits and open points
 
 State on 28 Dec 2026, on a local copy with invented people. Screens are listed in [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md),
-decisions in [09-decision-records.md](09-decision-records.md) (ADR-016 to ADR-019).
+decisions in [DECISIONS.md](DECISIONS.md).
 
 ## Automatic checks
 | Check | Result |

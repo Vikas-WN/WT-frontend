@@ -44,3 +44,5 @@ next-env.d.ts
 
 # e2e screenshots
 scripts/e2e/out/
+.pnpm-store/
+.vscode/bookmarks.backup.json

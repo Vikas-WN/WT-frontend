@@ -1,5 +1,5 @@
 name: Scan a container image
-description: Fails on a serious security hole that has a fix, and keeps the list of everything inside. The same file is in both repositories.
+description: Fails on a serious security hole that has a fix, and keeps the list of everything inside. Needs install-trivy first. The same file is in both repositories.
 
 inputs:
   image:
@@ -9,13 +9,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install Trivy
-      shell: bash
-      run: |
-        cd "$RUNNER_TEMP"
-        curl -fsSLo trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
-        echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tgz" | sha256sum -c
-        tar -xzf trivy.tgz trivy
     - name: Serious holes that have a fix
       shell: bash
       env:

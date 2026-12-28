@@ -2974,6 +2974,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#before-merging" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3289,10 +3300,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3502,62 +3509,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -3868,6 +3819,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#before-merging" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3922,7 +3884,30 @@
 <p>Use the repo's standard promotion flow:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>develop -&gt; uat -&gt; prod
 </span></code></pre></div>
-<p>Make changes on a feature branch from <code>develop</code>, open a <a href="pull-requests.html">pull request</a> into <code>develop</code>, validate, then promote with a pull request to <code>uat</code>, then <code>prod</code>.</p>
+<p>Make changes on a feature branch from <code>develop</code>, open a <a href="pull-requests.html">pull request</a> into <code>develop</code>, validate, then promote with a pull request to <code>uat</code>, then <code>prod</code>, then the default branch (<code>master</code> in the backend, <code>main</code> on the website).</p>
+<p>After a release all four branches hold the same files. Check it with <code>git diff --stat origin/develop origin/prod</code>: it prints nothing. A new pull request on GitHub starts with the default branch as its target, so choose <code>develop</code>.</p>
+<h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">&para;</a></h2>
+<p>Both repositories release together and always have the same number, as in <a href="https://semver.org/">Semantic Versioning</a>. It is written in <code>pyproject.toml</code> and <code>app/version.py</code> here, in <code>package.json</code> on the website, and in both <code>CHANGELOG.md</code> files. <code>python ci/version.py</code> checks that they agree, and so does every pull request.</p>
+<p>A tag such as <code>v2.0.0</code> marks the commit that went into <code>prod</code>. The workflow <strong>Release</strong> refuses a tag with another number, outside <code>prod</code> or without green checks. Otherwise it creates the release on GitHub, with the text of the changelog and the list of all packages inside (SBOM). The steps are in <code>CONTRIBUTING.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Where to see what is running</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Website</td>
+<td><code>version</code> in <code>/api/health</code></td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><code>version</code> in the metric <code>webtrak_build_info</code>, and in the API description</td>
+</tr>
+</tbody>
+</table>
+<p>A tag says what a version <strong>is</strong>. It doesn't deploy anything.</p>
 <h2 id="before-merging">Before merging<a class="headerlink" href="#before-merging" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Run targeted tests for changed behavior.</li>

@@ -3014,6 +3014,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#every-push" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every push
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-package-has-a-known-hole" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3040,6 +3051,17 @@
     <span class="md-ellipsis">
       
         Formatting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#who-is-asked-for-a-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who is asked for a review
       
     </span>
   </a>
@@ -3372,10 +3394,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3585,62 +3603,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -3963,6 +3925,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#every-push" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every push
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-package-has-a-known-hole" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3989,6 +3962,17 @@
     <span class="md-ellipsis">
       
         Formatting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#who-is-asked-for-a-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who is asked for a review
       
     </span>
   </a>
@@ -4095,7 +4079,18 @@
 </ol>
 <p>Nobody can approve their own pull request.</p>
 <h2 id="the-checks">The checks<a class="headerlink" href="#the-checks" title="Permanent link">&para;</a></h2>
-<p>They are in <code>.github/workflows/checks.yml</code> in each repository. <code>All checks passed</code> is green only when every other one is.</p>
+<p><code>.github/workflows/ci.yml</code> has the same shape in both repositories. All jobs run at the same time, and <code>All checks passed</code> is green only when every one of them is. That is the only name the branch rules ask for, so jobs can be added without touching the rules.</p>
+<pre class="mermaid"><code>flowchart LR
+    P[Pull request&lt;br/&gt;or merge] --&gt; Q[Quality]
+    P --&gt; T[Test]
+    P --&gt; S[Security]
+    P --&gt; B[Build]
+    Q --&gt; G{All checks passed}
+    T --&gt; G
+    S --&gt; G
+    B --&gt; G
+    G -- green --&gt; M[A person approves and merges]
+    G -- red --&gt; F[Fix it and push again]</code></pre>
 <table>
 <thead>
 <tr>
@@ -4106,65 +4101,201 @@
 </thead>
 <tbody>
 <tr>
-<td>Tests</td>
-<td>Every test passes with a real PostgreSQL. A skipped test counts as failed</td>
-<td><code>pytest</code></td>
+<td>Quality / Formatting</td>
+<td>black and isort have nothing to change</td>
+<td><code>isort . &amp;&amp; black .</code></td>
 </tr>
 <tr>
-<td>Database and start</td>
-<td>New migrations work on an existing database, can be undone and repeated, and give the same tables as a new database. The app starts on an empty one</td>
-<td><code>python -m ci.migrations_check --base origin/develop</code></td>
-</tr>
-<tr>
-<td>Documentation</td>
+<td>Quality / Documentation</td>
 <td>Every page and link is right, and the list of endpoints is up to date</td>
 <td><code>python -m mkdocs build --strict</code></td>
 </tr>
 <tr>
-<td>Assistant skills</td>
-<td><a href="#skill-checks">The skill checks</a> and <a href="#ai-standards">AI standards</a>, both without AI</td>
-<td><code>python -m ci.skill_audit --base origin/develop</code></td>
+<td>Test / Unit and integration</td>
+<td>Every test passes with a real PostgreSQL. A skipped test counts as failed</td>
+<td><code>pytest</code></td>
 </tr>
 <tr>
-<td>Evals</td>
-<td>When the AI changes: every safety and scope case, and 90% of all cases</td>
-<td><code>python -m evals.run</code></td>
+<td>Test / Migrations</td>
+<td>New migrations work on an existing database, can be undone and repeated, and give the same tables as a new database</td>
+<td><code>python -m ci.migrations_check --base origin/develop</code></td>
+</tr>
+<tr>
+<td>Test / AI assistant</td>
+<td><a href="#skill-checks">The skill checks</a> and <a href="#ai-standards">AI standards</a>, without AI. When the AI changes: every safety and scope case, and 90% of all cases</td>
+<td><code>python -m ci.skill_audit --base origin/develop</code>, <code>python -m evals.run</code></td>
 </tr>
 <tr>
 <td>Security</td>
-<td>No passwords or keys, no unsafe code, no package with a known hole, safe workflow files</td>
+<td>No passwords or keys, no unsafe code, no package with a known hole, safe workflow files and container settings, one version number</td>
 <td><code>python -m ci.ai_changed</code> shows whether evals are needed</td>
+</tr>
+<tr>
+<td>Build / Container image</td>
+<td>The image builds, isn't root, holds no <code>.env</code>, starts in production mode on an empty database, and has no serious hole with a fix</td>
+<td><code>docker build .</code></td>
 </tr>
 </tbody>
 </table>
 <table>
 <thead>
 <tr>
-<th>Frontend</th>
+<th>Website</th>
 <th>What it proves</th>
 <th>Try it here</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Tests and build</td>
-<td>Unit tests, types, lint, the production build, that the built app answers, and one dialog in a real Chrome</td>
-<td><code>pnpm test:unit</code>, <code>pnpm exec tsc --noEmit</code>, <code>pnpm build</code></td>
+<td>Quality / Types and lint</td>
+<td>TypeScript and ESLint find no error</td>
+<td><code>pnpm exec tsc --noEmit</code>, <code>pnpm lint</code></td>
+</tr>
+<tr>
+<td>Test / Unit</td>
+<td>Every unit test passes</td>
+<td><code>pnpm test:unit</code></td>
+</tr>
+<tr>
+<td>Test / Browser</td>
+<td>One dialog works in a real Chrome. The screenshots are kept for 7 days</td>
+<td><code>pnpm test:e2e:whats-new</code></td>
 </tr>
 <tr>
 <td>Security</td>
-<td>No passwords or keys, no package with a known hole, safe workflow files</td>
+<td>No passwords or keys, no package with a known hole, safe workflow files and container settings, one version number</td>
 <td><code>pnpm audit</code></td>
+</tr>
+<tr>
+<td>Build / Container image</td>
+<td>The production build works, isn't root, holds no <code>.env</code>, shows the sign-in page with its security headers, and has no serious hole with a fix</td>
+<td><code>docker build .</code></td>
+</tr>
+<tr>
+<td>CodeQL</td>
+<td>GitHub follows data through the code. What it finds is in the tab <strong>Security</strong>. It is a check of its own, outside <code>All checks passed</code></td>
+<td></td>
 </tr>
 </tbody>
 </table>
+<p><strong>When they run</strong></p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A push to a branch of your own</td>
+<td>All tests, and Security with the workflow files. See <a href="#every-push">every push</a></td>
+</tr>
+<tr>
+<td>A pull request is opened or gets a push</td>
+<td>Everything, and the review comment. A new push stops the run before it</td>
+</tr>
+<tr>
+<td>A merge into <code>develop</code>, <code>uat</code> or <code>prod</code></td>
+<td>Everything except the review comment</td>
+</tr>
+<tr>
+<td>Every Monday, 09:00 in India</td>
+<td>Security only, because new holes are found in packages that didn't change, and the whole Git history for passwords and keys. Dependabot suggests newer packages. GitHub runs it from the default branch, so it starts once this has reached that branch</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Where things are</strong></p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.github/workflows/ci.yml</code></td>
+<td>The jobs and the gate</td>
+</tr>
+<tr>
+<td><code>.github/workflows/push.yml</code></td>
+<td>The checks of every push to a branch</td>
+</tr>
+<tr>
+<td><code>.github/workflows/tests.yml</code></td>
+<td>The tests, used by CI and by every push</td>
+</tr>
+<tr>
+<td><code>.github/workflows/security.yml</code></td>
+<td>The security job, used by CI, by every push and by the weekly run</td>
+</tr>
+<tr>
+<td><code>.github/workflows/release.yml</code></td>
+<td>Turns a <a href="releases.html#versions">version tag</a> into a release</td>
+</tr>
+<tr>
+<td><code>.github/dependabot.yml</code></td>
+<td>Which packages are kept fresh, and how often</td>
+</tr>
+<tr>
+<td><code>.github/actions/setup</code></td>
+<td>Installs the language and the packages, once for all jobs</td>
+</tr>
+<tr>
+<td><code>.github/actions/scan-image</code></td>
+<td>Scans a container and keeps the list of what is inside (SBOM) for 30 days</td>
+</tr>
+<tr>
+<td><code>ci/</code></td>
+<td>The checks we wrote ourselves, which also run on your machine</td>
+</tr>
+</tbody>
+</table>
+<h3 id="every-push">Every push<a class="headerlink" href="#every-push" title="Permanent link">&para;</a></h3>
+<p>A push is checked twice, in both repositories. Each time the last line is <strong>Push accepted</strong>, with the link to create the pull request, and it only comes when everything passed.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>On your computer, before the push</th>
+<th>On GitHub, after the push</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tests</td>
+<td>Those that need no database</td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Workflow files</td>
+<td>actionlint and zizmor, when you changed one</td>
+<td>actionlint and zizmor</td>
+</tr>
+<tr>
+<td>Also</td>
+<td></td>
+<td>Passwords and keys, packages with known holes</td>
+</tr>
+<tr>
+<td>When it fails</td>
+<td>Nothing is pushed</td>
+<td>The run <strong>Push</strong> is red, and there is no link</td>
+</tr>
+</tbody>
+</table>
+<p>Switch the first one on once per clone: <code>pre-commit install</code>. It can be skipped with <code>git push --no-verify</code>, and GitHub can't refuse a push afterwards: the branch is there, but marked red. What really stops a merge are the <a href="#switch-it-on">branch rules</a>.</p>
+<p><strong>To add a check:</strong> add a job to <code>ci.yml</code>, put its name in <code>needs</code> of both <code>review</code> and <code>passed</code>, and give it a readable name in <code>ci/review.json</code>.</p>
 <p>The databases for the backend checks must be local and their names must start with <code>webtrak_ci</code>. <code>python -m ci.prepare_database</code> fills an empty one.</p>
 <h3 id="a-package-has-a-known-hole">A package has a known hole<a class="headerlink" href="#a-package-has-a-known-hole" title="Permanent link">&para;</a></h3>
 <p>Upgrade it. If there is no fixed version, add it to <code>ci/accepted-vulnerabilities.json</code> with the reason and a date. After that date the check fails again, so nobody forgets it.</p>
 <h3 id="adding-or-upgrading-a-backend-package">Adding or upgrading a backend package<a class="headerlink" href="#adding-or-upgrading-a-backend-package" title="Permanent link">&para;</a></h3>
 <p><code>poetry add &lt;name&gt;</code>, or <code>poetry update &lt;name&gt;</code> for a newer version. Commit <code>pyproject.toml</code> and <code>poetry.lock</code> together: the checks fail when they don't fit.</p>
 <h3 id="formatting">Formatting<a class="headerlink" href="#formatting" title="Permanent link">&para;</a></h3>
-<p>black and isort format the code, with the settings in <code>pyproject.toml</code>. <code>pre-commit install</code> runs them, and a search for keys, on every commit. If the check <strong>Formatting</strong> fails: <code>isort . &amp;&amp; black .</code></p>
+<p>black and isort format the code, with the settings in <code>pyproject.toml</code>. <code>pre-commit install</code> runs them, and a search for keys, on every commit. If the check <strong>Quality / Formatting</strong> fails: <code>isort . &amp;&amp; black .</code></p>
+<h3 id="who-is-asked-for-a-review">Who is asked for a review<a class="headerlink" href="#who-is-asked-for-a-review" title="Permanent link">&para;</a></h3>
+<p>The code owners in <code>.github/CODEOWNERS</code>, for every pull request that isn't a draft. On the website GitHub does it. In the backend <code>.github/workflows/request-review.yml</code> does it, because GitHub needs a paid plan for that in a private repository. The author is never asked. Asking doesn't stop anyone from merging: only the <a href="#switch-it-on">branch rules</a> do.</p>
 <h3 id="after-the-merge">After the merge<a class="headerlink" href="#after-the-merge" title="Permanent link">&para;</a></h3>
 <p><code>.github/workflows/delete-merged-branch.yml</code> deletes the branch of a merged pull request. It keeps <code>develop</code>, <code>uat</code>, <code>prod</code>, <code>master</code> and <code>main</code>, branches that got new commits, and branches another open pull request uses. GitHub's own setting, <strong>Settings → General → Automatically delete head branches</strong>, does the same, but only an administrator can turn it on. Turn on the <a href="#switch-it-on">branch rules</a> first: without them GitHub's setting would also delete <code>develop</code> or <code>uat</code> after a promotion made with a pull request.</p>
 <h2 id="the-review-comment">The review comment<a class="headerlink" href="#the-review-comment" title="Permanent link">&para;</a></h2>
@@ -4246,7 +4377,7 @@
 <li>New addresses in the AI code, and a guide that didn't change, are pointed out.</li>
 </ul>
 <h2 id="switch-it-on">Switch it on<a class="headerlink" href="#switch-it-on" title="Permanent link">&para;</a></h2>
-<p>Only the owner of the repositories (<code>Vikas-WN</code>) can do this.</p>
+<p>Only an administrator of the repositories can do this.</p>
 <div class="admonition warning">
 <p class="admonition-title">Two decisions first</p>
 <ul>

@@ -19,7 +19,7 @@ defaults:
     shell: bash
 
 env:
-  BASE: ${{ inputs.base || 'HEAD~1' }}
+  BASE: ${{ inputs.base }} # empty in the weekly run
 
 jobs:
   scan:
@@ -47,12 +47,23 @@ jobs:
           SUMS
           tar -xzf gitleaks.tgz gitleaks && tar -xzf actionlint.tgz actionlint && tar -xzf zizmor.tgz
       - name: Passwords and keys
-        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="$BASE..HEAD" .'
+        run: |
+          # What is new, on every push. Once a week everything there ever was.
+          if [ -n "$BASE" ]; then range=(--log-opts="$BASE..HEAD"); else range=(); fi
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner "${range[@]}" .
       - name: Packages with known holes
         if: always()
         run: |
           pnpm audit --json > packages.json || true
           python3 ci/vulnerabilities.py < packages.json
+      - uses: $/.github/actions/install-trivy
+        if: always()
+      - name: Unsafe container settings
+        if: always()
+        run: '"$RUNNER_TEMP/trivy" config --quiet --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --skip-dirs .venv .'
+      - name: One version number
+        if: always()
+        run: python3 ci/version.py
       - name: These workflow files
         if: always()
         run: |

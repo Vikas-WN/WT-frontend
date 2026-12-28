@@ -3300,10 +3300,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3513,62 +3509,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -3969,7 +3909,10 @@
 <li>Rate-limit/lockout where implemented (auth/email flows).</li>
 <li>Use least-privilege API keys (<code>wtak_</code>) and rotate when needed. Turn off <strong>Full API access</strong> on older keys, and set allowed IP addresses (needs <code>TRUSTED_PROXY_IPS</code> behind a load balancer).</li>
 <li>Never send an API key by email, chat or ticket. Use <strong>Apps → Share key</strong>, which emails a one-time link, and give the access code by phone or in person. If a "Key collected" email is unexpected, revoke the key at once. The address it shows is only the recipient's own when <code>TRUSTED_PROXY_IPS</code> lists the frontend server and load balancer.</li>
-<li>Keep dependencies and runtime images patched.</li>
+<li>Keep dependencies and runtime images patched. Dependabot suggests newer versions every Monday.</li>
+<li>The website sends security headers with every page (<code>config/securityHeaders.ts</code> there). A new outside source of scripts, styles or connections must be added there first.</li>
+<li>The website's repository is public. No server address or login goes into it, nor into pages of this site that are published with it.</li>
+<li>Someone found a hole? <code>SECURITY.md</code> in both repositories says how to report it.</li>
 <li><a href="security-review.html">Review the security</a> of a whole repository before a big release.</li>
 </ul>
 

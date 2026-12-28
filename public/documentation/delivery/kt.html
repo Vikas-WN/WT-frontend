@@ -3405,10 +3405,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3618,62 +3614,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4441,7 +4381,7 @@
 </tr>
 </tbody>
 </table>
-<p>Promotion is <code>develop → uat → prod</code> with merge commits. Frontend <code>prod</code> intentionally differs from <code>develop</code> in six Pulse feature-switch files; anything else is drift. Deploying, health checks and rollback: <a href="../operations/deploying.html">Deploying</a>, <a href="../operations/releases.html">Releases</a>, <a href="../architecture/deployment.html">Deployment and environments</a>.</p>
+<p>Promotion is <code>develop → uat → prod</code> with merge commits. After a release all branches hold the same files; any difference is drift. Deploying, health checks and rollback: <a href="../operations/deploying.html">Deploying</a>, <a href="../operations/releases.html">Releases</a>, <a href="../architecture/deployment.html">Deployment and environments</a>.</p>
 <p>To tell users about a release, add an entry at the top of <code>WT-frontend/src/constants/releaseNotes.ts</code>; each user sees the "What's new" dialog once.</p>
 <h2 id="7-everyday-tasks">7. Everyday tasks<a class="headerlink" href="#7-everyday-tasks" title="Permanent link">&para;</a></h2>
 <table>
@@ -4486,7 +4426,6 @@
 <h2 id="8-known-issues-and-sharp-edges">8. Known issues and sharp edges<a class="headerlink" href="#8-known-issues-and-sharp-edges" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>alembic upgrade head</code> on an empty database fails (<code>type "training_category_enum" does not exist</code>); <code>core/alembic_bootstrap.py</code> handles the startup path.</li>
-<li><code>scripts/tests/homePendingApprovals.test.mjs</code> in the frontend fails under Node because <code>src/utils/homePendingApprovals.ts</code> re-exports through the <code>@/</code> alias.</li>
 <li>Single time-log decisions send their email inline, so one approval can take several seconds when SMTP is slow.</li>
 <li>The rule against future-dated time logs and the 24-hour day total are enforced only in the UI. See the edge cases in <a href="../modules/timelogs.html">Timelogs</a>.</li>
 <li>The day-off prompt before adding time logs is UI only; the API accepts entries on holidays, leave and weekends.</li>
@@ -4512,7 +4451,7 @@
 </tr>
 <tr>
 <td>Past incidents</td>
-<td><a href="rca.html">RCA</a>, <a href="../design/07-production-incidents.html">Production incidents</a></td>
+<td><a href="rca.html">RCA</a>, Production incidents</td>
 </tr>
 <tr>
 <td>Security practice</td>

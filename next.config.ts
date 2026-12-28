@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { securityHeaders } from "./config/securityHeaders";
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // Isolated preview/test servers must not share the active dev server’s build files.
@@ -11,6 +13,7 @@ const nextConfig: NextConfig = {
   // has to be pushed to the registry and pulled onto the server every time.
   output: "standalone",
   devIndicators: false,
+  poweredByHeader: false,
   async redirects() {
     return [
       {
@@ -22,6 +25,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...securityHeaders({
+        development: process.env.NODE_ENV === "development",
+        apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+      }),
       {
         // The service worker must always be re-checked so a deploy reaches people promptly.
         source: "/sw.js",

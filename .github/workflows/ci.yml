@@ -116,11 +116,15 @@ jobs:
         run: |
           docker run -d --name app -p 127.0.0.1:3000:3000 -e API_BASE_URL=http://backend.invalid "$IMAGE"
           for _ in $(seq 30); do
-            if curl -fsS -o /dev/null http://localhost:3000/login; then exit 0; fi
+            if curl -fsS -o /dev/null -D "$RUNNER_TEMP/headers.txt" http://localhost:3000/login; then ready=yes; break; fi
             sleep 1
           done
-          docker logs --tail 60 app
-          exit 1
+          if [ "${ready:-}" != yes ]; then docker logs --tail 60 app; exit 1; fi
+          for header in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options X-Frame-Options; do
+            grep -qi "^$header:" "$RUNNER_TEMP/headers.txt" || { echo "::error::The pages don't send $header"; exit 1; }
+          done
+      - uses: $/.github/actions/install-trivy
+        if: always()
       - uses: $/.github/actions/scan-image
         if: always()
         with:

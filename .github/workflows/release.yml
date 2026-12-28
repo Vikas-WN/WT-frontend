@@ -1,0 +1,52 @@
+# A version tag on a version that is in production's branch and passed every check becomes a release on GitHub.
+# How to make one: CONTRIBUTING.md. The same file is in both repositories.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Check and release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release
+      checks: read # to see that every check passed
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The number is right
+        run: python3 ci/version.py --tag "$TAG"
+      - name: It is in prod
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/prod || { echo "::error::This commit isn't in prod yet. Promote it first, then tag it."; exit 1; }
+      - name: Every check passed
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=All%20checks%20passed&filter=all" --jq '[.check_runs[] | select(.conclusion == "success" and .app.slug == "github-actions")] | length')"
+          [ "$passed" -gt 0 ] || { echo "::error::'All checks passed' isn't green for this commit."; exit 1; }
+      - uses: $/.github/actions/install-trivy
+      - name: List every package inside (SBOM)
+        run: |
+          "$RUNNER_TEMP/trivy" fs --quiet --format cyclonedx --output "$RUNNER_TEMP/sbom.cdx.json" .
+      - name: Create the release
+        run: |
+          python3 ci/version.py --notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$RUNNER_TEMP/sbom.cdx.json#Packages inside (CycloneDX SBOM)" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "WebTrak ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

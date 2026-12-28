@@ -55,7 +55,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Dates: API uses `dd/mm/yyyy` and `dd/mm/yyyy HH:MM:SS` both ways — always convert with `src/utils/apiDate.ts` (`toApiDate`, `fromApiDate`, `apiDateToInputValue`, `inputValueToApiDate`). Business timezone is Asia/Kolkata. See `DATE_API_CONTRACT.md`.
 - Don't add `/api/v1` rewrites in `next.config.ts` (build-time destinations bake localhost into the Docker image); the runtime proxy route handles it. Config uses `output: "standalone"` and 50mb body limits for uploads.
 - `api_contract.md` is the endpoint-by-endpoint backend contract.
-- `docs/ARCHITECTURE.md` is mirrored in `../webtrak1.0/docs/` — update both. README is a slightly older copy of it.
+- `docs/ARCHITECTURE.md` is mirrored in `../webtrak1.0/docs/` — update both.
 - Some files are huge (`UploadsPageClient.tsx` ~2.8k lines, `hrms.service.ts` ~2.5k); refactor by extraction following `src/ARCHITECTURE.md`'s incremental cleanup guide.
 - **"What's new" dialog:** to announce a deployment, add an entry at the TOP of `src/constants/releaseNotes.ts` (new `id` = `YYYY-MM-DD-NN`, plain-language highlights) — each user then sees it once, and never again. No entry, no dialog. `?whatsNew=preview` shows the latest one without marking it seen. Tests: `pnpm test:unit` (rules + a guard on the notes file) and `pnpm test:e2e:whats-new` (real Chrome, real app, mock API; screenshots in `scripts/e2e/out/`).
 - `scripts/*.mjs` and `replace_skills_form.py` are one-off codemods, not part of any workflow. `migration/` holds CSV data-migration templates.
@@ -82,6 +82,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | A rule in `src/utils` | A test in `scripts/tests/` |
 | `docs/ARCHITECTURE.md` | The same file in `../webtrak1.0/docs/` |
 | `public/documentation/` | Never by hand: it is built from the backend's `docs/` |
+| Where the page loads scripts, styles or data from | `config/securityHeaders.ts`, or the browser blocks it |
+| The version | `package.json` and `CHANGELOG.md`, the same number as the backend. `python3 ci/version.py` checks it |
 
 ## Git and releases
 - Branch from `develop`. Changes go `develop` → `uat` → `prod`; `main` follows `prod`. No force pushes.

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { version } from "../../../../package.json";
 import { getBackendBaseUrl, isBackendMisconfigured } from "@/lib/serverApi";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
   const base = {
     status: "ok",
     service: "webtrak-frontend",
+    version,
     release: process.env.NEXT_PUBLIC_APP_RELEASE ?? "dev",
     uptimeSeconds: Math.round((Date.now() - STARTED) / 1000),
   };

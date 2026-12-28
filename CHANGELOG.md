@@ -1,0 +1,32 @@
+# Changelog
+
+What changed in each version, for people who run or develop WebTrak. The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the numbers are [Semantic Versioning](https://semver.org/). Both repositories release together with the same number. What employees read is the "What's new" note in the website.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-12-28
+
+WebTrak 2.0. The first version with a number; what came before is only in the Git history.
+
+### Added and changed
+
+- The whole website has one new look, in light and dark, on phones and desktops, with one menu and a search.
+- A home page with charts to explore: leave for the year, hours, allocations and what needs attention.
+- Allocations with a timeline, talent pool windows and a panel for each person.
+- Timesheets a manager can correct with a reason, and clearer steps from submitting to approving.
+- Chat with formatting, mentions and shortcuts. A developer portal at `/developers`.
+- Settings for celebrations in Google Chat and for each person's Google account.
+- Pulse has one switch for all branches: `src/constants/pulseFeature.ts`.
+
+### Security
+
+- Every page sends security headers: which sources it may load, no framing by other sites, HTTPS only, no guessing of file types.
+- The container runs without administrator rights and without npm.
+- Checks for every push and pull request: types, lint, tests, a real browser, passwords and keys, packages, CodeQL, container settings and the container itself.
+- Dependabot suggests newer packages every week.
+- Server addresses and operating instructions are no longer in this public repository.
+
+### Documentation
+
+- New: `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE` and this file. The README is about this repository again.
+- The numbered design documents live only in the backend repository now. The website's own decisions are in `docs/design/DECISIONS.md`.

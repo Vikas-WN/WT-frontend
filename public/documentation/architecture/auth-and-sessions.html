@@ -3444,10 +3444,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3657,62 +3653,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4724,9 +4664,9 @@
 </ul>
 </li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">Fallback uses an unsigned cookie</p>
-<p>When no <code>tokenId</code> is sent, the fallback resolves the user from the JWT <code>sub</code>. If that fails, it uses the plain <code>email</code> cookie, which is not signed. A request that carries only an <code>email</code> cookie can therefore revoke that address's sessions. The route is on <code>PUBLIC_ROUTES</code> as "only ends the caller's own session". That reasoning holds for the <code>tokenId</code> path but not for this fallback. Treat it as a known gap.</p>
+<div class="admonition note">
+<p class="admonition-title">Signing out without a <code>tokenId</code></p>
+<p>The server then ends every session of the person named in the <strong>signed</strong> access token. Without a valid access token it only clears the cookies. The unsigned <code>email</code> cookie is written to the log and decides nothing.</p>
 </div>
 <h2 id="route-guard-and-deep-links-frontend-middlewarets">Route guard and deep links (frontend <code>middleware.ts</code>)<a class="headerlink" href="#route-guard-and-deep-links-frontend-middlewarets" title="Permanent link">&para;</a></h2>
 <p>The Next.js middleware is a <strong>UX guard only</strong>. It never validates a token. For non-public paths, it treats the visitor as signed in if any of these is present: <code>accessToken</code>, both <code>tokenId</code> and <code>refreshToken</code>, or <code>email</code>. Public prefixes are <code>/login</code>, <code>/exit-survey</code>, <code>/quick-action</code>, <code>/api-docs</code>, <code>/api/</code>, <code>/_next/</code>, PWA files and static images.</p>

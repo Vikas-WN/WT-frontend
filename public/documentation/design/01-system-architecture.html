@@ -3195,10 +3195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3574,62 +3570,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4181,9 +4121,9 @@ The cost is one extra hop per request and a second place a header can be lost (s
 the proxy"). ADR-001 in doc 09 records the decision.</p>
 <h2 id="3-deployment-topology">3. Deployment topology<a class="headerlink" href="#3-deployment-topology" title="Permanent link">&para;</a></h2>
 <p>Each environment is one Linux VM running Docker Compose. Images are built <strong>on the server</strong> from the environment's
-branch (there is no registry or CI yet).</p>
+branch. CI checks every change before that; a registry is planned.</p>
 <pre class="mermaid"><code>flowchart LR
-  subgraph VM[Environment VM · e.g. UAT 172.235.1.120]
+  subgraph VM[Environment VM · e.g. UAT]
     RP[TLS-terminating reverse proxy&lt;br/&gt;on the host, not in the repos]
     W[webtrak-web&lt;br/&gt;webtrak-frontend:uat · :3000]
     K[webtrak-backend&lt;br/&gt;webtrak-backend:uat · :8080]
@@ -4222,7 +4162,7 @@ branch (there is no registry or CI yet).</p>
 <td><code>uat</code></td>
 <td><code>uat-webtrak.webknot-dev.in</code></td>
 <td><code>api.uat-webtrak.webknot-dev.in</code></td>
-<td>Compose file and deploy script live only on the server: <code>/root/docker-compose.yml</code>, <code>/root/uat_script.sh</code></td>
+<td>Compose file and deploy script live only on the server</td>
 </tr>
 <tr>
 <td>Production</td>
@@ -4399,12 +4339,6 @@ than a framework default.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>No CI</td>
-<td>Type errors and failing tests are found during the server-side Docker build</td>
-<td>Guard tests exist and pass locally</td>
-<td>Run <code>pytest</code>, <code>tsc</code>, <code>eslint</code>, <code>pnpm build</code> on every push</td>
-</tr>
 <tr>
 <td>Environments configured by hand on each VM</td>
 <td>Drift between UAT and prod; secrets only on the box</td>

@@ -1,0 +1,29 @@
+name: Something doesn't work
+description: Tell us what happened and how to see it again
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public: no real names, customer data, addresses or screenshots of real records.
+        A security problem? Follow SECURITY.md instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Open …
+        2. Press …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      placeholder: 2.0.0, UAT, Chrome on a phone

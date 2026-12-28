@@ -14,7 +14,7 @@
         <link rel="prev" href="05-integrations-lld.html">
       
       
-        <link rel="next" href="07-production-incidents.html">
+        <link rel="next" href="09-decision-records.html">
       
       
         
@@ -3195,10 +3195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3576,62 +3572,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -4261,8 +4201,13 @@ full active-employee page until the redirect landed.</p>
 <tbody>
 <tr>
 <td>Tokens</td>
-<td><code>src/app/globals.css</code> (~227 custom properties)</td>
-<td>Light and dark (<code>.dark</code> / <code>[data-theme="dark"]</code>); brand blue retained in the Oct 2026 refresh (<code>61a4692</code>)</td>
+<td><code>src/styles/tokens.css</code></td>
+<td>The only source of colours, sizes and durations; light, dark, compact and touch (<code>docs/design/DECISIONS.md</code>, WEB-001)</td>
+</tr>
+<tr>
+<td>Shared anatomy</td>
+<td><code>src/styles/components.css</code>, <code>src/styles/features.css</code></td>
+<td>In a cascade layer, so a utility on an element wins</td>
 </tr>
 <tr>
 <td>Primitives</td>
@@ -4272,7 +4217,7 @@ full active-employee page until the redirect landed.</p>
 <tr>
 <td>Product components</td>
 <td><code>src/components/dashboard/ui/*</code></td>
-<td><code>PageHero</code>, <code>DataTable</code>, <code>PagedList</code>, <code>ListFilters</code>, <code>FilterDisclosure</code>, <code>EmptyState</code>, <code>SectionSkeleton</code>, <code>WtStatusBadge</code>, <code>FormSection</code>, <code>FormActionBar</code>, <code>LimitedTextarea</code></td>
+<td><code>PageHero</code>, <code>DataTable</code>, <code>PagedList</code>, <code>FilterDisclosure</code>, <code>EmptyState</code>, <code>SectionSkeleton</code>, <code>WtStatusBadge</code>, <code>FormSection</code>, <code>FormActionBar</code>, <code>LimitedTextarea</code>, <code>SummaryStrip</code>, <code>ListToolbar</code>, <code>DetailList</code>, <code>SidePanel</code>, <code>ActivityTimeline</code></td>
 </tr>
 </tbody>
 </table>
@@ -4284,6 +4229,8 @@ with counts, breadcrumb header with search, new sign-in, and a Home built around
 leave, who's where, holidays, learning). A
 requirement for every redesigned page: phone and tablet users must not lose anything, so each layout is checked at
 phone, tablet and desktop widths.</p>
+<p><strong>The December 2026 workspace redesign</strong> put every screen on one system and one of nine archetypes. The rules are in
+<code>docs/design/DESIGN_SYSTEM.md</code>, the state of each screen in <code>docs/design/SCREEN_INVENTORY.md</code> of the website's repository.</p>
 <h2 id="8-whats-new-and-guard-tests">8. "What's new" and guard tests<a class="headerlink" href="#8-whats-new-and-guard-tests" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>src/constants/releaseNotes.ts</code>: add an entry at the top with id <code>YYYY-MM-DD-NN</code> and deploy; each user sees it once.
@@ -4366,13 +4313,13 @@ phone, tablet and desktop widths.</p>
         
         
           
-          <a href="07-production-incidents.html" class="md-footer__link md-footer__link--next" aria-label="Next: Production incidents">
+          <a href="09-decision-records.html" class="md-footer__link md-footer__link--next" aria-label="Next: Decision records">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Production incidents
+                Decision records
               </div>
             </div>
             <div class="md-footer__button md-icon">

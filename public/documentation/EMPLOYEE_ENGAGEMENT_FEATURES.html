@@ -3195,10 +3195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3411,62 +3407,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4004,7 +3944,7 @@
 <h2 id="1-success-confetti">1. Success confetti<a class="headerlink" href="#1-success-confetti" title="Permanent link">&para;</a></h2>
 <p>A one-off celebratory burst — no persisted state, no API, purely a client-side moment triggered right after a mutation succeeds.</p>
 <p><strong>Frontend:</strong> <code>src/lib/confetti.ts</code> exports <code>fireConfetti(options?)</code>. It draws a full-viewport <code>&lt;canvas&gt;</code> overlay, animates ~140 colored particles with gravity/drag for ~2.2s, then removes the canvas. No new npm dependency (see "Why hand-rolled" below) and no-ops under <code>prefers-reduced-motion</code> or during SSR.</p>
-<p>Called from three places, each right after its own success path — not from a shared "on any success" hook, because only these three moments should feel celebratory:</p>
+<p>Called from these places, never from a shared "on any success" hook, because only these moments should feel celebratory:</p>
 <table>
 <thead>
 <tr>
@@ -4014,19 +3954,20 @@
 </thead>
 <tbody>
 <tr>
-<td>Leave request approved</td>
-<td><code>src/components/dashboard/leave/LeaveApprovalsPanel.tsx</code> (inside the Approve button's <code>runAction</code>)</td>
-</tr>
-<tr>
-<td>Comp-off earn/usage request approved</td>
-<td><code>src/components/comp-off/CompOffPageClient.tsx</code> (inside the Approve button's <code>runAction</code>)</td>
-</tr>
-<tr>
 <td>Onboarding submitted successfully</td>
 <td><code>src/components/employee-onboarding/SelfOnboardingPanel.tsx</code> (<code>submit()</code>, right after <code>hrmsService.completeMyOnboarding(fd)</code> resolves)</td>
 </tr>
+<tr>
+<td>A birthday or work anniversary of your own on Home</td>
+<td><code>src/components/dashboard/home/MilestoneCelebration.tsx</code>, <code>src/components/dashboard/home/celebrations/CelebrationMoment.tsx</code></td>
+</tr>
+<tr>
+<td>The desk companion celebrates</td>
+<td><code>src/hooks/pet/useKnotPet.ts</code></td>
+</tr>
 </tbody>
 </table>
+<p>Approving a request no longer fires confetti: approvers do it many times in a row, so a short message is enough.</p>
 <p><strong>Why hand-rolled instead of a library:</strong> the frontend's build environment can't run <code>pnpm install</code> to regenerate <code>pnpm-lock.yaml</code>, so adding a dependency like <code>canvas-confetti</code> risks a <code>pnpm install --frozen-lockfile</code> failure in CI/Docker with no way to verify it locally first. A ~120-line Canvas implementation avoids that risk entirely.</p>
 <p><strong>Extending:</strong> to add a fourth celebratory moment, import <code>fireConfetti</code> and call it once, synchronously after the mutation you want to celebrate resolves — don't wire it into a generic success-toast helper, or every routine save starts firing confetti.</p>
 <hr />

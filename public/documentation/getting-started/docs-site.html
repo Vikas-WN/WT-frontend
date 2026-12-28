@@ -3311,10 +3311,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3524,62 +3520,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -3980,6 +3920,9 @@
 <p>The script accepts <code>--frontend /path/to/WT-frontend</code>. It removes the previous generated directory, runs
 <code>mkdocs build --strict</code>, and writes the new site. Commit the generated frontend files with the frontend change, promote
 <code>develop → uat → prod</code>, then run the normal frontend deployment for the target environment.</p>
+<p><strong>That repository is public.</strong> The script therefore leaves out the pages for people who run the servers (<code>INTERNAL</code> in the
+script), turns links to them into plain text, and stops if it finds a server login or address in what is left. Those pages
+stay here, in the private repository.</p>
 <p>In deployed environments, signed-in users open <strong>Help &amp; guide → Documentation</strong> or <code>/documentation/</code>. The route is not
 public: middleware redirects users without a session to <code>/login</code>.</p>
 <div class="admonition warning">

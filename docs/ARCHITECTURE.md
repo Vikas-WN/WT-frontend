@@ -1,11 +1,11 @@
 # WebTrak — Architecture & Design
 
-As of 24 Sep 2026. Covers both codebases: **WT-frontend** (Next.js) and **webtrak1.0** (FastAPI). The same file lives at `docs/ARCHITECTURE.md` in each repo — update both together.
+As of 28 Dec 2026. Covers both codebases: **WT-frontend** (Next.js) and **webtrak1.0** (FastAPI). The same file lives at `docs/ARCHITECTURE.md` in each repo — update both together.
 
 !!! warning "Legacy architecture notes"
     The canonical, searchable documentation is the MkDocs site in this repository. The old frontend `/api-docs` page now
     redirects to the API reference here, and backend Swagger UI is a deprecated compatibility surface; use `/documentation/` after sign-in and `/openapi.json`
-    for automation. See [ADR-016](design/09-decision-records.md#adr-016-mkdocs-material-is-the-canonical-documentation-site).
+    for automation. See ADR-016 in the backend's `docs/design/09-decision-records.md`.
 
 ## Overview
 
@@ -13,10 +13,10 @@ WebTrak is Webknot's internal HR and workforce platform: a Next.js web app (WT-f
 
 webtrak1.0 is a Python rewrite of a legacy Java/Spring backend. It keeps that backend's API contracts and shares its database tables, so both can run against the same data during migration.
 
-| Codebase | Stack | Size (Sep 2026) |
+| Codebase | Stack | Size (Dec 2026) |
 | --- | --- | --- |
-| WT-frontend | Next.js 16.5 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript | 34 dashboard modules, ~360-line endpoint registry |
-| webtrak1.0 | FastAPI, SQLAlchemy 2 (async, asyncpg), Pydantic, Alembic, APScheduler, httpx | 40 routers, ~323 routes, 56 models, 89 migrations, 146 test files |
+| WT-frontend | Next.js 16 (App Router, Turbopack), React 19, TanStack Query 5, Tailwind 4, TypeScript | 43 dashboard modules |
+| webtrak1.0 | FastAPI, SQLAlchemy 2 (async, asyncpg), Pydantic, Alembic, APScheduler, httpx | About 490 routes, 80 model files, 147 migrations, 275 test files |
 
 **Users and roles**
 
@@ -331,8 +331,6 @@ Each codebase ships as one Docker image (`webtrak-frontend`, `webtrak-backend`, 
 
 **Build pipeline:** every pull request, and every merge into `develop`, `uat` or `prod`, runs `.github/workflows/ci.yml` in its repository: quality, tests, security, and a container that is built, started and scanned. `security.yml` also runs every week. See `docs/operations/pull-requests.md` in the backend; how deploying will work is in `docs/operations/delivery-plan.md` there.
 
-**Mismatch to fix:** the backend Dockerfile says `EXPOSE 8000`, but uvicorn listens on 8080.
-
 ## Quality, risks and roadmap
 
 Since December 2026 every pull request is checked before it is merged. Green checks and an approval are only enforced once the owner of the repositories switches the branch rules on.
@@ -341,9 +339,9 @@ Since December 2026 every pull request is checked before it is merged. Green che
 
 | Area | State |
 | --- | --- |
-| Backend | 146 pytest files, mostly unit tests of services with fakes (`object.__new__` + `AsyncMock`); an `integration` marker needs a migrated database |
-| Frontend | No automated tests; `tsc` runs only inside `next build`; ESLint shows 6 existing errors outside Pulse |
-| End to end | Manual click-through per role |
+| Backend | 275 pytest files. Most test services with fakes; those marked `integration` run against a real PostgreSQL in every check |
+| Website | 83 files of unit tests for the rules in `src/utils`; types and ESLint without errors. No component tests |
+| End to end | One dialog in a real Chrome. Everything else is a manual click-through per role |
 
 **Known risks and gaps**
 
@@ -351,19 +349,19 @@ Since December 2026 every pull request is checked before it is merged. Green che
 | --- | --- | --- |
 | Shared DB with legacy Java backend | Schema or JSON-shape changes can break the other app | Record the shared tables and JSON contracts; retire the Java writers per module |
 | Pulse ratings stored as JSON text | KPI ids aren't foreign keys; weights are resolved at read time | Move to `submission_kpi_ratings` tables once Java no longer writes the row |
-| Scheduler runs in the API process | Jobs run on every replica if scaled out | Run jobs in one worker (or add a lock); check that only one `[scheduler] STARTED` line appears per deploy |
-| Very large page clients (e.g. `UploadsPageClient.tsx` ~2,800+ lines) | Hard to change safely | Continue the documented extraction into `sections/`, hooks and utils |
-| Stale docs | `README.md` still says only company-domain accounts may sign in; `CODEBASE.md` lists a removed `tools/` layer | Update both from this doc |
-| Dockerfile port mismatch | `EXPOSE 8000` vs uvicorn 8080 | Align on 8080 |
+| Scheduler runs in the API process | A long job takes time from people's requests. Each run happens once, also with several copies (`scheduler_job_leases`) | Move jobs into a worker of their own when they get slow |
+| Live notifications are held in one process | With several workers or copies, a person can miss the live update until the next poll | Share them through PostgreSQL or Redis before scaling out |
+| No automatic backup or deployment in the repositories | Both depend on people and on the server | See the delivery plan in the backend's `docs/operations/` |
+| Very large files, such as `hrms.service.ts` on the website (about 3,000 lines) | Hard to change safely | Continue the extraction by feature |
+| Stale docs | `CODEBASE.md` in the backend lists a removed `tools/` layer | Use this document and the documentation site instead |
 | Self-reported Pulse recognitions | The count adds score points with no upper limit | Cap it, or have the manager confirm it |
 
 **Roadmap (suggested order)**
 
-1. Switch on the branch rules for both repos (`.github/rulesets/`).
-2. Fix the existing ESLint errors and make lint blocking.
-3. Pin the scheduler to one instance and to IST.
-4. Refresh `README.md` / `CODEBASE.md` and link this document from both.
-5. Plan the legacy Java cut-over per module, then normalize Pulse storage.
+1. Switch on the branch rules for both repositories (`.github/rulesets/`).
+2. Automatic backups with a tried restore, then automatic deployment to UAT.
+3. Browser tests for signing in, leave, time logs and approvals.
+4. Plan the legacy Java cut-over per module, then normalize Pulse storage.
 
 **Open questions**
 

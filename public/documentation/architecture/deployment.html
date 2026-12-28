@@ -3411,10 +3411,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3624,62 +3620,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4348,19 +4288,8 @@
 </table>
 <p>Promotion uses <strong>merge commits</strong>, not rebases or cherry-picks. The production frontend's history shows <code>Merge remote-tracking branch 'origin/uat' into HEAD</code> on top of <code>Merge remote-tracking branch 'origin/develop' into HEAD</code>. After a promotion, check the trees:</p>
 <ul>
-<li><strong>Backend:</strong> <code>develop</code>, <code>uat</code> and <code>prod</code> trees were identical at the time of writing (<code>git diff --stat origin/develop origin/prod</code> is empty).</li>
-<li>
-<p><strong>Frontend:</strong> <code>prod</code> keeps a small, intentional set of differences for the Pulse master switch, which are absent on <code>develop</code>:</p>
-<ul>
-<li><code>src/constants/pulseFeature.ts</code> (<code>PULSE_ENABLED</code>, currently <code>true</code>);</li>
-<li><code>src/app/(protected)/dashboard/pulse/page.tsx</code>;</li>
-<li><code>src/components/dashboard/settings/SettingsPageClient.tsx</code>;</li>
-<li><code>src/constants/dashboardNavigation.ts</code>;</li>
-<li><code>src/constants/settingsNavigation.ts</code>;</li>
-<li><code>src/constants/sidebarNavigation.ts</code>.</li>
-</ul>
-<p>Expect exactly these six files when diffing <code>develop</code> against <code>prod</code>. Anything else is drift.</p>
-</li>
+<li>In both repositories <code>develop</code>, <code>uat</code>, <code>prod</code> and the default branch hold the same files after a release: <code>git diff --stat origin/develop origin/prod</code> prints nothing. Any difference is drift.</li>
+<li>Pulse on the website has one switch for all of them, <code>PULSE_ENABLED</code> in <code>src/constants/pulseFeature.ts</code>, currently <code>true</code>.</li>
 </ul>
 <p>Environment differences come from configuration, not code:</p>
 <table>

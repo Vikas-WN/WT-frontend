@@ -3195,10 +3195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -3411,62 +3407,6 @@
     
   
     Frontend LLD
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="design/07-production-incidents.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production incidents
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="design/08-operations-runbook.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Operations runbook
   
 
     
@@ -4072,12 +4012,12 @@
 
 
 <h1 id="webtrak-architecture-design">WebTrak — Architecture &amp; Design<a class="headerlink" href="#webtrak-architecture-design" title="Permanent link">&para;</a></h1>
-<p>As of 24 Sep 2026. Covers both codebases: <strong>WT-frontend</strong> (Next.js) and <strong>webtrak1.0</strong> (FastAPI). The same file lives at <code>docs/ARCHITECTURE.md</code> in each repo — update both together.</p>
+<p>As of 28 Dec 2026. Covers both codebases: <strong>WT-frontend</strong> (Next.js) and <strong>webtrak1.0</strong> (FastAPI). The same file lives at <code>docs/ARCHITECTURE.md</code> in each repo — update both together.</p>
 <div class="admonition warning">
 <p class="admonition-title">Legacy architecture notes</p>
 <p>The canonical, searchable documentation is the MkDocs site in this repository. The old frontend <code>/api-docs</code> page now
 redirects to the API reference here, and backend Swagger UI is a deprecated compatibility surface; use <code>/documentation/</code> after sign-in and <code>/openapi.json</code>
-for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-material-is-the-canonical-documentation-site">ADR-016</a>.</p>
+for automation. See ADR-016 in the backend's <code>docs/design/09-decision-records.md</code>.</p>
 </div>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>WebTrak is Webknot's internal HR and workforce platform: a Next.js web app (WT-frontend) backed by a FastAPI service (webtrak1.0) on PostgreSQL. It covers the employee lifecycle from onboarding to offboarding, time off, timesheets, project allocation, learning, assets, policies and Pulse performance reviews.</p>
@@ -4087,19 +4027,19 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <tr>
 <th>Codebase</th>
 <th>Stack</th>
-<th>Size (Sep 2026)</th>
+<th>Size (Dec 2026)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>WT-frontend</td>
-<td>Next.js 16.5 (App Router, Turbopack), React 19.2, TanStack Query 5, Tailwind 4, TypeScript</td>
-<td>34 dashboard modules, ~360-line endpoint registry</td>
+<td>Next.js 16 (App Router, Turbopack), React 19, TanStack Query 5, Tailwind 4, TypeScript</td>
+<td>43 dashboard modules</td>
 </tr>
 <tr>
 <td>webtrak1.0</td>
 <td>FastAPI, SQLAlchemy 2 (async, asyncpg), Pydantic, Alembic, APScheduler, httpx</td>
-<td>40 routers, ~323 routes, 56 models, 89 migrations, 146 test files</td>
+<td>About 490 routes, 80 model files, 147 migrations, 275 test files</td>
 </tr>
 </tbody>
 </table>
@@ -4748,8 +4688,7 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 </tbody>
 </table>
-<p><strong>Build pipeline:</strong> every pull request runs <code>.github/workflows/checks.yml</code> in its repository: tests, types, builds, migrations, assistant skills, evals and security. See <code>docs/operations/pull-requests.md</code> in the backend.</p>
-<p><strong>Mismatch to fix:</strong> the backend Dockerfile says <code>EXPOSE 8000</code>, but uvicorn listens on 8080.</p>
+<p><strong>Build pipeline:</strong> every pull request, and every merge into <code>develop</code>, <code>uat</code> or <code>prod</code>, runs <code>.github/workflows/ci.yml</code> in its repository: quality, tests, security, and a container that is built, started and scanned. <code>security.yml</code> also runs every week. See <code>docs/operations/pull-requests.md</code> in the backend; how deploying will work is in <code>docs/operations/delivery-plan.md</code> there.</p>
 <h2 id="quality-risks-and-roadmap">Quality, risks and roadmap<a class="headerlink" href="#quality-risks-and-roadmap" title="Permanent link">&para;</a></h2>
 <p>Since December 2026 every pull request is checked before it is merged. Green checks and an approval are only enforced once the owner of the repositories switches the branch rules on.</p>
 <p><strong>Testing today</strong></p>
@@ -4763,15 +4702,15 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 <tbody>
 <tr>
 <td>Backend</td>
-<td>146 pytest files, mostly unit tests of services with fakes (<code>object.__new__</code> + <code>AsyncMock</code>); an <code>integration</code> marker needs a migrated database</td>
+<td>275 pytest files. Most test services with fakes; those marked <code>integration</code> run against a real PostgreSQL in every check</td>
 </tr>
 <tr>
-<td>Frontend</td>
-<td>No automated tests; <code>tsc</code> runs only inside <code>next build</code>; ESLint shows 6 existing errors outside Pulse</td>
+<td>Website</td>
+<td>83 files of unit tests for the rules in <code>src/utils</code>; types and ESLint without errors. No component tests</td>
 </tr>
 <tr>
 <td>End to end</td>
-<td>Manual click-through per role</td>
+<td>One dialog in a real Chrome. Everything else is a manual click-through per role</td>
 </tr>
 </tbody>
 </table>
@@ -4797,23 +4736,28 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </tr>
 <tr>
 <td>Scheduler runs in the API process</td>
-<td>Jobs run on every replica if scaled out</td>
-<td>Run jobs in one worker (or add a lock); check that only one <code>[scheduler] STARTED</code> line appears per deploy</td>
+<td>A long job takes time from people's requests. Each run happens once, also with several copies (<code>scheduler_job_leases</code>)</td>
+<td>Move jobs into a worker of their own when they get slow</td>
 </tr>
 <tr>
-<td>Very large page clients (e.g. <code>UploadsPageClient.tsx</code> ~2,800+ lines)</td>
+<td>Live notifications are held in one process</td>
+<td>With several workers or copies, a person can miss the live update until the next poll</td>
+<td>Share them through PostgreSQL or Redis before scaling out</td>
+</tr>
+<tr>
+<td>No automatic backup or deployment in the repositories</td>
+<td>Both depend on people and on the server</td>
+<td>See the delivery plan in the backend's <code>docs/operations/</code></td>
+</tr>
+<tr>
+<td>Very large files, such as <code>hrms.service.ts</code> on the website (about 3,000 lines)</td>
 <td>Hard to change safely</td>
-<td>Continue the documented extraction into <code>sections/</code>, hooks and utils</td>
+<td>Continue the extraction by feature</td>
 </tr>
 <tr>
 <td>Stale docs</td>
-<td><code>README.md</code> still says only company-domain accounts may sign in; <code>CODEBASE.md</code> lists a removed <code>tools/</code> layer</td>
-<td>Update both from this doc</td>
-</tr>
-<tr>
-<td>Dockerfile port mismatch</td>
-<td><code>EXPOSE 8000</code> vs uvicorn 8080</td>
-<td>Align on 8080</td>
+<td><code>CODEBASE.md</code> in the backend lists a removed <code>tools/</code> layer</td>
+<td>Use this document and the documentation site instead</td>
 </tr>
 <tr>
 <td>Self-reported Pulse recognitions</td>
@@ -4824,10 +4768,9 @@ for automation. See <a href="design/09-decision-records.html#adr-016-mkdocs-mate
 </table>
 <p><strong>Roadmap (suggested order)</strong></p>
 <ol>
-<li>Switch on the branch rules for both repos (<code>.github/rulesets/</code>).</li>
-<li>Fix the existing ESLint errors and make lint blocking.</li>
-<li>Pin the scheduler to one instance and to IST.</li>
-<li>Refresh <code>README.md</code> / <code>CODEBASE.md</code> and link this document from both.</li>
+<li>Switch on the branch rules for both repositories (<code>.github/rulesets/</code>).</li>
+<li>Automatic backups with a tried restore, then automatic deployment to UAT.</li>
+<li>Browser tests for signing in, leave, time logs and approvals.</li>
 <li>Plan the legacy Java cut-over per module, then normalize Pulse storage.</li>
 </ol>
 <p><strong>Open questions</strong></p>
