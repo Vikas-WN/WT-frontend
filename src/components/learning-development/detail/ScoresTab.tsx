@@ -9,16 +9,15 @@ import { SelectField } from "@/components/learning-development/ui/forms";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
-import { EMPTY_SCORE, useTrainingScoreSheet, type ScoreDraft } from "@/hooks/learning/useTrainingScoreSheet";
+import { useTrainingScoreSheet } from "@/hooks/learning/useTrainingScoreSheet";
 import { findParticipantScoreForTrainee, resolveOverallScorePercent } from "@/utils/learning/trainingScores";
 
 export function ScoresTab({ trainingId }: { trainingId: string }) {
   const sheet = useTrainingScoreSheet(trainingId);
   // UI state: whether the question before the marks are emailed is open.
   const [askPublish, setAskPublish] = useState(false);
-  const { assessmentId, scoresByUser, assessmentsQ, traineesQ, savedScoresQ, traineeRows, assessments, savedScores, marksAlreadyPublished, actionLoading } = sheet;
+  const { assessmentId, scoresByUser, setScore, assessmentsQ, traineesQ, savedScoresQ, traineeRows, assessments, savedScores, marksAlreadyPublished, actionLoading } = sheet;
   const blocked = actionLoading || !traineeRows.length || !assessmentId;
-  const setScore = (userId: string, draft: ScoreDraft) => sheet.setScoresByUser((prev) => ({ ...prev, [userId]: draft }));
   const hint = traineeRows.length === 0 ? "No trainees yet. Add them in the Trainees tab." : !assessmentId ? "Add an assessment first, in the Assessments tab." : null;
 
   return (
@@ -68,7 +67,7 @@ export function ScoresTab({ trainingId }: { trainingId: string }) {
             </thead>
             <tbody className="divide-y divide-wt-border">
               {traineeRows.map((row) => {
-                const draft = scoresByUser[row.userId] ?? EMPTY_SCORE;
+                const draft = scoresByUser[row.userId];
                 const overall = resolveOverallScorePercent(findParticipantScoreForTrainee(savedScores, row.userId, row.email), assessments);
                 return (
                   <tr key={row.key}>

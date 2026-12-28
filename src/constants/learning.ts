@@ -37,6 +37,11 @@ export const LEARNING_COPY = {
   enrolled: "Enrolled",
 } as const;
 
+export const SCORE_SHEET_COPY = {
+  unchanged: "Nothing changed yet. Enter a score first.",
+  missing: (names: string[]) => `Enter a score from 0 to 100 for ${names.join(", ")}.`,
+} as const;
+
 export const TRAINING_DETAIL_COPY = {
   notFound: "This training isn't available",
   sections: "Training sections",
