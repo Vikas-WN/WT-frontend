@@ -1,0 +1,12 @@
+# The search for passwords and keys (gitleaks). Its own rules, plus what we looked at and know is no key.
+# Add an exact value here only after checking it. A real key is replaced at its provider instead: SECURITY.md.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The example key in the guide for the integration API"
+regexes = ['''wtak_your_api_key''']
+
+[[allowlists]]
+description = "Names under which the browser remembers settings"
+regexes = ['''^wt-home-dashboard-layout-v1$''', '''^wt-sidebar-collapsed-v2$''']
