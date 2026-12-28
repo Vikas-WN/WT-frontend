@@ -83,7 +83,7 @@ export function useAllocateForm({ open, onClose, onSaved, projects, allocationRo
     try {
       // The server has the last word on capacity: when this lookup fails, saving goes on.
       const allocations = await fetchEmployeeAllocations(email).catch(() => null);
-      const used = allocations ? usedPercentInDates(allocations, startDate, endDate, isEdit ? initialForm?.allocated_percent : undefined) : 0;
+      const used = allocations ? usedPercentInDates(allocations, startDate, endDate, editingAllocationId) : 0;
       if (percent > Math.max(0, 100 - used)) return showErrorToast(noRoomError(used));
       if (isCustomRole) await hrmsService.createAllocationRole({ name: role });
       const payload = {
@@ -129,8 +129,8 @@ export function useAllocateForm({ open, onClose, onSaved, projects, allocationRo
     setCustomRole,
     roleError,
     percentOptions,
-    /** The share this allocation had before the edit; it doesn't count as taken. */
-    ownPercent: isEdit ? initialForm?.allocated_percent : undefined,
+    /** The allocation being edited; its own share doesn't count as taken. */
+    editingId: editingAllocationId,
     saving,
     goOn,
     goBack: () => setStep(step === "Details" ? "Project" : "Employee"),

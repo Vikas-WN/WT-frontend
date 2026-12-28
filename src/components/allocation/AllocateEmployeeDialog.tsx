@@ -42,7 +42,7 @@ export function AllocateEmployeeDialog(props: AllocateFormOptions) {
             <AllocationDetailsFields state={state} enabled={enabled} />
           </div>
         ) : step === "Employee" ? employee : project}
-        {last ? <AllocationEffect allocations={person.allocations} form={form} ownPercent={state.ownPercent} /> : null}
+        {last ? <AllocationEffect allocations={person.allocations} form={form} editingId={state.editingId} /> : null}
         <EmployeeCurrentAllocations person={person} />
       </div>
     </WtFormDialog>

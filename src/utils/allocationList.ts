@@ -297,32 +297,28 @@ export function sumProjectAllocatedPercent(rows: Array<Record<string, unknown>>)
 }
 
 /**
- * Project allocation % that overlaps `[rangeStart, rangeEnd]` (inclusive).
- * Bench/GLOBAL never count — that capacity is free to allocate.
+ * The project % on the busiest day of `[rangeStart, rangeEnd]` (inclusive); an empty rangeEnd means open-ended. This is
+ * how the server counts: projects that follow each other don't add up. Bench/GLOBAL never count, that capacity is free.
  */
-/** Project % already used during [rangeStart, rangeEnd]. An empty rangeEnd means open-ended (from rangeStart on). */
-export function sumOverlappingProjectAllocatedPercent(
+export function busiestDayProjectPercent(
   rows: Array<Record<string, unknown>>,
   rangeStart: string,
   rangeEnd: string | null
 ): number {
-  const start = parseApiDate(rangeStart);
-  const end = rangeEnd ? parseApiDate(rangeEnd) : null;
-  if (!start || (rangeEnd && !end)) return sumProjectAllocatedPercent(rows);
+  const start = parseApiDate(rangeStart)?.getTime();
+  const end = rangeEnd ? parseApiDate(rangeEnd)?.getTime() : Number.POSITIVE_INFINITY;
+  if (start == null || end == null) return sumProjectAllocatedPercent(rows);
 
-  let total = 0;
-  for (const row of rows) {
-    if (!isCountableProjectAllocationRow(row)) continue;
-    const rowStart = parseApiDate(String(row.start_date ?? row.startDate ?? ""));
-    if (!rowStart) continue;
-    const rowEndRaw = row.end_date ?? row.endDate;
-    const rowEnd = rowEndRaw ? parseApiDate(String(rowEndRaw)) : null;
-    if (end && rowStart.getTime() > end.getTime()) continue;
-    if (rowEnd && rowEnd.getTime() < start.getTime()) continue;
-    const pct = resolveAllocatedPercentFromRow(row);
-    if (pct != null && Number.isFinite(pct)) total += pct;
-  }
-  return total;
+  const spans = rows.filter(isCountableProjectAllocationRow).flatMap((row) => {
+    const from = parseApiDate(String(row.start_date ?? row.startDate ?? ""))?.getTime();
+    const percent = resolveAllocatedPercentFromRow(row);
+    if (from == null || percent == null || !Number.isFinite(percent)) return [];
+    const until = parseApiDate(String(row.end_date ?? row.endDate ?? ""))?.getTime() ?? Number.POSITIVE_INFINITY;
+    return from <= end && until >= start ? [{ from, until, percent }] : [];
+  });
+  // The total only goes up on a day something starts, so those days and the first one are enough.
+  const days = [start, ...spans.map((span) => span.from).filter((from) => from > start)];
+  return Math.max(...days.map((day) => spans.reduce((used, span) => (span.from <= day && span.until >= day ? used + span.percent : used), 0)));
 }
 
 export function filterAllocationListBySearch(

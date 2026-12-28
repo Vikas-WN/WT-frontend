@@ -5,10 +5,10 @@ import { usedPercentInDates } from "@/utils/allocationFormCheck";
 import type { AllocationFormState } from "@/utils/allocationFormState";
 
 /** What saving would do to the person's time, by the same rule that saving checks. */
-export function AllocationEffect({ allocations, form, ownPercent }: { allocations: AllocationRecord[]; form: AllocationFormState; ownPercent?: string }) {
+export function AllocationEffect({ allocations, form, editingId }: { allocations: AllocationRecord[]; form: AllocationFormState; editingId: string }) {
   const added = Number(form.allocated_percent);
   if (!added || !form.start_date) return null;
-  const used = usedPercentInDates(allocations, form.start_date, form.end_date || null, ownPercent);
+  const used = usedPercentInDates(allocations, form.start_date, form.end_date || null, editingId);
   const over = used + added > 100;
   return (
     <section aria-label={COPY.effect} aria-live="polite" className="space-y-1.5 border-t border-wt-border pt-3">
