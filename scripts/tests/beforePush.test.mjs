@@ -5,8 +5,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { beforePush, install } from "../../ci/before-push.mjs";
+import { ACCESS, beforePush as push, install, notAMember } from "../../ci/before-push.mjs";
 
+// Nobody asks GitHub in a test.
+const beforePush = (lines, url, options) => push(lines, url, { member: () => "", ...options });
 const ZERO = "0".repeat(40);
 const GOOD = [{ name: "Good", steps: [[process.execPath, "-e", ""]] }];
 const BAD = [{ name: "Bad", steps: [[process.execPath, "-e", "process.exit(1)"]] }];
@@ -32,7 +34,7 @@ function clone(t) {
   return root;
 }
 
-const line = (sha, branch = "feature/x") => [`refs/heads/${branch} ${sha} refs/heads/${branch} ${ZERO}`];
+const line = (sha, branch = "feature/WEBTRAK-1-x") => [`refs/heads/${branch} ${sha} refs/heads/${branch} ${ZERO}`];
 
 test("a failed check stops the push, a good one goes on", async (t) => {
   const root = clone(t);
@@ -80,4 +82,26 @@ test("the hook is written once, never over someone's own, and Git sends nothing 
   writeFileSync(hook, "#!/bin/sh\necho mine\n");
   assert.match(install(root), /OFF/);
   assert.match(readFileSync(hook, "utf8"), /mine/);
+});
+
+test("somebody outside the organization is stopped before anything runs", async (t) => {
+  const root = clone(t);
+  const sha = commit(root, "a.txt", "a");
+  await assert.rejects(beforePush(line(sha), "", { root, todo: BAD, member: () => ACCESS }), /How to get access/);
+});
+
+test("who counts as a member", () => {
+  const answer = (status, stdout, stderr = "", error) => notAMember(() => ({ status, stdout, stderr, error }));
+  assert.equal(answer(0, "active\n"), "");
+  assert.match(answer(0, "pending\n"), /invitation is waiting/);
+  assert.equal(answer(1, "", "gh: Not Found (HTTP 404)"), ACCESS);
+  assert.match(answer(1, "", "gh: needs read:org scope (HTTP 403)"), /gh auth refresh/);
+  assert.match(answer(null, "", "", { code: "ENOENT" }), /cli\.github\.com/);
+});
+
+test("every commit needs a card, unless the branch names one", async (t) => {
+  const root = clone(t);
+  const sha = commit(root, "a.txt", "a");
+  await assert.rejects(beforePush(line(sha, "feature/x"), "", { root, todo: GOOD }), /Name the card/);
+  await beforePush(line(sha, "feature/WEBTRAK-7-x"), "", { root, todo: GOOD });
 });

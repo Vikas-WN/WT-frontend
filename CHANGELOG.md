@@ -6,6 +6,8 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ### Added and changed
 
+- A Jira card for every pull request: the title names it, and it has to be on *In Progress*. The workflow CDD moves a release from `develop` to `uat`, `prod` and `main` after a scorecard, and the cards follow by themselves.
+- Only members of the organization can push. The check before a push asks GitHub, and says how to get access.
 - Documentation for contributing, pull requests, CI, changing the backend, the security policy, secure coding and data protection, with links in the developer portal.
 
 ## [2.1.0] - 2026-12-28

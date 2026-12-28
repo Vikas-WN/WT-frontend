@@ -4569,7 +4569,7 @@
 <h3 id="1-branch-from-develop">1. Branch from <code>develop</code><a class="headerlink" href="#1-branch-from-develop" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>fix/123-half-day-leave<span class="w"> </span>origin/develop
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>fix/WEBTRAK-12-half-day-leave<span class="w"> </span>origin/develop
 </span></code></pre></div>
 <table>
 <thead>
@@ -4597,10 +4597,10 @@
 </tr>
 </tbody>
 </table>
-<p>Then the number of the issue or the card, and two to four words.</p>
+<p>Then the number of the Jira card, and two to four words. The card has to be on <strong>In Progress</strong>.</p>
 <h3 id="2-make-the-change">2. Make the change<a class="headerlink" href="#2-make-the-change" title="Permanent link">&para;</a></h3>
 <p>Write the test that fails first, then the change. The rest depends on what you touched: the table <em>If you change this, also do that</em> in <code>AGENTS.md</code> of each repository, and <a href="../backend/add-a-feature.html">Change the backend</a>.</p>
-<p>Commit in small steps. The first word says what kind it is: <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>ci:</code> or <code>chore:</code>. For example <code>fix: keep half-day leave when a request is edited</code>.</p>
+<p>Commit in small steps. The first word says what kind it is: <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>ci:</code> or <code>chore:</code>. For example <code>fix: keep half-day leave when a request is edited</code>. The branch names the card already; if it doesn't, each commit has to.</p>
 <h3 id="3-bring-in-what-others-merged">3. Bring in what others merged<a class="headerlink" href="#3-bring-in-what-others-merged" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
 </span></code></pre></div>
@@ -4618,12 +4618,12 @@
 <ol>
 <li>Open the link at the end of the check <strong>Push accepted</strong>, or <strong>Compare &amp; pull request</strong> on the repository's page.</li>
 <li>Set <strong>base</strong> to <code>develop</code>.</li>
-<li>Write the title and fill in the template.</li>
+<li>Write the title, starting with the card: <code>WEBTRAK-12: keep half-day leave when a request is edited</code>. Fill in the template.</li>
 <li>Not ready? Choose <strong>Create draft pull request</strong>. Nobody is asked for a review until you press <strong>Ready for review</strong>.</li>
 </ol>
 </div>
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--base<span class="w"> </span>develop<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Fix: keep half-day leave when a request is edited"</span><span class="w"> </span>--body-file<span class="w"> </span>description.md
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--base<span class="w"> </span>develop<span class="w"> </span>--title<span class="w"> </span><span class="s2">"WEBTRAK-12: keep half-day leave when a request is edited"</span><span class="w"> </span>--body-file<span class="w"> </span>description.md
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -4640,7 +4640,7 @@
 <li>Read the <a href="ci.html#the-review-comment">review comment</a>. It is advice, but answer what it asks.</li>
 <li>Answer every remark of the reviewer: change it, or say why not. The person who asked closes the conversation.</li>
 <li>A new push cancels an approval, so finish first and ask again.</li>
-<li>Merge once it is green and approved. Then move the card to <strong>Done</strong>.</li>
+<li>Merge with <strong>Squash and merge</strong> once it is green and approved. The card goes to <strong>Done</strong> by itself.</li>
 </ol>
 <h2 id="a-good-description">A good description<a class="headerlink" href="#a-good-description" title="Permanent link">&para;</a></h2>
 <p>The template has four parts. Someone who doesn't know the topic should understand them.</p>

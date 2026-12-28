@@ -87,7 +87,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | The version | `package.json` and `CHANGELOG.md`, the same number as the backend. `python3 ci/version.py` checks it |
 
 ## Git and releases
-- Branch from `develop`. Changes go `develop` → `uat` → `prod`; `main` follows `prod`. No force pushes.
+- Branch from `develop`, with the Jira card in the name and at the start of the pull request's title. The card is on *In Progress*. Squash merges only.
+- Changes go `develop` → `uat` → `prod` → `main`, moved by the workflow CDD (`.github/workflows/cdd.yaml`). No force pushes.
 - `develop`, `uat`, `prod` and `main` hold the same files after a release. Pulse has one switch for all of them: `src/constants/pulseFeature.ts`.
 - Never commit `.env` files or `.github/modernize`.
 

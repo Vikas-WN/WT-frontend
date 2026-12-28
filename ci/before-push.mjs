@@ -29,6 +29,13 @@ const KEYS = {
 };
 const PRIVATE_FILE = /(^|\/)\.env(\.(?!example$)[^/]*)?$|\.(pem|p12|pfx|dump)$|(^|\/)id_(rsa|ed25519)$/;
 
+const ORGANIZATION = "gowebknot";
+const CARD = /(?<![A-Za-z0-9-])WEBTRAK-[1-9]\d{0,6}(?!\d)/; // the same as in ci/jira.py
+export const ACCESS = `Only members of https://github.com/${ORGANIZATION} work on WebTrak. How to get access:
+  1. Ask your manager who gives access to WebTrak, and write to that person: "Access request: WebTrak on GitHub".
+  2. Say your name, your GitHub name, your manager, which repository you need, and why.
+  3. Accept the invitation that GitHub sends you, then push again.`;
+
 const say = (text) => process.stderr.write(`${text}\n`); // IDEs show what a hook writes here
 
 class Stop extends Error {}
@@ -67,6 +74,32 @@ function privateThings(root, commits) {
     }
   }
   return [...found].sort();
+}
+
+/** Why this person may not push, or nothing. GitHub itself decides; its own tool `gh` asks it. */
+export function notAMember(ask = spawnSync) {
+  const words = ["api", `user/memberships/orgs/${ORGANIZATION}`, "--jq", ".state"];
+  const done = ask("gh", words, { env: CLEAN, encoding: "utf8", timeout: 30_000 });
+  if (done.error?.code === "ENOENT") {
+    return "GitHub's tool is missing, so nobody knows who you are. Install it from https://cli.github.com, then run: gh auth login";
+  }
+  if (done.error) return "GitHub didn't answer. Try again in a minute.";
+  const state = done.stdout.trim();
+  if (done.status === 0 && state === "active") return "";
+  if (state === "pending") {
+    return `Your invitation is waiting. Accept it at https://github.com/orgs/${ORGANIZATION}/invitation and push again.`;
+  }
+  if (done.stderr.includes("HTTP 404") || (done.stderr.includes("HTTP 403") && !done.stderr.includes("scope"))) return ACCESS;
+  return "GitHub couldn't say who you are. Run: gh auth login (or: gh auth refresh -s read:org)";
+}
+
+/** New commits that no Jira card belongs to. A card in the name of the branch counts for all of them. */
+function withoutCard(root, commits, branch) {
+  if (CARD.test(branch)) return [];
+  return commits.flatMap((commit) => {
+    const [parents, subject, text] = git(root, "show", "-s", "--format=%P%x00%s%x00%B", commit).split("\0");
+    return parents.split(" ").length > 1 || CARD.test(text) ? [] : [`${commit.slice(0, 8)} ${subject}`];
+  });
 }
 
 const tool = (path, ...words) => [process.execPath, join(ROOT, "node_modules", ...path.split("/")), ...words];
@@ -116,7 +149,7 @@ function accepted(url, branch) {
   return `Push accepted: every check passed. Create the pull request by visiting: https://github.com/${repo}/compare/develop...${encodeURI(branch)}?expand=1`;
 }
 
-export async function beforePush(lines, url, { root = ROOT, todo } = {}) {
+export async function beforePush(lines, url, { root = ROOT, todo, member = notAMember } = {}) {
   const head = git(root, "rev-parse", "HEAD").trim();
   const fresh = new Set();
   let branch = "";
@@ -132,12 +165,19 @@ export async function beforePush(lines, url, { root = ROOT, todo } = {}) {
     branch = target.replace(/^refs\/heads\//, "");
   }
   if (!fresh.size) return;
+  const refused = member();
+  if (refused) throw new Stop(refused);
 
   say(`Checking ${fresh.size} new commit(s) before the push. It takes about half a minute.`);
   const found = privateThings(root, [...fresh]);
   if (found.length) {
     say(found.map((one) => `  FAILED  ${one}`).join("\n"));
     throw new Stop("Remove it from the commit itself, a new commit isn't enough. Did it leave this computer before? Replace it.");
+  }
+  const nameless = withoutCard(root, [...fresh], branch);
+  if (nameless.length) {
+    say(nameless.map((one) => `  FAILED  no Jira card: ${one}`).join("\n"));
+    throw new Stop("Name the card in the branch (feat/WEBTRAK-12-short-name) or in each commit ('WEBTRAK-12: what changes').");
   }
   if (!todo && !existsSync(join(root, "node_modules", "next"))) throw new Stop("The packages aren't installed here. Run: pnpm install");
   if (git(root, "status", "--porcelain").trim()) {

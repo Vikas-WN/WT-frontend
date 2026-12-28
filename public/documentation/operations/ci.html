@@ -4922,7 +4922,7 @@
 <li><strong><code>WT-frontend</code> is public.</strong> Its code, its pull requests and the review comments can be read by anyone. Make it private first: <em>Settings → General → Danger Zone → Change visibility</em>.</li>
 </ul>
 </div>
-<p><strong>1. Import the rules</strong>, in each repository: <em>Settings → Rules → Rulesets → New ruleset → Import a ruleset</em>, and choose <code>.github/rulesets/protected-branches.json</code>. Do this after the checks have run once on a pull request. They require a pull request, one approval of a code owner after the last push, and <code>All checks passed</code>, and they forbid force pushes and deleting the branches.</p>
+<p><strong>1. Import the rules</strong>, in each repository: <em>Settings → Rules → Rulesets → New ruleset → Import a ruleset</em>, and choose both files in <code>.github/rulesets/</code>. For <code>develop</code> they require a pull request, a squash merge, one approval of a code owner after the last push, <code>All checks passed</code> and <code>Jira pre-merge check</code>. The other three branches are moved only by a workflow. When to do it, and the settings for Jira: From develop to production.</p>
 <p><strong>2. Add the second code owner</strong> in <code>.github/CODEOWNERS</code>. With only <code>@likhithr-webknot</code>, nobody could approve that person's own pull requests.</p>
 <p><strong>3. Add two keys</strong>: <em>Settings → Secrets and variables → Actions</em>. Create them in OpenAI in a project of their own with a low monthly limit, because everyone who can push a branch can make a workflow use them. Never use the key of the server.</p>
 <table>

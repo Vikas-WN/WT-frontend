@@ -34,6 +34,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-28-02",
+    releasedOn: "2026-12-28",
+    title: "Emails that are easier to read",
+    highlights: [
+      {
+        area: "Emails",
+        title: "A cleaner look",
+        description:
+          "WebTrak's emails say what happened in the headline, list the facts below it and have one clear button. They fit your screen, your phone and dark mode, and end with how to reach Webknot.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-01",
     releasedOn: "2026-12-28",
     title: "A new WebTrak, built around your work",

@@ -4322,7 +4322,7 @@
 <p>Use the repo's standard promotion flow:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>develop -&gt; uat -&gt; prod
 </span></code></pre></div>
-<p>Make changes on a feature branch from <code>develop</code>, open a <a href="pull-requests.html">pull request</a> into <code>develop</code>, validate, then promote with a pull request to <code>uat</code>, then <code>prod</code>, then the default branch (<code>master</code> in the backend, <code>main</code> on the website).</p>
+<p>Make changes on a feature branch from <code>develop</code>, open a <a href="pull-requests.html">pull request</a> into <code>develop</code>, validate, then move it on to <code>uat</code>, <code>prod</code> and the default branch (<code>master</code> in the backend, <code>main</code> on the website). The branches go forward to the same commit; nothing is merged again.</p>
 <p>After a release all four branches hold the same files. Check it with <code>git diff --stat origin/develop origin/prod</code>: it prints nothing. A new pull request on GitHub starts with the default branch as its target, so choose <code>develop</code>.</p>
 <h2 id="versions">Versions<a class="headerlink" href="#versions" title="Permanent link">&para;</a></h2>
 <p>Both repositories release together and always have the same number, as in <a href="https://semver.org/">Semantic Versioning</a>. It is written in <code>pyproject.toml</code> and <code>app/version.py</code> here, in <code>package.json</code> on the website, and in both <code>CHANGELOG.md</code> files. <code>python ci/version.py</code> checks that they agree, and so does every pull request.</p>

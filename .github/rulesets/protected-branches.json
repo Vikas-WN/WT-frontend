@@ -1,15 +1,12 @@
 {
-  "name": "Protected branches",
+  "name": "develop: pull requests",
   "target": "branch",
   "enforcement": "active",
   "bypass_actors": [],
   "conditions": {
     "ref_name": {
       "include": [
-        "refs/heads/develop",
-        "refs/heads/uat",
-        "refs/heads/prod",
-        "refs/heads/main"
+        "refs/heads/develop"
       ],
       "exclude": []
     }
@@ -22,6 +19,9 @@
       "type": "non_fast_forward"
     },
     {
+      "type": "required_linear_history"
+    },
+    {
       "type": "pull_request",
       "parameters": {
         "required_approving_review_count": 1,
@@ -30,7 +30,6 @@
         "require_last_push_approval": true,
         "required_review_thread_resolution": true,
         "allowed_merge_methods": [
-          "merge",
           "squash"
         ]
       }
@@ -43,6 +42,10 @@
         "required_status_checks": [
           {
             "context": "All checks passed",
+            "integration_id": 15368
+          },
+          {
+            "context": "Jira pre-merge check",
             "integration_id": 15368
           }
         ]

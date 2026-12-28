@@ -6,6 +6,10 @@ How a change gets into WebTrak's website. The rules for the code itself are in [
 
 The long version is in the developer documentation, after you sign in to WebTrak: **Help & guide → Documentation → Contributing**. It shows each step, a good pull request and what to do when a check is red.
 
+## Who can work here
+
+Members of the organization [gowebknot](https://github.com/gowebknot). No access yet? Ask your manager who gives it, and write to that person with your name, your GitHub name, the repository and the reason. Then sign in once with [GitHub's tool](https://cli.github.com): `gh auth login`. The check before a push uses it to see who you are.
+
 ## Set up once
 
 ```bash
@@ -22,7 +26,7 @@ Ask a teammate for the values in the settings file. Never commit it. The backend
 
 ## Make a change
 
-1. Branch from `develop`: `feat/…` for something new, `fix/…` for a repair, `docs/…` or `ci/…`.
+1. Take a Jira card and move it to **In Progress**. Branch from `develop` with its number: `feat/WEBTRAK-12-…` for something new, `fix/…` for a repair, `docs/…` or `ci/…`.
 2. Keep it small. One topic for each pull request is easier to review and to undo.
 3. Write a test that fails without your change.
 4. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) if people or developers notice it. If employees see it, also add an entry at the top of `src/constants/releaseNotes.ts`.
@@ -37,8 +41,8 @@ pnpm build
 ```
 
 6. Push. The last line says **Push accepted** with the link to open a pull request.
-7. Open the pull request **into `develop`**. GitHub suggests `main`: change that.
-8. Merge when **All checks passed** is green and a code owner has approved.
+7. Open the pull request **into `develop`**. GitHub suggests `main`: change that. The title starts with the card: `WEBTRAK-12: what changes`.
+8. Merge with **Squash and merge** when **All checks passed** and **Jira pre-merge check** are green and a code owner has approved.
 
 Does the change touch what the API sends or takes? Then the backend (`webtrak1.0`) needs a change too. Name both pull requests in each other.
 
@@ -62,7 +66,7 @@ Both repositories always get the same number, as in [Semantic Versioning](https:
 
 1. In a pull request into `develop`: raise the number in `package.json`, and in `CHANGELOG.md` turn **Unreleased** into `## [2.1.0] - 2027-01-31` with a new, empty **Unreleased** above it.
 2. Check it: `python3 ci/version.py`. The pull request checks do the same.
-3. Promote `develop` → `uat`, try it there, then → `prod` → `main`.
+3. *Actions → CDD → Run workflow*: `uat`, try it there, then `prod`, then `main`. A scorecard decides whether it may go on.
 4. Tag the commit in `prod`:
 
 ```bash

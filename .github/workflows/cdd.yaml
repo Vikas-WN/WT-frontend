@@ -1,0 +1,134 @@
+# Continuous delivery: develop -> uat -> prod -> main, always the same commit, never a new one.
+# Actions -> CDD -> Run workflow: choose where to, and name the release's Jira card. The guide:
+# docs/operations/delivery.md in the backend. In both repositories; only the name of the last branch differs.
+name: CDD
+
+on:
+  push:
+    branches: [develop] # a merge: its cards go to Done
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Move the tested commit on to
+        type: choice
+        options: [uat, prod, main]
+        required: true
+      card:
+        description: The Jira card of this release, on "In Progress" (WEBTRAK-...)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: cdd-${{ inputs.to || 'develop' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TO: ${{ inputs.to || 'develop' }}
+  CARD: ${{ inputs.card }}
+
+jobs:
+  scorecard:
+    name: Scorecard
+    # Only this file from the default branch may promote, not a changed copy on somebody's branch.
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read # to see that every check passed
+    outputs:
+      commit: ${{ steps.score.outputs.commit }}
+      old: ${{ steps.score.outputs.old }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Is it ready?
+        id: score
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+        run: python3 ci/delivery.py scorecard --to "$TO" --card "$CARD"
+
+  promote:
+    name: Move the branch
+    needs: scorecard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write # to move the branch forward
+    steps:
+      - name: Forward only, to the commit that was checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.scorecard.outputs.commit }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$TO" -f sha="$COMMIT" -F force=false --jq '"Now at " + .object.sha' || {
+            echo "::error::GitHub refused to move $TO. A code owner can do the same step: git push origin $COMMIT:refs/heads/$TO"
+            exit 1
+          }
+
+  deploy:
+    name: Deploy
+    needs: [scorecard, promote]
+    if: inputs.to == 'uat' || inputs.to == 'prod'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {}
+    outputs:
+      how: ${{ steps.deploy.outputs.how }}
+    steps:
+      # The server's key accepts one command, with the repository and the commit. The server builds, starts, looks
+      # whether it is healthy and goes back by itself if not. Until it is set up, a person deploys as before.
+      - name: Ask the server to run this commit
+        id: deploy
+        env:
+          COMMIT: ${{ needs.scorecard.outputs.commit }}
+          KEY: ${{ inputs.to == 'prod' && secrets.DEPLOY_PROD_SSH_KEY || secrets.DEPLOY_UAT_SSH_KEY }}
+          SERVER: ${{ inputs.to == 'prod' && secrets.DEPLOY_PROD_SERVER || secrets.DEPLOY_UAT_SERVER }}
+          KNOWN_HOSTS: ${{ inputs.to == 'prod' && secrets.DEPLOY_PROD_KNOWN_HOSTS || secrets.DEPLOY_UAT_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$KEY$SERVER$KNOWN_HOSTS" ]; then
+            echo "how=Not deployed yet: a person has to do it." >> "$GITHUB_OUTPUT"
+            echo "::warning::Deploying to $TO by itself isn't set up. Deploy commit $COMMIT by hand."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$RUNNER_TEMP/key"' EXIT
+          ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" "$SERVER" "deploy ${GITHUB_REPOSITORY#*/} $COMMIT"
+          echo "how=Deployed." >> "$GITHUB_OUTPUT"
+
+  cards:
+    name: Move the Jira cards
+    needs: [scorecard, promote, deploy]
+    if: >-
+      !cancelled() && (github.event_name == 'push'
+      || (needs.promote.result == 'success' && needs.deploy.result != 'failure'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - name: One step on
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          OLD: ${{ needs.scorecard.outputs.old || github.event.before }}
+          COMMIT: ${{ needs.scorecard.outputs.commit || github.sha }}
+          NOTE: ${{ needs.deploy.outputs.how }}
+        run: python3 ci/delivery.py cards --to "$TO" --from "$OLD" --commit "$COMMIT" --card "$CARD" --note "$NOTE"
