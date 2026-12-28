@@ -3791,6 +3791,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#policy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5236,6 +5247,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#policy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5474,7 +5496,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>486 operations</strong> in <strong>57 areas</strong>.</p>
+<p><strong>487 operations</strong> in <strong>58 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5634,6 +5656,10 @@
 <tr>
 <td><a href="#overwork">overwork</a></td>
 <td>2</td>
+</tr>
+<tr>
+<td><a href="#people">people</a></td>
+<td>1</td>
 </tr>
 <tr>
 <td><a href="#policy">policy</a></td>
@@ -8255,6 +8281,25 @@
 <td><code>POST</code></td>
 <td><code>/api/v1/overwork-alerts/{alert_id}/acknowledge</code></td>
 <td>Say what was done about an alert</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="people">people<a class="headerlink" href="#people" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/people/lookup</code></td>
+<td>Who these people are</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>

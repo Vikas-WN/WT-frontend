@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,8 +54,8 @@ export function OffboardedRow({ row, reminders, disabled, onEditLastDay }: { row
         {canResend ? <TableCheckbox checked={isSelected} disabled={disabled || busy} aria-label={`Select ${name}`} onCheckedChange={(checked) => setSelected((prev) => (checked ? mergeEmpIdSelection(prev, [empId]) : prev.filter((id) => id !== empId)))} /> : null}
       </TableCell>
       <TableCell>
-        {answersHref ? <Link href={answersHref} className="font-medium text-wt-text hover:text-wt-brand hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
-        <span className="block text-xs text-wt-text-muted">{[row.designation, row.department].filter(Boolean).join(" · ") || "—"}</span>
+        <WithFace name={name} who={personKey({ email: row.email, empId })}>{answersHref ? <Link href={answersHref} className="font-medium text-wt-text hover:text-wt-brand hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
+        <span className="block text-xs text-wt-text-muted">{[row.designation, row.department].filter(Boolean).join(" · ") || "—"}</span></WithFace>
         {/* On a phone the date column is off to the side, so the date is repeated here. */}
         <span className="block text-xs tabular-nums text-wt-text-muted sm:hidden">{COPY.lastDay} {formatApiDateDisplay(row.last_working_day) || "—"}</span>
       </TableCell>

@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 
@@ -75,6 +77,7 @@ export function SubmissionDetail({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <PersonFace name={submission.employee.name} who={personKey({ email: submission.employee.email })} />
               <h2 className="text-lg font-semibold text-wt-text">{submission.employee.name}</h2>
               <StatusPill status={submission.review_status} />
             </div>

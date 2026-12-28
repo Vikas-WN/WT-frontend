@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { AssetRowActions } from "@/components/dashboard/assets/AssetRowActions";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
@@ -59,7 +61,7 @@ export function AssetTable({ assets, onTask }: AssetTableProps) {
               <TableCell className="max-w-[18rem] truncate" title={assetModel(asset)}>{assetModel(asset) || "—"}</TableCell>
               <TableCell className="text-wt-text-muted">{asset.category}</TableCell>
               <TableCell><WtStatusBadge tone={statusTone(asset.status)}>{statusLabel(asset.status)}</WtStatusBadge></TableCell>
-              <TableCell className={asset.holder ? undefined : "text-wt-text-muted"}>{asset.holder?.name ?? COPY.nobody}</TableCell>
+              <TableCell className={asset.holder ? undefined : "text-wt-text-muted"}>{asset.holder ? <WithFace name={asset.holder.name} who={personKey({ email: asset.holder.email })} size="xs"><span className="block truncate">{asset.holder.name}</span></WithFace> : COPY.nobody}</TableCell>
               <TableCell className="py-1"><AssetRowActions asset={asset} onTask={onTask} /></TableCell>
             </TableRow>
           ))}

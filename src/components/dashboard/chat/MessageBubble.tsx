@@ -1,9 +1,10 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import { ChatAvatar } from "@/components/dashboard/chat/ChatAvatar";
 import { ChatMarkdown } from "@/components/dashboard/chat/ChatMarkdown";
 import { MessageActions } from "@/components/dashboard/chat/MessageActions";
 import { MessageAttachment } from "@/components/dashboard/chat/MessageAttachment";
@@ -71,7 +72,7 @@ export function MessageBubble({ message, startsGroup, onEdit, onDelete, onReport
   return (
     <div className={cn("group relative flex gap-3 px-4 py-0.5 hover:bg-wt-surface-2 max-md:pr-12 pointer-coarse:pr-12", startsGroup && "mt-2.5")}>
       <div className="w-8 shrink-0">
-        {startsGroup ? <ChatAvatar size="sm" name={message.sender_name} userId={message.sender_id || null} hasPhoto={message.sender_has_photo} /> : <span title={clockTime(message.created_at)} className="block whitespace-nowrap text-center text-2xs leading-5 tabular-nums text-wt-text-muted opacity-0 group-hover:opacity-100">{shortTime(message.created_at)}</span>}
+        {startsGroup ? <PersonFace name={message.sender_name} who={personKey({ userId: message.sender_id })} /> : <span title={clockTime(message.created_at)} className="block whitespace-nowrap text-center text-2xs leading-5 tabular-nums text-wt-text-muted opacity-0 group-hover:opacity-100">{shortTime(message.created_at)}</span>}
       </div>
       <div className="min-w-0 flex-1">
         {startsGroup ? (

@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { AllocationTimeline } from "@/components/dashboard/allocation/AllocationTimeline";
 import { ProjectPeople } from "@/components/dashboard/allocation/ProjectPeople";
 import { OpportunitiesSection } from "@/components/dashboard/clients/OpportunitiesSection";
@@ -25,8 +27,8 @@ function ProjectRecord({ row, typeLabels }: { row: AllocationRecord; typeLabels:
           { label: COPY.status, value: <WtStatusBadge tone={PROJECT_STATE_TONE[card.state]}>{PROJECT_STATE_LABEL[card.state]}</WtStatusBadge> },
           { label: COPY.client, value: card.client },
           { label: COPY.type, value: card.type },
-          { label: COPY.accountManager, value: card.accountManager },
-          { label: COPY.deliveryManager, value: card.deliveryManager },
+          { label: COPY.accountManager, value: card.accountManager ? <WithFace name={card.accountManager} who={personKey({ email: card.accountManagerEmail })} size="xs">{card.accountManager}</WithFace> : null },
+          { label: COPY.deliveryManager, value: card.deliveryManager ? <WithFace name={card.deliveryManager} size="xs">{card.deliveryManager}</WithFace> : null },
           { label: COPY.clientId, value: clientExternalId },
           { label: COPY.timeLeft, wide: true, value: <AllocationTimeline start={card.start} end={card.end} timeline={card.timeline} className="max-w-md" /> },
         ]}

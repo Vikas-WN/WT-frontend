@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 import { EditLeaveBalanceDialog } from "@/components/dashboard/leave/EditLeaveBalanceDialog";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -46,7 +48,7 @@ function BalanceTable({ rows, onEdit }: { rows: LeaveBalancesListItem[]; onEdit?
             const name = row.employee_name || row.emp_id;
             return (
               <TableRow key={`${row.emp_id}-${index}`}>
-                <TableCell className="max-w-64 truncate font-medium text-wt-text" title={name}>{name}</TableCell>
+                <TableCell className="max-w-64 truncate font-medium text-wt-text" title={name}><WithFace name={name} who={personKey({ empId: row.emp_id })}><span className="block truncate">{name}</span></WithFace></TableCell>
                 <TableCell className="text-right tabular-nums">{row.leave?.primary ?? "—"}</TableCell>
                 <TableCell className="text-right tabular-nums">{row.leave?.secondary ?? "—"}</TableCell>
                 <TableCell className="text-right font-medium text-wt-text tabular-nums">{row.leave?.total ?? "—"}</TableCell>

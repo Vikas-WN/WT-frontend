@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 
 import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
@@ -45,7 +47,7 @@ export function AssetHistory({ assetId }: { assetId: number }) {
           label={COPY.history}
           entries={items.map((item) => ({
             id: String(item.id),
-            title: <span className="inline-flex items-center gap-2">{item.name}{item.returned_at ? null : <WtStatusBadge tone="info">{COPY.hasIt}</WtStatusBadge>}</span>,
+            title: <span className="inline-flex items-center gap-2"><PersonFace name={item.name} who={personKey({ email: item.email })} size="xs" />{item.name}{item.returned_at ? null : <WtStatusBadge tone="info">{COPY.hasIt}</WtStatusBadge>}</span>,
             detail: <HistoryDetail item={item} />,
             tone: item.returned_at ? "default" : "info",
           }))}

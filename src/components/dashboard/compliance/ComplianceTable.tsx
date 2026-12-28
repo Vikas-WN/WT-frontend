@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import Link from "next/link";
 
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
@@ -23,8 +25,8 @@ export function ComplianceTable({ items, showLastDay }: { items: ComplianceFlagI
           {items.map(({ emp_id: empId, name, email, flags, last_working_day: lastDay, status }) => (
             <TableRow key={`${empId ?? email}-${flags.join(",")}`}>
               <TableCell>
-                {empId ? <Link href={`/dashboard/employee-directory/${encodeURIComponent(empId)}`} className="font-medium text-wt-text hover:text-wt-brand hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
-                <span className="block text-xs text-wt-text-muted">{email}</span>
+                <WithFace name={name} who={personKey({ email, empId })}>{empId ? <Link href={`/dashboard/employee-directory/${encodeURIComponent(empId)}`} className="font-medium text-wt-text hover:text-wt-brand hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
+                <span className="block text-xs text-wt-text-muted">{email}</span></WithFace>
               </TableCell>
               <TableCell className="max-w-md whitespace-normal">{flags.join(", ")}</TableCell>
               {showLastDay ? <TableCell className="tabular-nums">{lastDay ? formatApiDateDisplay(lastDay) : "—"}</TableCell> : null}

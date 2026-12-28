@@ -243,6 +243,10 @@ export const endpoints = {
     options: `${api}/audience/options`,
   },
 
+  people: {
+    lookup: `${api}/people/lookup`,
+  },
+
   push: {
     config: `${api}/push/config`,
     subscriptions: `${api}/push/subscriptions`,

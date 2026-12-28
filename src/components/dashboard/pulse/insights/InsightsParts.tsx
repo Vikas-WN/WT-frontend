@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
@@ -164,7 +166,8 @@ export function Calibration({ report }: { report: InsightsCycleReport }) {
           return (
             <li key={`${c.manager_id}-${c.name}`}>
               <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0">
+                <PersonFace name={c.name} who={personKey({ userId: c.manager_id })} />
+                <span className="min-w-0 flex-1">
                   <span className="block truncate text-wt-text">{c.name.split("|")[0].trim()}</span>
                   <span className="block text-xs text-wt-text-muted">{plural(c.reviews, "review")}</span>
                 </span>
@@ -301,6 +304,7 @@ const SHOW = 8;
 function PersonRow({ person, detail }: { person: PersonResult; detail?: ReactNode }) {
   return (
     <li className="flex items-center gap-3 py-2">
+      <PersonFace name={person.name} who={personKey({ userId: person.user_id })} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-wt-text">{person.name.split("|")[0].trim()}</span>
         <span className="block truncate text-xs text-wt-text-muted">{detail ?? person.department ?? "—"}</span>

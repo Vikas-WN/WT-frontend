@@ -1,10 +1,11 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PersonInitials } from "@/components/dashboard/home/PersonInitials";
 import { Button } from "@/components/ui/button";
 import { HOME_APPROVALS_COPY as COPY } from "@/constants/homeCards";
 import { HALF_DAY_SUFFIX } from "@/constants/leaveRequest";
@@ -43,7 +44,7 @@ export function ApprovalRow({ item, canDecideException, onApproved }: { item: Pe
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
-      <PersonInitials name={item.requester} />
+      <PersonFace name={item.requester} who={personKey({ email: item.requesterEmail })} />
       <div className="min-w-[9rem] flex-1">
         <p className="truncate text-sm font-medium text-wt-text">{item.requester}</p>
         <p className="text-xs text-wt-text-muted">

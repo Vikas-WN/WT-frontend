@@ -1,11 +1,12 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useState, type KeyboardEvent } from "react";
 import { Lock, Send } from "lucide-react";
 
 import { ANSWER_FIELD_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
 import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
-import { UserAvatar } from "@/components/dashboard/ui/profile";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { Button } from "@/components/ui/button";
 import { PULSE_DISCUSSION_MESSAGE_MAX } from "@/constants/pulse";
@@ -18,7 +19,7 @@ function Message({ message, mine }: { message: ReviewDiscussionMessage; mine: bo
   const { author } = message;
   return (
     <li className="flex items-start gap-3">
-      <UserAvatar profile={{ name: author.name, emp_id: author.emp_id, email: author.email }} fallbackName={author.name} size="sm" />
+      <PersonFace name={author.name} who={personKey({ email: author.email })} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
           <span className="font-semibold text-wt-text">{mine ? PULSE_COPY.discussionYou : author.name}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { personColor, personInitials } from "@/utils/person";
 import { Button } from "@/components/ui/button";
 import { normalizeApiBaseUrl } from "@/api/httpClient";
 import { useState } from "react";
@@ -52,33 +53,6 @@ export function resolveProfilePhotoSrc(profile: Record<string, unknown> | null |
     return `${base}/api/v1/profile/photo/${encodeURIComponent(filename)}`;
   }
   return raw.startsWith("/") ? `${base}${raw}` : `${base}/${raw}`;
-}
-
-/** Flat, muted avatar fills: enough to tell people apart, quiet in a long table. White initials clear 4.5:1 on each. */
-const AVATAR_COLORS = ["#41608f", "#23716b", "#4a7050", "#85601f", "#96513f", "#87486a", "#635698", "#51677c"] as const;
-
-/** First letter of first name + first letter of last name (e.g. "Sanketh" → "S"). */
-export function avatarInitials(displayName: string): string {
-  const parts = String(displayName ?? "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  const first = (parts[0].charAt(0) || "").toUpperCase();
-  const last = parts.length > 1 ? (parts[parts.length - 1].charAt(0) || "").toUpperCase() : "";
-  return first + last || "?";
-}
-
-function hashAvatarSeed(seed: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-/** The same person always gets the same colour. Pass empId/email as `seedExtra` so similarly named people still differ. */
-export function avatarColorStyle(displayName: string, seedExtra = ""): { backgroundColor: string } {
-  const seed = `${String(displayName ?? "").trim().toLowerCase()}|${String(seedExtra ?? "").trim().toLowerCase()}`;
-  return { backgroundColor: AVATAR_COLORS[hashAvatarSeed(seed || "employee") % AVATAR_COLORS.length] };
 }
 
 export function readProfileField(
@@ -168,7 +142,7 @@ export function UserAvatar({
   return (
     <div
       className={`${sizeClass} flex shrink-0 items-center justify-center overflow-hidden rounded-full ${showFallback ? "" : "bg-wt-surface-2"} ${className}`.trim()}
-      style={showFallback ? avatarColorStyle(displayName, gradientSeed) : undefined}
+      style={showFallback ? { backgroundColor: personColor(displayName) } : undefined}
       aria-hidden
     >
       {src && !imageFailed ? (
@@ -180,7 +154,7 @@ export function UserAvatar({
         />
       ) : (
         <span className={`${textClass} font-semibold text-white`}>
-          {avatarInitials(displayName)}
+          {personInitials(displayName)}
         </span>
       )}
     </div>
@@ -211,7 +185,7 @@ export function ProfilePhotoAvatar({
     <div className="flex flex-col items-center gap-2">
       <div
         className={`h-20 w-20 shrink-0 overflow-hidden rounded-full ${showFallback ? "" : "bg-wt-surface-2"} flex items-center justify-center`}
-        style={showFallback ? avatarColorStyle(displayName, gradientSeed) : undefined}
+        style={showFallback ? { backgroundColor: personColor(displayName) } : undefined}
         aria-hidden={!src || imageFailed}
       >
         {src && !imageFailed ? (
@@ -222,7 +196,7 @@ export function ProfilePhotoAvatar({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <span className="text-2xl font-semibold text-white">{avatarInitials(displayName)}</span>
+          <span className="text-2xl font-semibold text-white">{personInitials(displayName)}</span>
         )}
       </div>
 

@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import type { ExpenseListProps } from "@/components/dashboard/expenses/ExpenseTable";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { EXPENSE_COPY as COPY, EXPENSE_STATUS, expenseNextStep } from "@/constants/expenses";
@@ -16,7 +18,7 @@ export function ExpenseRows({ claims, scope, onOpen }: ExpenseListProps) {
               <span className="shrink-0 font-medium tabular-nums text-wt-text">{formatRupees(claim.total)}</span>
             </span>
             <span className="mt-1 flex items-center justify-between gap-3 text-xs text-wt-text-muted">
-              <span className="min-w-0 truncate">{scope === "mine" ? expenseNextStep(claim) : claim.claimant_name}</span>
+              {scope === "mine" ? <span className="min-w-0 truncate">{expenseNextStep(claim)}</span> : <WithFace name={claim.claimant_name} who={personKey({ empId: claim.claimant_emp_id })} size="xs" card={false}><span className="block truncate">{claim.claimant_name}</span></WithFace>}
               <WtStatusBadge tone={EXPENSE_STATUS[claim.status].tone}>{EXPENSE_STATUS[claim.status].label}</WtStatusBadge>
             </span>
             <span className="mt-1 block text-xs text-wt-text-muted">{COPY.sentOn(formatApiDateDisplay(claim.submitted_at))} · {COPY.itemCount(claim.item_count)}</span>

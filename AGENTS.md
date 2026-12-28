@@ -71,6 +71,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Screens people like to use
 - Loading, empty and error states, each with a next step. Never a raw error.
 - Light and dark, phone and desktop, keyboard and screen reader. Respect `prefers-reduced-motion`.
+- A person's name always has a face on its left: `PersonFace` or `WithFace` from `src/components/dashboard/ui/person`.
 - Use the parts in `src/components/dashboard/ui` and `src/components/ui` before you write a new one.
 - Plain, short words. A button says what it does.
 

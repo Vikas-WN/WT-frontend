@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus, Undo2 } from "lucide-react";
@@ -97,7 +99,7 @@ export function PersonSet({ userId }: { userId: number }) {
   return (
     <div className="space-y-4">
       <SectionHeading
-        title={<span className="inline-flex flex-wrap items-center gap-2">{name}<WtStatusBadge tone={own ? "info" : "neutral"}>{own ? "Own KPI set" : "Standard set"}</WtStatusBadge></span>}
+        title={<span className="inline-flex flex-wrap items-center gap-2"><PersonFace name={name} who={personKey({ email: person.email })} />{name}<WtStatusBadge tone={own ? "info" : "neutral"}>{own ? "Own KPI set" : "Standard set"}</WtStatusBadge></span>}
         description={
           <>
             <span className="block">{[person.emp_id, person.department, person.designation].filter(Boolean).join(" · ") || person.email}</span>

@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { RecordTable } from "@/components/dashboard/allocation/RecordTable";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { CLIENTS_COPY as COPY } from "@/constants/clients";
@@ -8,7 +10,7 @@ const SHOWN_PROJECTS = 2;
 
 function Owner({ name, email }: { name: string | null; email: string | null }) {
   if (!name && !email) return <span className="text-wt-text-muted">—</span>;
-  return <span title={email ?? undefined}>{name || email}</span>;
+  return <WithFace name={name || email || ""} who={personKey({ email })} size="xs"><span className="block truncate" title={email ?? undefined}>{name || email}</span></WithFace>;
 }
 
 function Projects({ client }: { client: ClientRecord }) {

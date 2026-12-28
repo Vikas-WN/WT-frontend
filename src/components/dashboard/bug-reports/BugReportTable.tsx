@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { BugSeverityBadge, BugStatusBadge } from "@/components/dashboard/bug-reports/BugBadges";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
 import { BUG_REPORT_COPY as COPY } from "@/constants/bugReports";
@@ -50,7 +52,7 @@ export function BugReportTable({ items, showReporter, onOpen }: BugReportTablePr
               <TableCell className="w-1/2 max-w-0"><Title bug={bug} /><span className="block truncate text-xs text-wt-text-muted">{bug.description}</span></TableCell>
               <TableCell><BugSeverityBadge severity={bug.severity} /></TableCell>
               <TableCell><BugStatusBadge status={bug.status} /></TableCell>
-              {showReporter ? <TableCell className="whitespace-nowrap">{bug.reporter.name}</TableCell> : null}
+              {showReporter ? <TableCell className="whitespace-nowrap"><WithFace name={bug.reporter.name} who={personKey({ email: bug.reporter.email })} size="xs">{bug.reporter.name}</WithFace></TableCell> : null}
               <TableCell className="whitespace-nowrap tabular-nums text-wt-text-muted">{formatApiDateDisplay(bug.created_at)}</TableCell>
             </TableRow>
           ))}

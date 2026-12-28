@@ -1,6 +1,7 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { AllocationRowActions } from "@/components/dashboard/allocation/AllocationRowActions";
 import { AllocationTimeline } from "@/components/dashboard/allocation/AllocationTimeline";
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
 import { ALLOCATION_COPY as COPY } from "@/constants/allocationView";
 import { cn } from "@/lib/utils";
 import type { AllocationItem, AllocationRowHandlers } from "@/types/allocationView";
@@ -16,7 +17,7 @@ const GRID: Record<Lead, string> = {
 function Person({ item, onOpen }: { item: AllocationItem; onOpen?: AllocationRowHandlers["onOpen"] }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <PersonAvatar name={item.name} email={item.email} />
+      <PersonFace name={item.name} who={personKey({ email: item.email })} />
       <div className="min-w-0">
         {onOpen ? (
           <button type="button" aria-label={COPY.open(item.name)} onClick={() => onOpen(item.raw)} className="block max-w-full truncate rounded-sm text-left text-sm font-medium text-wt-text hover:text-wt-brand hover:underline">{item.name}</button>

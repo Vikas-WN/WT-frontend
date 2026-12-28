@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { Button } from "@/components/ui/button";
 import { CELEBRATION_COPY, CELEBRATION_DIALOG_COPY as COPY } from "@/constants/celebrationPosts";
 import type { CelebrationMessage } from "@/types/celebrationPosts";
@@ -20,6 +22,7 @@ export function CelebrationMessages({ messages, waitingFor, editing, onEdit }: C
         const open = editing?.author_id === one.author_id;
         return (
           <div key={one.author_id} className="flex items-start gap-3 py-2 text-sm">
+            <PersonFace name={one.name} who={personKey({ userId: one.author_id })} />
             <div className="min-w-0 flex-1">
               <p className="font-medium text-wt-text">{one.name}</p>
               <p className="mt-0.5 whitespace-pre-line text-wt-text-muted">{one.words}</p>

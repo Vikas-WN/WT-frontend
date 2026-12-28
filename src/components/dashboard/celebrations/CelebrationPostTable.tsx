@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { Button } from "@/components/ui/button";
@@ -45,7 +47,7 @@ export function CelebrationPostTable({ posts, onOpen }: { posts: CelebrationPost
       <ul className="wt-flush divide-y divide-wt-border">
         {posts.map((post) => (
           <li key={keyOf(post)} className="px-4 py-3 text-sm">
-            <div className="flex items-start justify-between gap-3"><span className="min-w-0 font-medium text-wt-text">{post.name}</span><Status post={post} /></div>
+            <div className="flex items-start justify-between gap-3"><WithFace name={post.name} who={personKey({ userId: post.user_id })} className="font-medium text-wt-text">{post.name}</WithFace><Status post={post} /></div>
             <p className="text-xs text-wt-text-muted">{formatApiDateDisplay(post.on_date)} · {whatOf(post)}</p>
             <div className="mt-1 text-xs"><PostMessage post={post} /></div>
             <div className="mt-2 empty:hidden"><PostAction post={post} onOpen={onOpen} /></div>
@@ -71,7 +73,7 @@ export function CelebrationPostTable({ posts, onOpen }: { posts: CelebrationPost
           {posts.map((post) => (
             <TableRow key={keyOf(post)}>
               <TableCell className="whitespace-nowrap tabular-nums">{formatApiDateDisplay(post.on_date)}</TableCell>
-              <TableCell className="whitespace-nowrap"><span className="block font-medium text-wt-text">{post.name}</span><span className="block text-xs text-wt-text-muted">{post.department}</span><span className="block text-xs text-wt-text-muted lg:hidden">{whatOf(post)}</span></TableCell>
+              <TableCell className="whitespace-nowrap"><WithFace name={post.name} who={personKey({ userId: post.user_id })}><span className="block font-medium text-wt-text">{post.name}</span><span className="block text-xs text-wt-text-muted">{post.department}</span><span className="block text-xs text-wt-text-muted lg:hidden">{whatOf(post)}</span></WithFace></TableCell>
               <TableCell className="hidden whitespace-nowrap lg:table-cell">{whatOf(post)}</TableCell>
               <TableCell className="min-w-32 max-w-md whitespace-normal"><PostMessage post={post} /></TableCell>
               <TableCell><Status post={post} /></TableCell>

@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { Paperclip } from "lucide-react";
 import { LeaveRequestStatusBadge } from "@/components/dashboard/leave/LeaveRequestStatusBadge";
 import { DetailList, type DetailItem } from "@/components/dashboard/ui/DetailList";
@@ -46,7 +48,7 @@ export function LeaveRequestDetailPanel({ view, busy, onClose, onApprove, onReje
     <SidePanel
       open
       onClose={onClose}
-      title={view.employee}
+      title={<WithFace name={view.employee} who={personKey({ email: view.email })}>{view.employee}</WithFace>}
       description={view.email ?? undefined}
       footer={
         view.canApprove || view.canReject ? (

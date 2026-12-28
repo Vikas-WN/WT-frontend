@@ -1,3 +1,5 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { Button } from "@/components/ui/button";
 import { OFFBOARDING_COPY as COPY } from "@/constants/offboarding";
@@ -18,6 +20,7 @@ export function ReminderResults({ results, onDismiss }: { results: ExitSurveyBul
         {results.map(({ emp_id: empId, employee_name: name, email, status, message }) => (
           <li key={`${empId}-${status}`} className="flex items-start gap-3 py-2">
             <WtStatusBadge tone={TONE[status as keyof typeof TONE] ?? "warning"}>{LABEL[status as keyof typeof LABEL] ?? status}</WtStatusBadge>
+            <PersonFace name={name || empId} who={personKey({ email, empId })} />
             <div className="min-w-0">
               <p className="font-medium text-wt-text">{[name || empId, email].filter(Boolean).join(" · ")}</p>
               <p className="text-xs text-wt-text-muted">{message}</p>

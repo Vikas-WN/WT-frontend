@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -37,13 +39,13 @@ function Column({ title, description, empty, children }: { title: string; descri
   );
 }
 
-function Row({ name, note, children }: { name: string; note?: ReactNode; children: ReactNode }) {
+function Row({ name, userId, note, children }: { name: string; userId: number | null; note?: ReactNode; children: ReactNode }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2">
-      <span className="min-w-0">
+      <WithFace name={name} who={personKey({ userId })}>
         <span className="block truncate text-sm font-medium text-wt-text">{short(name)}</span>
         {note ? <span className="block text-xs text-wt-text-muted">{note}</span> : null}
-      </span>
+      </WithFace>
       {children}
     </li>
   );
@@ -67,13 +69,13 @@ export function CycleHighlights({ report, month, onOpenInsights }: { report: Ins
       />
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2 2xl:grid-cols-3">
         <Column title="Top performers" description={`${formatMonthLabel(month)} final score, ranked by cycle average.`} empty="No results yet. They appear as this cycle's reviews are approved.">
-          {top.map((e) => <Row key={e.user_id} name={e.name} note={e.promotion_eligible ? <span className="text-wt-success">Promotion eligible</span> : null}><MonthAndCycle person={e} month={month} /></Row>)}
+          {top.map((e) => <Row key={e.user_id} userId={e.user_id} name={e.name} note={e.promotion_eligible ? <span className="text-wt-success">Promotion eligible</span> : null}><MonthAndCycle person={e} month={month} /></Row>)}
         </Column>
         <Column title="Needs attention" description="Cycle average below Meets Expectations." empty="Nobody is below Meets Expectations.">
-          {attention.map((e) => <Row key={e.user_id} name={e.name} note={e.department}><MonthAndCycle person={e} month={month} /></Row>)}
+          {attention.map((e) => <Row key={e.user_id} userId={e.user_id} name={e.name} note={e.department}><MonthAndCycle person={e} month={month} /></Row>)}
         </Column>
         <Column title="Manager calibration" description="How managers rate against their people's own ratings." empty="Nothing to compare yet. This fills in once managers have reviewed this cycle.">
-          {calibration.map((c) => <Row key={`${c.manager_id}-${c.name}`} name={c.name} note={plural(c.reviews, "review")}><GapVerdict gap={c.gap} /></Row>)}
+          {calibration.map((c) => <Row key={`${c.manager_id}-${c.name}`} userId={c.manager_id} name={c.name} note={plural(c.reviews, "review")}><GapVerdict gap={c.gap} /></Row>)}
         </Column>
       </div>
     </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { AssetHistory } from "@/components/dashboard/assets/AssetHistory";
 import { DetailList } from "@/components/dashboard/ui/DetailList";
 import { SidePanel } from "@/components/dashboard/ui/SidePanel";
@@ -13,10 +15,10 @@ import { assetModel, isAssetStatus, statusLabel, statusTone } from "@/utils/asse
 function Holder({ asset }: { asset: AssetItem }) {
   if (!asset.holder) return asset.status === "ASSIGNED" ? COPY.holderUnknown : ASSET_COPY.nobody;
   return (
-    <>
+    <WithFace name={asset.holder.name} who={personKey({ email: asset.holder.email })}>
       {asset.holder.name}
       <span className="block font-normal text-wt-text-muted">{[asset.holder.email, asset.holder.emp_id].filter(Boolean).join(" · ")}</span>
-    </>
+    </WithFace>
   );
 }
 

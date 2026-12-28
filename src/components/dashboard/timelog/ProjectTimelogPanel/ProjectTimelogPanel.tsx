@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -69,6 +71,7 @@ export function ProjectTimelogPanel({ enabled }: ProjectTimelogPanelProps) {
           <div className="wt-list-heading">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Button variant="ghost" size="sm" type="button" onClick={back}><ArrowLeft className="size-4" aria-hidden />{COPY.back}</Button>
+              <PersonFace name={personName} who={personKey({ email: selectedEmployee })} />
               <h2 className="min-w-0 truncate text-base font-semibold text-wt-text">{personName}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">{week}<RefreshIconButton onClick={team.reload} loading={team.employeeWeekLoading} /></div>

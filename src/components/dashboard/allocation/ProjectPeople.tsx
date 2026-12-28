@@ -1,8 +1,9 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { AllocationRowsSkeleton } from "@/components/dashboard/allocation/AllocationRowsSkeleton";
 import { AllocationTimeline } from "@/components/dashboard/allocation/AllocationTimeline";
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
@@ -20,7 +21,7 @@ function PersonLine({ person, busy, onDeallocate }: { person: AllocationProjectE
   return (
     <li className="grid items-center gap-x-6 gap-y-2 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_3rem_minmax(0,1.2fr)_auto]">
       <div className="flex min-w-0 items-center gap-2.5">
-        <PersonAvatar name={person.employeeName} email={person.employeeEmail} />
+        <PersonFace name={person.employeeName} who={personKey({ email: person.employeeEmail })} />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-wt-text">{person.employeeName}</p>
           <p className="truncate text-xs text-wt-text-muted" title={person.employeeEmail}>{person.role || person.employeeEmail}</p>

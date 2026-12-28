@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useMemo, useState } from "react";
 
 import { ExportButtons } from "@/components/dashboard/pulse/admin/ExportButtons";
@@ -61,8 +63,8 @@ export function ResultsTable({ report }: { report: InsightsCycleReport }) {
                   <tr key={e.user_id} className="transition-colors hover:bg-wt-surface-2">
                     <td data-label="Rank" className="px-4 py-2 tabular-nums text-wt-text-muted">{e.six_month_result == null ? "—" : report.employees.indexOf(e) + 1}</td>
                     <td data-wide className="px-4 py-2">
-                      <p className="font-medium text-wt-text">{e.name}</p>
-                      <p className="text-xs text-wt-text-muted">{[e.emp_id, e.band, e.department].filter(Boolean).join(" · ")}</p>
+                      <WithFace name={e.name} who={personKey({ userId: e.user_id })}><span className="block font-medium text-wt-text">{e.name}</span>
+                      <span className="block text-xs text-wt-text-muted">{[e.emp_id, e.band, e.department].filter(Boolean).join(" · ")}</span></WithFace>
                     </td>
                     <td data-label="Months" className="px-4 py-2 tabular-nums text-wt-text-muted">{e.months_finalised}/{report.months.length}</td>
                     <td data-label="Self" className="px-4 py-2 text-right"><LevelPill score={e.employee_average} short exact /></td>

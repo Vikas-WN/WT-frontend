@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { AddToCalendarMenu } from "@/components/dashboard/calendar/AddToCalendarMenu";
 import { EventAttendees } from "@/components/dashboard/events/EventAttendees";
 import { EventBadges, eventTypeLabel } from "@/components/dashboard/events/EventBadges";
@@ -34,7 +36,7 @@ export function EventPanel({ event, organising, onClose, busy, onRsvp, onCancel 
         items={[
           { label: COPY.where, value: event.location },
           { label: COPY.typeLabel, value: eventTypeLabel(event) },
-          { label: COPY.organiser, value: event.created_by.name },
+          { label: COPY.organiser, value: <WithFace name={event.created_by.name} who={personKey({ email: event.created_by.email })} size="xs">{event.created_by.name}</WithFace> },
           { label: COPY.whoIsComing, value: COPY.going(event.counts.going, event.counts.maybe) },
           ...(event.spots_left != null ? [{ label: COPY.spots, value: COPY.spotsOf(event.spots_left, event.capacity) }] : []),
         ]}

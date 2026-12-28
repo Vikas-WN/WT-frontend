@@ -1,7 +1,8 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import type { ReactNode } from "react";
 
 import { AllocationTimeline } from "@/components/dashboard/allocation/AllocationTimeline";
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
 import { ColleagueProfileLink } from "@/components/dashboard/my-allocations/ColleagueProfileLink";
 import { MY_ALLOCATIONS_COPY as COPY } from "@/constants/myAllocations";
 import type { MyAllocationProject, TeamMemberRow } from "@/hooks/allocation/useMyAllocationsDetail";
@@ -13,7 +14,7 @@ function Person({ name, email, empId, detail, children }: { name: string; email:
   return (
     <li className="min-w-0 space-y-2 text-sm">
       <div className="flex min-w-0 items-center gap-2.5">
-        <PersonAvatar name={name} email={email} />
+        <PersonFace name={name} who={personKey({ email: email })} />
         <div className="min-w-0">
           <ColleagueProfileLink empId={empId} label={name} />
           <p className="truncate text-xs text-wt-text-muted" title={detail}>{detail}</p>

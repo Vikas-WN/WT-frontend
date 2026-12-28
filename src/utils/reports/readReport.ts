@@ -92,6 +92,7 @@ export const readSkillPerson = (row: Raw): SkillPerson => ({
 
 export const readBgv = (row: Raw): BgvRow => ({
   employee: text(row.employee ?? row.name, "—"),
+  email: text(row.email),
   role: optional(row.role),
   consent: Boolean(row.consent),
   identity: optional(row.identity),

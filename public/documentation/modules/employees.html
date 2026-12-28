@@ -4739,6 +4739,14 @@ clean-up, and stored documents. Joining and leaving are covered on their own pag
 <code>UserTypeTransitionDialog.tsx</code> (user type), <code>EmployeePortalRoleSelect.tsx</code> (portal role),
 <code>EmployeeDeleteDialog.tsx</code> (soft delete). API calls go through <code>src/services/hrms.service.ts</code>
 (<code>updateEmployeeProfile</code>, <code>updateEmployeeUserType</code>, <code>setPortalRole</code>, <code>deleteEmployee</code>, ...).</p>
+<p>Every person's name in WebTrak has a face on its left: <code>PersonFace</code> (or <code>WithFace</code>, around a name) in
+<code>src/components/dashboard/ui/person</code>. It shows the photo, or the first letters of the first and last name on a
+colour that comes from the name alone. One click opens a card with the job title, the department and a button to
+write to the person. Build the <code>who</code> from what the screen has with <code>personKey({ email, empId, userId })</code>. Inside a
+button, a link or a label, pass <code>card={false}</code>.</p>
+<p>The faces on a page ask <code>POST /people/lookup</code> together, in one call. Everyone who is signed in may ask. The answer
+has no email, and only HR and Admin get the employee ID, which adds the link to the record. People who have left
+are not found.</p>
 </div>
 <div class="tabbed-block">
 <table>

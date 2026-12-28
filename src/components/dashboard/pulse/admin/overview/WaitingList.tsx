@@ -1,3 +1,5 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import type { ReactNode } from "react";
 
 import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
@@ -53,6 +55,7 @@ export function WaitingList<T extends WaitingPerson>({ title, description, peopl
               const name = person.name.split("|")[0].trim();
               return (
                 <li key={person.id} className="flex items-center gap-3 px-4 py-2">
+                  <PersonFace name={name} who={personKey({ userId: person.id })} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-wt-text">{name}</span>
                     <span className="block text-xs text-wt-text-muted">{detail(person)}{reminder.last ? <>, {reminder.last}</> : null}</span>

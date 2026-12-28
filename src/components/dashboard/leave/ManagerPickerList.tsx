@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { type RefObject, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,6 +33,7 @@ export function ManagerPickerList({ picker, label, searchRef, disabled, allowMan
             <li key={option.email}>
               <label className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-wt-surface-2">
                 <Checkbox checked={picker.isChosen(option.email)} disabled={disabled} onCheckedChange={() => picker.toggle(option.email)} />
+                <PersonFace name={option.name?.trim() || option.email} who={personKey({ email: option.email })} card={false} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-wt-text">{option.name?.trim() || option.email}</span>
                   <span className="block truncate text-xs text-wt-text-muted">{option.email}{option.project_name ? ` · ${option.project_name}` : ""}</span>

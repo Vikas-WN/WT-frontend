@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -35,10 +37,10 @@ function Fold({ header, children, nested = false }: { header: ReactNode; childre
 function MemberRow({ member }: { member: DepartmentMember }) {
   return (
     <li className="grid grid-cols-1 gap-1.5 border-t border-wt-border py-2 pl-7 pr-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,8.5rem)] sm:items-center sm:gap-2">
-      <span className="min-w-0">
+      <WithFace name={member.name} who={personKey({ empId: member.emp_id, userId: member.user_id })}>
         <span className="block truncate text-sm text-wt-text">{member.name}</span>
         {member.emp_id ? <span className="block text-xs text-wt-text-muted">{member.emp_id}</span> : null}
-      </span>
+      </WithFace>
       {[
         [COPY.columns.self, member.employee_average],
         [COPY.columns.manager, member.manager_average],

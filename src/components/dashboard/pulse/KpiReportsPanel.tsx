@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useMemo, useState } from "react";
 
 import { EmployeeReport } from "@/components/dashboard/pulse/admin/reports/EmployeeReport";
@@ -75,8 +77,8 @@ export function KpiReportsPanel() {
                       aria-current={active ? "true" : undefined}
                       className={cn("block w-full cursor-pointer px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wt-brand", active ? "bg-wt-brand-soft" : "hover:bg-wt-surface-2")}
                     >
-                      <span className="block truncate text-sm font-medium text-wt-text">{emp.name}</span>
-                      <span className="block truncate text-xs text-wt-text-muted">{emp.emp_id ?? emp.email}</span>
+                      <WithFace name={emp.name} who={personKey({ email: emp.email })} card={false}><span className="block truncate text-sm font-medium text-wt-text">{emp.name}</span>
+                      <span className="block truncate text-xs text-wt-text-muted">{emp.emp_id ?? emp.email}</span></WithFace>
                     </button>
                   </li>
                 );

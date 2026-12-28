@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { useState } from "react";
 import { Search, Trash2, UserPlus } from "lucide-react";
@@ -96,6 +98,7 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
             const state = windowState(r, nowMs);
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                <PersonFace name={r.user?.name ?? ""} who={personKey({ userId: r.user_id })} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-wt-text">{r.user?.name ?? `User #${r.user_id}`}</p>
                   <p className="truncate text-xs text-wt-text-muted">

@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 
 import { CardBody, CardEmpty, CardList, HomeCard } from "@/components/dashboard/home/HomeCard";
@@ -33,8 +35,8 @@ export function WhosOutCard({ query }: { query: ReturnType<typeof useHomeWhosOut
             ) : (
               <CardList>
                 {day.people.slice(0, HOME_LIST_MAX_ROWS).map((out) => (
-                  <li key={out.person.email} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 truncate font-medium text-wt-text">{out.person.name}</span>
+                  <li key={out.person.email} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <WithFace name={out.person.name} who={personKey({ email: out.person.email })}><span className="block truncate font-medium text-wt-text">{out.person.name}</span></WithFace>
                     <span className="shrink-0 text-wt-text-muted">{reason(out)}</span>
                   </li>
                 ))}

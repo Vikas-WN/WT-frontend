@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { Pin } from "lucide-react";
 
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
@@ -34,7 +36,7 @@ export function AnnouncementRows({ items, onOpen }: { items: Announcement[]; onO
               <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-wt-text-muted">{formatApiDateDisplay(item.created_at)}</span>
             </div>
             <p className="mt-0.5 line-clamp-1 break-words text-wt-text-muted">{item.body}</p>
-            <p className="mt-0.5 truncate text-xs text-wt-text-muted">{item.created_by.name}</p>
+            <WithFace name={item.created_by.name} who={personKey({ email: item.created_by.email })} size="xs" className="mt-1.5"><span className="block truncate text-xs text-wt-text-muted">{item.created_by.name}</span></WithFace>
           </div>
         </li>
       ))}

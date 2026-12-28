@@ -3,6 +3,7 @@ export { WFH_EXCEPTION_MANAGER_MAX_DAYS, wfhExceptionNeedsHr } from "@/utils/wfh
 export interface PendingApprovalItem {
   id: string;
   requester: string;
+  requesterEmail: string;
   type: string;
   isHalfDay: boolean;
   from: string;
@@ -41,6 +42,7 @@ export function collectPendingApprovals(
       out.push({
         id,
         requester: field(row, "employee_display", "employee_name", "employeeName", "name", "emp_email", "empEmail", "email") || "—",
+        requesterEmail: field(row, "emp_email", "empEmail", "employee_email", "email"),
         type: field(row, "request_type", "requestType").toUpperCase().replace(/[\s-]+/g, "_"),
         isHalfDay: ["true", "1"].includes(field(row, "is_half_day", "isHalfDay").toLowerCase()),
         from,

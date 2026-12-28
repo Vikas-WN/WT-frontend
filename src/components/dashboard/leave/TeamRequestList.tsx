@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import type { ReactNode } from "react";
 import { LeaveRequestStatusBadge } from "@/components/dashboard/leave/LeaveRequestStatusBadge";
 import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
@@ -28,7 +30,8 @@ const HIGHLIGHT_CLASS = "bg-wt-brand-soft ring-1 ring-inset ring-wt-brand";
 
 function PersonButton({ view, onOpen }: { view: LeaveRequestDetailView; onOpen: (requestId: string) => void }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PersonFace name={view.employee} who={personKey({ email: view.email })} />
       <button type="button" disabled={!view.requestId} aria-label={COPY.open(view.employee)} className={cn(LINK_CLASS, "min-h-6 cursor-pointer text-left [overflow-wrap:anywhere]")} onClick={() => onOpen(view.requestId)}>{view.employee}</button>
       {view.isAccountManager ? <span className={filledBadgeClass("neutral")} title={COPY.accountManager}>AM</span> : null}
     </span>

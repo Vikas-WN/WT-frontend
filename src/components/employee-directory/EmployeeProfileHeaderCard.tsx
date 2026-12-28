@@ -1,11 +1,12 @@
 "use client";
 
+import { personColor, personInitials } from "@/utils/person";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmployeeStatusBadge } from "@/components/employee-directory/EmployeeStatusBadge";
 import { ProfileBanner } from "@/components/employee-directory/ProfileBanner";
-import { resolveProfilePhotoSrc, avatarInitials, avatarColorStyle } from "@/components/dashboard/ui/profile";
+import { resolveProfilePhotoSrc } from "@/components/dashboard/ui/profile";
 import { EmployeeResumeLink } from "@/components/resumes/EmployeeResumeLink";
 import {
   formatProfileDisplayValue,
@@ -40,7 +41,7 @@ function ProfileHeaderAvatar({
           "flex size-16 items-center justify-center overflow-hidden rounded-full border border-white/25 ring-1 ring-black/10 sm:size-[5.5rem]",
           isBirthday && "wt-birthday-avatar"
         )}
-        style={showFallback ? avatarColorStyle(displayName, gradientSeed) : undefined}
+        style={showFallback ? { backgroundColor: personColor(displayName) } : undefined}
       >
         {photoSrc && !imageFailed ? (
           <img
@@ -50,7 +51,7 @@ function ProfileHeaderAvatar({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <span className="text-2xl font-semibold text-white drop-shadow-sm">{avatarInitials(displayName)}</span>
+          <span className="text-2xl font-semibold text-white drop-shadow-sm">{personInitials(displayName)}</span>
         )}
       </div>
       {isBirthday ? (

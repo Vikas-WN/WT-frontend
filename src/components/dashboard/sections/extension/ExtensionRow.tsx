@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { RequestStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { TableCell, TableRow } from "@/components/dashboard/ui/wtTable";
 import { Button } from "@/components/ui/button";
@@ -31,7 +33,7 @@ export function ExtensionTableRow(props: ExtensionRowProps) {
   const { row, isReviewer } = props;
   return (
     <TableRow>
-      <TableCell className="font-medium">{row.employee_name || "—"}</TableCell>
+      <TableCell className="font-medium"><WithFace name={row.employee_name} who={personKey({ email: row.employee_email })}>{row.employee_name || "—"}</WithFace></TableCell>
       <TableCell>{row.project_name || "—"}</TableCell>
       <TableCell className="tabular-nums">{formatApiDateDisplay(row.current_end_date) || "—"}</TableCell>
       <TableCell className="tabular-nums">{formatApiDateDisplay(row.requested_end_date)}</TableCell>
@@ -54,7 +56,7 @@ export function ExtensionRecord(props: ExtensionRowProps) {
   ];
   return (
     <li className="wt-record-card">
-      <div className="wt-record-title flex items-center justify-between gap-2"><span className="min-w-0 truncate">{row.employee_name || "—"}</span><RequestStatusBadge status={row.status ?? "PENDING"} /></div>
+      <div className="wt-record-title flex items-center justify-between gap-2"><WithFace name={row.employee_name} who={personKey({ email: row.employee_email })}><span className="block truncate">{row.employee_name || "—"}</span></WithFace><RequestStatusBadge status={row.status ?? "PENDING"} /></div>
       <dl className="wt-record-fields">{fields.map(([label, value]) => <div key={label} className="min-w-0"><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
       {isReviewer && isWaiting(row) ? <div className="mt-3"><Decision {...props} /></div> : null}
     </li>

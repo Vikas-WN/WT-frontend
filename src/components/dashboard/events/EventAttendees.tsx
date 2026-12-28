@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -41,8 +43,8 @@ export function EventAttendees({ eventId }: { eventId: number }) {
               wrap={(rows) => <ul className="divide-y divide-wt-border">{rows}</ul>}
               renderItem={(person) => (
                 <li key={person.email} className="py-2 text-sm">
-                  <p className="truncate text-wt-text">{person.name}</p>
-                  <p className="truncate text-xs text-wt-text-muted">{[person.email, person.department].filter(Boolean).join(" · ")}</p>
+                  <WithFace name={person.name} who={personKey({ email: person.email })}><span className="block truncate text-wt-text">{person.name}</span>
+                  <span className="block truncate text-xs text-wt-text-muted">{[person.email, person.department].filter(Boolean).join(" · ")}</span></WithFace>
                 </li>
               )}
             />

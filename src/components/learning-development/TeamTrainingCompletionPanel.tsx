@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useEffect, useState } from "react";
 
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
@@ -71,7 +73,7 @@ export function TeamTrainingCompletionPanel() {
             <tbody className="divide-y divide-wt-border">
               {pages.pageItems.map((row) => (
                 <tr key={`${row.user_id}-${row.training_id}`}>
-                  <td data-wide className="px-4 py-2 font-medium text-wt-text">{row.name}</td>
+                  <td data-wide className="px-4 py-2 font-medium text-wt-text"><WithFace name={row.name} who={personKey({ userId: row.user_id })}>{row.name}</WithFace></td>
                   <td data-label="Training" className="px-4 py-2 text-wt-text">{row.training_name}{row.is_mandatory ? <span className="block text-xs text-wt-text-muted">Mandatory</span> : null}</td>
                   <td data-label="Status" className="px-4 py-2"><EnrollmentStatusBadge status={row.enrollment_status ?? "IN_PROGRESS"} /></td>
                   <td data-label="Progress" className="px-4 py-2 tabular-nums text-wt-text-muted">{row.progress_percent}%</td>

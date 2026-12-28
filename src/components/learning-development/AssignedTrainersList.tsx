@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { TRAINING_DETAIL_COPY } from "@/constants/learning";
@@ -36,6 +38,7 @@ export function AssignedTrainersList({ rows, loading, canManage, removingUserId,
         const isRemoving = Boolean(userId && removingUserId === userId);
         return (
           <li key={userId || name} className="flex items-center gap-3 px-4 py-2">
+            <PersonFace name={name} who={personKey({ userId })} />
             <p className="min-w-0 flex-1 text-sm font-medium text-wt-text [overflow-wrap:anywhere]">{name}</p>
             {canManage && userId && onRemove ? (
               <Button type="button" variant="ghost" size="sm" disabled={isRemoving} onClick={() => onRemove(userId)} aria-label={`Remove ${name}`}>{isRemoving ? "Removing…" : "Remove"}</Button>

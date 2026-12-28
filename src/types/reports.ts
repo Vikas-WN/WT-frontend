@@ -69,6 +69,7 @@ export interface ContractRow {
 
 export interface BgvRow {
   employee: string;
+  email: string;
   role: string | null;
   consent: boolean;
   identity: string | null;

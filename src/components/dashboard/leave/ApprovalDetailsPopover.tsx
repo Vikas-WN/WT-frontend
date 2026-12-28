@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import type { ReactNode } from "react";
 
 import {
@@ -32,14 +34,10 @@ function personLabel(name: string | null, email: string | null): string {
 
 function PersonLines({ person }: { person: ApprovalPerson }) {
   return (
-    <div className="min-w-0">
-      <p className="truncate text-sm font-medium text-wt-text">
-        {personLabel(person.name, person.email)}
-      </p>
-      {person.name && person.email ? (
-        <p className="truncate text-xs text-wt-text-muted">{person.email}</p>
-      ) : null}
-    </div>
+    <WithFace name={personLabel(person.name, person.email)} who={personKey({ email: person.email })} size="xs" card={false}>
+      <span className="block truncate text-sm font-medium text-wt-text">{personLabel(person.name, person.email)}</span>
+      {person.name && person.email ? <span className="block truncate text-xs text-wt-text-muted">{person.email}</span> : null}
+    </WithFace>
   );
 }
 

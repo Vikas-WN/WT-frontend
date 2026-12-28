@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 import { Lock } from "lucide-react";
 
@@ -111,6 +113,7 @@ export function SubmissionQueue({
                   ) : null}
                 </span>
               ) : null}
+              <PersonFace name={row.employee.name} who={personKey({ email: row.employee.email })} className="relative z-10" />
               <div className="min-w-0 flex-1">
                 <button type="button" onClick={() => onSelect(row)} aria-current={active ? "true" : undefined} className="block w-full cursor-pointer truncate text-left text-sm font-medium text-wt-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-wt-brand">
                   {row.employee.name}

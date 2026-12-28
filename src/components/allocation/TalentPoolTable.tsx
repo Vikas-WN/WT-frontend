@@ -1,6 +1,7 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import Link from "next/link";
 
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
 import { RecordTable } from "@/components/dashboard/allocation/RecordTable";
 import { buttonVariants } from "@/components/ui/button";
 import { TALENT_POOL_COPY as COPY } from "@/constants/talentPool";
@@ -11,7 +12,7 @@ const nameOf = (row: UnallocatedTalentPoolItem) => row.employee_name || row.empl
 
 export function TalentPoolTable({ label, rows, daysLabel }: { label: string; rows: readonly UnallocatedTalentPoolItem[]; daysLabel: string }) {
   const columns: RecordColumn<UnallocatedTalentPoolItem>[] = [
-    { key: "name", label: COPY.person, cell: (row) => <span className="flex min-w-0 items-center gap-2.5"><PersonAvatar name={nameOf(row)} email={row.employee_email} /><span className="truncate font-medium">{nameOf(row)}</span></span> },
+    { key: "name", label: COPY.person, cell: (row) => <span className="flex min-w-0 items-center gap-2.5"><PersonFace name={nameOf(row)} who={personKey({ email: row.employee_email })} /><span className="truncate font-medium">{nameOf(row)}</span></span> },
     { key: "days", label: daysLabel, cell: (row) => <span className="tabular-nums">{COPY.days(row.days_without_project_allocation)}</span> },
     { key: "previous", label: COPY.previous, cell: (row) => formatTalentPoolPreviousProject(row.previous_project_code, row.previous_project_name) },
   ];

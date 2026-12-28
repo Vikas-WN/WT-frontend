@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useId } from "react";
 
 import { WtFormDialog } from "@/components/allocation/WtFormDialog";
@@ -31,10 +33,8 @@ export function AssignAssetDialog({ asset, onClose, onDone }: { asset: AssetItem
           <FieldLabel label={COPY.employee} required htmlFor={form.person ? undefined : searchId} className="mb-1.5" />
           {form.person ? (
             <div className="flex items-center justify-between gap-3 border-y border-wt-border py-2 text-sm">
-              <div className="min-w-0">
-                <p className="truncate font-medium text-wt-text">{form.person.name}</p>
-                <p className="truncate text-xs text-wt-text-muted">{form.person.email}</p>
-              </div>
+              <WithFace name={form.person.name} who={personKey({ email: form.person.email })}><span className="block truncate font-medium text-wt-text">{form.person.name}</span>
+                <span className="block truncate text-xs text-wt-text-muted">{form.person.email}</span></WithFace>
               <Button variant="ghost" size="sm" onClick={() => form.setPerson(null)}>{COPY.change}</Button>
             </div>
           ) : (
@@ -45,8 +45,8 @@ export function AssignAssetDialog({ asset, onClose, onDone }: { asset: AssetItem
                   {form.results.map((person) => (
                     <li key={person.emp_id}>
                       <button type="button" onClick={() => form.setPerson(person)} className="block w-full px-2 py-1.5 text-left text-sm hover:bg-wt-surface-2">
-                        <span className="block truncate text-wt-text">{person.name}</span>
-                        <span className="block truncate text-xs text-wt-text-muted">{[person.email, person.department].filter(Boolean).join(" · ")}</span>
+                        <WithFace name={person.name} who={personKey({ email: person.email })} card={false}><span className="block truncate text-wt-text">{person.name}</span>
+                        <span className="block truncate text-xs text-wt-text-muted">{[person.email, person.department].filter(Boolean).join(" · ")}</span></WithFace>
                       </button>
                     </li>
                   ))}

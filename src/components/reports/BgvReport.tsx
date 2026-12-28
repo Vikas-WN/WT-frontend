@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonCell } from "@/components/reports/parts/PersonCell";
 import { useState } from "react";
 
 import { ReportPage } from "@/components/reports/parts/ReportPage";
@@ -24,7 +25,7 @@ const FIGURES = [COPY.allChecks, ...BGV_OVERALL.map(formatUiStatusLabel)];
 const isNotApplicable = (value: string) => ["N/A", "NA"].includes(value.toUpperCase());
 
 const COLUMNS: readonly ReportColumn<BgvRow>[] = [
-  { key: "employee", label: COPY.person, value: (row) => row.employee },
+  { key: "employee", label: COPY.person, value: (row) => row.employee, render: (row) => <PersonCell name={row.employee} email={row.email} /> },
   { key: "role", label: COPY.role, value: (row) => row.role },
   { key: "consent", label: COPY.consent, value: (row) => (row.consent ? COPY.consentYes : COPY.consentNo) },
   { key: "identity", label: COPY.identity, value: (row) => row.identity, render: (row) => (row.identity ? formatUiStatusLabel(row.identity) : "—") },

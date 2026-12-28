@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { LINK_CLASS } from "@/components/dashboard/ui/uiLayout";
@@ -23,7 +25,7 @@ function ProjectPeople({ project, weekTotals, loading, onSelect }: { project: Pr
     <ul className="divide-y divide-wt-border">
       {project.employees.map((emp) => (
         <li key={emp.email} className="flex min-h-10 items-center justify-between gap-3 py-1 pr-4 pl-10 text-sm">
-          <button type="button" className={cn(LINK_CLASS, "min-h-6 min-w-0 cursor-pointer truncate text-left")} onClick={() => onSelect(emp.email)}>{emp.name}</button>
+          <WithFace name={emp.name} who={personKey({ email: emp.email })} size="xs"><button type="button" className={cn(LINK_CLASS, "min-h-6 max-w-full cursor-pointer truncate text-left")} onClick={() => onSelect(emp.email)}>{emp.name}</button></WithFace>
           {loading ? <Skeleton className="h-4 w-20" /> : <span className="shrink-0 text-wt-text-muted tabular-nums">{COPY.approvedHours(employeeTotal(weekTotals, project.project_code, emp.email))}</span>}
         </li>
       ))}

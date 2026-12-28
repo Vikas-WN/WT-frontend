@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { ChevronDown } from "lucide-react";
 
 import { UTILIZATION_COPY as COPY, UTILIZATION_LEVEL_STYLE as STYLE, type UtilizationMetric } from "@/constants/utilizationHeatmap";
@@ -47,7 +49,7 @@ export function UtilizationTeamRows({ team, members, weekLabels, folded, onToggl
         : members.map((person) => (
             <tr key={person.email}>
               <th scope="row" className="sticky left-0 z-10 border-b border-wt-border bg-wt-surface-1 px-4 py-1 text-left font-normal">
-                <span className="block max-w-28 truncate text-wt-text sm:max-w-48">{person.name}</span>
+                <WithFace name={person.name} who={personKey({ email: person.email })} size="xs"><span className="block max-w-28 truncate text-wt-text sm:max-w-48">{person.name}</span></WithFace>
               </th>
               {person.weeks.map((cell, index) => {
                 const value = metric === "planned" ? cell.planned_percent : cell.actual_percent;

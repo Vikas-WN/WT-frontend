@@ -8,6 +8,7 @@ export interface ProjectCard {
   type: string;
   opportunities: string[];
   accountManager: string;
+  accountManagerEmail: string;
   deliveryManager: string;
   start: string;
   end: string;
@@ -39,6 +40,7 @@ export function toProjectCard(row: Record<string, unknown>, typeLabels: Record<s
       String(item?.opp_name ?? item?.oppName ?? item?.opp_id ?? item?.oppId ?? "")
     ),
     accountManager: text("account_manager_name", "accountManagerName"),
+    accountManagerEmail: text("account_manager_email", "accountManagerEmail"),
     deliveryManager: text("delivery_manager_name", "deliveryManagerName"),
     start,
     end,

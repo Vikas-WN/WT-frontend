@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { Download } from "lucide-react";
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -27,8 +29,8 @@ function People({ title, count, people, empty, id }: { title: string; count?: nu
         matches={(person, needle) => person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle)}
         wrap={(rows) => <ul className="divide-y divide-wt-border">{rows}</ul>}
         renderItem={(person) => (
-          <li key={person.email} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-            <span className="min-w-0"><span className="block truncate text-wt-text">{person.name}</span><span className="block truncate text-xs text-wt-text-muted">{person.email}</span></span>
+          <li key={person.email} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <WithFace name={person.name} who={personKey({ email: person.email })}><span className="block truncate text-wt-text">{person.name}</span><span className="block truncate text-xs text-wt-text-muted">{person.email}</span></WithFace>
             {person.voted_at ? <span className="shrink-0 text-xs tabular-nums text-wt-text-muted">{formatApiDateTimeDisplay(person.voted_at)}</span> : null}
           </li>
         )}

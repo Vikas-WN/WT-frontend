@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 
 import { TabPane } from "@/components/learning-development/detail/TabPane";
@@ -70,7 +72,7 @@ export function AttendanceTab({ trainingId }: { trainingId: string }) {
             <tbody className="divide-y divide-wt-border">
               {traineeRows.map((row) => (
                 <tr key={row.key}>
-                  <td data-wide className="px-4 py-2 font-medium text-wt-text">{row.name}</td>
+                  <td data-wide className="px-4 py-2 font-medium text-wt-text"><WithFace name={row.name} who={personKey({ userId: row.userId })}>{row.name}</WithFace></td>
                   <td data-label="Status" className="px-4 py-2"><EnrollmentStatusBadge status={row.enrollmentStatus} /></td>
                   <td data-label="Attendance" className="px-4 py-2"><AttendanceToggle name={row.name} value={attendanceByUser[row.userId] ?? "PRESENT"} onChange={(v) => setAttendanceByUser((prev) => ({ ...prev, [row.userId]: v }))} /></td>
                 </tr>

@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { ExpenseRows } from "@/components/dashboard/expenses/ExpenseRows";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
@@ -42,7 +44,7 @@ export function ExpenseTable({ claims, scope, onOpen }: ExpenseListProps) {
               <TableCell className="max-w-[22rem]">
                 <button type="button" title={claim.title} className="max-w-full truncate text-left font-medium text-wt-text hover:text-wt-brand hover:underline">{claim.title}</button>
               </TableCell>
-              {mine ? null : <TableCell>{claim.claimant_name}</TableCell>}
+              {mine ? null : <TableCell><WithFace name={claim.claimant_name} who={personKey({ empId: claim.claimant_emp_id })}>{claim.claimant_name}</WithFace></TableCell>}
               <TableCell className="tabular-nums">{formatApiDateDisplay(claim.submitted_at)}</TableCell>
               <TableCell><WtStatusBadge tone={EXPENSE_STATUS[claim.status].tone}>{EXPENSE_STATUS[claim.status].label}</WtStatusBadge></TableCell>
               {mine ? <TableCell className="text-wt-text-muted">{expenseNextStep(claim)}</TableCell> : null}

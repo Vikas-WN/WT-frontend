@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 
 import { TableCheckbox } from "@/components/dashboard/ui/wtTable";
@@ -71,7 +73,7 @@ export function ScoresTab({ trainingId }: { trainingId: string }) {
                 const overall = resolveOverallScorePercent(findParticipantScoreForTrainee(savedScores, row.userId, row.email), assessments);
                 return (
                   <tr key={row.key}>
-                    <td data-wide className="px-4 py-2 font-medium text-wt-text">{row.name}</td>
+                    <td data-wide className="px-4 py-2 font-medium text-wt-text"><WithFace name={row.name} who={personKey({ email: row.email, userId: row.userId })}>{row.name}</WithFace></td>
                     <td data-label="Score (%)" className="px-4 py-2"><Input type="number" min={0} max={100} aria-label={`Score of ${row.name}`} className="w-24 tabular-nums" value={draft.scorePct} onChange={(e) => setScore(row.userId, { ...draft, scorePct: e.target.value })} /></td>
                     <td data-label="Overall (%)" className="px-4 py-2 tabular-nums">{overall != null ? `${overall}%` : "—"}</td>
                     <td data-label="Completed" className="px-4 py-2">

@@ -1,5 +1,7 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { Hash, Lock, X } from "lucide-react";
 import { useState } from "react";
@@ -90,7 +92,8 @@ export function NewChannelDialog({ onClose, onOpen }: { onClose: () => void; onO
           {members.length > 0 ? (
             <ul className="mb-2 flex flex-wrap gap-1.5">
               {members.map((m) => (
-                <li key={m.user_id} className="flex items-center gap-1 rounded-md bg-wt-surface-2 py-0.5 pl-2 pr-0.5 text-xs font-medium text-wt-text">
+                <li key={m.user_id} className="flex items-center gap-1 rounded-md bg-wt-surface-2 py-0.5 pl-1 pr-0.5 text-xs font-medium text-wt-text">
+                  <PersonFace name={m.name} who={personKey({ userId: m.user_id })} size="xs" card={false} />
                   {m.name}
                   <button type="button" onClick={() => setMembers((l) => l.filter((x) => x.user_id !== m.user_id))} aria-label={COPY.remove(m.name)} className="grid size-6 place-items-center rounded hover:bg-wt-surface-3">
                     <X className="size-3" aria-hidden />

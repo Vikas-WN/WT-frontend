@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import Link from "next/link";
 
 import { OpportunitiesSection } from "@/components/dashboard/clients/OpportunitiesSection";
@@ -19,6 +21,11 @@ function contact(...lines: (string | null)[]) {
   const [first, ...rest] = lines.filter((line): line is string => Boolean(line));
   if (!first) return null;
   return <>{first}{rest.map((line) => <span key={line} className="block text-xs font-normal text-wt-text-muted">{line}</span>)}</>;
+}
+
+function colleague(name: string | null, email: string | null) {
+  if (!name && !email) return null;
+  return <WithFace name={name ?? email ?? ""} who={personKey({ email })}>{contact(name, email)}</WithFace>;
 }
 
 function ClientProjects({ client }: { client: ClientRecord }) {
@@ -55,10 +62,10 @@ function ClientRecordDetail({ client }: { client: ClientRecord }) {
         items={[
           { label: COPY.status, value: <WtStatusBadge tone={client.isActive ? "success" : "neutral"}>{client.isActive ? COPY.active : COPY.inactive}</WtStatusBadge> },
           { label: COPY.address, value: client.address },
-          { label: COPY.accountManager, value: contact(client.accountManagerName, client.accountManagerEmail) },
-          { label: COPY.deliveryManager, value: contact(client.deliveryManagerName, client.deliveryManagerEmail) },
-          { label: COPY.projectManager, value: contact(client.projectManagerName, client.projectManagerEmail) },
-          { label: COPY.contact, value: contact(client.pocInternalName, client.pocInternalEmail) },
+          { label: COPY.accountManager, value: colleague(client.accountManagerName, client.accountManagerEmail) },
+          { label: COPY.deliveryManager, value: colleague(client.deliveryManagerName, client.deliveryManagerEmail) },
+          { label: COPY.projectManager, value: colleague(client.projectManagerName, client.projectManagerEmail) },
+          { label: COPY.contact, value: colleague(client.pocInternalName, client.pocInternalEmail) },
           { label: COPY.clientContact, value: contact(client.spocExternalName, client.spocExternalEmail, client.spocExternalPhone) },
         ]}
       />

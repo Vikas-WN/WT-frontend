@@ -1,4 +1,5 @@
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { RecordTable } from "@/components/dashboard/allocation/RecordTable";
 import { SkillRating } from "@/components/dashboard/skills/SkillRating";
 import { SKILLS_COPY as COPY } from "@/constants/skillsMatrix";
@@ -9,7 +10,7 @@ function Person({ person }: { person: SkillsPerson }) {
   const details = [person.designation, person.department, person.emp_id].filter(Boolean).join(" · ");
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <PersonAvatar name={person.name} email={person.email} />
+      <PersonFace name={person.name} who={personKey({ email: person.email })} />
       <span className="min-w-0">
         <span className="block truncate font-medium text-wt-text">{person.name}</span>
         <span className="block truncate text-xs font-normal text-wt-text-muted" title={details}>{details}</span>

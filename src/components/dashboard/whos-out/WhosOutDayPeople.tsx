@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import type { CalendarHoliday } from "@/components/dashboard/whos-out/WhosOutCalendar";
 import { DAY_KIND } from "@/constants/dayKinds";
 import { CALENDAR_COPY, outKind } from "@/constants/whosOutCalendar";
@@ -26,7 +28,7 @@ export function WhosOutDayPeople({ occurrences, holiday }: { occurrences: readon
           <ul className="mt-1">
             {items.map(({ person, entry, halfOnDay }, index) => (
               <li key={`${person.email}-${index}`} className="flex items-baseline justify-between gap-3 py-1 text-sm">
-                <span className="min-w-0 text-wt-text [overflow-wrap:anywhere]">{person.name}</span>
+                <WithFace name={person.name} who={personKey({ email: person.email })} size="xs"><span className="text-wt-text [overflow-wrap:anywhere]">{person.name}</span></WithFace>
                 {(halfOnDay ?? entry.is_half_day) ? <span className="shrink-0 text-xs text-wt-text-muted">{CALENDAR_COPY.halfDay}</span> : null}
               </li>
             ))}

@@ -1,3 +1,5 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import type { ManagerReviewDraftApi } from "@/components/dashboard/pulse/manager/useManagerReviewDraft";
 import { ProgressBar } from "@/components/dashboard/pulse/shared/ProgressBar";
 import { PULSE_COPY } from "@/constants/pulseCopy";
@@ -24,9 +26,12 @@ export function ReviewHeader({ submission, draft, done, total, others, hrNote }:
   return (
     <header className="space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
+          <PersonFace name={employee.name} who={personKey({ email: employee.email })} size="md" />
+          <div className="min-w-0">
           <h2 className="text-lg font-semibold text-wt-text">{employee.name}</h2>
           <p className="text-sm text-wt-text-muted">{formatMonthLabel(submission.month)} · {employee.emp_id ?? employee.email}{others.length > 0 ? ` · Reviewing together with ${others.join(", ")}` : ""}</p>
+          </div>
         </div>
         <div className="w-full shrink-0 sm:w-40">
           <p className="flex justify-between text-sm text-wt-text-muted"><span className="tabular-nums">{done} of {total} done</span><span aria-live="polite">{SAVE_LABEL[draft.saveState]}</span></p>

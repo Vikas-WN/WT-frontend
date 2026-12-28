@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { FileText } from "lucide-react";
 
 import { endpoints } from "@/api/endpoints";
@@ -60,7 +62,7 @@ export function ExpenseClaimBody({ claim }: { claim: ExpenseClaim }) {
       </div>
       <DetailList
         items={[
-          { label: COPY.from, value: claim.claimant_emp_id ? `${claim.claimant_name} (${claim.claimant_emp_id})` : claim.claimant_name },
+          { label: COPY.from, value: <WithFace name={claim.claimant_name} who={personKey({ empId: claim.claimant_emp_id })} size="xs">{claim.claimant_emp_id ? `${claim.claimant_name} (${claim.claimant_emp_id})` : claim.claimant_name}</WithFace> },
           { label: COPY.manager, value: claim.manager_name },
           ...(claim.payment_reference ? [{ label: COPY.payment, value: claim.payment_reference }] : []),
           ...(claim.paid_on ? [{ label: COPY.paidOn, value: formatApiDateDisplay(claim.paid_on) }] : []),

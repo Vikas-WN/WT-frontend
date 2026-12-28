@@ -1,11 +1,12 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import Link from "next/link";
 import { useState } from "react";
 
 import { AllocationRowsSkeleton } from "@/components/dashboard/allocation/AllocationRowsSkeleton";
 import { PagedFooter } from "@/components/dashboard/allocation/PagedFooter";
-import { PersonAvatar } from "@/components/dashboard/allocation/PersonAvatar";
 import { RecordTable } from "@/components/dashboard/allocation/RecordTable";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ListToolbar } from "@/components/dashboard/ui/ListToolbar";
@@ -19,7 +20,7 @@ import type { RecordColumn } from "@/types/recordTable";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 
 const COLUMNS: RecordColumn<AllocationItem>[] = [
-  { key: "name", label: COPY.person, cell: (item) => <span className="flex min-w-0 items-center gap-2.5"><PersonAvatar name={item.name} email={item.email} /><span className="truncate font-medium">{item.name}</span></span> },
+  { key: "name", label: COPY.person, cell: (item) => <span className="flex min-w-0 items-center gap-2.5"><PersonFace name={item.name} who={personKey({ email: item.email })} /><span className="truncate font-medium">{item.name}</span></span> },
   { key: "role", label: COPY.role, cell: (item) => item.role || "—" },
   { key: "free", label: COPY.free, align: "right", cell: (item) => (item.percent === null ? "—" : `${item.percent}%`) },
   { key: "since", label: COPY.since, cell: (item) => formatApiDateDisplay(item.start) || "—" },

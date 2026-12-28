@@ -1,11 +1,12 @@
 "use client";
 
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { useMemo, useState } from "react";
 
 import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
 import { choiceClass } from "@/components/dashboard/pulse/shared/choiceStyle";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
-import { UserAvatar } from "@/components/dashboard/ui/profile";
 import { cn } from "@/lib/utils";
 import { byLongestWaiting, teamStatus, type TeamStatus } from "@/utils/pulse/managerCompare";
 import { parseBusinessDateTime, waitingTone } from "@/utils/pulse/reminders";
@@ -97,7 +98,7 @@ export function TeamList({
                 aria-current={active ? "true" : undefined}
                 className={cn("flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wt-brand", active ? "bg-wt-brand-soft" : "hover:bg-wt-surface-2")}
               >
-                <UserAvatar profile={{ name: row.employee.name, emp_id: row.employee.emp_id, email: row.employee.email }} fallbackName={row.employee.name} size="sm" />
+                <PersonFace name={row.employee.name} who={personKey({ email: row.employee.email })} card={false} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-wt-text">{row.employee.name}</span>
                   <span className="block truncate text-xs text-wt-text-muted">

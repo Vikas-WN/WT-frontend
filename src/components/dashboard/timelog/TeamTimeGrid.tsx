@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { Button } from "@/components/ui/button";
 import { LINK_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { TEAM_CALENDAR_COPY as COPY } from "@/constants/teamTimeCalendar";
@@ -71,7 +73,7 @@ export function TeamTimeGrid({ people, range, compact }: Props) {
             return (
               <tr key={person.email}>
                 <th scope="row" className="sticky left-0 z-10 max-w-[15rem] border-b border-r border-wt-border bg-wt-surface-1 px-4 py-1 text-left font-medium">
-                  <button type="button" onClick={() => range.onSelectPerson(person)} title={person.label} className={cn(LINK_CLASS, "block min-h-6 max-w-full cursor-pointer truncate text-left text-sm")}>{person.label}</button>
+                  <WithFace name={person.label.split(" · ")[0]} who={personKey({ email: person.email })} size="xs"><button type="button" onClick={() => range.onSelectPerson(person)} title={person.label} className={cn(LINK_CLASS, "block min-h-6 max-w-full cursor-pointer truncate text-left text-sm")}>{person.label}</button></WithFace>
                 </th>
                 {range.days.map((day) => (
                   <td key={day} className="border-b border-wt-border p-0.5"><TeamTimeCell person={person} day={day} range={range} compact={compact} className={compact ? "min-w-9" : "min-w-24"} /></td>
@@ -101,7 +103,7 @@ export function TeamTimeRecords({ people, range }: Omit<Props, "compact">) {
           <li key={person.email} className="wt-record-card">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <button type="button" onClick={() => range.onSelectPerson(person)} className={cn(LINK_CLASS, "block min-h-6 max-w-full cursor-pointer truncate text-left text-sm")}>{person.label}</button>
+                <WithFace name={person.label.split(" · ")[0]} who={personKey({ email: person.email })} size="xs"><button type="button" onClick={() => range.onSelectPerson(person)} className={cn(LINK_CLASS, "block min-h-6 max-w-full cursor-pointer truncate text-left text-sm")}>{person.label}</button></WithFace>
                 <p className="text-xs text-wt-text-muted tabular-nums">
                   {approved ? COPY.approvedHours(formatSummaryHours(approved)) : COPY.noneApproved}{waiting ? ` · ${COPY.waitingHours(formatSummaryHours(waiting))}` : ""}
                 </p>

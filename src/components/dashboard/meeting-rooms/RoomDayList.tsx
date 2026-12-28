@@ -1,3 +1,5 @@
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { personKey } from "@/utils/person";
 import { ROOM_STATUS_CLASS } from "@/components/dashboard/meeting-rooms/RoomTimeline";
 import { Button } from "@/components/ui/button";
 import { TIMELINE_COPY as COPY } from "@/constants/meetingRooms";
@@ -18,7 +20,8 @@ function BookingLine({ item, room, schedule }: { item: DayBooking; room: Meeting
         ) : (
           <span className="text-wt-text">{booking.title}</span>
         )}
-        <span className="text-wt-text-muted"> · {schedule.isMine(booking) ? COPY.you : booking.booked_by.name}</span>
+        <PersonFace name={booking.booked_by.name} who={personKey({ email: booking.booked_by.email })} size="xs" className="mr-1.5 ml-2 inline-block align-middle" />
+        <span className="text-wt-text-muted">{schedule.isMine(booking) ? COPY.you : booking.booked_by.name}</span>
       </span>
     </li>
   );

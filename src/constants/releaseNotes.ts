@@ -34,6 +34,24 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-28-03",
+    releasedOn: "2026-12-28",
+    title: "A face next to every name",
+    highlights: [
+      {
+        area: "Everywhere",
+        title: "See who it is",
+        description:
+          "Requests, time logs, projects, reports, reviews and learning show a photo left of each name, or the person's initials. The initials have the same colour on every page.",
+      },
+      {
+        area: "Everywhere",
+        title: "One click for more",
+        description: "Click a face to see what the person does and which team they are in, and to send them a message.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-02",
     releasedOn: "2026-12-28",
     title: "Emails that are easier to read",

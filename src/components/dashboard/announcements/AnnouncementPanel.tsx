@@ -1,3 +1,5 @@
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { AnnouncementCategoryBadge } from "@/components/dashboard/announcements/AnnouncementRows";
 import { PollTally } from "@/components/dashboard/announcements/PollTally";
 import { PollVoteBlock } from "@/components/dashboard/announcements/PollVoteBlock";
@@ -10,7 +12,7 @@ import { formatApiDateTimeDisplay } from "@/utils/apiDate";
 export function AnnouncementPanel({ announcement, posted = false, onClose }: { announcement: Announcement; posted?: boolean; onClose: () => void }) {
   const { poll } = announcement;
   return (
-    <SidePanel open width="lg" title={announcement.title} description={`${announcement.created_by.name} · ${formatApiDateTimeDisplay(announcement.created_at)}`} onClose={onClose}>
+    <SidePanel open width="lg" title={announcement.title} description={<WithFace name={announcement.created_by.name} who={personKey({ email: announcement.created_by.email })} size="xs">{announcement.created_by.name} · {formatApiDateTimeDisplay(announcement.created_at)}</WithFace>} onClose={onClose}>
       <AnnouncementCategoryBadge category={announcement.category} />
       <p className="mt-2 whitespace-pre-wrap break-words text-base leading-relaxed text-wt-text">{announcement.body}</p>
       {announcement.expires_on ? <p className="mt-4 text-xs text-wt-text-muted">{COPY.hiddenAfter(announcement.expires_on)}</p> : null}

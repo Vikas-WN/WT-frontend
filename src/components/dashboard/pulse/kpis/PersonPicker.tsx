@@ -1,5 +1,7 @@
 "use client";
 
+import { WithFace } from "@/components/dashboard/ui/person/WithFace";
+import { personKey } from "@/utils/person";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -37,8 +39,8 @@ export function PersonPicker({ userId, onPick }: { userId: number | null; onPick
         {choices.map((choice) => (
           <li key={choice.id}>
             <button type="button" onClick={() => { onPick(choice.id); setQuery(""); }} aria-current={choice.id === userId ? "true" : undefined} className={cn("w-full cursor-pointer px-4 py-1.5 text-left transition-colors", choice.id === userId ? "bg-wt-brand-soft" : "hover:bg-wt-surface-2")}>
-              <span className="block text-sm font-medium text-wt-text">{plainName(choice.name)}</span>
-              <span className="block truncate text-xs text-wt-text-muted">{choice.detail}</span>
+              <WithFace name={choice.name} who={personKey({ userId: choice.id })} card={false}><span className="block text-sm font-medium text-wt-text">{plainName(choice.name)}</span>
+              <span className="block truncate text-xs text-wt-text-muted">{choice.detail}</span></WithFace>
             </button>
           </li>
         ))}
