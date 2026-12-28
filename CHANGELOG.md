@@ -6,6 +6,9 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ### Added and changed
 
+- Project spaces: a logo for each space, and icons for priorities, statuses and work types from a picker with search. The Spaces page compares ticket counts, and administrators of WebTrak can look after every space.
+- A pencil on your own profile picture: choose, crop and save a new one without opening the whole form.
+- A pull request check for teams that use a space: `.github/workflows/spaces.yml` asks WebTrak whether the ticket in the description exists. Off until it is configured.
 - Project spaces, first part: a page for each project's team with boards, tickets, filters, people and settings. Cards move by dragging or from their menu. Hidden until the backend switches it on with `SPACES_FOR`.
 - A photo or the initials left of every person's name, the same on every page. One click shows who it is, with their job title, department and a button to write to them.
 - A Jira card for every pull request: the title names it, and it has to be on *In Progress*. The workflow CDD moves a release from `develop` to `uat`, `prod` and `main` after a scorecard, and the cards follow by themselves.
@@ -18,6 +21,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ### Fixed
 
+- Highlights around a person's picture are round again, and text in a space is easier to read.
 - The list under "Acting as" opened behind the account menu, so no role could be chosen. Lists now open above every menu and window.
 - When someone is busy in the chosen dates, the allocate form says from which day there is room, or that an allocation without an end date is in the way.
 

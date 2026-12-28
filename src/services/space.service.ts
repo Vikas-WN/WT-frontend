@@ -24,6 +24,13 @@ const space = endpoints.spaces.byKey;
 const ticket = (key: string, number: number) => `${space(key)}/tickets/${number}`;
 
 export const spaceService = {
+  logo: (key: string, file: File | null) => {
+    const path = `${space(key)}/logo`;
+    if (!file) return apiClient.delete<ApiEnvelope<Space>>(path);
+    const body = new FormData();
+    body.append("file", file);
+    return apiClient.put<ApiEnvelope<Space>>(path, { body, timeoutMs: SPACE_FILE_TIMEOUT_MS });
+  },
   list: () => apiClient.get<ApiEnvelope<SpaceList>>(endpoints.spaces.base),
   create: (input: SpaceInput) => apiClient.post<ApiEnvelope<Space>>(endpoints.spaces.base, json(input)),
   get: (key: string) => apiClient.get<ApiEnvelope<Space>>(space(key)),

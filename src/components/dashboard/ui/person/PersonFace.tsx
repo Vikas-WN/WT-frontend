@@ -31,7 +31,7 @@ export function PersonFace({ name, who = "", size = "sm", card = true, className
   if (!card || !who) return <FaceCircle name={name} photo={photo} size={size} className={className} />;
   return (
     <Popover>
-      <PopoverTrigger type="button" aria-label={COPY.open(plainPersonName(name))} onClick={keepHere} className={cn("shrink-0 rounded-full outline-none transition-shadow hover:ring-2 hover:ring-wt-border-hi focus-visible:ring-2 focus-visible:ring-wt-brand", className)}>
+      <PopoverTrigger type="button" aria-label={COPY.open(plainPersonName(name))} onClick={keepHere} className={cn("inline-flex size-fit shrink-0 self-center items-center justify-center rounded-full outline-none transition-shadow hover:ring-2 hover:ring-wt-border-hi focus-visible:ring-2 focus-visible:ring-wt-brand", className)}>
         <FaceCircle name={name} photo={photo} size={size} />
       </PopoverTrigger>
       <PopoverPortal>

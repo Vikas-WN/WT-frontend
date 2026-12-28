@@ -1,5 +1,7 @@
 "use client";
 
+import { SymbolPicker } from "./SymbolPicker";
+import { StatusMark } from "../TicketMarks";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -33,7 +35,7 @@ export function StatusSettings({ space }: { space: Space }) {
 
   const save = () =>
     change.mutate(
-      () => spaceService.setWorkflow(space.key, { statuses: rows.map(({ id, name, category }) => ({ id, name: name.trim(), category })), restrict_moves: restrict, moves: movesAsPlaces(rows, allowed) }),
+      () => spaceService.setWorkflow(space.key, { statuses: rows.map(({ id, name, category, symbol }) => ({ id, symbol: symbol ?? null, name: name.trim(), category })), restrict_moves: restrict, moves: movesAsPlaces(rows, allowed) }),
       { onSuccess: () => showSuccessToast(COPY.saved) }
     );
 
@@ -41,9 +43,11 @@ export function StatusSettings({ space }: { space: Space }) {
     <SettingsCard title={COPY.statuses} hint={COPY.statusesHint} onSave={save} disabled={!ready || change.isPending}>
       <ul className="space-y-2">
         {rows.map((row, index) => (
-          <li key={row.key} className="flex flex-wrap items-center gap-2">
+          <li key={row.key} className="flex flex-wrap items-center gap-3 rounded-xl bg-wt-surface-2 p-3">
+            <SymbolPicker label={`Icon for ${row.name || "new status"}`} value={row.symbol} onChange={(symbol) => set(row.key, { symbol: symbol || null })} />
             <Input aria-label={COPY.name} value={row.name} maxLength={SPACE_LIMITS.rowName} onChange={(event) => set(row.key, { name: event.target.value })} className="min-w-40 flex-1" />
             <div className="w-40"><DropdownSelect aria-label={COPY.kind} value={row.category} clearSelectionOnEmptyInput={false} showClear={false} onChange={(kind) => { if (kind) set(row.key, { category: kind as StatusCategory }); }} options={STATUS_CATEGORY_OPTIONS} /></div>
+            <div className="hidden w-36 truncate lg:block"><StatusMark status={{ ...row, id: row.id ?? 0 }} /></div>
             <RowTools name={row.name} index={index} count={rows.length} onShift={(by) => shift(index, by)} onRemove={() => remove(row.key)} />
           </li>
         ))}

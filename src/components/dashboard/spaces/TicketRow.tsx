@@ -26,7 +26,7 @@ export function TicketRow({ space, ticket, onOpen }: { space: Space; ticket: Tic
         </button>
       </td>
       <td className={CELL}><StatusMark status={status} /></td>
-      <td className={CELL}><PriorityMark priority={ticket.priority} /></td>
+      <td className={CELL}><PriorityMark symbol={space.priority_icons?.[ticket.priority]} priority={ticket.priority} /></td>
       <td className={CELL}>
         {ticket.assignee
           ? <WithFace name={ticket.assignee.name} who={personKey({ email: ticket.assignee.email, userId: ticket.assignee.user_id })} size="xs" className="whitespace-nowrap">{ticket.assignee.name}</WithFace>

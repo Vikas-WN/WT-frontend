@@ -1,7 +1,8 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { ImageCropDialog } from "@/components/dashboard/ui/ImageCropDialog";
+import { useEffect, useRef, useState } from "react";
 
 import { MyDocumentsSection } from "@/components/dashboard/profile/MyDocumentsSection";
 import { MyProfileForm } from "@/components/dashboard/profile/MyProfileForm";
@@ -59,6 +60,7 @@ export function MyProfileView({ profile, fallbackName, fallbackEmail, onboarded,
         phone={readProfileField(profile, "phone_number", "phoneNumber")}
         resumeShareHref={resume}
         editModeLabel={editing ? "Editing" : undefined}
+        avatarAction={canEdit && !editing ? <PhotoButton disabled={saving} save={editor.savePhoto} /> : undefined}
         headerAction={canEdit && !editing ? <Button onClick={editor.open} disabled={saving}><Pencil aria-hidden />{COPY.edit}</Button> : undefined}
       />
       {editing ? (
@@ -70,5 +72,26 @@ export function MyProfileView({ profile, fallbackName, fallbackEmail, onboarded,
         </>
       )}
     </div>
+  );
+}
+
+function PhotoButton({ disabled, save }: { disabled: boolean; save: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [src, setSrc] = useState("");
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+  return (
+    <>
+      <button type="button" disabled={disabled} title="Change profile picture" aria-label="Change profile picture"
+        onClick={() => input.current?.click()}
+        className="absolute bottom-1 right-1 z-10 grid size-8 cursor-pointer place-items-center rounded-full bg-wt-brand text-black ring-2 ring-wt-surface-1 disabled:opacity-50">
+        <Pencil size={15} aria-hidden />
+      </button>
+      <input hidden ref={input} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) setSrc(URL.createObjectURL(file));
+      }} />
+      {src && <ImageCropDialog imageSrc={src} onCancel={() => setSrc("")} onConfirm={(file) => { setSrc(""); save(file); }} />}
+    </>
   );
 }

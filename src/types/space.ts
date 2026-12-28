@@ -33,6 +33,7 @@ export interface SpaceMember extends SpacePerson {
 }
 
 export interface SpaceCard {
+  logo_version?: string | null;
   key: string;
   name: string;
   description: string | null;
@@ -56,6 +57,7 @@ export interface SpaceList {
 }
 
 export interface SpaceStatus {
+  symbol?: string | null;
   id: number;
   name: string;
   category: StatusCategory;
@@ -92,6 +94,8 @@ export interface SavedTicketFilter {
 }
 
 export interface Space {
+  logo_version?: string | null;
+  priority_icons?: Partial<Record<TicketPriority, string>>;
   key: string;
   name: string;
   description: string | null;
@@ -184,6 +188,7 @@ export interface Ticket extends TicketCard {
 // ---- what is sent ----
 
 export interface SpaceInput {
+  priority_icons?: Partial<Record<TicketPriority, string>>;
   project_id: number;
   key: string;
   name: string;
@@ -226,7 +231,7 @@ export interface CardMove extends CardPlace {
 }
 
 export interface WorkflowInput {
-  statuses: { id?: number; name: string; category: StatusCategory }[];
+  statuses: { symbol?: string | null; id?: number; name: string; category: StatusCategory }[];
   restrict_moves: boolean;
   /** Places in the list of statuses, because a new status has no id yet. */
   moves: [number, number][];
