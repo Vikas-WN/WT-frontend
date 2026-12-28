@@ -46,7 +46,9 @@ jobs:
         run: pnpm test:unit
       - name: Types
         if: always()
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec next typegen # writes next-env.d.ts, which isn't in git
+          pnpm exec tsc --noEmit
       - name: Lint
         if: always()
         run: pnpm exec eslint src --quiet
@@ -78,7 +80,11 @@ jobs:
     steps:
       - *checkout
       - *pnpm
-      - *node
+      - name: Node, without the package cache, because nothing is installed here
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
       - name: Install the scanners
         run: |
           cd "$RUNNER_TEMP"
