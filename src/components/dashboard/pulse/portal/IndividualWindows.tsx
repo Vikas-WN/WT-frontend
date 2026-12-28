@@ -6,13 +6,13 @@ import { Search, Trash2, UserPlus } from "lucide-react";
 
 import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
 import { PERSON_WINDOW_HOURS, personRows, fromInputValue, windowState } from "@/components/dashboard/pulse/portal/portalModel";
+import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { InputField } from "@/components/dashboard/ui/forms";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useChangeCycle, useWindowCandidates } from "@/hooks/pulse/usePulse";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { notifyError } from "@/lib/notify";
-import { cn } from "@/lib/utils";
 import { formatApiDateTime } from "@/utils/apiDate";
 import { formatMonthLabel } from "@/utils/pulseMonth";
 import type { EmployeeSummary, SubmissionCycleItem } from "@/types/kpi";
@@ -50,22 +50,22 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:p-5">
+    <section className="space-y-3 border-t border-wt-border pt-4">
       <header>
-        <h3 className="text-sm font-semibold text-wt-text">Individual windows · {formatMonthLabel(month)}</h3>
-        <p className="mt-0.5 text-xs text-wt-text-muted">Open Pulse for one employee only, even when the shared windows are closed. It closes by itself after {PERSON_WINDOW_HOURS} hours at most, and HR/Admin are notified.</p>
+        <h3 className="text-base font-semibold text-wt-text">Windows for one person, {formatMonthLabel(month)}</h3>
+        <p className="mt-0.5 max-w-[84ch] text-sm text-wt-text-muted">Open Pulse for one employee only, even when the shared windows are closed. It closes by itself after {PERSON_WINDOW_HOURS} hours at most, and HR/Admin are notified.</p>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-end">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-start">
         <div className="relative">
           <label className="mb-1.5 block text-sm font-medium text-wt-text" htmlFor="person-search">Employee <RequiredMark /></label>
-          <Search className="pointer-events-none absolute left-3 top-[2.45rem] size-4 text-wt-text-faint" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-[2.35rem] size-4 text-wt-text-faint" aria-hidden />
           <input
             id="person-search"
             value={picked ? `${picked.name}${picked.emp_id ? ` (${picked.emp_id})` : ""}` : query}
             onChange={(e) => { setPicked(null); setQuery(e.target.value); }}
             placeholder="Search by name, email or employee ID"
-            className="h-10 w-full rounded-xl border border-wt-border bg-wt-surface-1 pl-9 pr-3 text-sm text-wt-text placeholder:text-wt-text-faint focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/40"
+            className="h-[var(--wt-control)] w-full rounded-lg border border-wt-border-md bg-wt-surface-1 pl-9 pr-3 text-sm text-wt-text placeholder:text-wt-text-muted focus-visible:outline-2 focus-visible:outline-wt-brand"
           />
           {showList ? (
             <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-wt-border bg-wt-surface-1 p-1 shadow-[var(--wt-shadow-lg)]">
@@ -83,34 +83,32 @@ export function IndividualWindows({ rows, month, nowMs }: { rows: SubmissionCycl
           ) : null}
         </div>
         <InputField label="Closes at" type="datetime-local" value={end} onChange={setEnd} description={`Blank = after ${PERSON_WINDOW_HOURS} hours.`} />
-        <Button type="button" variant="brand" disabled={!picked || change.isPending} onClick={open}>
+        <Button type="button" className="lg:mt-[1.65rem]" variant="outline" disabled={!picked || change.isPending} onClick={open}>
           <UserPlus className="size-4" /> Open window
         </Button>
       </div>
 
       {mine.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-wt-border px-4 py-6 text-center text-sm text-wt-text-muted">No individual windows for {formatMonthLabel(month)}.</p>
+        <p className="text-sm text-wt-text-muted">Nobody has a window of their own for {formatMonthLabel(month)}.</p>
       ) : (
-        <ul className="divide-y divide-wt-border rounded-xl border border-wt-border">
+        <ul className="divide-y divide-wt-border overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1">
           {minePages.pageItems.map((r) => {
             const state = windowState(r, nowMs);
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-wt-text">{r.user?.name ?? `User #${r.user_id}`}</p>
                   <p className="truncate text-xs text-wt-text-muted">
-                    {[r.user?.emp_id, r.window_end_at ? `closes ${r.window_end_at.slice(0, 16)}` : "open-ended"].filter(Boolean).join(" · ")}
+                    {[r.user?.emp_id, r.window_end_at ? `closes ${r.window_end_at.slice(0, 16)}` : "no end"].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", state === "open" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-wt-surface-3 text-wt-text-muted")}>
-                  {state === "open" ? "Open" : state === "scheduled" ? "Scheduled" : "Closed"}
-                </span>
+                <WtStatusBadge tone={state === "open" ? "success" : state === "scheduled" ? "warning" : "neutral"}>{state === "open" ? "Open" : state === "scheduled" ? "Scheduled" : "Closed"}</WtStatusBadge>
                 {state === "open" ? (
-                  <Button type="button" variant="outline" size="xs" disabled={change.isPending} onClick={() => change.mutate({ kind: "update", id: r.id, changes: { manual_closed: true }, success: "Window closed." })}>
+                  <Button type="button" variant="outline" size="sm" disabled={change.isPending} onClick={() => change.mutate({ kind: "update", id: r.id, changes: { manual_closed: true }, success: "Window closed." })}>
                     Close
                   </Button>
                 ) : null}
-                <Button type="button" variant="ghost" size="xs" aria-label={`Remove ${r.user?.name ?? "window"}`} onClick={() => setRemoving(r)}>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${r.user?.name ?? "window"}`} onClick={() => setRemoving(r)}>
                   <Trash2 className="size-3.5" />
                 </Button>
               </li>

@@ -21,7 +21,7 @@ import { TimeCombobox } from "./TimeCombobox";
 
 const COPY = ADD_TIME_COPY.form;
 const QUICK_CLASS =
-  "rounded-full border border-wt-border-md px-2.5 py-1 text-xs font-medium text-wt-text tabular-nums transition-colors hover:border-[var(--wt-brand)] hover:text-[var(--wt-brand)] aria-pressed:border-[var(--wt-brand)] aria-pressed:bg-[var(--wt-brand-soft)] aria-pressed:text-[var(--wt-brand)]";
+  "h-[var(--wt-control-sm)] cursor-pointer rounded-md border border-wt-border-md px-2.5 text-xs font-medium text-wt-text tabular-nums transition-colors hover:border-wt-brand hover:text-wt-brand aria-pressed:border-wt-brand aria-pressed:bg-wt-brand-soft aria-pressed:text-wt-brand";
 
 type Props = Pick<DayEntryFormProps, "entry" | "dayEntries" | "projectOptions" | "maxEntryHours" | "selectedDate" | "onDateChange"> & {
   state: DayEntryFormState;
@@ -39,7 +39,7 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
   const setStart = (start_time: string) => patch({ start_time, end_time: shiftEndWithStart(form.start_time, form.end_time, start_time) });
 
   return (
-    <section aria-label={COPY.when} className="space-y-4 rounded-2xl bg-wt-surface-2 p-4">
+    <section aria-label={COPY.when} className="space-y-3.5 border-b border-wt-border pb-5">
       <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="col-span-2 sm:col-span-1">
           {state.isNew ? <EntryDatePicker value={selectedDate} onChange={onDateChange} /> : (
@@ -67,7 +67,7 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
           const end = addMinutes(form.start_time, hours * 60);
           return (
             <button key={hours} type="button" disabled={!end} aria-pressed={durationHours === hours}
-              onClick={() => { if (end) patch({ end_time: end }); }} className={cn(QUICK_CLASS, "disabled:opacity-40")}>
+              onClick={() => { if (end) patch({ end_time: end }); }} className={cn(QUICK_CLASS, "disabled:cursor-not-allowed disabled:opacity-50")}>
               {formatDuration(hours)}
             </button>
           );
@@ -82,12 +82,11 @@ export function EntryWhenSection({ state, entry, dayEntries, projectOptions, max
 
       <div aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {durationHours !== null ? (
-          <span key={wrong ? "wrong" : "ok"} className={cn("font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight tabular-nums",
-            wrong ? "wt-nudge text-rose-600 dark:text-rose-400" : "text-wt-text")}>
+          <span className={cn("text-lg font-semibold tabular-nums", wrong ? "text-wt-danger" : "text-wt-text")}>
             {formatDuration(durationHours)}
           </span>
         ) : null}
-        <span className={cn("text-sm", wrong ? "font-medium text-rose-600 dark:text-rose-400" : "text-wt-text-muted")}>
+        <span className={cn("text-sm", wrong ? "font-medium text-wt-danger" : "text-wt-text-muted")}>
           {durationHours === null ? `${entry && !entry.start_time ? COPY.legacyHours(entry.hours) : COPY.needTimes} ` : ""}
           {clash ? `${COPY.overlap(formatTimeRange12(clash.start_time, clash.end_time) ?? "")} ` : ""}
           {overCap || !clash ? COPY.upTo(maxEntryHours) : ""}

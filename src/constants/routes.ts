@@ -92,6 +92,8 @@ const PATH_TO_NAV_ID: Array<{ prefix: string; id: string }> = [
   { prefix: "/dashboard/colleague", id: "my-allocations" },
   { prefix: "/dashboard/allocation", id: "allocation" },
   { prefix: "/dashboard/offboarding", id: "offboarding" },
+  { prefix: "/dashboard/exit-interview/submissions", id: "offboarding" },
+  { prefix: "/dashboard/compliance", id: "compliance" },
   { prefix: "/dashboard/background-verification", id: "background-verification" },
   { prefix: "/dashboard/timelog/team", id: "timelog-team" },
   { prefix: "/dashboard/timelog/projects", id: "timelog-team" },

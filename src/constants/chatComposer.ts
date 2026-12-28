@@ -78,7 +78,7 @@ export const CHAT_HEADING_LEVEL = 3;
  * page's outline), so they are found by data-level there.
  */
 export const CHAT_PROSE_CLASS = [
-  "break-words text-sm leading-relaxed text-wt-text [overflow-wrap:anywhere]",
+  "break-words text-sm text-wt-text [overflow-wrap:anywhere]",
   "[&_p]:whitespace-pre-wrap",
   "[&_:is(h1,[data-level='1'])]:text-lg [&_:is(h1,[data-level='1'])]:font-bold [&_:is(h1,[data-level='1'])]:leading-snug",
   "[&_:is(h2,[data-level='2'])]:text-base [&_:is(h2,[data-level='2'])]:font-bold [&_:is(h2,[data-level='2'])]:leading-snug",

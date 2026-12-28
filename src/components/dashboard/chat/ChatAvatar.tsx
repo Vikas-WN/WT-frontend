@@ -21,11 +21,11 @@ interface Props {
 export function ChatAvatar({ name, channel, isPrivate, size = "md", userId, hasPhoto }: Props) {
   // UI state: the photo failed to load, so fall back to initials.
   const [failed, setFailed] = useState(false);
-  const box = size === "sm" ? "size-8 text-[11px]" : "size-10 text-sm";
+  const box = size === "sm" ? "size-8 text-2xs" : "size-10 text-sm";
   if (channel) {
     const Icon = isPrivate ? Lock : Hash;
     return (
-      <span className={cn("grid shrink-0 place-items-center rounded-xl bg-wt-surface-3 text-wt-text-muted", box)} aria-hidden>
+      <span className={cn("grid shrink-0 place-items-center rounded-md bg-wt-surface-3 text-wt-text-muted", box)} aria-hidden>
         <Icon className={size === "sm" ? "size-4" : "size-[18px]"} />
       </span>
     );

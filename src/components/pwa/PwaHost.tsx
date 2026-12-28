@@ -9,7 +9,7 @@ import { useInstallPrompt } from "@/hooks/pwa/useInstallPrompt";
 import { useOnlineStatus } from "@/hooks/pwa/useOnlineStatus";
 import { useServiceWorker } from "@/hooks/pwa/useServiceWorker";
 
-const FLOAT = "fixed z-[300] wt-fade-up rounded-2xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)]";
+const FLOAT = "fixed z-[300] wt-fade-up rounded-xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)]";
 
 /** Slim bar at the very top while the connection is down; a brief "back online" confirmation afterwards. */
 function ConnectionBar() {
@@ -38,7 +38,7 @@ function ConnectionBar() {
     <div
       role="status"
       className={`fixed inset-x-0 top-0 z-[310] flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium wt-fade-up ${
-        online ? "bg-emerald-600 text-white" : "bg-amber-500 text-black"
+        online ? "bg-wt-success text-wt-surface-1" : "bg-wt-warning-solid text-black"
       }`}
     >
       {online ? null : <WifiOff className="size-3.5" aria-hidden />}
@@ -58,7 +58,7 @@ export function PwaHost() {
 
       {updateReady ? (
         <div role="status" className={`${FLOAT} bottom-4 left-1/2 flex w-[min(92vw,26rem)] -translate-x-1/2 items-center gap-3 p-3 pl-4`}>
-          <RefreshCw className="size-4 shrink-0 text-[var(--wt-brand)]" aria-hidden />
+          <RefreshCw className="size-4 shrink-0 text-wt-brand" aria-hidden />
           <p className="min-w-0 flex-1 text-sm font-medium text-wt-text">{COPY.updateTitle}</p>
           <Button size="sm" variant="ghost" onClick={dismissUpdate}>
             {COPY.later}
@@ -76,17 +76,17 @@ export function PwaHost() {
             type="button"
             onClick={snooze}
             aria-label={COPY.notNow}
-            className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg text-wt-text-faint hover:bg-wt-surface-2 hover:text-wt-text"
+            className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-md text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
           >
             <X className="size-4" />
           </button>
           <div className="flex items-start gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-md bg-wt-brand-soft text-wt-brand">
               {mode === "ios" ? <Share className="size-5" /> : <Download className="size-5" />}
             </span>
             <div className="min-w-0 pr-5">
               <p className="text-sm font-semibold text-wt-text">{mode === "ios" ? COPY.iosTitle : COPY.installTitle}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-wt-text-muted">{mode === "ios" ? COPY.iosBody : COPY.installBody}</p>
+              <p className="mt-0.5 text-xs text-wt-text-muted">{mode === "ios" ? COPY.iosBody : COPY.installBody}</p>
             </div>
           </div>
           <div className="mt-3 flex justify-end gap-2">

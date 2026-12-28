@@ -1,100 +1,44 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 
+import { LeaveBalanceNote } from "@/components/dashboard/home/leave-card/LeaveBalanceNote";
 import { LeaveRequestRow } from "@/components/dashboard/home/leave-card/LeaveRequestRow";
-import { CardMessage, CardSkeleton, HomeCard } from "@/components/dashboard/home/HomeCard";
-import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
-import { HOME_LEAVE_CARD, LEAVE_COLORS } from "@/constants/homeLeaveCard";
+import { LeaveYearFigures } from "@/components/dashboard/home/leave-card/LeaveYearFigures";
+import { CardEmpty, CardError, CardList, CardSkeleton, HomeCard } from "@/components/dashboard/home/HomeCard";
+import { HOME_LEAVE_CARD as COPY, HOME_LEAVE_MAX_ROWS } from "@/constants/homeLeaveCard";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { useHomeLeaveSummary } from "@/hooks/dashboard/useHomeLeaveSummary";
-import { cn } from "@/lib/utils";
-import { formatBalanceDays } from "@/utils/leaveRequestDisplay";
 
-function Stat({ label, value, dot }: { label: string; value: number; dot: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="flex items-center gap-1.5 text-sm text-wt-text-muted">
-        <span className={cn("size-2 rounded-[3px]", dot)} aria-hidden />
-        {label}
-      </p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums text-wt-text">{formatBalanceDays(value).amount}</p>
-    </div>
-  );
-}
+const LEAVE_HREF = `${DASHBOARD_ROUTES.leave}?tab=my`;
 
-function Tally({ label, value }: { label: string; value: number }) {
-  return (
-    <p className="text-sm text-wt-text-muted">
-      {label} <span className="font-semibold tabular-nums text-wt-text">{formatBalanceDays(value).amount}</span>
-    </p>
-  );
-}
-
-/** Home card "My leave": what is left (big), how it splits, the year so far, and what is coming up. */
+/** What is left, what was used this year, and my requests that are open or coming up. */
 export function LeaveBalanceCard() {
-  const s = useHomeLeaveSummary();
-  const total = s.yearSummary?.balance ?? s.total;
-  const split = Math.max(s.primary, 0) + Math.max(s.secondary, 0);
-  const primaryShare = split > 0 ? (Math.max(s.primary, 0) / split) * 100 : 0;
-  const next = s.items[0];
-  const year = s.yearSummary;
-
+  const summary = useHomeLeaveSummary();
   return (
-    <HomeCard title={HOME_LEAVE_CARD.title} href={`${DASHBOARD_ROUTES.leave}?tab=my`} cta={HOME_LEAVE_CARD.cta}>
-      {s.balanceStatus === "loading" ? (
-        <CardSkeleton />
-      ) : s.balanceStatus === "error" ? (
-        <CardMessage text={HOME_LEAVE_CARD.unavailable} />
+    <HomeCard title={COPY.title} href={LEAVE_HREF} cta={COPY.cta}>
+      {summary.balanceStatus === "loading" ? (
+        <CardSkeleton rows={4} />
+      ) : summary.balanceStatus === "error" ? (
+        <CardError onRetry={summary.retry} />
       ) : (
-        <div className="flex h-full flex-col">
-          <p className="flex items-baseline gap-2">
-            <span className="text-[2.5rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-wt-text">
-              <AnimatedNumber value={total} decimals={Number.isInteger(total) ? 0 : 1} />
-            </span>
-            <span className="text-base text-wt-text-muted">{HOME_LEAVE_CARD.ringCaption}</span>
-          </p>
-
-          <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-wt-surface-3" role="img" aria-label={`${formatBalanceDays(s.primary).amount} primary, ${formatBalanceDays(s.secondary).amount} secondary`}>
-            {split > 0 ? (
-              <>
-                <span className="h-full rounded-full" style={{ width: `${primaryShare}%`, background: LEAVE_COLORS.primary.stroke }} />
-                <span className="h-full flex-1 rounded-full" style={{ background: LEAVE_COLORS.secondary.stroke }} />
-              </>
-            ) : null}
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-3">
-            <Stat label={HOME_LEAVE_CARD.primaryLabel} value={s.primary} dot={LEAVE_COLORS.primary.dot} />
-            <Stat label={HOME_LEAVE_CARD.secondaryLabel} value={s.secondary} dot={LEAVE_COLORS.secondary.dot} />
-            <Stat label={HOME_LEAVE_CARD.compOffLabel} value={s.compOff} dot={LEAVE_COLORS.compOff.dot} />
-          </div>
-
-          {year ? (
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-wt-border pt-4">
-              <Tally label={HOME_LEAVE_CARD.openingShort} value={year.carried_forward} />
-              <Tally label={HOME_LEAVE_CARD.accruedShort} value={year.accrued} />
-              <Tally label={HOME_LEAVE_CARD.takenShort} value={year.taken_approved ?? year.leaves_taken} />
-            </div>
-          ) : null}
-
-          <div className="mt-auto pt-4">
-            {s.requestsStatus === "ready" && next ? (
-              <ul>
-                <LeaveRequestRow item={next} />
-              </ul>
+        <>
+          {summary.view.state === "none" ? null : <LeaveYearFigures summary={summary} />}
+          <LeaveBalanceNote state={summary.view.state} />
+          <div className="mt-2 border-t border-wt-border">
+            {summary.requestsStatus === "loading" ? (
+              <CardSkeleton rows={1} />
+            ) : summary.requestsStatus === "error" ? (
+              <CardEmpty text={COPY.requestsError} />
+            ) : summary.items.length ? (
+              <CardList label={COPY.requestsHeading}>
+                {summary.items.slice(0, HOME_LEAVE_MAX_ROWS).map((item) => <LeaveRequestRow key={item.id} item={item} />)}
+              </CardList>
             ) : (
-              <div className="flex items-center gap-3 rounded-xl bg-wt-surface-2 px-3.5 py-3">
-                <CalendarDays className="size-4 shrink-0 text-wt-text-muted" aria-hidden />
-                <span className="min-w-0 flex-1 text-sm text-wt-text-muted">{HOME_LEAVE_CARD.requestsEmpty}</span>
-                <Link href={DASHBOARD_ROUTES.leave} className="shrink-0 text-sm font-semibold text-[var(--wt-brand)] hover:underline">
-                  {HOME_LEAVE_CARD.requestsEmptyCta}
-                </Link>
-              </div>
+              <CardEmpty text={COPY.requestsEmpty} action={<Link href={DASHBOARD_ROUTES.leave} className="font-medium text-wt-brand hover:underline">{COPY.requestsEmptyCta}</Link>} />
             )}
           </div>
-        </div>
+        </>
       )}
     </HomeCard>
   );

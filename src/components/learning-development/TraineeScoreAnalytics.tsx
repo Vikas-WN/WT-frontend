@@ -10,7 +10,7 @@ import {
   WT_STICKY_TABLE_HEAD_CLASS,
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 
 import { useMemo } from "react";
 import type { TraineeTableRow } from "@/utils/learning/participants";
@@ -85,31 +85,29 @@ export function TraineeScoreAnalytics({
 
   const selectedAssessmentId = assessmentId.trim();
 
+  if (scoresLoading) return <TableRowsSkeleton rows={4} columns={4} />;
+
   if (!traineeRows.length) {
     return (
-      <p className="text-sm text-wt-text-muted">No trainees enrolled for this training.</p>
+      <p className="px-4 py-3 text-sm text-wt-text-muted">No trainees for this training yet.</p>
     );
   }
 
   if (!assessmentColumns.length) {
     return (
-      <p className="text-sm text-wt-text-muted">
-        No assessments defined for this training yet.
+      <p className="px-4 py-3 text-sm text-wt-text-muted">
+        No assessments for this training yet.
       </p>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {scoresLoading ? (
-        <SectionLoading compact label="Loading saved scores…" className="py-2" />
-      ) : null}
-      <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]">
+      <ScrollableTable tabIndex={0} role="region" aria-label="Scores per assessment" maxHeightClass="max-h-[min(70vh,520px)]">
         <WtTable>
           <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
             <TableRow className="hover:bg-transparent">
               <TableHead className="sticky left-0 bg-wt-surface-1 z-10">
-                Employee
+                Trainee
               </TableHead>
               {assessmentColumns.map((a) => (
                 <TableHead
@@ -121,7 +119,7 @@ export function TraineeScoreAnalytics({
                 </TableHead>
               ))}
               <TableHead className="min-w-[8rem]">
-                Overall avg score
+                Overall
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -165,6 +163,5 @@ export function TraineeScoreAnalytics({
           </TableBody>
         </WtTable>
       </ScrollableTable>
-    </div>
   );
 }

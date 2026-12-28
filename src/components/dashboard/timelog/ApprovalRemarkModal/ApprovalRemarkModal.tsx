@@ -1,9 +1,11 @@
 "use client";
 
-import { RequiredMark } from "@/components/ui/required-mark";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
-import { useState } from "react";
+import { RequiredMark } from "@/components/ui/required-mark";
+import { Textarea } from "@/components/ui/textarea";
+import { TIMELOG_REVIEW_COPY as COPY } from "@/constants/timelogReview";
 
 type ApprovalRemarkModalProps = {
   open: boolean;
@@ -19,74 +21,38 @@ type ApprovalRemarkModalProps = {
   onCancel: () => void;
 };
 
+/** Asks for the reason a rejection needs. Focus, Escape and going back to the button come from Base UI. */
 export function ApprovalRemarkModal(props: ApprovalRemarkModalProps) {
   return props.open ? <RemarkForm {...props} /> : null;
 }
 
-function RemarkForm({
-  title,
-  actionLabel,
-  actionVariant = "brand",
-  loading = false,
-  showRemarkField = true,
-  remarkPlaceholder = "Explain what needs to change",
-  description,
-  onConfirm,
-  onCancel,
-}: ApprovalRemarkModalProps) {
+function RemarkForm({ title, actionLabel, actionVariant = "brand", loading = false, showRemarkField = true, remarkPlaceholder = COPY.rejectPlaceholder, description, onConfirm, onCancel }: ApprovalRemarkModalProps) {
+  // UI state: the reason being written.
   const [remark, setRemark] = useState("");
-
+  const fieldId = useId();
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4 dark:bg-black/60"
-      role="presentation"
-      onClick={() => {
-        if (!loading) onCancel();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative flex w-full max-w-md flex-col gap-4 rounded-xl border border-wt-border bg-wt-surface-1 p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {loading ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-wt-surface-1/80">
-            <WtLoaderCentered label="" />
+    <AlertDialog.Root open onOpenChange={(next) => { if (!next && !loading) onCancel(); }}>
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop forceRender className="wt-modal-overlay fixed inset-0 z-[210] bg-slate-950/40 dark:bg-black/60" />
+        <AlertDialog.Popup className="wt-confirm-panel fixed left-1/2 top-1/2 z-[211] max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
+          <div className="px-5 pb-5 pt-4">
+            <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
+            {description ? <AlertDialog.Description className="mt-1.5 text-sm text-wt-text-muted [overflow-wrap:anywhere]">{description}</AlertDialog.Description> : null}
+            {showRemarkField ? (
+              <div className="mt-4 space-y-1.5">
+                <label htmlFor={fieldId} className="text-sm font-medium text-wt-text">{COPY.reason} <RequiredMark /></label>
+                <Textarea id={fieldId} rows={3} required placeholder={remarkPlaceholder} value={remark} onChange={(event) => setRemark(event.target.value)} disabled={loading} autoFocus />
+              </div>
+            ) : null}
           </div>
-        ) : null}
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {description ? <p className="text-sm text-wt-text-muted">{description}</p> : null}
-        {showRemarkField ? (
-          <div className="space-y-1.5">
-          <label htmlFor="approval-remark" className="text-sm font-medium text-wt-text">Reason <RequiredMark /></label>
-          <textarea
-            id="approval-remark"
-            className="min-h-[80px] w-full resize-y rounded-lg border border-wt-border bg-wt-surface-2 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-wt-brand"
-            required
-            placeholder={remarkPlaceholder}
-            value={remark}
-            onChange={(e) => setRemark(e.target.value)}
-            disabled={loading}
-            autoFocus
-          />
+          <div className="flex flex-wrap justify-end gap-2 border-t border-wt-border bg-wt-surface-2 px-5 py-3">
+            <Button variant="outline" type="button" onClick={onCancel} disabled={loading}>{COPY.cancel}</Button>
+            <Button variant={actionVariant} type="button" disabled={loading || (showRemarkField && !remark.trim())} onClick={() => onConfirm(remark.trim())}>
+              {loading ? COPY.saving : actionLabel}
+            </Button>
           </div>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" type="button" onClick={onCancel} disabled={loading}>
-            Cancel
-          </Button>
-          <Button
-            variant={actionVariant}
-            size="sm"
-            type="button"
-            disabled={loading || (showRemarkField && !remark.trim())}
-            onClick={() => onConfirm(remark.trim())}
-          >
-            {actionLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
+        </AlertDialog.Popup>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }

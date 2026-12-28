@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Cake } from "lucide-react";
 import Link from "next/link";
-import {
-  avatarInitials,
-  avatarGradientStyle,
-  resolveProfilePhotoSrc,
-} from "@/components/dashboard/ui/profile";
-import { cn } from "@/lib/utils";
-import { employeeDirectoryProfilePath } from "@/constants/routes";
-import { DirectoryNamePreviewCard } from "@/components/employee-directory/DirectoryRowPreviewCard";
 
+import { UserAvatar } from "@/components/dashboard/ui/profile";
+import { DirectoryNamePreviewCard } from "@/components/employee-directory/DirectoryRowPreviewCard";
+import { DIRECTORY_COPY } from "@/constants/employeeDirectory";
+import { employeeDirectoryProfilePath } from "@/constants/routes";
+import { cn } from "@/lib/utils";
+
+/** Photo, name and ID of one person. The name is the link to their record; hovering it shows a contact card. */
 export function DirectoryEmployeeNameCell({
   name,
   empId,
@@ -29,116 +28,44 @@ export function DirectoryEmployeeNameCell({
   profile: Record<string, unknown>;
   isOnline?: boolean;
   isBirthday?: boolean;
-  /** When provided (with onCopy), the name/avatar is wrapped in a hover contact card. */
   designation?: string;
   band?: string;
   department?: string;
   email?: string;
   phone?: string;
+  /** When given, the name gets a hover card with details that can be copied. */
   onCopy?: (value: string, message: string) => void;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const photoSrc = resolveProfilePhotoSrc(profile);
-  const showFallback = !photoSrc || imageFailed;
   const displayName = name.trim() || "Employee";
-  const gradientSeed = String(empId ?? profile.email ?? profile.work_email ?? "").trim();
-  const profileHref = empId && empId !== "—" ? employeeDirectoryProfilePath(empId) : null;
+  const hasId = Boolean(empId) && empId !== "—";
+  const presence = isOnline ? "Online" : "Offline";
 
-  const cellContent = (
-    <div className="flex min-w-0 items-center gap-3">
+  const cell = (
+    <span className="flex min-w-0 items-center gap-2.5">
       <span className="relative shrink-0">
-        <span
-          className={cn(
-            "flex size-9 items-center justify-center overflow-hidden rounded-full border border-white/35 shadow-sm ring-1 ring-black/8",
-            isBirthday && "wt-birthday-avatar"
-          )}
-          style={showFallback ? avatarGradientStyle(displayName, gradientSeed) : undefined}
-        >
-          {photoSrc && !imageFailed ? (
-            <img
-              src={photoSrc}
-              alt=""
-              className="h-full w-full object-cover"
-              onError={() => setImageFailed(true)}
-            />
+        <UserAvatar profile={profile} fallbackName={displayName} size="sm" />
+        <span role="img" title={presence} aria-label={presence} className={cn("absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-wt-surface-1", isOnline ? "bg-wt-success-solid" : "bg-wt-border-md")} />
+      </span>
+      <span className="min-w-0 leading-4">
+        <span className="flex items-center gap-1.5">
+          {hasId && empId ? (
+            <Link href={employeeDirectoryProfilePath(empId)} onClick={(event) => event.stopPropagation()} className="truncate font-medium text-wt-text hover:text-wt-brand hover:underline">
+              {displayName}
+            </Link>
           ) : (
-            <span className="text-[11px] font-semibold tracking-wide text-white drop-shadow-sm">
-              {avatarInitials(displayName)}
-            </span>
+            <span className="truncate font-medium">{displayName}</span>
           )}
+          {isBirthday ? <Cake role="img" aria-label={DIRECTORY_COPY.birthday} className="size-3.5 shrink-0 text-wt-warning" /> : null}
         </span>
-        {isBirthday ? (
-          <span className="wt-birthday-badge" title="Birthday today" aria-label="Birthday today">
-            <span className="wt-birthday-cake" aria-hidden>
-              🎂
-            </span>
-            <span className="wt-birthday-popper" aria-hidden>
-              🎉
-            </span>
-          </span>
-        ) : (
-          <span
-            className={cn(
-              "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-wt-surface-1",
-              isOnline ? "bg-emerald-500" : "bg-wt-text-faint/55"
-            )}
-            title={isOnline ? "Online" : "Offline"}
-            aria-label={isOnline ? "Online" : "Offline"}
-          />
-        )}
+        <span className="block truncate text-2xs text-wt-text-muted">{hasId ? empId : email}</span>
       </span>
-      <span className="min-w-0">
-        {profileHref ? (
-          <Link href={profileHref} className="block">
-            <span className="block truncate text-sm font-semibold tracking-tight text-wt-text hover:text-[var(--wt-brand)] transition-colors">
-              {displayName}
-              {isBirthday ? (
-                <span className="ml-1.5 inline-block align-middle text-[11px] font-medium text-amber-600 dark:text-amber-300">
-                  Birthday
-                </span>
-              ) : null}
-            </span>
-            {empId && empId !== "—" ? (
-              <span className="mt-0.5 block truncate text-[11px] font-medium text-wt-text-faint">
-                {empId}
-              </span>
-            ) : null}
-          </Link>
-        ) : (
-          <>
-            <span className="block truncate text-sm font-semibold tracking-tight text-wt-text">
-              {displayName}
-              {isBirthday ? (
-                <span className="ml-1.5 inline-block align-middle text-[11px] font-medium text-amber-600 dark:text-amber-300">
-                  Birthday
-                </span>
-              ) : null}
-            </span>
-            {empId && empId !== "—" ? (
-              <span className="mt-0.5 block truncate text-[11px] font-medium text-wt-text-faint">
-                {empId}
-              </span>
-            ) : null}
-          </>
-        )}
-      </span>
-    </div>
+    </span>
   );
 
-  if (!onCopy) return cellContent;
-
+  if (!onCopy) return cell;
   return (
-    <DirectoryNamePreviewCard
-      name={displayName}
-      designation={designation}
-      band={band}
-      department={department}
-      email={email}
-      phone={phone}
-      profile={profile}
-      onCopy={onCopy}
-    >
-      {cellContent}
+    <DirectoryNamePreviewCard name={displayName} designation={designation} band={band} department={department} email={email} phone={phone} profile={profile} onCopy={onCopy}>
+      {cell}
     </DirectoryNamePreviewCard>
   );
 }

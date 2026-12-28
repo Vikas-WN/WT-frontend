@@ -1,9 +1,7 @@
 "use client";
 
-import { TrendingUp } from "lucide-react";
-
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { BandJourney } from "@/components/dashboard/pulse/employee/promotion/BandJourney";
 import { DesignationKpiCard } from "@/components/dashboard/pulse/employee/promotion/DesignationKpiCard";
 import { Button } from "@/components/ui/button";
@@ -14,14 +12,13 @@ import { useNextBandKpis } from "@/hooks/career/useNextBandKpis";
 export function PathToPromotionPanel() {
   const { data, isLoading, isError, refetch } = useNextBandKpis();
 
-  if (isLoading) return <SectionLoading label={COPY.loading} />;
+  if (isLoading) return <TableRowsSkeleton rows={5} columns={1} />;
 
   if (isError || !data) {
     return (
       <EmptyState
         title={COPY.errorTitle}
         description={COPY.errorDescription}
-        icon={<TrendingUp className="size-6" />}
         action={
           <Button variant="outline" onClick={() => void refetch()}>
             {COPY.retry}
@@ -37,24 +34,18 @@ export function PathToPromotionPanel() {
     return (
       <div className="space-y-4">
         <BandJourney data={data} />
-        <div className="flex items-start gap-3 rounded-2xl border border-dashed border-wt-border p-4">
-          <TrendingUp className="mt-0.5 size-4 shrink-0 text-wt-text-faint" aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-wt-text">{COPY.emptyTitle}</p>
-            <p className="mt-1 text-xs leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{data.message ?? COPY.emptyFallback}</p>
-          </div>
+        <div className="border-t border-wt-border pt-3 text-sm">
+          <p className="font-semibold text-wt-text">{COPY.emptyTitle}</p>
+          <p className="mt-0.5 text-wt-text-muted [overflow-wrap:anywhere]">{data.message ?? COPY.emptyFallback}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h3 className="text-base font-semibold text-wt-text">{COPY.heading}</h3>
-        <p className="mt-1 max-w-3xl text-sm text-wt-text-muted">{COPY.intro}</p>
-      </div>
+    <div className="space-y-4">
       <BandJourney data={data} />
+      <p className="max-w-[84ch] text-sm text-wt-text-muted">{COPY.intro}</p>
       <div className="space-y-4">
         {data.next_band_designations.map((group) => (
           <DesignationKpiCard key={group.designation} group={group} />

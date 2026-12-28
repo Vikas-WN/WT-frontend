@@ -11,6 +11,7 @@ export type DayEntriesPanelProps = {
   loading: boolean;
   actionLoading: boolean;
   error: string | null;
+  onRetry: () => void;
   projectOptions: TimelogProjectOption[];
   /** The submit being played on this day, if any. */
   wave: SubmitWave | null;

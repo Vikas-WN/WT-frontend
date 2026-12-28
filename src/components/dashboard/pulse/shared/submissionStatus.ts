@@ -22,22 +22,6 @@ export function statusMeta(status: MonthlySubmissionReviewStatus | null | undefi
   return (status && META[status]) || { label: "Not started", waitingOn: "Employee", tone: "neutral" };
 }
 
-export const TONE_PILL_CLASS: Record<StatusTone, string> = {
-  neutral: "border-wt-border bg-wt-surface-2 text-wt-text-muted",
-  info: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  danger: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  success: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-};
-
-export const TONE_DOT_CLASS: Record<StatusTone, string> = {
-  neutral: "bg-wt-text-faint",
-  info: "bg-sky-500",
-  warning: "bg-amber-500",
-  danger: "bg-rose-500",
-  success: "bg-emerald-500",
-};
-
 export type StageState = "done" | "current" | "todo";
 export interface Stage {
   key: "employee" | "manager" | "hr";

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { normalizeApiBaseUrl } from "@/api/httpClient";
 import { useState } from "react";
 import { formatUILabel } from "@/utils/titleCase";
@@ -53,32 +54,8 @@ export function resolveProfilePhotoSrc(profile: Record<string, unknown> | null |
   return raw.startsWith("/") ? `${base}${raw}` : `${base}/${raw}`;
 }
 
-/**
- * Distinct hex gradient pairs so fallback avatars don't all look like the same
- * indigo/violet wash. Picked for readable white initials on both light/dark UIs.
- */
-const AVATAR_GRADIENT_STOPS = [
-  ["#355095", "#0ea5e9"],
-  ["#0d9488", "#2dd4bf"],
-  ["#059669", "#34d399"],
-  ["#d97706", "#f59e0b"],
-  ["#ea580c", "#fb923c"],
-  ["#dc2626", "#fb7185"],
-  ["#db2777", "#f472b6"],
-  ["#7c3aed", "#a78bfa"],
-  ["#4f46e5", "#818cf8"],
-  ["#0284c7", "#38bdf8"],
-  ["#0f766e", "#14b8a6"],
-  ["#b45309", "#fbbf24"],
-  ["#be123c", "#f43f5e"],
-  ["#6d28d9", "#c084fc"],
-  ["#1d4ed8", "#60a5fa"],
-  ["#047857", "#6ee7b7"],
-  ["#9333ea", "#e879f9"],
-  ["#0891b2", "#67e8f9"],
-  ["#c2410c", "#fdba74"],
-  ["#4338ca", "#a5b4fc"],
-] as const;
+/** Flat, muted avatar fills: enough to tell people apart, quiet in a long table. White initials clear 4.5:1 on each. */
+const AVATAR_COLORS = ["#41608f", "#23716b", "#4a7050", "#85601f", "#96513f", "#87486a", "#635698", "#51677c"] as const;
 
 /** First letter of first name + first letter of last name (e.g. "Sanketh" → "S"). */
 export function avatarInitials(displayName: string): string {
@@ -98,28 +75,10 @@ function hashAvatarSeed(seed: string): number {
   return hash >>> 0;
 }
 
-/**
- * Deterministic multi-color gradient for a person (inline style — Tailwind
- * arbitrary gradients with CSS vars often fail to emit). Pass empId/email as
- * `seedExtra` when available so similarly named people still diverge.
- */
-export function avatarGradientStyle(
-  displayName: string,
-  seedExtra = ""
-): { backgroundImage: string; backgroundColor: string } {
+/** The same person always gets the same colour. Pass empId/email as `seedExtra` so similarly named people still differ. */
+export function avatarColorStyle(displayName: string, seedExtra = ""): { backgroundColor: string } {
   const seed = `${String(displayName ?? "").trim().toLowerCase()}|${String(seedExtra ?? "").trim().toLowerCase()}`;
-  const hash = hashAvatarSeed(seed || "employee");
-  const [from, to] = AVATAR_GRADIENT_STOPS[hash % AVATAR_GRADIENT_STOPS.length];
-  const angle = 120 + (hash % 60);
-  return {
-    backgroundColor: from,
-    backgroundImage: `linear-gradient(${angle}deg, ${from}, ${to})`,
-  };
-}
-
-/** @deprecated Prefer avatarGradientStyle — class-based gradients with CSS vars are unreliable. */
-export function avatarGradientClass(_displayName: string): string {
-  return "bg-[var(--wt-brand)]";
+  return { backgroundColor: AVATAR_COLORS[hashAvatarSeed(seed || "employee") % AVATAR_COLORS.length] };
 }
 
 export function readProfileField(
@@ -204,12 +163,12 @@ export function UserAvatar({
   const sizeClass =
     size === "xs" ? "h-6 w-6" : size === "sm" ? "h-8 w-8" : "h-10 w-10";
   const textClass =
-    size === "xs" ? "text-[10px]" : size === "sm" ? "text-xs" : "text-sm";
+    size === "xs" ? "text-2xs" : size === "sm" ? "text-xs" : "text-sm";
 
   return (
     <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 shadow-sm ring-1 ring-black/10 ${showFallback ? "" : "bg-wt-surface-2"} ${className}`.trim()}
-      style={showFallback ? avatarGradientStyle(displayName, gradientSeed) : undefined}
+      className={`${sizeClass} flex shrink-0 items-center justify-center overflow-hidden rounded-full ${showFallback ? "" : "bg-wt-surface-2"} ${className}`.trim()}
+      style={showFallback ? avatarColorStyle(displayName, gradientSeed) : undefined}
       aria-hidden
     >
       {src && !imageFailed ? (
@@ -220,7 +179,7 @@ export function UserAvatar({
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <span className={`${textClass} font-semibold text-white drop-shadow-sm`}>
+        <span className={`${textClass} font-semibold text-white`}>
           {avatarInitials(displayName)}
         </span>
       )}
@@ -251,8 +210,8 @@ export function ProfilePhotoAvatar({
   return (
     <div className="flex flex-col items-center gap-2">
       <div
-        className={`h-28 w-28 shrink-0 overflow-hidden rounded-full border border-white/25 shadow-md ring-1 ring-black/10 ${showFallback ? "" : "bg-wt-surface-2"} flex items-center justify-center`}
-        style={showFallback ? avatarGradientStyle(displayName, gradientSeed) : undefined}
+        className={`h-20 w-20 shrink-0 overflow-hidden rounded-full ${showFallback ? "" : "bg-wt-surface-2"} flex items-center justify-center`}
+        style={showFallback ? avatarColorStyle(displayName, gradientSeed) : undefined}
         aria-hidden={!src || imageFailed}
       >
         {src && !imageFailed ? (
@@ -263,18 +222,19 @@ export function ProfilePhotoAvatar({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <span className="text-3xl font-semibold text-white drop-shadow-sm">{avatarInitials(displayName)}</span>
+          <span className="text-2xl font-semibold text-white">{avatarInitials(displayName)}</span>
         )}
       </div>
 
       {src && !imageFailed ? (
-        <button
+        <Button
           type="button"
-          className="btn-secondary text-xs px-3 py-1.5"
+          variant="outline"
+          size="sm"
           onClick={() => void downloadImage(src, `${displayName.replace(/\s+/g, "_")}.jpg`)}
         >
           Download
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -323,7 +283,7 @@ export function ProfileField({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--wt-brand)] hover:underline"
+            className="text-wt-brand hover:underline"
           >
             {formatted}
           </a>

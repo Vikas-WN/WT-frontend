@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight, Users, FolderKanban, CalendarDays, Laptop, GraduationCap, BookOpen, Megaphone, Settings2, ShieldCheck, FileText, DoorOpen } from "lucide-react";
+import { ChevronRight, Users, FolderKanban, CalendarDays, Laptop, GraduationCap, BookOpen, Megaphone, Settings2, ShieldCheck, FileText, DoorOpen } from "lucide-react";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
-const MODULES = [
+import { useAuth } from "@/context/AuthContext";
+import { normalizeRoles } from "@/utils/roles";
+
+const MODULES: { id: keyof typeof DASHBOARD_ROUTES; label: string; detail: string; icon: typeof Users; adminOnly?: boolean }[] = [
   {id:"employee-directory",label:"Employee records",detail:"Profiles, employment status, user types and portal roles",icon:Users},
   {id:"employee",label:"Onboarding",detail:"Invite employees and manage joining information",icon:Users},
   {id:"offboarding",label:"Offboarding",detail:"Exit dates, separation records and lifecycle checks",icon:DoorOpen},
@@ -19,8 +24,28 @@ const MODULES = [
   {id:"forms",label:"Forms",detail:"Questionnaires, due dates and responses",icon:FileText},
   {id:"compliance",label:"Compliance",detail:"Document gaps and compliance follow-up",icon:ShieldCheck},
   {id:"settings",label:"Organization settings",detail:"Seasonal themes and scoring configuration",icon:Settings2},
-  {id:"apps",label:"Apps & integrations",detail:"Manage app access and revoke credentials",icon:Settings2},
+  {id:"apps",label:"Apps & integrations",detail:"Manage app access and revoke credentials",icon:Settings2,adminOnly:true},
 ];
-export function AdminDataHub() {
-  return <section className="space-y-4"><div><h2 className="font-[family-name:var(--font-brand)] text-lg font-semibold text-wt-text">Manage your organization</h2><p className="mt-1 text-sm text-wt-text-muted">Open the dedicated editor for each area. Server permissions and workflow rules apply to every change.</p></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{MODULES.map(({id,label,detail,icon:Icon})=><Link key={id} href={DASHBOARD_ROUTES[id]} className="flex items-start gap-3 rounded-xl border border-wt-border bg-wt-surface-1 p-4 transition-colors hover:border-wt-border-md hover:bg-wt-surface-2"><Icon className="mt-0.5 size-5 shrink-0 text-wt-brand" aria-hidden/><span className="flex-1"><span className="block text-sm font-semibold text-wt-text">{label}</span><span className="mt-1 block text-xs leading-relaxed text-wt-text-muted">{detail}</span></span><ArrowUpRight className="size-4 shrink-0 text-wt-text-faint" aria-hidden/></Link>)}</div></section>;
+
+/** Every area with its own editor that this person can open. `current` is the page it is shown on, which needs no link to itself. */
+export function AdminDataHub({ current }: { current?: string }) {
+  const { user } = useAuth();
+  const isAdmin = normalizeRoles(user?.roles ?? []).includes("ROLE_ADMIN");
+  const areas = MODULES.filter((area) => area.id !== current && (isAdmin || !area.adminOnly));
+  return (
+    <ul className="grid overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 md:grid-cols-2">
+      {areas.map(({ id, label, detail, icon: Icon }) => (
+        <li key={id} className="border-b border-wt-border last:border-b-0 md:odd:border-r">
+          <Link href={DASHBOARD_ROUTES[id]} className="group flex h-full items-center gap-3 px-4 py-2.5 transition-colors hover:bg-wt-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wt-brand">
+            <Icon className="size-4 shrink-0 text-wt-text-faint" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-wt-text group-hover:text-wt-brand">{label}</span>
+              <span className="block text-xs text-wt-text-muted">{detail}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-wt-text-faint" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }

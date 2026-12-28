@@ -21,6 +21,7 @@ function formatWorkModeLabel(value: unknown): string {
   const normalized = String(value ?? "").trim().toUpperCase();
   if (!normalized) return "—";
   if (normalized === "HYBRID") return "Hybrid";
+  if (normalized === "OFFICE") return "Office";
   if (normalized === "REMOTE") return "Remote";
   if (normalized === "ONSITE" || normalized === "ON_SITE") return "Onsite";
   // Acronyms stay fully upper-cased regardless of how they are stored.

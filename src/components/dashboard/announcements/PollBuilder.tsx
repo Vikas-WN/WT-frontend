@@ -35,7 +35,7 @@ export function PollBuilder({
     onChange({ ...value, options: value.options.filter((_, i) => i !== index) });
 
   return (
-    <div className="space-y-3 rounded-xl border border-wt-border bg-wt-surface-2/40 p-4">
+    <div className="space-y-3 border-l-2 border-wt-border pl-4">
       <InputField
         label={POLL_COPY.questionLabel}
         value={value.question}
@@ -82,7 +82,6 @@ export function PollBuilder({
           <Checkbox
             checked={value.multiple}
             onCheckedChange={(next) => onChange({ ...value, multiple: next === true })}
-
           />
           {POLL_COPY.multipleLabel}
         </label>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Lock } from "lucide-react";
 
 import { ReviewWorkspace } from "@/components/dashboard/pulse/manager/team/ReviewWorkspace";
 import { TeamList, waitedDays } from "@/components/dashboard/pulse/manager/team/TeamList";
@@ -10,7 +9,7 @@ import { MonthSwitcher } from "@/components/dashboard/pulse/shared/MonthSwitcher
 import { WindowPill } from "@/components/dashboard/pulse/shared/WindowPill";
 import { useSubmissionLink } from "@/components/dashboard/pulse/useSubmissionLink";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { PULSE_SIDE_BY_SIDE_QUERY, REVIEW_WORKSPACE_ID } from "@/constants/pulse";
 import { useManagerTeam, usePulseWindow } from "@/hooks/pulse/usePulse";
 import { notifyError } from "@/lib/notify";
@@ -42,7 +41,7 @@ export function ManagerTeamReviewPanel() {
 
   useEffect(() => {
     if (linkedId == null || team.isLoading || linked) return;
-    notifyError("That review isn't waiting on you anymore — it may already have been reviewed.");
+    notifyError("That review isn't waiting on you anymore. It may already have been reviewed.");
     clearLink();
   }, [linkedId, team.isLoading, linked, clearLink]);
 
@@ -56,20 +55,19 @@ export function ManagerTeamReviewPanel() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthSwitcher value={month} onChange={(m) => { setChosenMonth(m); setChosenId(null); }} marks={pendingMonths} />
         <WindowPill status={windowQ.data} loading={windowQ.isLoading} openLabel="Reviews open" closedLabel="Review window closed" />
       </div>
 
       {team.isLoading ? (
-        <SectionLoading label="" />
+        <TableRowsSkeleton rows={6} columns={3} />
       ) : team.isError ? (
         <LoadFailed what="your team's reviews" onRetry={() => void team.refetch()} />
       ) : monthRows.length === 0 ? (
         pendingMonths.size === 0 ? (
           <EmptyState
-            icon={<CheckCircle2 className="size-6" aria-hidden />}
             title="You're all caught up"
             description="No team reviews are waiting on you. New ones show up here as people submit, and you'll get a notification."
           />
@@ -82,11 +80,11 @@ export function ManagerTeamReviewPanel() {
       ) : (
         <>
           {windowQ.data && !windowQ.data.open ? (
-            <p className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-wt-text-muted">
-              <Lock className="size-4 shrink-0" aria-hidden /> The manager window for {formatMonthLabel(month)} is closed — you can read these reviews but not submit until HR opens it.
+            <p className="rounded-lg border border-wt-warning-line bg-wt-warning-soft px-3 py-2 text-sm text-wt-text">
+              The manager window for {formatMonthLabel(month)} is closed. You can read these reviews but not submit until HR opens it.
             </p>
           ) : null}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-6">
             <TeamList rows={monthRows} selectedId={selected?.id ?? null} onSelect={pick} />
             {selected ? (
               <ReviewWorkspace

@@ -1,6 +1,6 @@
 "use client";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { Button } from "@/components/ui/button";
 import { SHARE_COPY as COPY, SHARE_STATUS } from "@/constants/keyShare";
@@ -18,20 +18,20 @@ export function KeySharesPanel({ appId }: { appId: number }) {
       onError: () => showErrorToast(COPY.cancelFailed),
     });
 
-  if (shares.isLoading) return <SectionLoading />;
+  if (shares.isLoading) return <TableRowsSkeleton rows={3} columns={2} />;
   return (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 px-5 shadow-sm">
+    <div className="rounded-xl border border-wt-border bg-wt-surface-1 px-4">
       {shares.isError ? (
-        <div className="flex items-center justify-between gap-3 py-5 text-sm text-wt-text-muted">
+        <div className="flex items-center justify-between gap-3 py-4 text-sm text-wt-text-muted">
           {COPY.historyError}
           <Button variant="outline" onClick={() => void shares.refetch()}>{COPY.retry}</Button>
         </div>
       ) : !shares.data?.length ? (
-        <p className="py-5 text-sm text-wt-text-muted">{COPY.historyEmpty}</p>
+        <p className="py-4 text-sm text-wt-text-muted">{COPY.historyEmpty}</p>
       ) : (
         <ul className="divide-y divide-wt-border">
           {shares.data.map((share) => (
-            <li key={share.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <li key={share.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0 text-sm">
                 <p className="font-medium text-wt-text [overflow-wrap:anywhere]">
                   {share.recipient_name} <span className="font-normal text-wt-text-muted">{share.recipient_email}</span>

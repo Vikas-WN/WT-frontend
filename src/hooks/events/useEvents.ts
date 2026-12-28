@@ -14,9 +14,10 @@ function apiErrorMessage(error: unknown, fallback: string): string {
   return toUserFriendlyApiErrorMessage(error, error instanceof ApiError ? error.message : fallback);
 }
 
-export function useEvents(params: EventListParams = {}) {
+export function useEvents(params: EventListParams = {}, enabled = true) {
   return useQuery({
     queryKey: EVENT_QUERY_KEYS.list(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async () => (await eventService.list(params)).data ?? EMPTY_PAGE,
     staleTime: 30_000,

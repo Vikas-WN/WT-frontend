@@ -33,9 +33,9 @@ export function ManagerReadThrough({
   const themes = ratedValueThemes(submission);
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <h2 className="text-lg font-semibold tracking-[-0.01em] text-wt-text">Read it through, then send</h2>
-        <p className="mt-1 text-sm leading-relaxed text-wt-text-muted">This is what goes to HR. Use Edit on any line to change it. Nothing here shows a score.</p>
+      <div className="space-y-0.5">
+        <h3 className="text-base font-semibold text-wt-text">Read it through, then send</h3>
+        <p className="text-sm text-wt-text-muted">This is what goes to HR. Use Edit on any line to change it. Nothing here shows a score.</p>
       </div>
       <KpiReadSection groups={groups} reasonShown={KPI_REASON_SHOWN} onEdit={(id) => onEdit("kpi", id)} />
       {themes.length > 0 ? (

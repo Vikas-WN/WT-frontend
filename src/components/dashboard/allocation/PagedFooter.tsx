@@ -5,8 +5,8 @@ import type { ClientPagination } from "@/types/clientPagination";
 export function PagedFooter<T>({ pagination, smallestPage = 10, loading = false }: { pagination: ClientPagination<T>; smallestPage?: number; loading?: boolean }) {
   if (pagination.totalItems <= smallestPage) return null;
   return (
+    <div className="wt-data-pagination">
     <ListPagination
-      className="px-1"
       page={pagination.page}
       totalPages={pagination.totalPages}
       totalItems={pagination.totalItems}
@@ -18,5 +18,6 @@ export function PagedFooter<T>({ pagination, smallestPage = 10, loading = false 
       onPageSizeChange={pagination.setPageSize}
       loading={loading}
     />
+    </div>
   );
 }

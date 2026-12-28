@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Loader2, PanelRightOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, PanelRightOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Card,
@@ -8,21 +8,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { JobCard } from "@/components/dashboard/referral/job-card/job-card";
 import { JobListSkeleton } from "@/components/dashboard/referral/job-list/job-list-skeleton";
 import { JOB_LIST_COPY } from "@/components/dashboard/referral/job-list/job-list.constants";
 import type { JobListProps } from "@/components/dashboard/referral/job-list/job-list.types";
-import "./job-list.css";
-
-function OpenCountChip({ count }: { count: number }) {
-  return (
-    <span className="open-count-chip">
-      <span className="open-count-dot" />
-      {count} Opening(s)
-    </span>
-  );
-}
 
 function SearchInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -30,19 +19,11 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
       <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-wt-text-muted" />
       <Input
         placeholder={JOB_LIST_COPY.searchPlaceholder}
+        aria-label={JOB_LIST_COPY.searchPlaceholder}
         className="h-10 pl-10"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Loader2 className="size-8 animate-spin text-wt-text-faint" />
-      <p className="mt-3 text-sm text-wt-text-muted">{JOB_LIST_COPY.loading}</p>
     </div>
   );
 }
@@ -131,17 +112,10 @@ export function JobList({
         <div className="flex items-center justify-between">
           <CardTitle>{JOB_LIST_COPY.openPositions}</CardTitle>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onMobileDrawerOpen}
-              className={cn(
-                "mobile-drawer-trigger lg:hidden",
-              )}
-              title={JOB_LIST_COPY.referTitle}
-            >
-              <PanelRightOpen className="size-4" />
-            </button>
-            <OpenCountChip count={total} />
+            <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMobileDrawerOpen} title={JOB_LIST_COPY.referTitle} aria-label={JOB_LIST_COPY.referTitle}>
+              <PanelRightOpen aria-hidden />
+            </Button>
+            <span className="text-xs tabular-nums text-wt-text-muted">{JOB_LIST_COPY.count(total)}</span>
           </div>
         </div>
       </CardHeader>
@@ -150,7 +124,7 @@ export function JobList({
         <SearchInput value={searchQuery} onChange={onSearchChange} />
       </div>
 
-      <div className="space-y-3 px-5 pb-6 sm:px-6">
+      <div className="divide-y divide-wt-border border-t border-wt-border">
         {isLoading ? (
           <JobListSkeleton count={3} />
         ) : error ? (

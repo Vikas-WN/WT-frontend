@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { useAuth } from "@/context/AuthContext";
@@ -116,10 +116,10 @@ export function ReferralPageClient() {
           className="mb-5 grid w-full grid-cols-2 sm:inline-flex sm:w-fit sm:grid-cols-none"
         >
           <TabsTrigger value="refer" className="text-xs sm:text-sm">
-            Refer a Candidate
+            Refer a candidate
           </TabsTrigger>
           <TabsTrigger value="my" className="text-xs sm:text-sm">
-            My Referrals
+            My referrals
           </TabsTrigger>
         </TabsList>
 

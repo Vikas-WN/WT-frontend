@@ -31,12 +31,9 @@ export async function fetchHrProjects(): Promise<HrProjectsData> {
     // `/projects/all` may 500 on some environments.
   }
   if (!rawRows.length) {
-    try {
-      const fallback = await hrmsService.getProjects({ page: "0", size: "500" });
-      rawRows = toRows((fallback as { data?: unknown }).data ?? fallback);
-    } catch {
-      rawRows = [];
-    }
+    // When this one fails too, the list has failed: an empty list would say there are no projects.
+    const fallback = await hrmsService.getProjects({ page: "0", size: "500" });
+    rawRows = toRows((fallback as { data?: unknown }).data ?? fallback);
   }
   return {
     rawRows,

@@ -44,11 +44,14 @@ export function ToolbarFilterSelect({
   digitsOnly = false,
 }: ToolbarFilterSelectProps) {
   const accessibleName = ariaLabel ?? label;
+  // Clearing goes back to "All …". A filter without such a choice (a year, a month) always has a value, so it has nothing to clear.
+  const neutral = options.find((option) => /^all\b/i.test(option.label))?.value ?? "";
+  const clearable = !digitsOnly && (Boolean(neutral) || Boolean(placeholder) || options.some((option) => option.value === ""));
   const select = (
     <DropdownSelect
       id={id}
       value={value}
-      onChange={onChange}
+      onChange={(next) => onChange(next || neutral)}
       options={options}
       placeholder={placeholder}
       disabled={disabled}
@@ -59,7 +62,8 @@ export function ToolbarFilterSelect({
       contentClassName={contentClassName}
       sanitizeInput={digitsOnly ? DIGITS_ONLY : undefined}
       inputMode={digitsOnly ? "numeric" : undefined}
-      clearSelectionOnEmptyInput={!digitsOnly}
+      clearSelectionOnEmptyInput={clearable}
+      showClear={value !== neutral}
     />
   );
 

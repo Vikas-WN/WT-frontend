@@ -25,12 +25,12 @@ export function WeightSplit({
 }) {
   const kpiNum = Math.min(100, Math.max(0, Number(kpi) || 0));
   return (
-    <div className="space-y-4">
-      <div className="flex h-12 overflow-hidden rounded-xl border border-wt-border text-sm font-semibold" aria-hidden>
-        <div className="flex items-center justify-center overflow-hidden whitespace-nowrap bg-[var(--wt-brand)] px-1 text-[var(--wt-brand-text)] transition-all" style={{ width: `${kpiNum}%` }}>
+    <div className="space-y-3">
+      <div className="flex h-7 overflow-hidden rounded-md text-xs font-semibold" aria-hidden>
+        <div className="flex items-center justify-center overflow-hidden whitespace-nowrap bg-wt-brand px-1 text-wt-brand-text transition-all" style={{ width: `${kpiNum}%` }}>
           {segmentLabel("KPIs", "KPIs", kpiNum, kpi)}
         </div>
-        <div className="flex flex-1 items-center justify-center overflow-hidden whitespace-nowrap bg-amber-400/90 px-1 text-amber-950">
+        <div className="flex flex-1 items-center justify-center overflow-hidden whitespace-nowrap bg-wt-surface-3 px-1 text-wt-text">
           {segmentLabel("WebKnot values", "Values", 100 - kpiNum, values)}
         </div>
       </div>
@@ -42,9 +42,9 @@ export function WeightSplit({
         value={kpiNum}
         onChange={(e) => onChange(Number(e.target.value), "kpi")}
         aria-label="KPI weight"
-        className="w-full accent-[var(--wt-brand)]"
+        className="block w-full accent-wt-brand"
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid max-w-md grid-cols-2 gap-3">
         <InputField label="KPIs (%)" type="number" value={kpi} onChange={(v) => onChange(Number(v), "kpi")} />
         <InputField label="WebKnot values (%)" type="number" value={values} onChange={(v) => onChange(Number(v), "values")} error={error} />
       </div>

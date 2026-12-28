@@ -26,12 +26,13 @@ export function ExitInterviewReportingManagersSelector({
   value,
   onChange,
   disabled = false,
-  required = false,
+  labelId,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
-  required?: boolean;
+  /** The question this answers, for its accessible name. */
+  labelId: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const optionsQ = useOnboardOptions();
@@ -91,42 +92,43 @@ export function ExitInterviewReportingManagersSelector({
   if (optionsQ.isLoading) {
     return (
       <div className="space-y-2">
-        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-[var(--wt-control)] w-full" />
       </div>
     );
   }
 
   if (optionsQ.isError && !options.length) {
     return (
-      <p className="text-sm text-rose-600">
+      <p className="text-sm text-wt-danger">
         Could not load employees. Try refreshing the page.
       </p>
     );
   }
 
   return (
-    <div className="space-y-2" ref={rootRef}>
+    <div className="space-y-2" ref={rootRef} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
       <div className="relative">
         <Button
           type="button"
           variant="outline"
-          role="combobox"
+          id={`${labelId}-managers`}
           aria-expanded={open}
-          aria-required={required || undefined}
+          aria-labelledby={`${labelId} ${labelId}-managers`}
           disabled={disabled || !options.length}
           onClick={() => setOpen((current) => !current)}
-          className="h-10 w-full justify-between px-3 text-sm font-normal text-muted-foreground"
+          className="h-[var(--wt-control)] w-full justify-between px-3 text-sm font-normal text-muted-foreground"
         >
           <span className={selectedNames.length ? "text-foreground" : ""}>{triggerLabel}</span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
         </Button>
 
         {open ? (
-          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg">
+          <div className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-lg border border-border bg-popover text-popover-foreground">
             <div className="flex items-center gap-2 border-b border-border px-3">
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <input
                 type="search"
+                aria-label="Search employees by name or email"
                 placeholder="Search employees by name or email…"
                 value={query}
                 disabled={disabled}
@@ -185,7 +187,7 @@ export function ExitInterviewReportingManagersSelector({
                 type="button"
                 disabled={disabled}
                 onClick={() => removeName(name)}
-                className="ml-0.5 inline-flex size-3.5 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                className="ml-0.5 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer"
                 aria-label={`Remove ${name}`}
               >
                 <X className="size-3" />

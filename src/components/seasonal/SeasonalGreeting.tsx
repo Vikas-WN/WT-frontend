@@ -15,12 +15,12 @@ export function SeasonalGreeting() {
   if (!theme) return null;
   const copy = SEASONAL_COPY[theme];
   return (
-    <section className="wt-festival-card flex flex-wrap items-center gap-5 overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 px-5 py-5 sm:px-7" data-festival={theme.toLowerCase()} aria-label={copy.label}>
+    <section className="wt-festival-card flex flex-wrap items-center gap-5 overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 px-4 py-4" data-festival={theme.toLowerCase()} aria-label={copy.label}>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-wt-text-faint">A moment together</p>
-        <h2 className="mt-2 font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight text-wt-text">{copy.greeting}</h2>
+        <p className="text-xs text-wt-text-muted">A moment together</p>
+        <h2 className="mt-0.5 text-base font-semibold text-wt-text">{copy.greeting}</h2>
         <p className="mt-1 max-w-xl text-sm leading-relaxed text-wt-text-muted">{copy.blurb}</p>
-        <Button className="mt-4" variant="outline" onClick={(event) => {
+        <Button className="mt-3" size="sm" variant="outline" onClick={(event) => {
           setCelebrated(true);
           emitPetEvent("success");
           if (!document.documentElement.classList.contains("wt-reduce-motion")) {

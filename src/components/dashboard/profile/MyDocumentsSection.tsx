@@ -1,9 +1,10 @@
 "use client";
 
-import { FileText, CheckCircle2, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { resolveProfilePhotoSrc } from "@/components/dashboard/ui/profile";
 import { documentHref } from "@/utils/documentLinks";
-import { cn } from "@/lib/utils";
+import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
+import { RECORD_COPY } from "@/constants/employeeRecord";
 
 type DocumentItem = {
   label: string;
@@ -53,7 +54,7 @@ function buildDocumentItems(profile: Record<string, unknown>): DocumentItem[] {
   const items: DocumentItem[] = [];
 
   items.push({
-    label: "Profile Photo",
+    label: "Profile photo",
     href: resolveProfilePhotoSrc(profile) || null,
   });
   items.push({
@@ -66,7 +67,7 @@ function buildDocumentItems(profile: Record<string, unknown>): DocumentItem[] {
     onFile: readBool(profile, "aadhaar_on_file", "aadhaarOnFile"),
   });
   items.push({
-    label: "PAN Card",
+    label: "PAN card",
     ...linkFor(readString(profile, "pan_card", "panCard")),
     onFile: readBool(profile, "pan_card_on_file", "panCardOnFile"),
   });
@@ -84,7 +85,7 @@ function buildDocumentItems(profile: Record<string, unknown>): DocumentItem[] {
     "reliving_letter_on_file"
   );
   if (relievingLetter || relievingOnFile) {
-    items.push({ label: "Relieving Letter", ...linkFor(relievingLetter), onFile: relievingOnFile && !relievingLetter });
+    items.push({ label: "Relieving letter", ...linkFor(relievingLetter), onFile: relievingOnFile && !relievingLetter });
   }
 
   const salarySlips = readStringArray(profile, "salary_slip_urls", "salarySlipUrls");
@@ -103,85 +104,47 @@ function buildDocumentItems(profile: Record<string, unknown>): DocumentItem[] {
   const exitSurveySubmitted = readBool(profile, "exit_interview_submitted", "exitInterviewSubmitted");
   if (exitSurveySubmitted) {
     items.push({
-      label: "Exit Survey",
+      label: "Exit survey",
       href: null,
       onFile: true,
-      note: "Submitted — view under Me → Exit survey.",
+      note: "Submitted. View it under Me → Exit survey.",
     });
   }
 
   return items;
 }
 
-function DocumentRow({ item }: { item: DocumentItem }) {
-  const hasFile = Boolean(item.href) || Boolean(item.onFile);
-  const lost = Boolean(item.lost) && !item.href;
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-wt-border bg-wt-surface-2/40 px-4 py-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg",
-            hasFile
-              ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
-              : "bg-wt-surface-3 text-wt-text-muted"
-          )}
-        >
-          <FileText className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-wt-text">{item.label}</p>
-          {item.note ? (
-            <p className="truncate text-xs text-wt-text-muted">{item.note}</p>
-          ) : null}
-        </div>
-      </div>
-      {item.href ? (
-        <a
-          href={item.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--wt-brand)] hover:underline"
-        >
-          View
-          <ExternalLink className="size-3.5" />
-        </a>
-      ) : lost ? (
-        <span className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" title="This file was not saved when it was uploaded. Please upload it again.">
-          Upload again
-        </span>
-      ) : hasFile ? (
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-          <CheckCircle2 className="size-3.5" />
-          On file
-        </span>
-      ) : (
-        <span className="shrink-0 text-xs text-wt-text-muted">Not uploaded</span>
-      )}
-    </div>
-  );
+function DocumentState({ item }: { item: DocumentItem }) {
+  if (item.href) {
+    return (
+      <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`View ${item.label}`} className="inline-flex min-h-6 items-center gap-1 font-medium text-wt-brand hover:underline">
+        View
+        <ExternalLink className="size-3.5" aria-hidden />
+      </a>
+    );
+  }
+  if (item.lost) {
+    return <span className="text-wt-warning" title="This file was not saved when it was uploaded. Please upload it again.">Upload again</span>;
+  }
+  return item.onFile ? <WtStatusBadge tone="success">On file</WtStatusBadge> : <span className="text-wt-text-muted">Not uploaded</span>;
 }
 
-/** Self-service document vault: what an employee has already submitted, with
- *  view/download links where the record stores a URL. Sourced entirely from
- *  the existing profile response (no new endpoint) — the backend already
- *  returns profile_photo, aadhaar/pan_card (+ on_file flags), resume_share_link,
- *  relieving_letter_url, salary_slip_urls, and exit_interview_submitted. */
+/** What an employee has already submitted, from their own profile response. */
 export function MyDocumentsSection({ profile }: { profile: Record<string, unknown> }) {
-  const items = buildDocumentItems(profile);
-  if (!items.length) return null;
-
   return (
-    <div className="mt-8 border-t border-wt-border pt-6">
-      <h4 className="mb-1 text-sm font-semibold text-wt-text">My Documents</h4>
-      <p className="mb-3 text-xs text-wt-text-muted">
-        What you&apos;ve already submitted. Contact HR if something needs to change.
-      </p>
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {items.map((item) => (
-          <DocumentRow key={item.label} item={item} />
+    <section className="wt-list-workspace" aria-label={RECORD_COPY.documents}>
+      <p className="border-b border-wt-border px-4 py-3 text-sm text-wt-text-muted sm:px-6">{RECORD_COPY.documentsHint}</p>
+      <ul className="divide-y divide-wt-border text-sm">
+        {buildDocumentItems(profile).map((item) => (
+          <li key={item.label} className="flex min-h-[var(--wt-row)] items-center justify-between gap-4 px-4 py-2 sm:px-6">
+            <div className="min-w-0">
+              <p className="font-medium text-wt-text">{item.label}</p>
+              {item.note ? <p className="text-xs text-wt-text-muted">{item.note}</p> : null}
+            </div>
+            <DocumentState item={item} />
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

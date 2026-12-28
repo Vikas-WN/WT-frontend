@@ -39,7 +39,7 @@ export function dailyHourHighlight(total: number): DailyHourHighlight {
 }
 
 export function dailyHourHighlightClass(highlight: DailyHourHighlight): string {
-  if (highlight === "high") return "bg-amber-100 text-amber-900";
-  if (highlight === "low") return "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]";
+  if (highlight === "high") return "bg-wt-warning-soft text-wt-warning";
+  if (highlight === "low") return "bg-wt-brand-soft text-wt-brand";
   return "";
 }

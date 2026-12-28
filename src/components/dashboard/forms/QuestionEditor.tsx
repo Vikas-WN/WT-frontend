@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 
 import { InputField, SelectField, TextAreaField } from "@/components/dashboard/ui/forms";
-import { CHOICE_TYPES, QUESTION_TYPE_OPTIONS } from "@/constants/forms";
+import { CHOICE_TYPES, FORM_COPY as COPY, QUESTION_TYPE_OPTIONS } from "@/constants/forms";
 import type { FormQuestion, QuestionType } from "@/types/form";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -24,30 +24,30 @@ export function QuestionEditor({
   onRemove: () => void;
 }) {
   const isChoice = CHOICE_TYPES.includes(question.type);
-  const iconButton = "inline-flex size-8 items-center justify-center rounded-lg text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:opacity-30 disabled:hover:bg-transparent";
+  const iconButton = "inline-flex size-8 items-center justify-center rounded-md text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
-    <fieldset className="space-y-3 rounded-xl border border-wt-border bg-wt-surface-1 p-4">
-      <legend className="sr-only">Question {index + 1}</legend>
+    <fieldset className="space-y-3 border-t border-wt-border pt-3">
+      <legend className="sr-only">{COPY.question(index + 1)}</legend>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Question {index + 1}</span>
+        <span aria-hidden className="text-sm font-semibold text-wt-text">{COPY.question(index + 1)}</span>
         <div className="flex items-center">
-          <button type="button" className={iconButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label="Move up">
+          <button type="button" className={iconButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={COPY.moveUp}>
             <ArrowUp className="size-4" />
           </button>
-          <button type="button" className={iconButton} disabled={index === total - 1} onClick={() => onMove(1)} aria-label="Move down">
+          <button type="button" className={iconButton} disabled={index === total - 1} onClick={() => onMove(1)} aria-label={COPY.moveDown}>
             <ArrowDown className="size-4" />
           </button>
-          <button type="button" className={iconButton} onClick={onRemove} aria-label="Delete question">
+          <button type="button" className={iconButton} onClick={onRemove} aria-label={COPY.deleteQuestion}>
             <Trash2 className="size-4" />
           </button>
         </div>
       </div>
 
-      <InputField required label="Question" value={question.label} onChange={(label) => onChange({ ...question, label })} placeholder="What do you want to ask?" />
+      <InputField required label={COPY.questionLabel} value={question.label} onChange={(label) => onChange({ ...question, label })} placeholder={COPY.questionExample} />
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
-          label="Answer type"
+          label={COPY.answerType}
           value={question.type}
           options={QUESTION_TYPE_OPTIONS.map(({ value, label }) => ({ value, label }))}
           onChange={(value) => onChange({ ...question, type: value as QuestionType })}
@@ -57,15 +57,14 @@ export function QuestionEditor({
           <Checkbox
             checked={question.required}
             onCheckedChange={(next) => onChange({ ...question, required: next === true })}
-
           />
-          Required
+          {COPY.required}
         </label>
       </div>
       {isChoice ? (
         <TextAreaField
           required
-          label="Options (one per line)"
+          label={COPY.options}
           value={question.options.join("\n")}
           onChange={(text) => onChange({ ...question, options: text.split("\n") })}
           rows={4}

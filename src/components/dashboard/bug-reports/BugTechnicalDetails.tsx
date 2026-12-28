@@ -42,21 +42,21 @@ export function BugTechnicalDetails({ bug }: { bug: BugReport }) {
   const preview = textFor(false);
 
   return (
-    <div className="mt-3 rounded-xl border border-wt-border">
+    <div className="rounded-md border border-wt-border">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--wt-brand)] hover:underline">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-xs font-medium text-wt-brand min-h-6 hover:underline">
           <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
           {open ? COPY.hideDetails : COPY.showDetails}
         </button>
-        <button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text">
-          {copied ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+        <button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text">
+          {copied ? <Check className="size-3.5 text-wt-success" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
           {copied ? COPY.copied : COPY.copy}
         </button>
       </div>
       {open ? (
         <div className="border-t border-wt-border px-3 py-2.5">
           {bug.context ? (
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-wt-text">{preview}</pre>
+            <pre tabIndex={0} className="max-h-72 overflow-auto font-mono whitespace-pre-wrap break-words text-xs text-wt-text">{preview}</pre>
           ) : (
             <p className="text-xs text-wt-text-muted">{COPY.noContext}</p>
           )}

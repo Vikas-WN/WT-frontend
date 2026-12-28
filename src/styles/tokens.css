@@ -1,0 +1,248 @@
+/*
+ * WebTrak 2.0 design tokens: the ONE place colours, type, spacing, radii, shadows, sizes, motion and layers are set.
+ * Reference: docs/design/DESIGN_SYSTEM.md. Never redefine a token in another stylesheet; change it here.
+ */
+:root {
+  color-scheme: light;
+
+  /* Accent. One blue, for actions, selection and focus only. */
+  --wt-brand: #2563eb;
+  --wt-brand-hover: #1d4ed8;
+  --wt-brand-active: #1e40af;
+  --wt-brand-text: #ffffff;
+  --wt-brand-soft: #eff4ff;
+  --wt-brand-muted: rgba(37, 99, 235, 0.18);
+  --wt-navy: #0f172a;
+
+  /* Surfaces: canvas < surface < subtle < strong */
+  --wt-bg: #f8fafc;
+  --wt-page-bg: #f8fafc;
+  --wt-surface-1: #ffffff;
+  --wt-surface-2: #f8fafc;
+  --wt-surface-3: #eef2f7;
+  --wt-surface-raised: #ffffff;
+
+  /* Text: every step clears 4.5:1 on the canvas and on white */
+  --wt-text: #0f172a;
+  --wt-text-muted: #475569;
+  --wt-text-faint: #64748b;
+
+  --wt-border: #e2e8f0;
+  --wt-border-md: #cbd5e1;
+
+  /* Meaning. `x` is text and icons, `x-soft` the fill, `x-line` the edge, `x-solid` dots and bars. */
+  --wt-success: #047857;
+  --wt-success-soft: #ecfdf5;
+  --wt-success-line: #a7e3cb;
+  --wt-success-solid: #10b981;
+  --wt-warning: #a54a09;
+  --wt-warning-soft: #fffaeb;
+  --wt-warning-line: #f5d489;
+  --wt-warning-solid: #f59e0b;
+  --wt-danger: #be1e2d;
+  --wt-danger-soft: #fef3f2;
+  --wt-danger-line: #f8c4bf;
+  --wt-danger-solid: #e5484d;
+  --wt-info: #1d5fa8;
+  --wt-info-soft: #eff8ff;
+  --wt-info-line: #b6dbf7;
+  --wt-info-solid: #3b9ae1;
+  /* A second category next to the accent (secondary leave, a second series). Not a status. */
+  --wt-accent: #0f766e;
+  --wt-accent-soft: #effaf8;
+
+  /* The logo's three blues */
+  --wt-mark-light: #5b8aff;
+  --wt-mark-mid: #355094;
+  --wt-mark-deep: #182c54;
+
+  --wt-sidebar-bg: #ffffff;
+  --wt-sidebar-surface-2: #ffffff;
+  --wt-sidebar-border: var(--wt-border);
+  --wt-sidebar-text: #0f172a;
+  --wt-sidebar-text-muted: #475569;
+  --wt-sidebar-text-faint: #64748b;
+  --wt-sidebar-hover-bg: #f1f5f9;
+  --wt-sidebar-active-bg: #eff4ff;
+  --wt-sidebar-active-bg-collapsed: #eff4ff;
+  --wt-sidebar-active-text: #1d4ed8;
+
+  /* Shadows are for things that float. Surfaces in the page use hairlines. */
+  --wt-shadow-sm: none;
+  --wt-shadow-md: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -4px rgba(15, 23, 42, 0.1);
+  --wt-shadow-lg: 0 4px 8px -4px rgba(15, 23, 42, 0.08), 0 16px 32px -12px rgba(15, 23, 42, 0.18);
+
+  /* Sizes */
+  --wt-control-sm: 1.75rem;
+  --wt-control: 2.125rem;
+  --wt-control-lg: 2.25rem;
+  --wt-row: 2.75rem;
+  --wt-row-head: 2.25rem;
+  --wt-header-h: 3.5rem;
+  --wt-sidebar-w: 14.5rem;
+  --wt-sidebar-w-collapsed: 3.75rem;
+  --wt-page-pad: 1.5rem;
+  --wt-cell-x: 0.75rem;
+
+  --radius: 0.375rem;
+  --wt-radius-panel: 0.5rem;
+
+  /* Motion: 120-200ms, and only where it explains a change */
+  --wt-ease: cubic-bezier(0.2, 0, 0, 1);
+  --wt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --wt-duration-fast: 120ms;
+  --wt-duration: 160ms;
+  --wt-duration-slow: 200ms;
+
+  /* Layers */
+  --wt-z-sticky: 10;
+  --wt-z-nav: 40;
+  --wt-z-header: 30;
+  --wt-z-overlay: 100;
+  --wt-z-popover: 200;
+  --wt-z-toast: 9999;
+
+  /* Categorical series, in the order charts use them */
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-3: #d97706;
+  --chart-4: #7c5cd6;
+  --chart-5: #64748b;
+
+  /* Filled series in the analytics charts: checked for colour blindness and contrast on each theme's own surface */
+  --series-1: #2563eb;
+  --series-2: #0d9488;
+  --series-3: #d97706;
+  --series-4: #7c5cd6;
+  --series-5: #94a3b8;
+
+  /* shadcn names, all pointing at the tokens above */
+  --background: var(--wt-bg);
+  --foreground: var(--wt-text);
+  --card: var(--wt-surface-1);
+  --card-foreground: var(--wt-text);
+  --popover: var(--wt-surface-raised);
+  --popover-foreground: var(--wt-text);
+  --primary: var(--wt-brand);
+  --primary-foreground: var(--wt-brand-text);
+  --secondary: var(--wt-surface-3);
+  --secondary-foreground: var(--wt-text);
+  --muted: var(--wt-surface-3);
+  --muted-foreground: var(--wt-text-muted);
+  --accent: var(--wt-surface-3);
+  --accent-foreground: var(--wt-text);
+  --destructive: var(--wt-danger);
+  --border: var(--wt-border);
+  --input: var(--wt-border-md);
+  --ring: var(--wt-brand);
+  --sidebar: var(--wt-sidebar-bg);
+  --sidebar-foreground: var(--wt-sidebar-text);
+  --sidebar-primary: var(--wt-brand);
+  --sidebar-primary-foreground: var(--wt-brand-text);
+  --sidebar-accent: var(--wt-sidebar-hover-bg);
+  --sidebar-accent-foreground: var(--wt-sidebar-text);
+  --sidebar-border: var(--wt-sidebar-border);
+  --sidebar-ring: var(--wt-brand);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+:is(.dark, [data-theme="dark"]) {
+  color-scheme: dark;
+
+  --wt-brand: #6b9bff;
+  --wt-brand-hover: #8ab0ff;
+  --wt-brand-active: #568af5;
+  --wt-brand-text: #000000;
+  --wt-brand-soft: #101d34;
+  --wt-brand-muted: rgba(107, 155, 255, 0.28);
+  --wt-navy: #202020;
+
+  --wt-bg: #000000;
+  --wt-page-bg: var(--wt-bg);
+  --wt-surface-1: var(--wt-bg);
+  --wt-surface-2: #101010;
+  --wt-surface-3: #202020;
+  --wt-surface-raised: #151515;
+
+  --wt-text: #f5f5f5;
+  --wt-text-muted: #b5b5b5;
+  --wt-text-faint: #969696;
+
+  --wt-border: #292929;
+  --wt-border-md: #424242;
+
+  --wt-success: #5fd3a6;
+  --wt-success-soft: #0f2c2a;
+  --wt-success-line: #1c5447;
+  --wt-success-solid: #34b98a;
+  --wt-warning: #f2bd5c;
+  --wt-warning-soft: #2c2415;
+  --wt-warning-line: #5e4a1f;
+  --wt-warning-solid: #e0a030;
+  --wt-danger: #ff9a93;
+  --wt-danger-soft: #341a21;
+  --wt-danger-line: #6b2f37;
+  --wt-danger-solid: #ea6a68;
+  --wt-info: #86c5f7;
+  --wt-info-soft: #122a42;
+  --wt-info-line: #24527a;
+  --wt-info-solid: #55a9e8;
+  --wt-accent: #5cc9bd;
+  --wt-accent-soft: #112f31;
+
+  --wt-sidebar-bg: var(--wt-bg);
+  --wt-sidebar-surface-2: var(--wt-surface-2);
+  --wt-sidebar-text: var(--wt-text);
+  --wt-sidebar-text-muted: var(--wt-text-muted);
+  --wt-sidebar-text-faint: var(--wt-text-faint);
+  --wt-sidebar-hover-bg: var(--wt-surface-2);
+  --wt-sidebar-active-bg: var(--wt-brand-soft);
+  --wt-sidebar-active-bg-collapsed: var(--wt-brand-soft);
+  --wt-sidebar-active-text: #a9c5ff;
+
+  --wt-shadow-md: 0 4px 16px -4px rgba(0, 0, 0, 0.5);
+  --wt-shadow-lg: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+
+  --chart-1: #6b9bff;
+  --chart-2: #3dbcae;
+  --chart-3: #e0a030;
+  --chart-4: #a48bee;
+  --chart-5: #8a98af;
+
+  --series-1: #4c82f0;
+  --series-2: #16a08a;
+  --series-3: #cc8412;
+  --series-4: #9a74e8;
+  --series-5: #64748b;
+}
+
+/* Use the light mark against both the dark workspace and the sign-in panel. */
+:is(.dark, [data-theme="dark"], .wt-login-story) {
+  --wt-mark-light: #94b6ff;
+  --wt-mark-mid: #5685f5;
+  --wt-mark-deep: #214497;
+}
+
+/* Settings > Density. Comfortable is the default; compact trims rows, controls and page padding. */
+html[data-density="compact"] {
+  --wt-control: 2rem;
+  --wt-control-lg: 2.125rem;
+  --wt-row: 2.375rem;
+  --wt-row-head: 2rem;
+  --wt-page-pad: 1.125rem;
+}
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  :root {
+    --wt-control-sm: 2.25rem;
+    --wt-control: 2.5rem;
+    --wt-control-lg: 2.75rem;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --wt-page-pad: 1rem;
+  }
+}

@@ -13,7 +13,7 @@ type RefreshIconButtonProps = {
 };
 
 /**
- * Minimal icon-only refresh control — pitch-black glyph, no label.
+ * Minimal icon-only refresh control.
  */
 export function RefreshIconButton({
   onClick,
@@ -32,15 +32,12 @@ export function RefreshIconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "h-9 w-9 shrink-0 rounded-lg border-0 bg-transparent p-0",
-        "text-black shadow-none hover:bg-black/[0.06] hover:text-black",
-        "dark:text-white dark:hover:bg-white/[0.08] dark:hover:text-white",
-        "disabled:opacity-40",
+        "shrink-0 disabled:opacity-40",
         className
       )}
     >
       <RefreshCw
-        className={cn("size-4 stroke-[2.25]", loading && "animate-spin")}
+        className={cn("size-4", loading && "animate-spin")}
         aria-hidden
       />
     </Button>

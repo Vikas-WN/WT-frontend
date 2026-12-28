@@ -1,0 +1,15 @@
+export const MANAGER_PICKER_COPY = {
+  primary: "Primary managers",
+  secondary: "Secondary managers",
+  choose: "Choose managers",
+  add: "Add or change",
+  search: "Search by name, email or employee ID…",
+  loading: "Loading managers…",
+  failed: "Managers could not be loaded.",
+  retry: "Try again",
+  none: "No managers match your search.",
+  manualLabel: "Can't find your manager? Enter their email",
+  manualAdd: "Add",
+  remove: (name: string) => `Remove ${name}`,
+  selected: (label: string) => `${label}: chosen`,
+} as const;

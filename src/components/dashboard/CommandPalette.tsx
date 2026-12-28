@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { Dialog } from "@base-ui/react/dialog";
 import { useRouter } from "next/navigation";
 import { Search, Users, FolderKanban, Building2, ArrowRight, X, Megaphone, CalendarHeart, ClipboardList } from "lucide-react";
 
@@ -26,15 +26,17 @@ import {
   filterVisibleNavigation,
   type NavItem,
 } from "@/constants/dashboardNavigation";
+import { APP_NAV_FOOTER, APP_NAVIGATION, appBreadcrumb } from "@/constants/sidebarNavigation";
 import {
   dashboardHref,
   employeeDirectoryProfilePath,
   DASHBOARD_ROUTES,
 } from "@/constants/routes";
 import { SHOW_APP_SEARCH } from "@/constants/featureFlags";
+import { SHELL_COPY } from "@/constants/shell";
 import { cn } from "@/lib/utils";
 
-type PageHit = { id: string; label: string; href: string };
+type PageHit = { id: string; label: string; section: string | null; aliases: string; href: string };
 type PaletteItem =
   | { key: string; type: "page"; page: PageHit }
   | { key: string; type: "hit"; hit: SearchHit };
@@ -51,6 +53,7 @@ export function useCommandPalette(): CommandPaletteContextValue {
   return useContext(CommandPaletteContext);
 }
 
+/** Pages under the names the sidebar gives them. The older names still find them. */
 function flattenPages(items: NavItem[]): PageHit[] {
   const out: PageHit[] = [];
   const seen = new Set<string>();
@@ -58,11 +61,16 @@ function flattenPages(items: NavItem[]): PageHit[] {
     const href = dashboardHref(id);
     if (!href || seen.has(id)) return;
     seen.add(id);
-    out.push({ id, label, href });
+    const known = appBreadcrumb(id);
+    const name = known?.page ?? label;
+    out.push({ id, label: name, section: known?.section ?? null, aliases: `${name} ${known?.title ?? ""} ${label}`.toLowerCase(), href });
   };
   for (const item of items) {
     if (item.kind === "link") push(item.id, item.label);
     else for (const child of item.children) push(child.id, child.label);
+  }
+  for (const entry of [...APP_NAVIGATION.flatMap((section) => section.entries), ...APP_NAV_FOOTER]) {
+    if (entry.alwaysVisible) push(entry.navId, entry.label);
   }
   return out;
 }
@@ -78,15 +86,6 @@ function hrefForHit(hit: SearchHit): string {
   return `${DASHBOARD_ROUTES.clients}?client=${encodeURIComponent(hit.ref)}`;
 }
 
-const HIT_TILE: Record<SearchHit["kind"], string> = {
-  employee: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300",
-  project: "bg-amber-500/12 text-amber-600 dark:text-amber-300",
-  client: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300",
-  announcement: "bg-sky-500/12 text-sky-600 dark:text-sky-300",
-  event: "bg-violet-500/12 text-violet-600 dark:text-violet-300",
-  form: "bg-rose-500/12 text-rose-600 dark:text-rose-300",
-};
-
 const HIT_ICON = {
   employee: Users,
   project: FolderKanban,
@@ -99,12 +98,7 @@ const HIT_ICON = {
 function HitIcon({ kind }: { kind: SearchHit["kind"] }) {
   const Icon = HIT_ICON[kind];
   return (
-    <span
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-        HIT_TILE[kind]
-      )}
-    >
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-wt-surface-3 text-wt-text-muted">
       <Icon className="size-4" aria-hidden />
     </span>
   );
@@ -141,6 +135,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userRoles = useMemo(() => user?.roles ?? [], [user?.roles]);
 
+  // Keep the dialog controls local so typing never changes the dashboard context value.
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -164,35 +159,25 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     setIsOpen(true);
   }, []);
   const close = useCallback(() => setIsOpen(false), []);
+  const commands = useMemo(() => ({ open, close }), [open, close]);
 
   // Cmd/Ctrl+K toggles the palette from anywhere.
   useEffect(() => {
     if (!SHOW_APP_SEARCH) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (!e.repeat && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsOpen((v) => {
-          if (!v) {
-            setQuery("");
-            setActiveIndex(0);
-          }
-          return !v;
-        });
+        if (isOpen) close();
+        else open();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 40);
-    return () => window.clearTimeout(t);
-  }, [isOpen]);
+  }, [close, isOpen, open]);
 
   const q = query.trim();
   const term = useSearchTerm(query);
-  const canSearch = isOpen && term.length >= GLOBAL_SEARCH_MIN_LENGTH;
+  const canSearch = isOpen && q.length >= GLOBAL_SEARCH_MIN_LENGTH && term.length >= GLOBAL_SEARCH_MIN_LENGTH;
   // Cached per term, so going back a letter is instant; a newer term cancels the request before it.
   const search = useQuery({
     queryKey: [GLOBAL_SEARCH_QUERY_KEY, term],
@@ -205,19 +190,19 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     },
     staleTime: 30_000,
   });
-  const status = !canSearch ? "idle" : search.isError ? "error" : search.isFetching || term !== q ? "loading" : "done";
+  const status = term !== q ? "loading" : !canSearch ? "idle" : search.isError ? "error" : search.isFetching ? "loading" : "done";
 
   const pagesShown = useMemo(() => {
     const needle = q.toLowerCase();
     if (!needle) return pages.slice(0, 8);
-    return pages.filter((p) => p.label.toLowerCase().includes(needle)).slice(0, 6);
+    return pages.filter((p) => p.aliases.includes(needle)).slice(0, 6);
   }, [pages, q]);
 
   const results = useMemo((): SearchHit[] => {
-    if (q.length < GLOBAL_SEARCH_MIN_LENGTH || !search.data) return [];
+    if (!canSearch || !q.startsWith(term) || !search.data) return [];
     const { employees, projects, clients, announcements, events, forms } = search.data;
     return [employees, projects, clients, announcements, events, forms].flatMap((hits) => hits ?? []);
-  }, [q, search.data]);
+  }, [canSearch, q, search.data, term]);
 
   const items: PaletteItem[] = useMemo(
     () => [
@@ -244,7 +229,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       ?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIndex(Math.min(active + 1, Math.max(items.length - 1, 0)));
@@ -255,9 +241,6 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       e.preventDefault();
       const item = items[active];
       if (item) go(item);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      setIsOpen(false);
     }
   };
 
@@ -276,210 +259,200 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
   const firstResultIndex = pagesShown.length;
 
-  const palette =
-    isOpen && typeof document !== "undefined"
-      ? createPortal(
-          <div
-            className={cn(
-              "wt-modal-overlay fixed inset-0 z-[210] flex items-start justify-center overflow-y-auto",
-              "bg-black/50 p-4 backdrop-blur-sm sm:pt-[10vh] dark:bg-black/70"
-            )}
-            role="presentation"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setIsOpen(false);
-            }}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Search WebTrak"
-              className={cn(
-                "flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.4)] ring-1 ring-black/5 dark:border-wt-border-md dark:ring-white/5",
-                "max-sm:h-[100dvh] max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:ring-0"
-              )}
-              onClick={(e) => e.stopPropagation()}
+  const palette = (
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-[210] bg-slate-950/40 transition-opacity duration-[var(--wt-duration-fast)] data-starting-style:opacity-0 data-ending-style:opacity-0 dark:bg-black/60" />
+        <Dialog.Popup
+          initialFocus={inputRef}
+          aria-label={SHELL_COPY.searchDialog}
+          className={cn(
+            "fixed inset-x-0 top-0 z-[211] mx-auto flex h-dvh w-full flex-col overflow-hidden bg-wt-surface-raised pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] text-wt-text outline-none",
+            "sm:top-[12dvh] sm:h-auto sm:max-h-[76dvh] sm:max-w-xl sm:rounded-xl sm:border sm:border-wt-border-md sm:py-0 sm:shadow-xl",
+            "transition-[opacity,translate] duration-[var(--wt-duration-fast)] ease-out data-starting-style:-translate-y-1 data-starting-style:opacity-0 data-ending-style:opacity-0"
+          )}
+        >
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-wt-border px-3 py-2">
+            <Search className="size-[18px] shrink-0 text-wt-text-muted" aria-hidden />
+            <input
+              ref={inputRef}
               onKeyDown={onKeyDown}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              role="combobox"
+              aria-label={SHELL_COPY.searchDialog}
+              aria-expanded={items.length > 0}
+              aria-controls="command-palette-results"
+              aria-activedescendant={items.length ? `command-palette-${active}` : undefined}
+              placeholder={SHELL_COPY.searchShort}
+              className="h-9 min-w-0 flex-1 bg-transparent text-lg text-wt-text outline-none placeholder:text-wt-text-faint sm:text-base"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Dialog.Close
+              className="grid size-9 cursor-pointer place-items-center rounded-lg text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text pointer-coarse:size-11"
+              aria-label={SHELL_COPY.closeSearch}
             >
-              <div className="flex items-center gap-2.5 border-b border-wt-border px-4 py-3.5">
-                <Search className="size-[18px] shrink-0 text-wt-text-muted" aria-hidden />
-                <input
-                  ref={inputRef}
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setActiveIndex(0);
-                  }}
-                  placeholder="Search people, projects, announcements, events and forms…"
-                  className="min-w-0 flex-1 bg-transparent text-[15px] text-wt-text outline-none placeholder:text-wt-text-faint"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-md p-1 text-wt-text-faint transition-colors hover:bg-wt-surface-2 hover:text-wt-text"
-                  aria-label="Close search"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+              <X className="size-4" aria-hidden />
+            </Dialog.Close>
+          </div>
 
-              <div
-                ref={listRef}
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
-              >
-                {pagesShown.length > 0 ? (
-                  <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-wt-text-faint">
-                    Jump to
-                  </p>
-                ) : null}
+          <div
+            ref={listRef}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
+          >
+            <div role="listbox" id="command-palette-results" aria-label="Results">
+              {pagesShown.length > 0 ? (
+                <p role="presentation" className="px-2 pb-1 pt-1.5 text-xs font-medium text-wt-text-muted">
+                  Jump to
+                </p>
+              ) : null}
 
-                {items.map((item, idx) => {
-                  const isActive = idx === active;
-                  if (item.type === "page") {
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        data-idx={idx}
-                        onMouseMove={() => setActiveIndex(idx)}
-                        onClick={() => go(item)}
-                        className={cn(
-                          "group/row flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors",
-                          isActive
-                            ? "bg-[var(--wt-brand-soft)] text-wt-text"
-                            : "text-wt-text-muted hover:bg-wt-surface-2/60"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "flex size-8 shrink-0 items-center justify-center rounded-lg bg-wt-surface-2 text-wt-text-faint",
-                            isActive && "bg-white/60 text-[var(--wt-brand)] dark:bg-white/10"
-                          )}
-                        >
-                          <ArrowRight className="size-4" aria-hidden />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-medium">
-                          {item.page.label}
-                        </span>
-                        {isActive ? (
-                          <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-wt-text-faint">
-                            Enter
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  }
-                  const ri = idx - firstResultIndex;
-                  const showHeader = ri === 0 || results[ri - 1]?.kind !== item.hit.kind;
-                  const groupCount = results.filter(
-                    (r) => r.kind === item.hit.kind
-                  ).length;
-                  const { lead, skills } = splitSubtitle(item.hit.subtitle);
+              {items.map((item, idx) => {
+                const isActive = idx === active;
+                if (item.type === "page") {
                   return (
-                    <div key={item.key}>
-                      {showHeader ? (
-                        <p className="flex items-center gap-1.5 px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-wt-text-faint">
-                          {GROUP_LABEL[item.hit.kind]}
-                          <span className="rounded-full bg-wt-surface-2 px-1.5 text-[10px] font-medium text-wt-text-muted">
-                            {groupCount}
-                          </span>
-                        </p>
-                      ) : null}
-                      <button
-                        type="button"
-                        data-idx={idx}
-                        onMouseMove={() => setActiveIndex(idx)}
-                        onClick={() => go(item)}
-                        className={cn(
-                          "group/row flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
-                          isActive
-                            ? "bg-[var(--wt-brand-soft)]"
-                            : "hover:bg-wt-surface-2/60"
-                        )}
-                      >
-                        {item.hit.kind === "employee" ? (
-                          <UserAvatar
-                            size="md"
-                            fallbackName={item.hit.title}
-                            profile={{
-                              name: item.hit.title,
-                              emp_id: item.hit.ref,
-                              profile_photo: item.hit.image ?? undefined,
-                            }}
-                          />
-                        ) : (
-                          <HitIcon kind={item.hit.kind} />
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-wt-text">
-                            {item.hit.title}
-                          </span>
-                          {lead ? (
-                            <span className="block truncate text-xs text-wt-text-muted">
-                              {lead}
-                            </span>
-                          ) : null}
-                          {skills.length > 0 ? (
-                            <span className="mt-1 flex flex-wrap gap-1">
-                              {skills.map((s) => (
-                                <span
-                                  key={s}
-                                  className="rounded-md bg-indigo-500/12 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-300"
-                                >
-                                  {s}
-                                </span>
-                              ))}
-                            </span>
-                          ) : null}
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      id={`command-palette-${idx}`}
+                      aria-selected={isActive}
+                      data-idx={idx}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => go(item)}
+                      className={cn(
+                        "group/row flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors pointer-coarse:min-h-11",
+                        isActive
+                          ? "bg-wt-brand-soft text-wt-text"
+                          : "text-wt-text-muted hover:bg-wt-surface-2/60"
+                      )}
+                    >
+                      <ArrowRight className="size-4 shrink-0 text-wt-text-faint" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {item.page.label}
+                      </span>
+                      {item.page.section ? <span className="shrink-0 text-xs text-wt-text-muted">{item.page.section}</span> : null}
+                      {isActive ? (
+                        <span className="shrink-0 text-xs text-wt-text-muted pointer-coarse:hidden">
+                          Enter
                         </span>
-                        {item.hit.badge ? (
-                          <span className="shrink-0 rounded-md bg-wt-surface-3 px-1.5 py-0.5 text-[10px] font-medium text-wt-text-muted">
-                            {item.hit.badge}
+                      ) : null}
+                    </button>
+                  );
+                }
+                const ri = idx - firstResultIndex;
+                const showHeader = ri === 0 || results[ri - 1]?.kind !== item.hit.kind;
+                const groupCount = showHeader ? results.filter((r) => r.kind === item.hit.kind).length : 0;
+                const { lead, skills } = splitSubtitle(item.hit.subtitle);
+                return (
+                  <div key={item.key} role="presentation">
+                    {showHeader ? (
+                      <p role="presentation" className="flex items-center gap-1.5 px-2 pb-1 pt-3 text-xs font-medium text-wt-text-muted">
+                        {GROUP_LABEL[item.hit.kind]}
+                        <span className="rounded-sm bg-wt-surface-2 px-1.5 text-2xs font-medium text-wt-text-muted">
+                          {groupCount}
+                        </span>
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      id={`command-palette-${idx}`}
+                      aria-selected={isActive}
+                      data-idx={idx}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => go(item)}
+                      className={cn(
+                        "group/row flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors pointer-coarse:min-h-11",
+                        isActive
+                          ? "bg-wt-brand-soft"
+                          : "hover:bg-wt-surface-2/60"
+                      )}
+                    >
+                      {item.hit.kind === "employee" ? (
+                        <UserAvatar
+                          size="md"
+                          fallbackName={item.hit.title}
+                          profile={{
+                            name: item.hit.title,
+                            emp_id: item.hit.ref,
+                            profile_photo: item.hit.image ?? undefined,
+                          }}
+                        />
+                      ) : (
+                        <HitIcon kind={item.hit.kind} />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-wt-text">
+                          {item.hit.title}
+                        </span>
+                        {lead ? (
+                          <span className="block truncate text-xs text-wt-text-muted">
+                            {lead}
                           </span>
                         ) : null}
-                        <ArrowRight
-                          className={cn(
-                            "size-4 shrink-0 text-wt-text-faint transition-opacity",
-                            isActive ? "opacity-100" : "opacity-0"
-                          )}
-                          aria-hidden
-                        />
-                      </button>
-                    </div>
-                  );
-                })}
-
-                {message ? (
-                  <p className="px-3 py-8 text-center text-sm text-wt-text-muted">
-                    {message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="hidden items-center gap-3 border-t border-wt-border px-4 py-2 text-[11px] text-wt-text-faint sm:flex">
-                <span>
-                  <kbd className="rounded bg-wt-surface-2 px-1">↑</kbd>{" "}
-                  <kbd className="rounded bg-wt-surface-2 px-1">↓</kbd> navigate
-                </span>
-                <span>
-                  <kbd className="rounded bg-wt-surface-2 px-1">↵</kbd> open
-                </span>
-                <span>
-                  <kbd className="rounded bg-wt-surface-2 px-1">esc</kbd> close
-                </span>
-                <span className="ml-auto">
-                  <kbd className="rounded bg-wt-surface-2 px-1">?</kbd> all shortcuts
-                </span>
-              </div>
+                        {skills.length > 0 ? (
+                          <span className="mt-0.5 flex flex-wrap gap-1">
+                            {skills.map((s) => (
+                              <span
+                                key={s}
+                                className="rounded-sm bg-wt-surface-3 px-1 text-2xs text-wt-text-muted"
+                              >
+                                {s}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                      </span>
+                      {item.hit.badge ? (
+                        <span className="shrink-0 rounded-md bg-wt-surface-3 px-1.5 py-0.5 text-2xs font-medium text-wt-text-muted">
+                          {item.hit.badge}
+                        </span>
+                      ) : null}
+                      <ArrowRight
+                        className={cn(
+                          "size-4 shrink-0 text-wt-text-faint transition-opacity",
+                          isActive ? "opacity-100" : "opacity-0"
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
-          </div>,
-          document.body
-        )
-      : null;
+            {message ? (
+              <p className="px-3 py-8 text-center text-sm text-wt-text-muted">
+                {message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="hidden shrink-0 items-center gap-3 border-t border-wt-border px-4 py-2 text-2xs text-wt-text-muted sm:flex pointer-coarse:hidden">
+            <span>
+              <kbd className="rounded bg-wt-surface-2 px-1">↑</kbd>{" "}
+              <kbd className="rounded bg-wt-surface-2 px-1">↓</kbd> navigate
+            </span>
+            <span>
+              <kbd className="rounded bg-wt-surface-2 px-1">↵</kbd> open
+            </span>
+            <span>
+              <kbd className="rounded bg-wt-surface-2 px-1">esc</kbd> close
+            </span>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
 
   return (
-    <CommandPaletteContext.Provider value={{ open, close }}>
+    <CommandPaletteContext.Provider value={commands}>
       {children}
       {palette}
     </CommandPaletteContext.Provider>

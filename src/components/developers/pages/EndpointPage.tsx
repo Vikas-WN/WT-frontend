@@ -15,9 +15,9 @@ const PARAM_SECTIONS = ["pathParams", "queryParams", "headerParams", "bodyParams
 
 export function EndpointPage({ endpoint }: { endpoint: DeveloperEndpoint }) {
   return (
-    <div className="wt-page-enter px-0! space-y-10">
-      <div className="space-y-4">
-        <Link href={PORTAL_PATHS.reference} className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-wt-text-muted hover:text-wt-text focus-visible:outline-2 focus-visible:outline-wt-brand">
+    <div className="max-w-4xl space-y-8">
+      <div className="space-y-2">
+        <Link href={PORTAL_PATHS.reference} className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-wt-text-muted hover:text-wt-text focus-visible:outline-2 focus-visible:outline-wt-brand">
           <ArrowLeft className="size-4" aria-hidden />
           {COPY.all}
         </Link>

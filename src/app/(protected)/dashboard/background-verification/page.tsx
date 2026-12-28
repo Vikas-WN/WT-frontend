@@ -8,9 +8,9 @@ import { Shield } from "lucide-react";
 export default function DashboardBackgroundVerificationPage() {
   return (
     <ComingSoonPanel
-      title="Background Verification"
-      description="Verification workflows and status tracking will appear here soon. Your existing BGV tooling stays connected behind this screen."
-      icon={<Shield className="size-6" />}
+      title="Background verification"
+      description="Verification cases are not switched on. Records already in WebTrak are kept."
+      icon={<Shield />}
     />
   );
 }

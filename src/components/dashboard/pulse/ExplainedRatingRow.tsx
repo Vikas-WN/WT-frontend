@@ -5,6 +5,8 @@ import { ArrowDown, ArrowUp, CheckCircle2, Clock, Minus, Plus } from "lucide-rea
 
 import { ReasonCounter, shortReasonHint } from "@/components/dashboard/pulse/ReasonCounter";
 import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
+import { ANSWER_FIELD_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
+import { Button } from "@/components/ui/button";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { pulseRatingLabel } from "@/constants/pulseRatings";
 import { cn } from "@/lib/utils";
@@ -20,7 +22,7 @@ function LastMonthNote({ current, last }: { current: number | null; last: number
   return (
     <p className="mt-1.5 flex items-center gap-1.5 text-xs text-wt-text-muted" aria-live="polite">
       <Icon
-        className={cn("size-3.5 shrink-0", hint.kind === "up" && "text-emerald-600 dark:text-emerald-400", hint.kind === "down" && "text-amber-600 dark:text-amber-400")}
+        className={cn("size-3.5 shrink-0", hint.kind === "up" && "text-wt-success", hint.kind === "down" && "text-wt-warning")}
         aria-hidden
       />
       {hint.kind === "pending" ? (
@@ -46,7 +48,7 @@ export function explainedRowDomId(kind: "kpi" | "value", id: number): string {
 /**
  * One KPI or Webknot value in the self review: pick a level and, unless it is Meets Expectations, say why. The comment box
  * appears only for those levels, where the reason is required; the row says what is still missing rather than leaving
- * that to an error after Submit. The left edge turns green once nothing is.
+ * that to an error after Submit. A tick shows once nothing is.
  */
 export function ExplainedRatingRow({
   domId,
@@ -87,15 +89,15 @@ export function ExplainedRatingRow({
   return (
     <div
       id={domId}
-      className="relative scroll-mt-24 overflow-hidden rounded-2xl bg-wt-surface-1 p-4 shadow-sm sm:p-5"
+      className="scroll-mt-24 px-4 py-3.5"
     >
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.9375rem] font-semibold leading-snug text-wt-text">{title}</p>
-          {detail ? <p className="mt-1 text-xs leading-relaxed text-wt-text-muted">{detail}</p> : null}
-          {meta ? <p className="mt-1 text-xs text-wt-text-faint">{meta}</p> : null}
+          <p className="text-sm font-semibold text-wt-text">{title}</p>
+          {detail ? <p className="mt-0.5 max-w-[84ch] text-xs text-wt-text-muted">{detail}</p> : null}
+          {meta ? <p className="text-xs text-wt-text-muted">{meta}</p> : null}
         </div>
-        {complete ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label="Complete" /> : null}
+        {complete ? <CheckCircle2 className="size-4 shrink-0 text-wt-success" aria-label="Complete" /> : null}
       </div>
       {children}
       <div className="flex items-start gap-2">
@@ -104,15 +106,7 @@ export function ExplainedRatingRow({
           <LastMonthNote current={rated ? rating : null} last={lastRating} />
         </div>
         {canAdd ? (
-          <button
-            type="button"
-            onClick={() => setOptionalOpen(true)}
-            title="Add a comment (optional)"
-            aria-label={`Add a comment for ${title} (optional)`}
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-wt-border bg-wt-surface-2/60 text-wt-text-muted transition-colors hover:border-[var(--wt-brand)]/50 hover:text-[var(--wt-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/40"
-          >
-            <Plus className="size-4" aria-hidden />
-          </button>
+          <Button type="button" variant="ghost" onClick={() => setOptionalOpen(true)} aria-label={`Add a comment for ${title} (optional)`}><Plus aria-hidden />Add a comment</Button>
         ) : null}
       </div>
       {showComment ? (
@@ -125,15 +119,15 @@ export function ExplainedRatingRow({
           placeholder={required ? PULSE_COPY.rowCommentPlaceholder : PULSE_COPY.rowOptionalCommentPlaceholder}
           aria-label={`Why ${title}`}
           aria-required={required}
-          className="field-sizing-content mt-3 min-h-32 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
+          className={cn(ANSWER_FIELD_CLASS, "mt-2")}
         />
       ) : null}
-      <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
-        <span className={hint ? "text-amber-700 dark:text-amber-400" : "text-transparent"} aria-live="polite">
-          {hint ?? "·"}
-        </span>
-        {showComment ? <ReasonCounter comment={comment} optional={!required} /> : null}
-      </div>
+      {hint || showComment ? (
+        <div className="mt-1 flex items-center justify-between gap-3 text-xs">
+          <span className="text-wt-warning" aria-live="polite">{hint}</span>
+          {showComment ? <ReasonCounter comment={comment} optional={!required} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

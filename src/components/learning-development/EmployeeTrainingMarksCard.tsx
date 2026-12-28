@@ -1,28 +1,11 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { TrainingStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo } from "react";
-import { LEARNING_BASE } from "@/constants/learningNav";
+import { useMemo, type ReactNode } from "react";
+import { TRAININGS_HREF } from "@/constants/learning";
 import {
   useHrTrainingsList,
   useOpenTrainingsList,
@@ -53,65 +36,49 @@ function formatTrainingScoresLabel(overall: number | null, hasAssessments: boole
   return "—";
 }
 
-function TrainingScoresTable({
-  rows,
-  scrollChain = true,
-  detailed = false,
-}: {
-  rows: Array<{
-    trainingId: string;
-    trainingName: string;
-    scoresLabel: string;
-    completionDate?: string;
-    status?: string;
-  }>;
-  scrollChain?: boolean;
-  detailed?: boolean;
-}) {
+interface ScoreRow {
+  trainingId: string;
+  trainingName: string;
+  scoresLabel: string;
+  status?: string;
+}
+
+/** Training scores as one pane; the HR version also shows each training's status. */
+function TrainingScoresPane({ rows, loading, failed, empty, action, detailed = false }: { rows: ScoreRow[]; loading: boolean; failed: boolean; empty: string; action?: ReactNode; detailed?: boolean }) {
   return (
-    <ScrollableTable
-      scrollChain={scrollChain}
-      maxHeightClass={scrollChain ? "max-h-[min(48vh,420px)]" : "max-h-[min(70vh,520px)]"}
-      className="!rounded-lg"
-    >
-      <WtTable>
-        <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Training</TableHead>
-            <TableHead>{detailed ? "Score" : "Scores"}</TableHead>
-            {detailed ? <TableHead>Status</TableHead> : null}
-            {detailed ? <TableHead>Completion Date</TableHead> : null}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.trainingId}>
-              <TableCell className="px-3 py-2">{row.trainingName}</TableCell>
-              <TableCell className="px-3 py-2 tabular-nums">{row.scoresLabel}</TableCell>
-              {detailed ? (
-                <TableCell className="px-3 py-2 whitespace-nowrap">
-                  {row.status ? <TrainingStatusBadge status={row.status} /> : "—"}
-                </TableCell>
-              ) : null}
-              {detailed ? (
-                <TableCell className="px-3 py-2 whitespace-nowrap">
-                  {row.completionDate ?? "—"}
-                </TableCell>
-              ) : null}
-            </TableRow>
-          ))}
-        </TableBody>
-      </WtTable>
-    </ScrollableTable>
+    <section aria-label="Training scores" className="wt-list-workspace">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-wt-border px-4 py-2.5">
+        <h2 className="text-sm font-semibold text-wt-text">Training scores</h2>
+        {action}
+      </header>
+      {loading ? (
+        <TableRowsSkeleton rows={3} columns={detailed ? 3 : 2} />
+      ) : rows.length === 0 ? (
+        <p className="px-4 py-3 text-sm text-wt-text-muted">{failed ? "Couldn't load the training scores. Reload the page to try again." : empty}</p>
+      ) : (
+        <table aria-label="Training scores" className="wt-stack-table w-full text-sm">
+          <thead>
+            <tr className="border-b border-wt-border">{["Training", "Score", ...(detailed ? ["Status"] : [])].map((heading) => <th key={heading} scope="col" className="px-4 py-2 text-left">{heading}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-wt-border">
+            {rows.map((row) => (
+              <tr key={row.trainingId}>
+                <td data-wide className="px-4 py-2 font-medium text-wt-text">{row.trainingName}</td>
+                <td data-label="Score" className="px-4 py-2 tabular-nums text-wt-text">{row.scoresLabel}</td>
+                {detailed ? <td data-label="Status" className="px-4 py-2">{row.status ? <TrainingStatusBadge status={row.status} /> : "—"}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
 
 function EmployeeTrainingMarksCardEmployee({
   enabled = true,
-  scrollChain = true,
 }: {
   enabled?: boolean;
-  scrollChain?: boolean;
 }) {
   const openTrainingsQ = useOpenTrainingsList(enabled);
 
@@ -165,35 +132,18 @@ function EmployeeTrainingMarksCardEmployee({
 
   const loading = openTrainingsQ.isLoading || myMarksQueries.some((q) => q.isLoading);
 
-  return (
-    <section className="rounded-xl border border-wt-border p-5 md:p-6 space-y-4">
-      <h4 className="text-base font-semibold tracking-tight">Training Scores</h4>
-
-      {loading ? <SectionLoading label="Loading training scores…" /> : null}
-
-      {!loading && tableRows.length ? (
-        <TrainingScoresTable rows={tableRows} scrollChain={scrollChain} />
-      ) : null}
-
-      {!loading && !tableRows.length ? (
-        <p className="text-sm text-wt-text-muted">
-          No published marks yet. Enroll in an open training and check back after HR publishes scores.
-        </p>
-      ) : null}
-    </section>
-  );
+  const failed = openTrainingsQ.isError || myMarksQueries.some((q) => q.isError);
+  return <TrainingScoresPane rows={tableRows} loading={loading} failed={failed} empty="No published marks yet. Enroll in an open training and check back after HR publishes scores." />;
 }
 
 function EmployeeTrainingMarksCardHr({
   targetUserId,
   targetEmail,
   enabled = true,
-  scrollChain = true,
 }: {
   targetUserId?: string;
   targetEmail?: string;
   enabled?: boolean;
-  scrollChain?: boolean;
 }) {
   const allTrainingsQ = useHrTrainingsList(enabled);
 
@@ -269,7 +219,6 @@ function EmployeeTrainingMarksCardHr({
         trainingId: entry.trainingId,
         trainingName: entry.trainingName,
         scoresLabel: formatTrainingScoresLabel(entry.overall, entry.assessments.length > 0),
-        completionDate: undefined,
         status: entry.enrollmentStatus,
       })),
     [hrMarks]
@@ -277,34 +226,16 @@ function EmployeeTrainingMarksCardHr({
 
   const loading = allTrainingsQ.isLoading || hrScoresQueries.some((q) => q.isLoading);
 
+  const failed = allTrainingsQ.isError || hrScoresQueries.some((q) => q.isError);
   return (
-    <Card className="w-full p-0">
-      <CardHeader className="flex-row items-center justify-between space-y-0 px-5 py-3 sm:px-6">
-        <CardTitle className="text-base">Training Scores</CardTitle>
-        <Link
-          href={`${LEARNING_BASE}/trainings`}
-          className="shrink-0 text-sm font-medium hover:underline"
-          style={{ color: "var(--wt-brand)" }}
-        >
-          Manage Trainings
-        </Link>
-      </CardHeader>
-      <Separator />
-      <CardContent className="space-y-3 px-5 py-3 sm:px-6">
-        {loading ? <SectionLoading label="Loading training scores…" /> : null}
-
-        {!loading && tableRows.length ? (
-          <TrainingScoresTable rows={tableRows} scrollChain={scrollChain} detailed />
-        ) : null}
-
-        {!loading && !tableRows.length ? (
-          <p className="text-sm text-wt-text-muted">
-            No training scores for this employee. Assign them as a trainee and save scores in
-            Learning &amp; Development.
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+    <TrainingScoresPane
+      detailed
+      rows={tableRows}
+      loading={loading}
+      failed={failed}
+      empty="No training scores for this employee. Add them as a trainee and save their scores in Learning."
+      action={<Link href={TRAININGS_HREF} className="text-sm font-medium text-wt-brand hover:underline">Manage trainings</Link>}
+    />
   );
 }
 
@@ -314,13 +245,11 @@ export function EmployeeTrainingMarksCard({
   targetUserId,
   targetEmail,
   enabled = true,
-  scrollChain = true,
 }: {
   variant: "employee" | "hr";
   targetUserId?: string;
   targetEmail?: string;
   enabled?: boolean;
-  scrollChain?: boolean;
 }) {
   if (variant === "hr") {
     return (
@@ -328,9 +257,8 @@ export function EmployeeTrainingMarksCard({
         targetUserId={targetUserId}
         targetEmail={targetEmail}
         enabled={enabled}
-        scrollChain={scrollChain}
       />
     );
   }
-  return <EmployeeTrainingMarksCardEmployee enabled={enabled} scrollChain={scrollChain} />;
+  return <EmployeeTrainingMarksCardEmployee enabled={enabled} />;
 }

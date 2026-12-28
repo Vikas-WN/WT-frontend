@@ -37,7 +37,7 @@ export function DropdownSelect({
   disabled = false,
   loading = false,
   loadingLabel = "Loading…",
-  placeholder = "Select",
+  placeholder = options.find((option) => option.value === "")?.label || "Select",
   required = false,
   className = "",
   selectClassName,
@@ -49,6 +49,7 @@ export function DropdownSelect({
   sanitizeInput,
   inputMode,
   clearSelectionOnEmptyInput = true,
+  showClear,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -69,6 +70,7 @@ export function DropdownSelect({
   sanitizeInput?: (next: string) => string;
   inputMode?: "text" | "numeric" | "decimal" | "tel" | "search" | "email" | "url" | "none";
   clearSelectionOnEmptyInput?: boolean;
+  showClear?: boolean;
 }) {
   return (
     <SearchableSelectCombobox
@@ -86,6 +88,7 @@ export function DropdownSelect({
       sanitizeInput={sanitizeInput}
       inputMode={inputMode}
       clearSelectionOnEmptyInput={clearSelectionOnEmptyInput}
+      showClear={showClear}
       className={className}
       contentClassName={contentClassName}
       {...(align ? { align } : {})}

@@ -13,13 +13,13 @@ import { MonthSwitcher } from "@/components/dashboard/pulse/shared/MonthSwitcher
 import { ALL, computeMonthStats, matchesQuery, type MonthStats, type StatusFilter } from "@/components/dashboard/pulse/submissions/submissionsModel";
 import { useSubmissionLink } from "@/components/dashboard/pulse/useSubmissionLink";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ApiError } from "@/api/error";
 import { useAuth } from "@/context/AuthContext";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { cn } from "@/lib/utils";
 import { hrmsService } from "@/services/hrms.service";
 import { approvalBlock, awaitingApprovalByMonth } from "@/utils/pulseApprovalQueue";
 import { PULSE_QUERY_KEYS } from "@/constants/pulse";
@@ -29,31 +29,17 @@ import type { AdminMonthlyOverview, MonthlySubmissionItem } from "@/types/kpi";
 
 /** The month at a glance, in one strip: how far along, and what is waiting on whom. */
 function MonthStrip({ month, stats }: { month: string; stats: MonthStats }) {
-  const percent = stats.total ? Math.round((stats.approved / stats.total) * 100) : 0;
-  const items = [
-    { label: "Awaiting your approval", value: stats.awaitingApproval, tone: "text-sky-600 dark:text-sky-400" },
-    { label: "With managers", value: stats.withManagers, tone: "text-wt-text" },
-    { label: "Sent back", value: stats.sentBack, tone: "text-amber-600 dark:text-amber-400" },
-    { label: "Typical final score", value: <LevelPill score={stats.averageScore} short exact />, tone: "text-wt-text" },
-  ];
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 sm:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]">
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">{formatMonthLabel(month)}</p>
-        <p className="mt-0.5 text-sm font-semibold text-wt-text">
-          {stats.approved} of {stats.total} finalised
-        </p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-wt-surface-3">
-          <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700" style={{ width: `${percent}%` }} />
-        </div>
-      </div>
-      {items.map((item) => (
-        <div key={item.label} className="min-w-0 sm:border-l sm:border-wt-border sm:pl-4">
-          <div className={cn("flex min-h-7 items-center text-xl font-bold tabular-nums", item.tone)}>{item.value}</div>
-          <p className="text-[11px] text-wt-text-muted">{item.label}</p>
-        </div>
-      ))}
-    </div>
+    <SummaryStrip
+      label={`${formatMonthLabel(month)} at a glance`}
+      items={[
+        { id: "awaiting", label: "Awaiting your approval", value: stats.awaitingApproval, tone: stats.awaitingApproval ? "info" : "default" },
+        { id: "managers", label: "With managers", value: stats.withManagers },
+        { id: "sent-back", label: "Sent back", value: stats.sentBack, tone: stats.sentBack ? "warning" : "default" },
+        { id: "approved", label: "Final", value: `${stats.approved} of ${stats.total}` },
+        { id: "typical", label: "Typical final score", value: <LevelPill score={stats.averageScore} short exact size="md" /> },
+      ]}
+    />
   );
 }
 
@@ -103,7 +89,7 @@ export function ApprovalWorkspace() {
 
   useEffect(() => {
     if (linkedId == null || !allMonthsLoaded || linkedRow) return;
-    notifyError("That submission couldn't be found — it may have been deleted.");
+    notifyError("That submission couldn't be found. It may have been deleted.");
     clearLink();
   }, [linkedId, allMonthsLoaded, linkedRow, clearLink]);
 
@@ -210,12 +196,9 @@ export function ApprovalWorkspace() {
         <div className="flex flex-wrap items-center gap-3">
           <MonthSwitcher value={month} onChange={changeMonth} marks={waitingMonths} />
           {overview.data?.six_month_review_month ? (
-            <span
-              className="rounded-full border border-[var(--wt-brand)]/25 bg-[var(--wt-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--wt-brand)]"
-              title="April and October close each six-month cycle (Nov–Apr and May–Oct), when the six-month result is due."
-            >
-              Last month of the {overview.data.cycle_key.startsWith("MAY-OCT") ? "May–Oct" : "Nov–Apr"} cycle
-            </span>
+            <p className="text-sm text-wt-text-muted">
+              Last month of the {overview.data.cycle_key.startsWith("MAY-OCT") ? "May–Oct" : "Nov–Apr"} cycle. The six-month result is due.
+            </p>
           ) : null}
         </div>
         <div>
@@ -230,14 +213,14 @@ export function ApprovalWorkspace() {
               if (file) void handleImport(file);
             }}
           />
-          <Button type="button" variant="outline" size="sm" onClick={() => importInputRef.current?.click()} disabled={importing}>
-            <Upload className="size-4" /> {importing ? "Importing…" : "Import ratings CSV"}
+          <Button type="button" variant="outline" onClick={() => importInputRef.current?.click()} disabled={importing}>
+            <Upload aria-hidden /> {importing ? "Importing…" : "Import ratings CSV"}
           </Button>
         </div>
       </div>
 
       {otherMonthsWaiting.length > 0 ? (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-sm text-wt-text">
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-wt-info-line bg-wt-info-soft px-3 py-2 text-sm text-wt-text">
           <span className="mr-1 font-medium">Also waiting for your approval:</span>
           {otherMonthsWaiting.map((m) => (
             <Button
@@ -250,16 +233,16 @@ export function ApprovalWorkspace() {
                 setFilter("MANAGER_SUBMITTED");
               }}
             >
-              {formatMonthLabel(m.month)} · {m.count}
+              {formatMonthLabel(m.month)} ({m.count})
             </Button>
           ))}
         </div>
       ) : null}
 
-      <MonthStrip month={month} stats={stats} />
+      {monthRows.length > 0 ? <MonthStrip month={month} stats={stats} /> : null}
 
       {loading ? (
-        <SectionLoading label="" />
+        <TableRowsSkeleton rows={8} columns={3} />
       ) : submissions.status === "error" ? (
         <LoadFailed what={`the reviews for ${formatMonthLabel(month)}`} onRetry={refresh} />
       ) : monthRows.length === 0 ? (
@@ -268,7 +251,7 @@ export function ApprovalWorkspace() {
           description="Submissions show up here once people send their self reviews for this month. Months with reviews waiting for you have a dot in the month picker."
         />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6">
           <SubmissionQueue
             rows={rows}
             stats={stats}
@@ -296,7 +279,7 @@ export function ApprovalWorkspace() {
           {selected ? (
             <SubmissionDetail key={`${selected.id}:${selected.updated_at}`} submission={selected} onDone={afterDecision} onDelete={setDeleteTarget} />
           ) : (
-            <EmptyState title="Pick a submission" description="Choose one from the list to review it here." />
+            <EmptyState title="No reviews match" description="Try another name or status." action={<Button type="button" variant="outline" onClick={() => { setQuery(""); setFilter(ALL); }}>Clear filters</Button>} />
           )}
         </div>
       )}

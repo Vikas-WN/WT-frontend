@@ -1,6 +1,16 @@
+import { DAY_KIND } from "@/constants/dayKinds";
 import type { TeamCalendarCellKind } from "@/utils/timelog/teamCalendar";
 
+export const HR_TIME_PEOPLE_QUERY_KEY = ["hr-time-people"] as const;
+
 export const TEAM_CALENDAR_COPY = {
+  title: "Team time",
+  description: "See who has hours missing or waiting, and approve or reject them.",
+  opening: "Opening time logs…",
+  views: "Team time views",
+  calendarView: "Calendar",
+  projectsView: "Projects",
+  summaryView: "Summary",
   searchPlaceholder: "Search people",
   previousWeek: "Previous week",
   nextWeek: "Next week",
@@ -9,23 +19,35 @@ export const TEAM_CALENDAR_COPY = {
   viewLabel: "Calendar range",
   weekView: "Week",
   monthView: "Month",
-  pendingLegend: "Pending review",
+  pendingLegend: "Waiting for review",
   periodTimelogs: "time logs for this period",
   review: "Review",
   reviewAria: "Approve or reject the pending time logs of",
   person: "Person",
   total: "Hours",
   loading: "Loading the team calendar…",
-  empty: "No one matches.",
+  empty: "No one matches your search",
   holidaysHeading: { week: "Holidays this week", month: "Holidays this month" },
   noHolidays: { week: "No holidays this week.", month: "No holidays this month." },
   optionalSuffix: "optional",
-  exportReport: "Export report",
-  hint: "To approve or reject a whole week, select Review (or the person's name) and use Approve week or Reject week; to decide one day, select that day. Select a day for details, or a name for the whole week or month. Totals include approved hours only; pending hours are shown in amber until reviewed. WFH days still require time logs. Leave and work from home are approved requests.",
+  exportReport: "Export",
+  hint: "Select a day or a name to see the entries and approve or reject them. Totals count approved hours only.",
+  legendLabel: "What the colours mean",
+  today: { week: "This week", month: "This month" },
+  count: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+  approvedHours: (hours: string) => `${hours}h approved`,
+  waitingHours: (hours: string) => `${hours}h waiting`,
+  noneApproved: "Nothing approved",
+  failedDescription: "Nothing was changed. Check your connection and try again.",
+  retry: "Try again",
+  clearSearch: "Clear search",
+  emptyDescription: "Try another name, email or employee ID.",
+  noPeopleTitle: "No one to show",
+  noPeopleDescription: "People appear here once they are on one of your projects.",
 } as const;
 
 /** Pending (submitted, not yet reviewed) hours. Not a cell kind: it overlays whatever the day would show. */
-export const TEAM_CALENDAR_PENDING_CLASS = "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200";
+export const TEAM_CALENDAR_PENDING_CLASS = "bg-wt-warning-soft text-wt-warning";
 
 /** How each kind of day looks and what the legend calls it. Order is the legend's order. */
 export const TEAM_CALENDAR_KINDS: ReadonlyArray<{
@@ -34,12 +56,28 @@ export const TEAM_CALENDAR_KINDS: ReadonlyArray<{
   symbol: string;
   className: string;
 }> = [
-  { kind: "hours", label: "Approved hours", symbol: "8", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  { kind: "leave", label: "On leave", symbol: "L", className: "bg-sky-500/20 text-sky-700 dark:text-sky-300" },
-  { kind: "half-leave", label: "Half-day leave", symbol: "½L", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  { kind: "wfh", label: "Work from home", symbol: "WFH", className: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
-  { kind: "holiday", label: "Holiday", symbol: "H", className: "bg-amber-500/20 text-amber-800 dark:text-amber-300" },
-  { kind: "missing", label: "No approved hours", symbol: "·", className: "bg-rose-500/10 text-rose-600 dark:text-rose-300" },
-  { kind: "weekend", label: "Weekend", symbol: "", className: "bg-wt-surface-2 text-wt-text-faint" },
-  { kind: "future", label: "Upcoming", symbol: "", className: "text-wt-text-faint" },
+  { kind: "hours", label: "Approved hours", symbol: "8h", className: "bg-wt-success-soft text-wt-success" },
+  { kind: "leave", label: "On leave", symbol: "Leave", className: DAY_KIND.leave.chip },
+  { kind: "half-leave", label: "Half-day leave", symbol: "½ leave", className: DAY_KIND.leave.chip },
+  { kind: "wfh", label: "Work from home", symbol: "WFH", className: DAY_KIND.wfh.chip },
+  { kind: "holiday", label: "Holiday", symbol: "Holiday", className: DAY_KIND.holiday.chip },
+  { kind: "missing", label: "No approved hours", symbol: "0h", className: "bg-wt-danger-soft text-wt-danger" },
+  { kind: "weekend", label: "Weekend", symbol: "", className: "bg-wt-surface-2 text-wt-text-muted" },
+  { kind: "future", label: "Upcoming", symbol: "", className: "text-wt-text-muted" },
 ];
+
+/** One person's entries, in the panel beside the calendar. */
+export const TEAM_DETAILS_COPY = {
+  approved: (hours: number) => `${hours}h approved`,
+  entries: (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`,
+  loading: "Loading time logs…",
+  failed: "These time logs could not be loaded",
+  retry: "Try again",
+  emptyDay: "No time was logged on this day.",
+  emptyRange: "No time was logged in this period.",
+  noDescription: "No description.",
+  feedback: "Remark",
+  earlierFeedback: "Remark before it was corrected",
+  reviewedBy: (who: string, when: string) => `Reviewed by ${who}${when ? ` · ${when}` : ""}`,
+  manager: (who: string) => `Manager: ${who}`,
+} as const;

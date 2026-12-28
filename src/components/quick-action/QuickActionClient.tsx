@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/error";
 import { QuickActionCard } from "@/components/quick-action/QuickActionCard";
 import { QuickActionResult, type ResultKind } from "@/components/quick-action/QuickActionResult";
+import { FormFieldsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { PublicCardShell } from "@/components/shared/PublicCardShell";
 import { Button } from "@/components/ui/button";
 import { QUICK_ACTION_COPY as COPY } from "@/constants/quickAction";
@@ -39,14 +40,13 @@ function QuickActionFlow({ token }: { token: string }) {
   });
 
   if (outcome) return <QuickActionResult kind={outcome} />;
-  if (preview.isLoading) return <div className="h-72 animate-pulse bg-wt-surface-2" aria-busy />;
+  if (preview.isLoading) return <div role="status" aria-label={COPY.loading} aria-busy className="p-6"><FormFieldsSkeleton rows={3} /></div>;
   if (preview.isError) {
     return (
-      <div className="space-y-4 px-6 py-10 text-center">
-        <p className="text-sm text-wt-text-muted">{COPY.loadError}</p>
-        <Button variant="outline" onClick={() => preview.refetch()}>
-          {COPY.retry}
-        </Button>
+      <div className="px-6 py-8 text-center" role="alert">
+        <h1 className="text-lg font-semibold text-wt-text">{COPY.loadErrorTitle}</h1>
+        <p className="mt-1 text-sm text-wt-text-muted">{COPY.loadErrorHint}</p>
+        <Button className="mt-5" variant="outline" onClick={() => preview.refetch()}>{COPY.retry}</Button>
       </div>
     );
   }
@@ -57,7 +57,7 @@ function QuickActionFlow({ token }: { token: string }) {
   return (
     <>
       <QuickActionCard preview={data} busy={decide.isPending} onDecide={(action, message) => { setError(null); decide.mutate({ action, message }); }} />
-      {error ? <p role="alert" className="border-t border-wt-border bg-rose-500/10 px-6 py-3 text-sm text-rose-700 dark:text-rose-300">{error}</p> : null}
+      {error ? <p role="alert" className="border-t border-wt-border bg-wt-danger-soft px-6 py-3 text-sm text-wt-danger">{error}</p> : null}
     </>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DropdownSelect } from "@/components/dashboard/ui/DropdownSelect";
 import { DatePickerField } from "@/components/dashboard/ui/forms";
-import { Button } from "@/components/ui/button";
 import { EmployeeStatusBadge } from "@/components/employee-directory/EmployeeStatusBadge";
-import { exitDateError } from "@/components/employee-directory/EmployeeProfilePageClient";
+import { WtFormDialog } from "@/components/allocation/WtFormDialog";
 import { hrmsService } from "@/services/hrms.service";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
@@ -15,6 +14,7 @@ import {
   normalizeEmployeeStatusKey,
   isExitUserStatus,
 } from "@/utils/userStatus";
+import { exitDateError, exitsOnLastDayOnly } from "@/utils/exitDates";
 import { normalizeDirectoryUserType } from "@/utils/userTypeTransition";
 import {
   CONSULTANT_EXIT_TYPE,
@@ -25,7 +25,7 @@ import {
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Active" },
   { value: "INVITED", label: "Invited" },
-  { value: "SERVING_NOTICE", label: "Serving Notice" },
+  { value: "SERVING_NOTICE", label: "Serving notice" },
   { value: "INACTIVE", label: "Inactive" },
 ];
 
@@ -70,26 +70,7 @@ export function DirectoryStatusSelect({
   const [dialogSaving, setDialogSaving] = useState(false);
 
   const normalizedUserType = normalizeDirectoryUserType(userType);
-  const isConsultantOrIntern =
-    normalizedUserType === "CONSULTANT" || normalizedUserType === "INTERN";
-
-  useEffect(() => {
-    if (!exitDialog) return;
-    // Without this the background directory table (200+ rows) stays scrollable
-    // under the fixed overlay, so scrolling it while the dialog is open repaints
-    // content through the backdrop-blur — reads as the dialog itself flickering
-    // and overflowing. Matches UserTypeTransitionDialog's same fix.
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !dialogSaving) setExitDialog(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [dialogSaving, exitDialog]);
+  const isConsultantOrIntern = exitsOnLastDayOnly(normalizedUserType);
 
   async function invalidateAfterStatusChange() {
     await queryClient.invalidateQueries({ queryKey: ["employee-directory", "onboard"] });
@@ -188,30 +169,26 @@ export function DirectoryStatusSelect({
       </div>
 
       {exitDialog ? (
-        <div
-          className="fixed inset-0 z-[195] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px] dark:bg-black/70"
-          role="presentation"
-          onClick={dialogSaving ? undefined : () => setExitDialog(null)}
+        <WtFormDialog
+          open
+          title={exitDialog.targetStatus === "SERVING_NOTICE" ? "Move to serving notice" : "Move to inactive"}
+          description={
+            isConsultantOrIntern
+              ? "Give the last working day to complete this change."
+              : "Give the resignation date and the last working day to complete this change."
+          }
+          onClose={() => {
+            if (!dialogSaving) setExitDialog(null);
+          }}
+          onSubmit={() => void confirmExitDialog()}
+          submitLabel="Change status"
+          loading={dialogSaving}
+          maxWidthClass="max-w-md"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="exit-dates-dialog-title"
-            className="w-full max-w-md rounded-2xl border border-wt-border bg-wt-surface-1 p-6 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="exit-dates-dialog-title" className="text-lg font-semibold text-wt-text">
-              {exitDialog.targetStatus === "SERVING_NOTICE" ? "Move to Serving Notice" : "Move to Inactive"}
-            </h2>
-            <p className="mt-2 text-sm text-wt-text-muted">
-              {isConsultantOrIntern
-                ? "Last Working Day is required to complete this transition."
-                : "Resignation Date and Last Working Day are required to complete this transition."}
-            </p>
-            <div className="mt-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
               {!isConsultantOrIntern ? (
                 <DatePickerField
-                  label="Resignation Date"
+                  label="Resignation date"
                   required
                   value={exitDialog.resignationDate}
                   onChange={(v) =>
@@ -229,7 +206,7 @@ export function DirectoryStatusSelect({
                 />
               ) : null}
               <DatePickerField
-                label="Last Working Day"
+                label="Last working day"
                 required
                 value={exitDialog.lastWorkingDay}
                 onChange={(v) =>
@@ -240,21 +217,7 @@ export function DirectoryStatusSelect({
                 disabled={dialogSaving}
               />
             </div>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setExitDialog(null)}
-                disabled={dialogSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="button" onClick={() => void confirmExitDialog()} disabled={dialogSaving}>
-                {dialogSaving ? "Saving…" : "Confirm"}
-              </Button>
-            </div>
-          </div>
-        </div>
+        </WtFormDialog>
       ) : null}
     </>
   );

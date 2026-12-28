@@ -33,7 +33,7 @@ export function WtLoaderCentered({
     <div className={`flex flex-col items-center justify-center gap-3 ${className}`.trim()} role="status" aria-live="polite" aria-label={label || "Loading"}>
       <Knot mood="loading" size={72} />
       {label ? (
-        <p className="animate-pulse text-sm font-medium tracking-wide text-wt-text-muted">{label}</p>
+        <p className="animate-pulse text-sm font-medium text-wt-text-muted">{label}</p>
       ) : null}
     </div>
   );
@@ -60,7 +60,7 @@ export function WtLoadingOverlay({ label = "Loading" }: { label?: string }) {
       <div className="flex flex-col items-center justify-center gap-3 px-6">
         <Knot mood="loading" size={84} />
         {label ? (
-          <p className="animate-pulse text-center text-sm font-medium tracking-wide text-wt-text">
+          <p className="animate-pulse text-center text-sm font-medium text-wt-text">
             {label}
           </p>
         ) : null}

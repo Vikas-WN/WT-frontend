@@ -34,6 +34,85 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-28-01",
+    releasedOn: "2026-12-28",
+    title: "A new WebTrak, built around your work",
+    highlights: [
+      {
+        area: "Everywhere",
+        title: "One clear look",
+        description: "Every page now follows the same layout, with denser lists, simpler filters and details that open beside the list.",
+      },
+      {
+        area: "Home",
+        title: "See what needs you first",
+        description: "Home starts with your key figures and the things waiting for you, each with one button that takes you to the right place.",
+      },
+      {
+        area: "Home",
+        title: "Your week at a glance",
+        description: "New cards show your hours day by day, where your time went, and what is coming up. Approvers also see who is out on the next working days.",
+      },
+      {
+        area: "Home",
+        title: "Your leave for the whole year",
+        description: "My leave shows your total, used and available days, for each type of leave. In Analytics you see them month by month, with every day off listed.",
+      },
+      {
+        area: "Home",
+        title: "Explore your time in charts",
+        description: "Open Analytics on Home and select a week, project or person to filter every chart by it. Managers see their team, and HR and Admin see the whole company.",
+      },
+      {
+        area: "Leave",
+        title: "Know your balance before you send",
+        description: "While you fill in a request you see the days it takes, and what is left afterwards.",
+      },
+      {
+        area: "Requests",
+        title: "Pending requests come first",
+        description: "Managers and HR see what is waiting at the top, and can filter by status.",
+      },
+      {
+        area: "Meeting rooms",
+        title: "Book from the timeline",
+        description: "See every room's day at a glance, and pick a free time to book it.",
+      },
+    ],
+  },
+  {
+    id: "2026-12-27-07",
+    releasedOn: "2026-12-27",
+    title: "A clearer header and a true black theme",
+    highlights: [
+      {
+        area: "Navigation",
+        title: "More room for your work",
+        description: "Use the button beside the page name to switch between the full sidebar and a narrow column of icons. On a phone, the menu opens in the same spot.",
+      },
+      {
+        area: "Appearance",
+        title: "True black in dark mode",
+        description: "The workspace, sidebar and header now use a black background. A slimmer WebKnot banner leaves more room for profile details.",
+      },
+      {
+        area: "Profile",
+        title: "Less background activity",
+        description: "Your profile now refreshes on schedule without repeatedly reloading the same details.",
+      },
+      {
+        area: "Companions",
+        title: "Keep your companion where you want it",
+        description: "Right-click, long-press or use Shift+F10 to switch companions, play or take a nap. Choose Pin here to stop wandering, then drag to move the pin.",
+      },
+      {
+        area: "Projects",
+        title: "Project cards open reliably",
+        description: "You can browse projects even when they have no linked opportunities. Inactive projects now show their status.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-06",
     releasedOn: "2026-12-27",
     title: "Tidier Google Chat, and any space for celebrations",

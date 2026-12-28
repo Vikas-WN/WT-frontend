@@ -1,16 +1,7 @@
 "use client";
 
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { TraineeTableRow } from "@/utils/learning/participants";
@@ -75,14 +66,14 @@ export function TraineeAttendanceAnalytics({
 
   if (!employeeUserId) {
     return (
-      <p className="text-sm text-wt-text-muted">
-        Select an employee to see how many sessions they attended for this training.
+      <p className="px-4 py-3 text-sm text-wt-text-muted">
+        Choose a trainee to see how many sessions they came to.
       </p>
     );
   }
 
   if (!trainee) {
-    return <p className="text-sm text-wt-text-muted">Selected employee is not enrolled in this training.</p>;
+    return <p className="px-4 py-3 text-sm text-wt-text-muted">This person is not enrolled in this training.</p>;
   }
 
   const isLoading = sessionAttendanceQueries.some((q) => q.isLoading);
@@ -99,81 +90,29 @@ export function TraineeAttendanceAnalytics({
   const attendancePercent =
     totalSessions > 0 ? Math.round((attended / totalSessions) * 1000) / 10 : 0;
 
+  if (isLoading) return <TableRowsSkeleton rows={3} columns={2} />;
+  if (totalSessions === 0) return <p className="px-4 py-3 text-sm text-wt-text-muted">No sessions for this training yet.</p>;
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">{trainee.name}</p>
-      {isLoading ? (
-        <SectionLoading label="Loading attendance analytics…" />
-      ) : totalSessions === 0 ? (
-        <p className="text-sm text-wt-text-muted">No sessions scheduled for this training yet.</p>
-      ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-                Total sessions
-              </p>
-              <p className="text-2xl font-semibold mt-1">{totalSessions}</p>
-            </article>
-            <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-                Attended
-              </p>
-              <p className="text-2xl font-semibold mt-1 text-emerald-700 dark:text-emerald-400">{attended}</p>
-            </article>
-            <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-                Absent / not recorded
-              </p>
-              <p className="text-2xl font-semibold mt-1">
-                {absent}
-                {notRecorded > 0 ? (
-                  <span className="text-sm font-normal text-wt-text-muted"> + {notRecorded} pending</span>
-                ) : null}
-              </p>
-            </article>
-            <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-                Attendance rate
-              </p>
-              <p className="text-2xl font-semibold mt-1">{attendancePercent}%</p>
-              <p className="text-xs text-wt-text-muted mt-1">
-                {attended} of {totalSessions} sessions present
-              </p>
-            </article>
-          </div>
-          <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]">
-            <WtTable>
-              <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Session date</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sessionRows.map((row) => (
-                  <TableRow key={row.sessionId}>
-                    <TableCell className="px-3 py-2 whitespace-nowrap">{row.sessionDate}</TableCell>
-                    <TableCell className="px-3 py-2 whitespace-nowrap">
-                      <span
-                        className={
-                          isPresentStatus(row.status)
-                            ? "text-emerald-700 dark:text-emerald-400 font-medium"
-                            : isAbsentStatus(row.status)
-                              ? "text-rose-700 dark:text-rose-400 font-medium"
-                              : "text-wt-text-muted"
-                        }
-                      >
-                        {formatUiStatusLabel(row.status)}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </WtTable>
-          </ScrollableTable>
-        </>
-      )}
-    </div>
+    <>
+      <SummaryStrip
+        label={`Attendance of ${trainee.name}`}
+        className="rounded-none border-0 border-b"
+        items={[
+          { id: "total", label: "Sessions", value: totalSessions },
+          { id: "attended", label: "Attended", value: attended, tone: "success" },
+          { id: "absent", label: "Absent", value: absent, hint: notRecorded > 0 ? `${notRecorded} not recorded` : undefined },
+          { id: "rate", label: "Attendance rate", value: `${attendancePercent}%`, hint: `${attended} of ${totalSessions} sessions` },
+        ]}
+      />
+      <ul className="divide-y divide-wt-border">
+        {sessionRows.map((row) => (
+          <li key={row.sessionId} className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
+            <span className="tabular-nums text-wt-text">{row.sessionDate}</span>
+            <span className={isPresentStatus(row.status) ? "font-medium text-wt-success" : isAbsentStatus(row.status) ? "font-medium text-wt-danger" : "text-wt-text-muted"}>{formatUiStatusLabel(row.status)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

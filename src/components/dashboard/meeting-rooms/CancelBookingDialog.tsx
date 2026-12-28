@@ -33,9 +33,9 @@ function ScopeChoice({
           aria-checked={scope === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
+            "flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors",
             scope === option.value
-              ? "border-[var(--wt-brand)] bg-wt-brand-soft"
+              ? "border-wt-brand bg-wt-brand-soft"
               : "border-wt-border hover:bg-wt-surface-2"
           )}
         >
@@ -43,10 +43,10 @@ function ScopeChoice({
             aria-hidden
             className={cn(
               "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
-              scope === option.value ? "border-[var(--wt-brand)]" : "border-wt-border-md"
+              scope === option.value ? "border-wt-brand" : "border-wt-border-md"
             )}
           >
-            {scope === option.value ? <span className="size-2 rounded-full bg-[var(--wt-brand)]" /> : null}
+            {scope === option.value ? <span className="size-2 rounded-full bg-wt-brand" /> : null}
           </span>
           <span>
             <span className="block text-sm font-medium text-wt-text">{option.label}</span>

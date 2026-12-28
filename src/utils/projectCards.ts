@@ -4,30 +4,46 @@ import { formatProjectTypeCode, projectTypeCodeFromRow } from "@/utils/projectTy
 export interface ProjectCard {
   code: string;
   name: string;
-  /** The client, or the project's type when it has none. */
-  subtitle: string;
+  client: string;
+  type: string;
+  opportunities: string[];
+  accountManager: string;
+  deliveryManager: string;
   start: string;
   end: string;
   timeline: AllocationTimelineView;
-  state: "active" | "ended" | "upcoming";
-  opportunities: string[];
+  state: "active" | "ended" | "upcoming" | "inactive";
+  raw: Record<string, unknown>;
 }
 
+function stateOf(row: Record<string, unknown>, timeline: AllocationTimelineView): ProjectCard["state"] {
+  if (timeline.tone === "quiet") return "ended";
+  if ((row.is_active ?? row.isActive) === false) return "inactive";
+  return timeline.tone === "upcoming" ? "upcoming" : "active";
+}
+
+/** One project from the API, ready for the list. */
 export function toProjectCard(row: Record<string, unknown>, typeLabels: Record<string, string>, today: Date = new Date()): ProjectCard {
   const text = (...keys: string[]) => String(keys.map((key) => row[key]).find((value) => value !== undefined && value !== null) ?? "").trim();
   const code = text("project_code", "projectCode");
   const start = text("start_date", "startDate");
   const end = text("end_date", "endDate");
   const timeline = allocationTimeline(start, end, today);
-  const opportunities = Array.isArray(row.opportunities) ? (row.opportunities as Record<string, unknown>[]) : [];
+  const opportunities = Array.isArray(row.opportunities) ? row.opportunities : [];
   return {
     code,
     name: text("project_name", "projectName") || code,
-    subtitle: text("client_name", "clientName") || formatProjectTypeCode(projectTypeCodeFromRow(row), typeLabels),
+    client: text("client_name", "clientName"),
+    type: formatProjectTypeCode(projectTypeCodeFromRow(row), typeLabels),
+    opportunities: opportunities.map((item: Record<string, unknown> | null) =>
+      String(item?.opp_name ?? item?.oppName ?? item?.opp_id ?? item?.oppId ?? "")
+    ),
+    accountManager: text("account_manager_name", "accountManagerName"),
+    deliveryManager: text("delivery_manager_name", "deliveryManagerName"),
     start,
     end,
     timeline,
-    state: timeline.tone === "quiet" ? "ended" : timeline.tone === "upcoming" ? "upcoming" : "active",
-    opportunities: opportunities.map((o) => String(o.opp_name ?? o.oppName ?? o.opp_id ?? o.oppId ?? "")),
+    state: stateOf(row, timeline),
+    raw: row,
   };
 }

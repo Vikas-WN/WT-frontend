@@ -3,6 +3,8 @@
 import { Apple, CalendarPlus, Copy, RefreshCw } from "lucide-react";
 
 import { WtFormDialog } from "@/components/allocation/WtFormDialog";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { FormFieldsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { Button } from "@/components/ui/button";
 import { CALENDAR_COPY as COPY } from "@/constants/calendar";
 import { useCalendarFeed, useRegenerateCalendarFeed } from "@/hooks/calendar/useCalendar";
@@ -27,9 +29,9 @@ export function CalendarSyncDialog({ onClose }: { onClose: () => void }) {
   return (
     <WtFormDialog open title={COPY.dialogTitle} description={COPY.dialogDescription} onClose={onClose} maxWidthClass="max-w-xl">
       {feed.isLoading ? (
-        <p className="text-sm text-wt-text-muted">Loading…</p>
+        <div role="status" aria-label={COPY.loading}><FormFieldsSkeleton rows={2} /></div>
       ) : !links ? (
-        <p className="text-sm text-rose-600 dark:text-rose-400">{COPY.loadError}</p>
+        <EmptyState variant="inline" title={COPY.loadError} action={<Button type="button" size="sm" variant="outline" onClick={() => void feed.refetch()}>{COPY.retry}</Button>} />
       ) : (
         <div className="space-y-5">
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -52,7 +54,7 @@ export function CalendarSyncDialog({ onClose }: { onClose: () => void }) {
                 readOnly
                 value={links.https_url}
                 onFocus={(event) => event.currentTarget.select()}
-                className="h-10 min-w-0 flex-1 rounded-lg border border-wt-border bg-wt-surface-2 px-3 text-xs text-wt-text"
+                className="h-[var(--wt-control)] min-w-0 flex-1 rounded-lg border border-wt-border bg-wt-surface-2 px-3 text-xs text-wt-text"
               />
               <Button type="button" variant="outline" onClick={copy}>
                 <Copy className="size-4" /> {COPY.copy}

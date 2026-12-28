@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { hrmsService } from "@/services/hrms.service";
 import { formatApiDateDisplay } from "@/utils/apiDate";
+import { formatUiStatusLabel } from "@/utils/statusLabel";
 import type { CertificateOut } from "@/types/learning";
 
 type Load<T> = { status: "loading" | "done" | "error"; data: T | null };
@@ -47,14 +48,21 @@ export function CertificateModal({ trainingId, onClose }: { trainingId: string; 
     [trainingId]
   );
 
+  // Escape closes it, like every other dialog.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
     <div className={MODAL_OVERLAY_CLASS} role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" className={cn(MODAL_PANEL_CLASS, "max-w-4xl")}>
+      <div role="dialog" aria-modal="true" aria-label="Certificate" className={cn(MODAL_PANEL_CLASS, "max-w-4xl")}>
         <div className="flex items-center justify-between border-b border-wt-border px-5 py-3 print:hidden">
           <h2 className="text-base font-semibold text-wt-text">Certificate</h2>
           <div className="flex items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
-              <Printer className="mr-1.5 size-4" /> Print
+              <Printer aria-hidden /> Print
             </Button>
             <Button type="button" size="icon-sm" variant="ghost" onClick={onClose} aria-label="Close">
               <X className="size-4" />
@@ -63,34 +71,20 @@ export function CertificateModal({ trainingId, onClose }: { trainingId: string; 
         </div>
         <div className="p-6">
           {certificate.status === "loading" ? (
-            <SectionLoading label="" />
+            <SectionLoading label="Loading your certificate…" />
           ) : !certificate.data ? (
             <p className="text-sm text-wt-text-muted">Couldn&apos;t load your certificate.</p>
           ) : (
-            <div className="rounded-2xl border-4 border-double border-wt-brand/40 p-10 text-center">
-              <Award className="mx-auto size-10 text-wt-brand" />
-              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-wt-text-muted">
-                Certificate of Completion
-              </p>
-              <p className="mt-6 text-sm text-wt-text-muted">This certifies that</p>
-              <p className="mt-1 text-2xl font-semibold text-wt-text">{certificate.data.recipient_name}</p>
-              {certificate.data.recipient_emp_id ? (
-                <p className="text-xs text-wt-text-faint">{certificate.data.recipient_emp_id}</p>
-              ) : null}
+            <div className="rounded-lg border border-wt-border px-6 py-10 text-center">
+              <Award className="mx-auto size-8 text-wt-brand" aria-hidden />
+              <p className="mt-3 text-sm text-wt-text-muted">Certificate of completion</p>
+              <p className="mt-6 text-2xl font-semibold text-wt-text">{certificate.data.recipient_name}</p>
+              {certificate.data.recipient_emp_id ? <p className="text-sm text-wt-text-muted">{certificate.data.recipient_emp_id}</p> : null}
               <p className="mt-4 text-sm text-wt-text-muted">has successfully completed</p>
-              <p className="mt-1 text-xl font-semibold text-wt-brand">{certificate.data.training_name}</p>
-              <p className="mt-1 text-xs uppercase tracking-wide text-wt-text-faint">
-                {certificate.data.category}
-              </p>
-              {certificate.data.final_score != null ? (
-                <p className="mt-3 text-sm text-wt-text-muted">
-                  Final score: <span className="font-semibold text-wt-text">{certificate.data.final_score}%</span>
-                </p>
-              ) : null}
-              <div className="mt-8 flex items-center justify-center gap-8 text-xs text-wt-text-faint">
-                <span>Completed {formatApiDateDisplay(certificate.data.completed_at)}</span>
-                <span>Issued {formatApiDateDisplay(certificate.data.issued_at)}</span>
-              </div>
+              <p className="mt-1 text-xl font-semibold text-wt-text">{certificate.data.training_name}</p>
+              <p className="mt-1 text-sm text-wt-text-muted">{certificate.data.category ? formatUiStatusLabel(certificate.data.category) : null}</p>
+              {certificate.data.final_score != null ? <p className="mt-3 text-sm text-wt-text-muted">Final score: <span className="font-semibold text-wt-text">{certificate.data.final_score}%</span></p> : null}
+              <p className="mt-8 text-sm text-wt-text-muted">Completed {formatApiDateDisplay(certificate.data.completed_at)}, issued {formatApiDateDisplay(certificate.data.issued_at)}</p>
             </div>
           )}
         </div>

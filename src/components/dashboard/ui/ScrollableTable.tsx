@@ -8,11 +8,9 @@ export const SCROLLABLE_TABLE_CLASS = "wt-scrollable-table text-sm";
 
 export const STICKY_TABLE_HEAD_CLASS = "wt-table-sticky-head [&_tr]:border-b";
 
-export const SCROLLABLE_TABLE_SHELL_CLASS =
-  "rounded-xl border border-wt-border bg-wt-surface-1/50";
+export const SCROLLABLE_TABLE_SHELL_CLASS = "wt-table-shell";
 
-export const SCROLLABLE_TABLE_SHELL_CHAIN_CLASS =
-  "rounded-xl border border-wt-border bg-wt-surface-1/50";
+export const SCROLLABLE_TABLE_SHELL_CHAIN_CLASS = "wt-table-shell";
 
 type ScrollableTableProps = HTMLAttributes<HTMLDivElement> & {
   maxHeightClass?: string;
@@ -115,8 +113,8 @@ export function ScrollableTable({
   const edgeShadows =
     axis === "both"
       ? [
-          hasMoreLeft ? "inset 12px 0 12px -12px rgb(0 0 0 / 0.18)" : null,
-          hasMoreRight ? "inset -12px 0 12px -12px rgb(0 0 0 / 0.18)" : null,
+          hasMoreLeft ? "inset 12px 0 8px -8px rgb(15 23 42 / 0.16)" : null,
+          hasMoreRight ? "inset -12px 0 8px -8px rgb(15 23 42 / 0.16)" : null,
         ].filter(Boolean)
       : [];
 
@@ -131,6 +129,8 @@ export function ScrollableTable({
   return (
     <div
       ref={scrollRef}
+      // Reachable by keyboard while there is something to scroll sideways; the arrow keys then move it.
+      tabIndex={hasMoreLeft || hasMoreRight ? 0 : undefined}
       className={cn(shellClass, scrollClass, maxHeightClass, className)}
       style={mergedStyle}
       {...props}

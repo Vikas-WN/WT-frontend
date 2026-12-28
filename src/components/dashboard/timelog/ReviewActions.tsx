@@ -8,7 +8,7 @@ import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
 import { useTimelogReview, type ReviewRange, type ReviewScope } from "@/hooks/timelog/useTimelogReview";
 import { inputValueToApiDate } from "@/utils/apiDate";
 
-const SELECT_CLASS = "rounded-lg border border-wt-border bg-wt-surface-1 p-1.5";
+const SELECT_CLASS = "h-[var(--wt-control-sm)] rounded-md border border-wt-border-md bg-wt-surface-1 px-2 text-sm text-wt-text outline-none focus-visible:ring-2 focus-visible:ring-wt-brand";
 
 /**
  * Approve a day, or approve or reject a whole Monday–Sunday week, of one person's submitted time logs.
@@ -59,7 +59,7 @@ export function ReviewActions({ entries, weekly, range, projectCode }: {
                   ))}
                 </select>
               )}
-              <Button size="sm" type="button" disabled={review.busy} onClick={() => review.approve("week")}>
+              <Button size="sm" variant="brand" type="button" disabled={review.busy} onClick={() => review.approve("week")}>
                 {review.confirming === "week" ? COPY.confirm + " · " : ""}{COPY.approveWeek} · {review.week.hours}h ({review.week.count})
               </Button>
               {review.confirming === null && (

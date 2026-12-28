@@ -114,7 +114,7 @@ export function AssetQrScanDialog({
           <div
             id={READER_ID}
             className={cn(
-              "relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-wt-border bg-black",
+              "relative min-h-0 w-full flex-1 overflow-hidden rounded-lg border border-wt-border bg-black",
               "max-sm:[&_video]:!object-cover sm:[&_video]:!object-contain",
               "[&_video]:!h-full [&_video]:!w-full",
               "[&_canvas]:!h-full [&_canvas]:!w-full sm:[&_canvas]:!object-contain"

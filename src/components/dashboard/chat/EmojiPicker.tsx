@@ -34,7 +34,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
                 key={emoji}
                 type="button"
                 onClick={() => pick(emoji)}
-                className="grid size-9 place-items-center rounded-lg text-xl outline-none transition-transform hover:scale-110 hover:bg-wt-surface-2 focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]"
+                className="grid size-9 place-items-center rounded-lg text-xl outline-none transition-transform hover:scale-110 hover:bg-wt-surface-2 focus-visible:ring-2 focus-visible:ring-wt-brand"
               >
                 {emoji}
               </button>

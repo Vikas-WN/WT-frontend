@@ -12,11 +12,11 @@ const MIN_W = 320;
 const PAD = { left: 44, right: 12, top: 30, bottom: 48 };
 
 const FILL: Record<Level, string> = {
-  1: "fill-rose-500",
-  2: "fill-orange-500",
-  3: "fill-amber-500",
-  4: "fill-lime-500",
-  5: "fill-emerald-500",
+  1: "fill-wt-danger-solid",
+  2: "fill-wt-warning-solid",
+  3: "fill-wt-warning-solid",
+  4: "fill-wt-success-solid",
+  5: "fill-wt-success-solid",
 };
 
 /**
@@ -66,7 +66,7 @@ export function BellCurveChart({
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-wt-border" strokeDasharray={t === 0 ? undefined : "3 4"} />
-                <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end" className="fill-wt-text-faint text-[10px]">
+                <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end" className="fill-wt-text-muted text-xs">
                   {Math.round(t * 100)}%
                 </text>
               </g>
@@ -75,25 +75,25 @@ export function BellCurveChart({
               const barWidth = Math.min(84, slot * 0.56);
               return (
                 <g key={l.level}>
-                  <rect x={centre(i) - barWidth / 2} y={y(l.share)} width={barWidth} height={base - y(l.share)} rx={5} className={cn(FILL[l.level], "opacity-35")}>
+                  <rect x={centre(i) - barWidth / 2} y={y(l.share)} width={barWidth} height={base - y(l.share)} rx={3} className={cn(FILL[l.level], "opacity-35")}>
                     <title>{`${pulseRatingLabel(l.level)}: ${plural(l.count, "person", "people")} (${share(l.count, total)})`}</title>
                   </rect>
-                  <text x={centre(i)} y={H - 28} textAnchor="middle" className={cn("text-[12px] font-semibold", l.count ? "fill-wt-text" : "fill-wt-text-faint")}>
+                  <text x={centre(i)} y={H - 28} textAnchor="middle" className={cn("text-xs font-semibold", l.count ? "fill-wt-text" : "fill-wt-text-muted")}>
                     {pulseRatingShort(l.level)}
                   </text>
-                  <text x={centre(i)} y={H - 12} textAnchor="middle" className="fill-wt-text-muted text-[11px]">
+                  <text x={centre(i)} y={H - 12} textAnchor="middle" className="fill-wt-text-muted text-xs">
                     {plural(l.count, "person", "people")}
                   </text>
                 </g>
               );
             })}
-            <path d={`${curve}Z`} className="fill-[var(--wt-brand)] opacity-10" />
-            <path d={curve} fill="none" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="stroke-[var(--wt-brand)]" />
+            <path d={`${curve}Z`} className="fill-wt-brand opacity-10" />
+            <path d={curve} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="stroke-wt-brand" />
             {levels.map((l, i) => (
               <g key={l.level}>
                 <circle cx={centre(i)} cy={y(l.share)} r={4.5} className={cn(FILL[l.level], "stroke-wt-surface-1")} strokeWidth={2} />
                 {l.count ? (
-                  <text x={centre(i)} y={y(l.share) - 11} textAnchor="middle" className="fill-wt-text text-[13px] font-bold">
+                  <text x={centre(i)} y={y(l.share) - 11} textAnchor="middle" className="fill-wt-text text-sm font-semibold">
                     {share(l.count, total)}
                   </text>
                 ) : null}

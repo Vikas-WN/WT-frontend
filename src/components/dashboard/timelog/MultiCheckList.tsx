@@ -64,13 +64,13 @@ export function MultiCheckList({
         <span className="text-xs text-wt-text-muted" aria-live="polite">
           {selected.size ? `${selected.size} selected` : allLabel}
           {selected.size ? (
-            <button type="button" onClick={() => onChange(new Set())} className="ml-2 font-medium text-[var(--wt-brand)] hover:underline">
+            <button type="button" onClick={() => onChange(new Set())} className="ml-2 font-medium text-wt-brand hover:underline">
               Clear
             </button>
           ) : null}
         </span>
       </div>
-      <div className="rounded-xl border border-wt-border bg-wt-surface-1">
+      <div className="rounded-lg border border-wt-border bg-wt-surface-1">
         {items.length > 6 ? (
           <label className="relative block border-b border-wt-border" htmlFor={searchId}>
             <span className="sr-only">{searchLabel}</span>

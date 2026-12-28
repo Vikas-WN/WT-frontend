@@ -308,6 +308,7 @@ export function describeOAuthError(code: string, maskedEmail?: string | null): s
 
 /** Human-readable messages for OAuth error query params */
 export const oauthErrorMessages: Record<string, string> = {
+  access_denied: "Google sign-in was cancelled. Try again when you're ready.",
   oauth_failed: "Google sign-in was cancelled or returned an error.",
   invalid_oauth_state: "Security validation failed. Please try again.",
   missing_oauth_code: "No authorization code received from Google.",

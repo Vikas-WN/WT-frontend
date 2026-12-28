@@ -52,7 +52,7 @@ function ResumeLink({ url }: { url: string | null | undefined }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-sm font-medium text-[var(--wt-brand)] hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-medium text-wt-brand hover:underline"
     >
       <FileText className="size-3.5 shrink-0" />
       View
@@ -63,12 +63,12 @@ function ResumeLink({ url }: { url: string | null | undefined }) {
 
 
 function StatusBadge({ status }: { status: string }) {
-  const base = "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium";
+  const base = "inline-flex items-center rounded-sm px-2 py-0.5 text-2xs font-medium";
 
   if (status === "SUBMITTED") {
     return (
       <span
-        className={`${base} bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400`}
+        className={`${base} bg-wt-info-soft text-wt-info`}
       >
         Submitted
       </span>
@@ -80,7 +80,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function ReferralMobileCard({ referral }: { referral: ReferralListItem }) {
   return (
-    <article className="rounded-xl border border-wt-border bg-wt-surface-1 p-4 shadow-sm">
+    <article className="border-b border-wt-border py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-wt-text truncate">{referral.candidate_name}</p>
@@ -234,7 +234,7 @@ export function MyReferralsTable({
               {pageItems.map((r) => (
                 <TableRow
                   key={r.id}
-                  className="transition hover:bg-blue-50/40 dark:hover:bg-wt-surface-2"
+                  className="transition hover:bg-wt-info-soft dark:hover:bg-wt-surface-2"
                 >
                   <TableCell className={`${WT_TABLE_CELL_CLASS} font-medium text-wt-text`}>
                     {r.candidate_name}

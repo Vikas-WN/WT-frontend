@@ -58,7 +58,7 @@ export function NotificationQuickActions({
         type="button"
         disabled={busy}
         onClick={approve}
-        className="inline-flex items-center gap-1 rounded-lg bg-[var(--wt-brand)] px-2.5 py-1 text-xs font-semibold text-[var(--wt-brand-text)] transition-[filter,transform] hover:brightness-110 active:scale-95 disabled:opacity-60"
+        className="inline-flex items-center gap-1 rounded-lg bg-wt-brand px-2.5 py-1 text-xs font-semibold text-wt-brand-text transition-[filter,transform] hover:brightness-110 active:scale-95 disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
         {busy ? COPY.approving : COPY.approve}

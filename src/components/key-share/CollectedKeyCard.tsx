@@ -13,15 +13,12 @@ export function CollectedKeyCard({ collected }: { collected: CollectedKey }) {
   const [visible, setVisible] = useState(false);
   const { copied, copy } = useCopyText(COPY.copyFailed);
   return (
-    <div className="px-6 pb-7 pt-7 sm:px-8">
-      <span className="wt-pop grid size-14 place-items-center rounded-full bg-emerald-500/15 text-emerald-600" aria-hidden>
-        <Check className="size-7" strokeWidth={2.5} />
-      </span>
-      <h1 className="wt-fade-up mt-4 text-xl font-semibold text-wt-text [overflow-wrap:anywhere]">{COPY.title(collected.app_name)}</h1>
+    <div className="p-5 sm:p-6">
+      <h1 className="text-xl font-semibold text-wt-text [overflow-wrap:anywhere]">{COPY.title(collected.app_name)}</h1>
       <p className="mt-1 text-sm text-wt-text-muted">{COPY.readyDetail}</p>
 
-      <div className="mt-5 rounded-2xl border border-wt-border bg-wt-surface-2 p-4">
-        <code aria-label={COPY.readyTitle} className="block min-h-16 break-all font-mono text-sm leading-relaxed text-wt-text">
+      <div className="mt-4">
+        <code aria-label={COPY.readyTitle} className="block min-h-16 break-all rounded-lg border border-wt-border-md bg-wt-surface-2 p-3 font-mono text-sm text-wt-text">
           {visible ? collected.full_key : COPY.hidden}
         </code>
         <div className="mt-3 flex flex-wrap gap-2">

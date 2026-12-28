@@ -10,10 +10,10 @@ export type PageTabItem = {
 };
 
 /** Vertical space from card edge to tabs, and from divider to tab content. */
-export const PAGE_TAB_EDGE_GAP_CLASS = "pt-5";
+export const PAGE_TAB_EDGE_GAP_CLASS = "pt-1";
 
 const PAGE_TABS_EMBEDDED_HEADER_CLASS = cn(
-  "w-full border-b border-wt-border/80 px-5 sm:px-8",
+  "w-full border-b border-wt-border px-2",
   PAGE_TAB_EDGE_GAP_CLASS
 );
 
@@ -49,7 +49,7 @@ export function PageTabs({
       variant={listVariant}
       className={cn(
         listVariant === "line" &&
-          "h-auto w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "h-auto w-full justify-start overflow-x-auto border-b border-wt-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         listVariant === "default" && "w-fit"
       )}
     >
@@ -73,12 +73,10 @@ export function PageTabs({
 }
 
 export const PAGE_CONTENT_CARD_CLASS = cn(
-  "wt-surface-card rounded-2xl border border-wt-border bg-wt-surface-1",
-  "dark:border-wt-border dark:shadow-none"
+  "wt-surface-card"
 );
 
 /** Use directly below embedded `PageTabs` for consistent tab-to-content spacing. */
 export const PAGE_TAB_BODY_CLASS = cn(
-  "wt-tab-body pt-6",
-  "space-y-7 px-5 pb-7 sm:px-8 sm:pb-8"
+  "wt-tab-body space-y-4 p-4"
 );

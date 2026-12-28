@@ -15,6 +15,9 @@ export type HomeUpdate =
   | { kind: "event"; key: string; event: AppEvent }
   | { kind: "announcement"; key: string; announcement: Announcement };
 
+/** What there is to read; forms are something to do and sit in "Needs you". */
+export type HomeNewsItem = Exclude<HomeUpdate, { kind: "form" }>;
+
 /** Interleaves the lists so the strip mixes kinds instead of showing all forms, then all events… */
 function interleave(forms: FormSummary[], events: AppEvent[], announcements: Announcement[]): HomeUpdate[] {
   const out: HomeUpdate[] = [];

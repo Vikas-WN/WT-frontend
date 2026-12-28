@@ -1,45 +1,39 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { TeamTimeDetails, type TimeSelection } from "./TeamTimeDetails";
-import { TeamTimeToolbar } from "./TeamTimeToolbar";
-import { ListPagination } from "@/components/dashboard/ui/ListPagination";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { TEAM_CALENDAR_COPY, TEAM_CALENDAR_KINDS, TEAM_CALENDAR_PENDING_CLASS } from "@/constants/teamTimeCalendar";
-import { useClientPagination } from "@/hooks/useClientPagination";
-import { useTeamTimeCalendar } from "@/hooks/timelog/useTeamTimeCalendar";
-import { cn } from "@/lib/utils";
 import { TimelogReportDialog } from "@/components/dashboard/timelog/TimelogReportDialog";
-import { formatSummaryHours } from "@/utils/timelog/monthWeeks";
-import { KIND_STYLE, cellPendingText, cellText, cellTitle } from "@/utils/timelog/teamCalendarText";
-import {
-  isWeekend,
-  mandatoryHolidays,
-  monthTotal,
-  switchViewStart,
-  teamCalendarCell,
-  viewStart,
-  type TeamCalendarView,
-} from "@/utils/timelog/teamCalendar";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { Button } from "@/components/ui/button";
+import { TEAM_CALENDAR_COPY as COPY } from "@/constants/teamTimeCalendar";
+import { useTeamTimeCalendar } from "@/hooks/timelog/useTeamTimeCalendar";
+import { useClientPagination } from "@/hooks/useClientPagination";
+import { cn } from "@/lib/utils";
+import { mandatoryHolidays, monthTotal, switchViewStart, viewStart, type TeamCalendarView } from "@/utils/timelog/teamCalendar";
+import { TeamTimeDetails, type TimeSelection } from "./TeamTimeDetails";
+import { TeamTimeGrid, TeamTimeRecords, type TeamTimePerson, type TeamTimeRange } from "./TeamTimeGrid";
+import { TeamTimeLegend } from "./TeamTimeLegend";
+import { TeamTimeToolbar } from "./TeamTimeToolbar";
 
+const shortDate = (day: string) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Everyone's week or month: approved hours, hours waiting for review, and the days with nothing on them. */
 export function TeamTimeCalendar() {
   // UI state only: which range is on screen. Server data stays in TanStack Query.
   const [view, setView] = useState<TeamCalendarView>("week");
   const [start, setStart] = useState(() => viewStart("week", new Date()));
-  const anchor = new Date(start + "T12:00:00");
-  const month = { year: anchor.getFullYear(), month: anchor.getMonth() };
+  const [selection, select] = useState<TimeSelection | null>(null);
+  const [query, setQuery] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
   const data = useTeamTimeCalendar(view, start);
-  const shift = (by: number) => setStart(viewStart(view, anchor, by));
+  const anchor = new Date(start + "T12:00:00");
+
   const changeView = (next: TeamCalendarView) => {
     if (next === view) return;
     setStart(switchViewStart(next, start, data.today));
     setView(next);
   };
-  const [selection, select] = useState<TimeSelection | null>(null);
-  const [query, setQuery] = useState("");
-  const [exportOpen, setExportOpen] = useState(false);
-  const compact = view === "month";
-  const holidayByDay = useMemo(() => mandatoryHolidays(data.holidays), [data.holidays]);
   const people = useMemo(() => {
     const q = query.trim().toLowerCase();
     const everyone = data.people.map((p) => ({ email: p.email, label: [p.name || p.email, p.emp_id].filter(Boolean).join(" · ") }));
@@ -47,152 +41,50 @@ export function TeamTimeCalendar() {
   }, [data.people, query]);
   // A new search starts at the first page; changing the week or month keeps the same people on screen.
   const pagination = useClientPagination(people, { resetKeys: [query] });
+  const holidayByDay = useMemo(() => mandatoryHolidays(data.holidays), [data.holidays]);
   const periodLabel = view === "month"
     ? anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
-    : [start, data.days[6]].map((day) =>
-        new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
-      ).join(" – ");
+    : `${shortDate(start)} – ${shortDate(data.days[6])}`;
+
+  const range: TeamTimeRange = {
+    days: data.days, today: data.today, hoursByEmail: data.hoursByEmail, pending: data.pending, absencesByEmail: data.absencesByEmail, holidayByDay,
+    onSelect: select,
+    onSelectPerson: (person: TeamTimePerson) => select({
+      ...person, start: data.days[0], end: data.days[data.days.length - 1], approved: monthTotal(data.hoursByEmail[person.email], data.days), context: periodLabel,
+    }),
+  };
 
   return (
-    <div className="space-y-4">
+    <section className="wt-list-workspace" aria-label={COPY.title}>
       <TeamTimeToolbar
         view={view}
         onViewChange={changeView}
         periodLabel={periodLabel}
-        onShift={shift}
+        onShift={(by) => setStart(viewStart(view, anchor, by))}
+        onToday={() => setStart(viewStart(view, new Date()))}
         canGoForward={start < viewStart(view, new Date())}
         query={query}
         onQueryChange={setQuery}
+        count={data.loading ? undefined : COPY.count(people.length)}
         onExport={() => setExportOpen(true)}
         onRefresh={data.reload}
         refreshing={data.refreshing}
       />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-wt-text-muted">
-        {TEAM_CALENDAR_KINDS.filter((k) => k.kind !== "future").map((k) => (
-          <span key={k.kind} className="inline-flex items-center gap-1.5">
-            <span className={cn("inline-grid h-5 min-w-5 place-items-center rounded px-1 text-[0.6875rem] font-semibold", k.className)}>
-              {k.symbol || " "}
-            </span>
-            {k.label}
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-1.5">
-          <span className={cn("inline-grid h-5 min-w-5 place-items-center rounded px-1 text-[0.6875rem] font-semibold", TEAM_CALENDAR_PENDING_CLASS)}>4</span>
-          {TEAM_CALENDAR_COPY.pendingLegend}
-        </span>
-      </div>
-
-      <div className="text-xs text-wt-text-muted">
-        <span className="font-medium text-wt-text">{TEAM_CALENDAR_COPY.holidaysHeading[view]}: </span>
-        {data.holidays.length
-          ? data.holidays
-              .map((h) => `${h.date.slice(8)}/${h.date.slice(5, 7)} ${h.name}${h.is_optional ? ` (${TEAM_CALENDAR_COPY.optionalSuffix})` : ""}`)
-              .join(" · ")
-          : TEAM_CALENDAR_COPY.noHolidays[view]}
-      </div>
-
       {data.error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{data.error}</div>
-      ) : null}
-
-      {data.loading ? (
-        <SectionLoading className="py-10" label={TEAM_CALENDAR_COPY.loading} />
+        <EmptyState title={data.error} description={COPY.failedDescription} action={<Button variant="outline" onClick={data.reload}>{COPY.retry}</Button>} />
+      ) : data.loading ? (
+        <div role="status" aria-label={COPY.loading}><TableRowsSkeleton rows={8} columns={8} /></div>
       ) : !people.length ? (
-        <p className="py-10 text-center text-sm text-wt-text-muted">{TEAM_CALENDAR_COPY.empty}</p>
+        query.trim()
+          ? <EmptyState title={COPY.empty} description={COPY.emptyDescription} action={<Button variant="outline" onClick={() => setQuery("")}>{COPY.clearSearch}</Button>} />
+          : <EmptyState title={COPY.noPeopleTitle} description={COPY.noPeopleDescription} />
       ) : (
-        // `isolate`: the sticky header/first column use z-20/z-30. Without their own stacking context those values compete with
-        // the app header (z-20), so the table painted over the notification panel that drops down from it.
-        <div className="isolate max-h-[min(70vh,640px)] overflow-auto rounded-xl border border-wt-border">
-          <table className="w-max min-w-full border-separate border-spacing-0 text-xs">
-            <thead className="sticky top-0 z-20 bg-wt-surface-1">
-              <tr>
-                <th className="sticky left-0 z-30 min-w-[11rem] border-b border-wt-border bg-wt-surface-1 px-3 py-2 text-left font-semibold">
-                  {TEAM_CALENDAR_COPY.person}
-                </th>
-                {data.days.map((day) => {
-                  const holiday = holidayByDay[day];
-                  const weekend = isWeekend(day);
-                  const weekday = new Date(`${day}T00:00:00`).toLocaleString(undefined, { weekday: "narrow" });
-                  return (
-                    <th
-                      key={day}
-                      title={holiday ?? undefined}
-                      className={cn(
-                        "min-w-9 border-b border-wt-border px-1 py-1.5 text-center font-medium",
-                        weekend && "bg-wt-surface-2 text-wt-text-faint",
-                        holiday && "bg-amber-500/20 text-amber-800 dark:text-amber-300",
-                        day === data.today && "text-[var(--wt-brand)]"
-                      )}
-                    >
-                      <div className="text-[0.625rem] uppercase">{weekday}</div>
-                      <div className="tabular-nums">{Number(day.slice(8))}</div>
-                    </th>
-                  );
-                })}
-                <th className="sticky right-0 z-30 border-b border-l border-wt-border bg-wt-surface-1 px-3 py-2 text-right font-semibold">
-                  {TEAM_CALENDAR_COPY.total}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pagination.pageItems.map((person) => {
-                const hours = data.hoursByEmail[person.email];
-                const absences = data.absencesByEmail[person.email] ?? [];
-                const pendingTotal = data.days.reduce((sum, day) => sum + (data.pending[person.email]?.[day] ?? 0), 0);
-                const openWeek = () => select({
-                  ...person, start: data.days[0], end: data.days[data.days.length - 1],
-                  approved: monthTotal(hours, data.days), context: periodLabel,
-                });
-                return (
-                  <tr key={person.email} className="hover:bg-wt-surface-2/50">
-                    <td className="sticky left-0 z-10 max-w-[14rem] truncate border-b border-wt-border bg-wt-surface-1 px-3 py-1.5 font-medium" title={person.label}>
-                      <button type="button" onClick={openWeek} className="underline decoration-dotted underline-offset-4 hover:decoration-solid">{person.label}</button>
-                    </td>
-                    {data.days.map((day) => {
-                      const pending = data.pending[person.email]?.[day] ?? 0;
-                      const cell = teamCalendarCell({ day, today: data.today, hours: hours?.[day], absences, holidays: holidayByDay });
-                      const label = pending
-                        ? [person.label, day, cell.tag, pending + "h pending"].filter(Boolean).join(" · ")
-                        : cellTitle(cell, person.label, day);
-                      const context = pending ? pending + "h pending" : cell.title || KIND_STYLE[cell.kind].label;
-                      return (
-                        <td key={day} className="border-b border-wt-border p-0.5 text-center" title={label}>
-                          <button
-                            type="button"
-                            aria-label={label}
-                            onClick={() => select({
-                              ...person, start: day, end: day, approved: hours?.[day] ?? 0,
-                              context: [cell.tag, context].filter(Boolean).join(" · "),
-                            })}
-                            className={cn(
-                              "grid min-h-9 w-full cursor-pointer place-items-center rounded px-0.5 text-[0.6875rem] font-semibold tabular-nums hover:ring-2 hover:ring-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500",
-                              compact ? "min-w-11" : "min-w-20",
-                              pending ? TEAM_CALENDAR_PENDING_CLASS : KIND_STYLE[cell.kind].className
-                            )}>
-                            {pending ? cellPendingText(cell.hours, pending, compact) : cellText(cell)}
-                            {cell.tag ? <span className="-mt-1 text-[0.5rem] font-medium opacity-80">{cell.tag}</span> : null}
-                          </button>
-                        </td>
-                      );
-                    })}
-                    <td className="sticky right-0 z-10 border-b border-l border-wt-border bg-wt-surface-1 px-3 py-1.5 text-right font-semibold tabular-nums">
-                      <button type="button" onClick={openWeek} aria-label={`${person.label} ${TEAM_CALENDAR_COPY.periodTimelogs}`} className="hover:underline">
-                        {formatSummaryHours(monthTotal(hours, data.days))}
-                      </button>
-                      {pendingTotal > 0 && (
-                        <button type="button" onClick={openWeek} aria-label={`${TEAM_CALENDAR_COPY.reviewAria} ${person.label}`}
-                          className={cn("mt-1 block w-full whitespace-nowrap rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold hover:ring-2 hover:ring-amber-400", TEAM_CALENDAR_PENDING_CLASS)}>
-                          {TEAM_CALENDAR_COPY.review} {formatSummaryHours(pendingTotal)}h
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <TeamTimeLegend holidays={data.holidays} view={view} />
+          <div className={cn(view === "week" && "max-md:hidden")}><TeamTimeGrid people={pagination.pageItems} range={range} compact={view === "month"} /></div>
+          {view === "week" ? <div className="md:hidden"><TeamTimeRecords people={pagination.pageItems} range={range} /></div> : null}
+          <p className="border-t border-wt-border px-4 py-2 text-xs text-wt-text-muted">{COPY.hint}</p>
+        </>
       )}
       {!data.loading && pagination.showPagination ? (
         <ListPagination
@@ -207,10 +99,9 @@ export function TeamTimeCalendar() {
           onPageSizeChange={pagination.setPageSize}
         />
       ) : null}
-      <p className="text-xs text-wt-text-muted">{TEAM_CALENDAR_COPY.hint}</p>
-      {selection && <TeamTimeDetails selection={selection} onClose={() => select(null)} />}
+      {selection ? <TeamTimeDetails selection={selection} onClose={() => select(null)} /> : null}
       {/* Mounted only while open so the filters reset to the calendar's current month each time. */}
-      {exportOpen ? <TimelogReportDialog open initialMonth={month} onClose={() => setExportOpen(false)} /> : null}
-    </div>
+      {exportOpen ? <TimelogReportDialog open initialMonth={{ year: anchor.getFullYear(), month: anchor.getMonth() }} onClose={() => setExportOpen(false)} /> : null}
+    </section>
   );
 }

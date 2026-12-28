@@ -17,6 +17,8 @@ export interface PetWorld {
   size: number;
   /** Space kept clear at the left and right edges. */
   margin: number;
+  /** The workspace starts after the navigation rail on desktop. */
+  insetLeft?: number;
   /** Space between the pet's feet and the bottom of the window (clears a phone's browser bar / the page edge). */
   floorGap: number;
 }
@@ -31,8 +33,64 @@ export function floorY(world: PetWorld): number {
   return Math.max(0, world.height - world.size - world.floorGap);
 }
 
+function bounds(world: PetWorld) {
+  const right = Math.max(world.margin, world.width - world.size - world.margin);
+  const left = Math.min(right, world.margin + (world.insetLeft ?? 0));
+  return { left, right };
+}
+
 export function clampX(x: number, world: PetWorld): number {
-  return Math.min(Math.max(x, world.margin), Math.max(world.margin, world.width - world.size - world.margin));
+  const { left, right } = bounds(world);
+  return Math.min(Math.max(x, left), right);
+}
+
+export function pinFraction(x: number, world: PetWorld): number {
+  const { left, right } = bounds(world);
+  return (clampX(x, world) - left) / Math.max(1, right - left);
+}
+
+export function pinnedX(fraction: number, world: PetWorld): number {
+  const { left, right } = bounds(world);
+  return clampX(left + fraction * (right - left), world);
+}
+
+/** A stretch along the floor, from its left to its right end. */
+export interface FloorSpan {
+  left: number;
+  right: number;
+}
+
+/** Air kept between the pet and a button beside it. */
+const CONTROL_GAP = 6;
+
+/** Where the pet can stand (as positions of its left edge) without covering any of the controls on its floor. */
+export function freeSpans(world: PetWorld, controls: readonly FloorSpan[]): FloorSpan[] {
+  const { left, right } = bounds(world);
+  const spans: FloorSpan[] = [];
+  let from = left;
+  for (const control of [...controls].sort((a, b) => a.left - b.left)) {
+    const until = control.left - CONTROL_GAP - world.size;
+    if (until >= from) spans.push({ left: from, right: Math.min(until, right) });
+    from = Math.max(from, control.right + CONTROL_GAP);
+    if (from > right) return spans;
+  }
+  spans.push({ left: from, right });
+  return spans;
+}
+
+/** The free position closest to where the pet wants to be; null when controls fill the whole floor. */
+export function nearestFree(x: number, spans: readonly FloorSpan[]): number | null {
+  let best: number | null = null;
+  for (const span of spans) {
+    const candidate = Math.min(Math.max(x, span.left), span.right);
+    if (best === null || Math.abs(candidate - x) < Math.abs(best - x)) best = candidate;
+  }
+  return best;
+}
+
+/** The world narrowed to one free stretch, so that wandering never crosses a control. */
+export function worldWithin(world: PetWorld, span: FloorSpan): PetWorld {
+  return { ...world, insetLeft: span.left - world.margin, width: span.right + world.size + world.margin };
 }
 
 /** One physics step for a pet that has been let go: gravity, bouncing off the floor and the side walls, sliding to a halt. */
@@ -42,8 +100,7 @@ export function stepFalling(body: PetBody, dt: number, world: PetWorld): { body:
   x += vx * dt;
   y += vy * dt;
 
-  const left = world.margin;
-  const right = Math.max(left, world.width - world.size - world.margin);
+  const { left, right } = bounds(world);
   if (x < left) {
     x = left;
     vx = Math.abs(vx) * BOUNCE;
@@ -76,14 +133,15 @@ export function stepFalling(body: PetBody, dt: number, world: PetWorld): { body:
 
 /** Somewhere to wander to: not too close to where it already is, and always inside the window. */
 export function pickWanderTarget(x: number, world: PetWorld, random: () => number): number {
-  const range = Math.max(0, world.width - world.size - 2 * world.margin);
-  if (range <= 0) return world.margin;
+  const { left, right } = bounds(world);
+  const range = right - left;
+  if (range <= 0) return left;
   const minHop = Math.min(120, range / 3);
   for (let i = 0; i < 6; i += 1) {
-    const candidate = world.margin + random() * range;
+    const candidate = left + random() * range;
     if (Math.abs(candidate - x) >= minHop) return candidate;
   }
-  return world.margin + random() * range;
+  return left + random() * range;
 }
 
 /** Walk towards `target` at `speed` px/s. `direction` is -1 (left), 1 (right) or 0 when already there. */

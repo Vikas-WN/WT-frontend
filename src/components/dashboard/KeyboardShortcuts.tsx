@@ -173,7 +173,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
     sheetOpen && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="wt-modal-overlay fixed inset-0 z-[220] flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-[2px] sm:pt-[12vh] dark:bg-black/70"
+            className="wt-modal-overlay fixed inset-0 z-[220] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:pt-[12vh] dark:bg-black/70"
             role="presentation"
             onClick={(e) => {
               if (e.target === e.currentTarget) setSheetOpen(false);
@@ -183,7 +183,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
               role="dialog"
               aria-modal="true"
               aria-label="Keyboard shortcuts"
-              className="w-full max-w-md overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 shadow-2xl dark:border-wt-border-md"
+              className="w-full max-w-md overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-xl dark:border-wt-border-md"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-wt-border px-4 py-3">
@@ -200,7 +200,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
               <div className="max-h-[60vh] space-y-4 overflow-y-auto p-4">
                 {Object.entries(grouped).map(([group, list]) => (
                   <div key={group}>
-                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">
+                    <p className="mb-1.5 text-2xs font-semibold text-wt-text-faint">
                       {group}
                     </p>
                     <ul className="space-y-1">
@@ -213,13 +213,13 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
                           <span className="flex shrink-0 items-center gap-1">
                             {s.display.map((token, i) =>
                               token === "then" ? (
-                                <span key={i} className="text-[11px] text-wt-text-faint">
+                                <span key={i} className="text-2xs text-wt-text-faint">
                                   then
                                 </span>
                               ) : (
                                 <kbd
                                   key={i}
-                                  className="rounded border border-wt-border bg-wt-surface-2 px-1.5 py-0.5 font-sans text-[11px] text-wt-text-muted"
+                                  className="rounded border border-wt-border bg-wt-surface-2 px-1.5 py-0.5 font-sans text-2xs text-wt-text-muted"
                                 >
                                   {token}
                                 </kbd>
@@ -231,7 +231,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
                     </ul>
                   </div>
                 ))}
-                <p className="pt-1 text-[11px] text-wt-text-faint">
+                <p className="pt-1 text-2xs text-wt-text-faint">
                   Shortcuts are off while you&apos;re typing in a field.
                 </p>
               </div>

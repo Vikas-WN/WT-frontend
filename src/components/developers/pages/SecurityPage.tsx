@@ -8,7 +8,7 @@ import { PORTAL_PAGES } from "@/constants/developerPortal/routes";
 export function SecurityPage() {
   return (
     <PortalPage page={PORTAL_PAGES.security}>
-      <section id="leak" className="scroll-mt-32 space-y-4 rounded-xl border border-destructive/30 bg-destructive/5 p-5">
+      <section id="leak" className="scroll-mt-20 space-y-3 rounded-xl border border-wt-danger-line bg-wt-danger-soft p-4">
         <h2 className="text-lg font-semibold tracking-tight text-wt-text">{SECURITY_COPY.leakTitle}</h2>
         <PointList points={SECURITY_COPY.leak} ordered />
         <ManageKeysLink />

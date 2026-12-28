@@ -50,7 +50,7 @@ export function EntryWorkSection({ state, projectOptions }: { state: DayEntryFor
       </label>
       {form.project_code ? (
         <div className="wt-unfold -mx-1">
-          <div className="wt-stagger flex min-h-0 flex-col gap-4 overflow-hidden px-1 pt-4 pb-1">
+          <div className="flex min-h-0 flex-col gap-4 overflow-hidden px-1 pt-4 pb-1">
             <label className={FORM_FIELD_CLASS}>
               <FieldLabel label={COPY.manager} required />
               <SearchableSelectCombobox

@@ -17,12 +17,12 @@ export function AllocationRowActions({ item, busy, onEdit, onDeallocate, onAlloc
   return (
     <>
       {onEdit ? (
-        <Button type="button" variant="ghost" size="icon-sm" className="text-wt-text-muted hover:text-[var(--wt-brand)]" aria-label={COPY.edit(item.name)} title={item.editable ? COPY.edit(item.name) : COPY.superseded} disabled={busy || !item.editable} onClick={() => onEdit(item.raw)}>
+        <Button type="button" variant="ghost" size="icon-sm" className="text-wt-text-muted hover:text-wt-brand" aria-label={COPY.edit(item.name)} title={item.editable ? COPY.edit(item.name) : COPY.superseded} disabled={busy || !item.editable} onClick={() => onEdit(item.raw)}>
           <IconPencil />
         </Button>
       ) : null}
       {onDeallocate ? (
-        <Button type="button" variant="ghost" size="icon-sm" className="text-wt-text-muted hover:bg-rose-500/10 hover:text-rose-600" aria-label={COPY.deallocate(item.name)} title={item.editable ? COPY.deallocate(item.name) : COPY.superseded} disabled={busy || !item.editable} onClick={() => onDeallocate(item.raw)}>
+        <Button type="button" variant="ghost" size="icon-sm" className="text-wt-text-muted hover:bg-wt-danger-soft hover:text-wt-danger" aria-label={COPY.deallocate(item.name)} title={item.editable ? COPY.deallocate(item.name) : COPY.superseded} disabled={busy || !item.editable} onClick={() => onDeallocate(item.raw)}>
           <IconTrash />
         </Button>
       ) : null}

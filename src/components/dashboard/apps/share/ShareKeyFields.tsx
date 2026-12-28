@@ -17,8 +17,8 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
   return (
     <div className="space-y-5">
       {app.full_api_access ? (
-        <p role="alert" className="flex gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-wt-text">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+        <p role="alert" className="flex gap-2 rounded-lg border border-wt-warning-line bg-wt-warning-soft p-3 text-sm text-wt-text">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-wt-warning" aria-hidden />
           {COPY.fullAccess}
         </p>
       ) : null}
@@ -40,7 +40,7 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
             onChange={(e) => change({ email: e.target.value })}
           />
           {form.isOutside ? (
-            <p id="share-outside" className="text-xs text-amber-700 dark:text-amber-300">{COPY.outside}</p>
+            <p id="share-outside" className="text-xs text-wt-warning">{COPY.outside}</p>
           ) : null}
         </div>
       </div>
@@ -58,9 +58,9 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
             <label
               key={option.value}
               className={cn(
-                "cursor-pointer rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-[var(--wt-brand)]",
+                "cursor-pointer rounded-lg border px-3 py-2 text-center text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-wt-brand",
                 values.linkHours === option.value
-                  ? "border-[var(--wt-brand)] bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]"
+                  ? "border-wt-brand bg-wt-brand-soft text-wt-brand"
                   : "border-wt-border bg-wt-surface-1 text-wt-text-muted hover:text-wt-text",
               )}
             >
@@ -77,9 +77,9 @@ export function ShareKeyFields({ app, form }: { app: AppKeyResponse; form: Share
         </div>
       </fieldset>
 
-      <div className="space-y-1.5 rounded-xl border border-wt-border bg-wt-surface-2 p-3 text-sm text-wt-text-muted">
+      <div className="space-y-1.5 border-t border-wt-border pt-4 text-sm text-wt-text-muted">
         <p className="flex gap-2 text-wt-text">
-          <RotateCw className="mt-0.5 size-4 shrink-0 text-[var(--wt-brand)]" aria-hidden />
+          <RotateCw className="mt-0.5 size-4 shrink-0 text-wt-brand" aria-hidden />
           {COPY.replaces}
         </p>
         {app.last_used_at ? <p className="pl-6 font-medium text-wt-text">{COPY.replacesInUse(formatApiDateDisplay(app.last_used_at))}</p> : null}

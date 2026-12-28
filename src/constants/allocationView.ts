@@ -15,6 +15,7 @@ export const ALLOCATION_COPY = {
   pageTitle: "Projects & capacity",
   pageDescription: "A clear view of your projects, people, and the work ahead.",
   tabsLabel: "Allocation views",
+  notAllowedTitle: "Not available",
   notAllowed: "Allocation management is available to HR and Admin.",
   open: (name: string) => `See all of ${name}'s allocations`,
   edit: (name: string) => `Edit ${name}'s allocation`,
@@ -31,58 +32,76 @@ export const ALLOCATION_COPY = {
 } as const;
 
 export const PROJECTS_COPY = {
-  search: "Search projects by name",
-  hint: "Synced from WK Business. Open a project to see its people and dates.",
+  search: "Search project, client or code",
   refresh: "Refresh projects",
   count: (n: number) => plural(n, "project"),
+  list: "Projects",
+  figures: "Projects by status",
+  all: "All projects",
   active: "Active",
-  ended: "Ended",
+  endingSoon: "Ending in 30 days",
   upcoming: "Upcoming",
+  inactive: "Ended or inactive",
+  type: "Project type",
+  project: "Project",
+  client: "Client",
+  status: "Status",
+  managers: "Managers",
+  accountManager: "Account manager",
+  deliveryManager: "Delivery manager",
+  time: "Time left",
+  openProject: (name: string) => `Open ${name}`,
+  viewLabel: "Show projects as",
   untitled: "Untitled project",
   opportunity: "Opportunity",
   more: (n: number) => `+${n} more`,
   loading: "Loading projects",
-  noMatch: "No projects match current filters",
-  noMatchHint: "Try another name or type.",
+  loadFailed: "The projects could not be loaded",
+  noMatch: "No projects match",
+  noMatchHint: "Try another name, type or status.",
   empty: "No projects yet",
   emptyHint: "They appear here once they are synced from WK Business.",
   clear: "Clear filters",
 } as const;
 
-export const PROJECT_SORT_CHOICES = [
-  { value: "name_asc", label: "Name, A to Z" },
-  { value: "name_desc", label: "Name, Z to A" },
-];
+export const PROJECT_VIEWS = [
+  { value: "list", label: "List" },
+  { value: "cards", label: "Cards" },
+] as const;
+
+export type ProjectView = (typeof PROJECT_VIEWS)[number]["value"];
 
 export const ALLOCATE_COPY = {
-  title: "Put someone on a project",
-  description: "Three short steps. You can go back at any point before you save.",
   action: "Allocate employee",
-  steps: [
-    { title: "Pick the person", hint: "See what they are working on now" },
-    { title: "Choose the project", hint: "And how much time is still free" },
-    { title: "Set the details", hint: "Role, share, type, status and dates" },
-  ],
   poolTitle: "Available now",
-  poolDescription: "People with free time in the talent pool. Choose one to start with them.",
-
-  poolFree: (percent: number) => `${percent}% free`,
-  poolAll: "See the talent pool",
-  poolEmpty: "Nobody has free time right now.",
-  poolShown: 6,
+  poolDescription: "People with free time in the talent pool, the most free first.",
+  search: "Search name or role",
+  count: (n: number) => plural(n, "person", "people"),
+  person: "Person",
+  role: "Role",
+  free: "Free",
+  since: "Free from",
+  actions: "Actions",
+  poolAll: "Open the talent pool",
+  poolEmpty: "Nobody has free time right now",
+  poolEmptyHint: "People appear here when an allocation ends or is smaller than 100%.",
+  noMatch: "Nobody matches your search",
+  clear: "Clear search",
 } as const;
 
 export const LIST_COPY = {
-  title: "By project",
-  search: "Search project, employee, role, type, billing…",
+  title: "Allocations by project",
+  search: "Search project, person, role…",
   searchLabel: "Search allocations",
   count: (n: number) => plural(n, "project"),
   people: (n: number) => plural(n, "allocation"),
   nextEnd: (label: string) => `Next to end: ${label}`,
   noMatch: "No allocations match your search",
   noMatchHint: "Try a different search term.",
+  clearSearch: "Clear search",
+  noHistory: "No past allocations yet",
   empty: "No allocations yet",
-  emptyHint: "Create one under Project allocation.",
+  emptyHint: "Choose Allocate employee to add the first one.",
 } as const;
 
 /** Within a project; the projects themselves are always A to Z. */
@@ -116,13 +135,17 @@ export const FORECAST_SORT_CHOICES = [
 export const FORECAST_PRESETS = [30, 60, 90] as const;
 
 export const PERSON_COPY = {
-  onProjects: "on projects",
-  free: (percent: number) => (percent > 0 ? `${percent}% free` : "Fully allocated"),
   current: "Now and next",
   past: "Past",
   nothing: "No project allocations.",
-  close: "Close",
   loading: "Loading allocations",
+} as const;
+
+export const CAPACITY_COPY = {
+  used: (percent: number) => `${percent}% on projects`,
+  free: (percent: number) => `${percent}% free`,
+  full: "Fully allocated",
+  over: (percent: number) => `${percent}% over`,
 } as const;
 
 export const SUMMARY_LABEL = "Show only";
@@ -135,16 +158,16 @@ export const SUMMARY_FACTS: readonly { key: SummaryKey; label: string }[] = [
 
 export const TIMELINE_BAR_CLASS: Record<TimelineTone, string> = {
   quiet: "bg-wt-text-faint/40",
-  calm: "bg-[var(--wt-brand)]",
-  soon: "bg-amber-500",
-  urgent: "bg-rose-500",
-  upcoming: "bg-[var(--wt-brand)]",
+  calm: "bg-wt-brand",
+  soon: "bg-wt-warning-solid",
+  urgent: "bg-wt-danger-solid",
+  upcoming: "bg-wt-brand",
 };
 
 export const TIMELINE_TEXT_CLASS: Record<TimelineTone, string> = {
   quiet: "text-wt-text-muted",
   calm: "text-wt-text",
-  soon: "text-amber-800 dark:text-amber-300",
-  urgent: "text-rose-700 dark:text-rose-300",
-  upcoming: "text-[var(--wt-brand)]",
+  soon: "text-wt-warning",
+  urgent: "text-wt-danger",
+  upcoming: "text-wt-brand",
 };

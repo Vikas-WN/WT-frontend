@@ -1,96 +1,46 @@
 "use client";
 
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { EnrollmentStatusBadge } from "@/components/learning-development/EnrollmentStatusBadge";
 import { Button } from "@/components/ui/button";
-import {
-  participantRowDisplayLabel,
-  participantRowUserId,
-  traineeTableRowsFromParticipants,
-} from "@/utils/learning/participants";
+import { TRAINING_DETAIL_COPY } from "@/constants/learning";
+import { participantRowDisplayLabel, participantRowUserId, traineeTableRowsFromParticipants } from "@/utils/learning/participants";
 
-export function TrainingParticipantsList({
-  rows,
-  loading,
-  canManage,
-  updatingUserId,
-  onMarkCompleted,
-  onMarkWithdrawn,
-  heading = "List of trainees",
-}: {
+interface TrainingParticipantsListProps {
   rows: Array<Record<string, unknown>>;
   loading?: boolean;
   canManage?: boolean;
   updatingUserId?: string | null;
   onMarkCompleted?: (userId: string) => void;
   onMarkWithdrawn?: (userId: string) => void;
-  heading?: string;
-}) {
+}
+
+export function TrainingParticipantsList({ rows, loading, canManage, updatingUserId, onMarkCompleted, onMarkWithdrawn }: TrainingParticipantsListProps) {
   const participants = traineeTableRowsFromParticipants(rows);
-
+  if (loading) return <p className="px-4 py-3 text-sm text-wt-text-muted">Loading trainees…</p>;
+  if (!participants.length) return <EmptyState title={TRAINING_DETAIL_COPY.trainees.empty} description={TRAINING_DETAIL_COPY.trainees.emptyHint} />;
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-wt-text">{heading}</h3>
-      {loading ? (
-        <p className="text-sm text-wt-text-muted py-4 text-center">Loading trainees…</p>
-      ) : !participants.length ? (
-        <div className="rounded-xl border border-dashed border-wt-border bg-wt-surface-2/40 px-5 py-8 text-center">
-          <p className="text-sm font-medium text-wt-text">No trainees enrolled</p>
-          <p className="mt-1 text-xs text-wt-text-muted">Add a trainee using the form above.</p>
-        </div>
-      ) : (
-    <ul className="divide-y divide-wt-border rounded-xl border border-wt-border overflow-hidden">
-      {participants.map((participant) => {
-        const rawStatus = participant.enrollmentStatus.trim();
+    <ul className="divide-y divide-wt-border">
+      {participants.map(({ key, name, userId, enrollmentStatus }) => {
+        const rawStatus = enrollmentStatus.trim();
         const status = (rawStatus === "—" || !rawStatus ? "ENROLLED" : rawStatus).toUpperCase();
-        const isUpdating = updatingUserId === participant.userId;
-        const canComplete = status !== "COMPLETED";
-        const canWithdraw = status !== "WITHDRAWN";
-        const showActions = canManage && (onMarkCompleted || onMarkWithdrawn);
-
+        const isUpdating = updatingUserId === userId;
         return (
-          <li
-            key={participant.key}
-            className="flex items-center gap-3 bg-wt-surface-1 px-4 py-2.5 sm:px-5"
-          >
-            <div className="min-w-0 flex flex-1 items-center gap-2.5">
-              <p className="truncate font-medium text-wt-text">{participant.name}</p>
+          <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p className="text-sm font-medium text-wt-text [overflow-wrap:anywhere]">{name}</p>
               <EnrollmentStatusBadge status={status} />
             </div>
-
-            {showActions ? (
+            {canManage ? (
               <div className="flex shrink-0 items-center gap-1.5">
-                {canComplete && onMarkCompleted ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400 dark:hover:bg-emerald-500/25"
-                    disabled={isUpdating}
-                    onClick={() => onMarkCompleted(participant.userId)}
-                  >
-                    {isUpdating ? "…" : "Complete"}
-                  </Button>
-                ) : null}
-                {canWithdraw && onMarkWithdrawn ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    className="border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
-                    disabled={isUpdating}
-                    onClick={() => onMarkWithdrawn(participant.userId)}
-                  >
-                    {isUpdating ? "…" : "Withdraw"}
-                  </Button>
-                ) : null}
+                {status !== "COMPLETED" && onMarkCompleted ? <Button type="button" variant="outline" size="sm" disabled={isUpdating} aria-label={`Mark ${name} completed`} onClick={() => onMarkCompleted(userId)}>Complete</Button> : null}
+                {status !== "WITHDRAWN" && onMarkWithdrawn ? <Button type="button" variant="ghost" size="sm" disabled={isUpdating} aria-label={`Withdraw ${name}`} onClick={() => onMarkWithdrawn(userId)}>Withdraw</Button> : null}
               </div>
             ) : null}
           </li>
         );
       })}
     </ul>
-      )}
-    </div>
   );
 }
 

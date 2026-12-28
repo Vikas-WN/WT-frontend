@@ -6,7 +6,7 @@ import { WtFormDialog } from "@/components/allocation/WtFormDialog";
 import { AudiencePicker, isAudienceComplete } from "@/components/audience/AudiencePicker";
 import { DatePickerField, InputField, SelectField, TextAreaField } from "@/components/dashboard/ui/forms";
 import { AUDIENCE_COPY } from "@/constants/audience";
-import { EVENT_COPY, EVENT_TYPE_OPTIONS } from "@/constants/events";
+import { EVENT_COPY, EVENT_FORM_COPY as FORM, EVENT_TYPE_OPTIONS } from "@/constants/events";
 import { useAudienceOptions } from "@/hooks/announcements/useAnnouncements";
 import { useCreateEvent } from "@/hooks/events/useEvents";
 import { formatApiDate, formatApiDateTime, fromApiDate } from "@/utils/apiDate";
@@ -27,6 +27,7 @@ export function EventComposerDialog({ onClose }: { onClose: () => void }) {
   const options = useAudienceOptions(true);
   const create = useCreateEvent();
 
+  // What is typed in the dialog, kept until it closes.
   const [title, setTitle] = useState("");
   const [type, setType] = useState<EventType>("OTHER");
   const [date, setDate] = useState(formatApiDate(new Date()));
@@ -73,43 +74,43 @@ export function EventComposerDialog({ onClose }: { onClose: () => void }) {
       description={EVENT_COPY.composerDescription}
       onClose={onClose}
       onSubmit={submit}
-      submitLabel="Create event"
-      submittingLabel="Creating…"
+      submitLabel={FORM.submit}
+      submittingLabel={FORM.submitting}
       submitDisabled={!canSubmit}
       loading={create.isPending}
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-5">
-        <InputField label="Event name" value={title} onChange={setTitle} required placeholder="e.g. Quarterly town hall" />
+        <InputField label={FORM.name} value={title} onChange={setTitle} required placeholder={FORM.nameExample} />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
-            label="Type"
+            label={EVENT_COPY.typeLabel}
             value={type}
-            options={EVENT_TYPE_OPTIONS.map(({ value, label, emoji }) => ({ value, label: `${emoji} ${label}` }))}
+            options={EVENT_TYPE_OPTIONS.map(({ value, label }) => ({ value, label }))}
             onChange={(value) => setType(value as EventType)}
             clearSelectionOnEmptyInput={false}
           />
-          <InputField label="Location" value={location} onChange={setLocation} placeholder="Room, address or link" />
+          <InputField label={FORM.location} value={location} onChange={setLocation} placeholder={FORM.locationExample} />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <DatePickerField label="Date" value={date} onChange={setDate} min={formatApiDate(new Date())} required />
-          <InputField label="Starts" value={start} onChange={setStart} type="time" required />
-          <InputField label="Ends" value={end} onChange={setEnd} type="time" required />
+          <DatePickerField label={FORM.date} value={date} onChange={setDate} min={formatApiDate(new Date())} required />
+          <InputField label={FORM.start} value={start} onChange={setStart} type="time" required />
+          <InputField label={FORM.end} value={end} onChange={setEnd} type="time" required />
         </div>
-        {start && end && !timesOk ? <p className="text-sm text-rose-600 dark:text-rose-400">End time must be after start time.</p> : null}
-        <TextAreaField label="Details" value={description} onChange={setDescription} rows={3} placeholder="Agenda, what to bring…" />
+        {start && end && !timesOk ? <p className="text-sm text-wt-danger">{FORM.endBeforeStart}</p> : null}
+        <TextAreaField label={FORM.details} value={description} onChange={setDescription} rows={3} placeholder={FORM.detailsExample} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <InputField label="Limit spots (optional)" value={capacity} onChange={setCapacity} type="number" placeholder="No limit" />
-          <DatePickerField label="RSVP by (optional)" value={deadline} onChange={setDeadline} min={formatApiDate(new Date())} />
+          <InputField label={FORM.capacity} value={capacity} onChange={setCapacity} type="number" placeholder={FORM.noLimit} />
+          <DatePickerField label={FORM.deadline} value={deadline} onChange={setDeadline} min={formatApiDate(new Date())} />
         </div>
-        {!capacityOk ? <p className="text-sm text-rose-600 dark:text-rose-400">Spots must be a whole number of 1 or more.</p> : null}
+        {!capacityOk ? <p className="text-sm text-wt-danger">{FORM.capacityError}</p> : null}
 
         {options.isLoading ? (
           <p className="text-sm text-wt-text-muted">{AUDIENCE_COPY.loading}</p>
         ) : options.data ? (
           <AudiencePicker options={options.data} value={effective} onChange={setAudience} />
         ) : (
-          <p className="text-sm text-rose-600 dark:text-rose-400">{AUDIENCE_COPY.error}</p>
+          <p className="text-sm text-wt-danger">{AUDIENCE_COPY.error}</p>
         )}
       </div>
     </WtFormDialog>

@@ -21,9 +21,9 @@ import type { ApprovalDetails } from "@/utils/approvalHistory";
 import type { ApprovalHistoryEntry, ApprovalPerson } from "@/types/userRequest";
 
 const DOT_BY_ACTION: Record<string, string> = {
-  [APPROVAL_ACTION.approved]: "bg-emerald-500",
-  [APPROVAL_ACTION.rejected]: "bg-rose-500",
-  [APPROVAL_ACTION.auto]: "bg-sky-500",
+  [APPROVAL_ACTION.approved]: "bg-wt-success-solid",
+  [APPROVAL_ACTION.rejected]: "bg-wt-danger-solid",
+  [APPROVAL_ACTION.auto]: "bg-wt-info-solid",
 };
 
 function personLabel(name: string | null, email: string | null): string {
@@ -57,7 +57,7 @@ function HistoryEntry({ entry }: { entry: ApprovalHistoryEntry }) {
         className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT_BY_ACTION[entry.action] ?? "bg-wt-text-faint")}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">
+        <p className="text-2xs font-semibold text-wt-text-faint">
           {isAuto ? APPROVAL_DETAILS_COPY.autoApprovedTitle : verb}
           {entry.actioner_role && !isAuto ? ` · ${entry.actioner_role}` : ""}
         </p>
@@ -65,7 +65,7 @@ function HistoryEntry({ entry }: { entry: ApprovalHistoryEntry }) {
           <p className="text-xs text-wt-text-muted">{APPROVAL_DETAILS_COPY.autoApprovedNote}</p>
         ) : null}
         {isAuto ? (
-          <p className="text-[11px] text-wt-text-faint">{APPROVAL_DETAILS_COPY.autoApprovedOnBehalf}</p>
+          <p className="text-2xs text-wt-text-faint">{APPROVAL_DETAILS_COPY.autoApprovedOnBehalf}</p>
         ) : null}
         <PersonLines person={{ name: entry.actioner_name, email: entry.actioner_email }} />
         {when ? <p className="text-xs text-wt-text-muted">{when}</p> : null}
@@ -93,7 +93,7 @@ function PopoverBody({ details, decided }: { details: ApprovalDetails; decided: 
   if (!decided && details.pending.length > 0) {
     return (
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">
+        <p className="text-2xs font-semibold text-wt-text-faint">
           {APPROVAL_DETAILS_COPY.waitingOn}
         </p>
         <ul className="space-y-2">
@@ -132,7 +132,7 @@ export function ApprovalDetailsPopover({
         delay={APPROVAL_DETAILS_HOVER_DELAY_MS}
         closeDelay={APPROVAL_DETAILS_CLOSE_DELAY_MS}
         aria-label={ariaLabel}
-        className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]"
+        className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-wt-brand"
       >
         {children}
       </PopoverTrigger>

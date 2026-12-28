@@ -93,7 +93,7 @@ export function AssetQrDialog({
         <div className={MODAL_BODY_CLASS}>
           <div className="flex flex-col items-center py-2 text-center">
             {loading ? (
-              <div className="flex size-[240px] items-center justify-center rounded-2xl border border-wt-border bg-wt-surface-2 text-sm text-wt-text-muted">
+              <div className="flex size-[240px] items-center justify-center rounded-lg border border-wt-border bg-wt-surface-2 text-sm text-wt-text-muted">
                 Generating QR…
               </div>
             ) : dataUrl ? (
@@ -101,7 +101,7 @@ export function AssetQrDialog({
               <img
                 src={dataUrl}
                 alt={`QR code for ${asset.asset_tag}`}
-                className="size-[240px] rounded-2xl border border-wt-border bg-white p-3"
+                className="size-[240px] rounded-lg border border-wt-border bg-white p-3"
               />
             ) : (
               <p className="text-sm text-destructive">QR code is unavailable.</p>

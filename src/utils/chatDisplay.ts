@@ -25,12 +25,12 @@ export function listTime(iso: string | null, now: Date): string {
 
 /** Colours for avatars, picked from the name so a person always has the same one. */
 const AVATAR_TONES = [
-  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "bg-wt-info-soft text-wt-info",
+  "bg-wt-success-soft text-wt-success",
+  "bg-wt-brand-soft text-wt-brand",
+  "bg-wt-warning-soft text-wt-warning",
+  "bg-wt-danger-soft text-wt-danger",
+  "bg-wt-success-soft text-wt-success",
 ] as const;
 
 export function avatarTone(name: string): string {

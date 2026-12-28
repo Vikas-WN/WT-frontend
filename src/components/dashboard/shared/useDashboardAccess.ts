@@ -19,7 +19,7 @@ import { isPortalLockedProfile } from "@/utils/portalLock";
 export function useDashboardAccess() {
   const queryClient = useQueryClient();
   const { user, refresh: refreshSession } = useAuth();
-  const userRoles = user?.roles ?? [];
+  const userRoles = useMemo(() => user?.roles ?? [], [user?.roles]);
   const hasHrAccess = userRoles.includes("ROLE_HR") || userRoles.includes("ROLE_ADMIN");
   const hasManagerAccess = hasManagerRole(userRoles);
   const hasDmAccess = hasDmRole(userRoles);
@@ -108,8 +108,10 @@ export function useDashboardAccess() {
     // Profile status is already authoritative for dashboard gating.
   }, [user, profileQ.data, profileQ.isLoading, userRoles]);
 
+  // TanStack returns a fresh result object on every render. Only depend on the stable refetch function.
+  const { refetch: refetchProfile } = profileQ;
   const loadMyProfile = useCallback(async () => {
-    const result = await profileQ.refetch();
+    const result = await refetchProfile();
     const profile = result.data ?? null;
     if (!profile) {
       const status = normalizeUserStatus(user?.status);
@@ -125,7 +127,7 @@ export function useDashboardAccess() {
     // Avoid rotating refresh tokens just to sync a stale auth.status string.
     void queryClient.invalidateQueries({ queryKey: ["profile", "exit-interview"] });
     return profile;
-  }, [profileQ, queryClient, user, userRoles]);
+  }, [refetchProfile, queryClient, user]);
 
   const invalidateSelfProfile = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: selfProfileQueryKey(user?.email) });

@@ -2,15 +2,14 @@
 
 import { RequiredMark } from "@/components/ui/required-mark";
 import { useEffect, useState } from "react";
+import { RoleCheckList } from "@/components/dashboard/apps/RoleCheckList";
 import { WtFormDialog } from "@/components/allocation/WtFormDialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { APP_ACCESS_COPY } from "@/constants/appKeyAccess";
 import { INTEGRATION_APP_ROLES } from "@/constants/appKeyRoles";
 import { apiDateToInputValue } from "@/utils/apiDate";
-import { formatRoleLabel } from "@/utils/roles";
 import type { AppKeyResponse } from "@/types/apiKey";
 
 type Mode = "create" | "edit";
@@ -53,12 +52,6 @@ export function AppFormDialog({
     setRoles(initial?.roles ?? []);
   }, [open, initial]);
 
-  const toggleRole = (role: string) => {
-    setRoles((prev) =>
-      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
-    );
-  };
-
   const canSubmit = name.trim().length > 0;
 
   const handleSubmit = () => {
@@ -76,7 +69,7 @@ export function AppFormDialog({
   return (
     <WtFormDialog
       open={open}
-      title={mode === "create" ? "Create App" : "Edit App"}
+      title={mode === "create" ? "Create app" : "Edit app"}
       description={
         mode === "create"
           ? "Issue a new bearer key. The full value is shown once, after creation."
@@ -131,20 +124,7 @@ export function AppFormDialog({
             <p className="text-xs text-wt-text-muted">
               {APP_ACCESS_COPY.createHint}
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {INTEGRATION_APP_ROLES.map((role) => {
-                const checked = roles.includes(role);
-                return (
-                  <label
-                    key={role}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-wt-border bg-wt-surface-2 px-3 py-2 text-sm text-wt-text hover:bg-wt-surface-3"
-                  >
-                    <Checkbox checked={checked} onCheckedChange={() => toggleRole(role)} />
-                    <span>{formatRoleLabel(role)}</span>
-                  </label>
-                );
-              })}
-            </div>
+            <RoleCheckList options={INTEGRATION_APP_ROLES} value={roles} onChange={setRoles} />
           </div>
         ) : null}
       </div>

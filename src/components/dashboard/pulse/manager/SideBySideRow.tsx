@@ -1,26 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
 import { ReasonCounter, shortReasonHint } from "@/components/dashboard/pulse/ReasonCounter";
-import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/ratingTone";
 import { RatingSelect } from "@/components/dashboard/pulse/employee/RatingSelect";
+import { ANSWER_FIELD_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
+import { LevelName } from "@/components/dashboard/pulse/shared/LevelName";
+import { Button } from "@/components/ui/button";
 import { PULSE_COPY } from "@/constants/pulseCopy";
-import { pulseRatingLabel } from "@/constants/pulseRatings";
-import { cn } from "@/lib/utils";
 import { isExplained, reasonRequired, selfCommentRequired } from "@/utils/pulseChecklist";
 
-/** The employee's half: their level, as a coloured label, and their reason. Read-only. */
+/** The employee's half: their level and their reason. Read-only. */
 function EmployeeSide({ rating, comment }: { rating: number | null; comment?: string | null }) {
   return (
-    <div className="flex h-full flex-col gap-2 rounded-xl bg-wt-surface-2/70 p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">Employee</p>
-      <p className="flex items-center gap-2 text-sm font-medium text-wt-text">
-        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", rating ? LEVEL_TONE[rating]?.bar : "bg-wt-border-md")} />
-        {rating ? pulseRatingLabel(rating) : "Not rated"}
-      </p>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">
+    <div className="space-y-1.5">
+      <p className="text-xs font-medium text-wt-text-muted">Employee</p>
+      <p className="flex min-h-[var(--wt-control)] items-center"><LevelName rating={rating} /></p>
+      <p className="whitespace-pre-wrap text-sm text-wt-text-muted [overflow-wrap:anywhere]">
         {comment?.trim() ? comment : rating != null && !selfCommentRequired(rating) ? "No comment added." : "No reason given."}
       </p>
     </div>
@@ -84,59 +81,53 @@ export function SideBySideRow({
   return (
     <div
       id={domId}
-      className="relative scroll-mt-24 overflow-hidden rounded-2xl bg-wt-surface-1 p-4 shadow-sm sm:p-5"
+      className="scroll-mt-24 px-4 py-3.5"
     >
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.9375rem] font-semibold leading-snug text-wt-text">{title}</p>
-          {detail ? <p className="mt-1 text-xs leading-relaxed text-wt-text-muted">{detail}</p> : null}
-          {meta ? <p className="mt-1 text-xs text-wt-text-faint">{meta}</p> : null}
+          <p className="text-sm font-semibold text-wt-text">{title}</p>
+          {detail ? <p className="mt-0.5 max-w-[84ch] text-xs text-wt-text-muted">{detail}</p> : null}
+          {meta ? <p className="text-xs text-wt-text-muted">{meta}</p> : null}
         </div>
-        {complete ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label="Complete" /> : null}
+        {complete ? <CheckCircle2 className="size-4 shrink-0 text-wt-success" aria-label="Complete" /> : null}
       </div>
       {children}
       {/* Side by side once the row is 36rem wide; measured on the row, since the team list beside it eats the window. */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 @xl:grid-cols-2">
           <EmployeeSide rating={selfRating} comment={selfComment} />
-          <div className="flex flex-col gap-2 rounded-xl bg-[var(--wt-brand-soft)] p-3">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">Your rating</p>
-              {direction ? <p className="text-xs text-amber-700 dark:text-amber-400">{direction}</p> : null}
+              <p className="text-xs font-medium text-wt-text-muted">Your rating</p>
+              {direction ? <p className="text-xs text-wt-warning">{direction}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="min-w-40 flex-1">
                 <RatingSelect value={managerRating} onChange={onRate} disabled={disabled} label={title} />
               </div>
               {employeeFirstName && !disabled && selfRating != null && selfRating >= 1 && managerRating !== selfRating ? (
-                <button
-                  type="button"
-                  onClick={() => onRate(selfRating)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--wt-brand)] bg-wt-surface-1 px-3 text-[13px] font-semibold text-[var(--wt-brand)] transition-colors hover:bg-[var(--wt-brand-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50"
-                >
-                  <Check className="size-3.5" strokeWidth={3} aria-hidden /> Same as {employeeFirstName}
-                </button>
+                <Button type="button" variant="outline" onClick={() => onRate(selfRating)}>Same as {employeeFirstName}</Button>
               ) : null}
             </div>
             <textarea
               value={managerComment}
               onChange={(event) => onComment(event.target.value)}
               disabled={disabled}
-              rows={3}
+              rows={2}
               maxLength={1000}
               placeholder={
                 commentRequiredAbove == null
                   ? PULSE_COPY.managerRowCommentPlaceholder
                   : required && managerRating != null
-                    ? "Your reason — required above Meets Expectations"
+                    ? "Your reason, required above Meets Expectations"
                     : "Your reason (optional at Meets Expectations or below; required above)"
               }
               aria-label={`Your reason for ${title}`}
               aria-required={required}
-              className="field-sizing-content min-h-40 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
+              className={ANSWER_FIELD_CLASS}
             />
             <div className="flex items-start justify-between gap-3 text-xs">
-              <span className="text-amber-700 dark:text-amber-400" aria-live="polite">{hint}</span>
+              <span className="text-wt-warning" aria-live="polite">{hint}</span>
               <ReasonCounter comment={managerComment} optional={!required} />
             </div>
           </div>

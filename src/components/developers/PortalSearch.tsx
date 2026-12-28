@@ -26,7 +26,7 @@ export function PortalSearch({ className }: { className?: string }) {
         onChange={(event) => search.onChange(event.target.value)}
         onFocus={search.onFocus}
         onKeyDown={search.onKeyDown}
-        className="h-11 w-full rounded-xl bg-wt-surface-1 pl-10"
+        className="h-[var(--wt-control)] w-full rounded-xl bg-wt-surface-1 pl-10"
       />
       <span className="sr-only" role="status">{search.expanded ? SEARCH_COPY.count(search.results.length) : null}</span>
       {search.expanded ? (

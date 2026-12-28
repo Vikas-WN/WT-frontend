@@ -24,3 +24,11 @@ export function myAllocationFacts(projects: readonly MyAllocationProject[], hide
     { label: COPY.managing, value: String(projects.filter((p) => p.capacity !== "team_member").length) },
   ];
 }
+
+/**
+ * Who works on a project is open to everyone; how much of their time and until when is not. Only the project's manager
+ * and HR see that, and never someone who may not see such figures at all.
+ */
+export function canSeeTeamFigures(capacity: MyAllocationProject["capacity"], isHr: boolean, hideOperationalDetails: boolean): boolean {
+  return !hideOperationalDetails && (isHr || capacity !== "team_member");
+}
