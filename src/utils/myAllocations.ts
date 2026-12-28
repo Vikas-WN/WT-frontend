@@ -1,5 +1,6 @@
 import { MY_ALLOCATIONS_COPY as COPY } from "@/constants/myAllocations";
 import type { MyAllocationProject } from "@/hooks/allocation/useMyAllocationsDetail";
+import { allocationTimeline } from "@/utils/allocationTimeline";
 
 /** "50%" as 50; null when there is no figure. */
 export function percentOf(raw: string | null | undefined): number | null {
@@ -15,8 +16,14 @@ function isBillable(project: MyAllocationProject): boolean {
   return /billed|billable/i.test(status) && !/non[-\s]?billable/i.test(status);
 }
 
-/** The facts above the projects. Share and billing are left out for people who may not see them. */
-export function myAllocationFacts(projects: readonly MyAllocationProject[], hideOperationalDetails: boolean): { label: string; value: string }[] {
+/** Allocated ahead of time: listed, but not part of today's figures. */
+function hasBegun({ myAllocation }: MyAllocationProject): boolean {
+  return !myAllocation || allocationTimeline(myAllocation.startDate, myAllocation.endDate).tone !== "upcoming";
+}
+
+/** The facts above the projects, as of today. Share and billing are left out for people who may not see them. */
+export function myAllocationFacts(all: readonly MyAllocationProject[], hideOperationalDetails: boolean): { label: string; value: string }[] {
+  const projects = all.filter(hasBegun);
   const total = projects.reduce((sum, p) => sum + (percentOf(p.myAllocation?.allocatedPercent) ?? 0), 0);
   return [
     { label: COPY.activeProjects(projects.length), value: String(projects.length) },

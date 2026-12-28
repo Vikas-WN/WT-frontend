@@ -9,7 +9,7 @@ import { useAllocationPercentages } from "@/hooks/useAllocationPercentages";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { hrmsService } from "@/services/hrms.service";
 import type { AllocationPercentRow } from "@/types/allocationPercent";
-import { checkAllocationForm, employeeStepError, noRoomError, projectStepError, usedPercentInDates } from "@/utils/allocationFormCheck";
+import { checkAllocationForm, employeeStepError, firstDayWithRoom, noRoomError, projectStepError, usedPercentInDates } from "@/utils/allocationFormCheck";
 import { createEmptyAllocationForm, type AllocationFormState } from "@/utils/allocationFormState";
 import { isValidAllocationPercentForDesignation } from "@/utils/allocationPercent";
 import { roleNameError } from "@/utils/dashboard/validation";
@@ -84,7 +84,7 @@ export function useAllocateForm({ open, onClose, onSaved, projects, allocationRo
       // The server has the last word on capacity: when this lookup fails, saving goes on.
       const allocations = await fetchEmployeeAllocations(email).catch(() => null);
       const used = allocations ? usedPercentInDates(allocations, startDate, endDate, editingAllocationId) : 0;
-      if (percent > Math.max(0, 100 - used)) return showErrorToast(noRoomError(used));
+      if (percent > Math.max(0, 100 - used)) return showErrorToast(noRoomError(used, firstDayWithRoom(allocations ?? [], startDate, percent, editingAllocationId)));
       if (isCustomRole) await hrmsService.createAllocationRole({ name: role });
       const payload = {
         employeeEmail: email,

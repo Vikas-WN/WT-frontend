@@ -1,5 +1,5 @@
 import type { AllocationPercentRow } from "@/types/allocationPercent";
-import { formatApiDateDisplay, parseApiDate, validateRequiredApiDate } from "@/utils/apiDate";
+import { formatApiDateDisplay, parseApiDate, toApiDate, validateRequiredApiDate } from "@/utils/apiDate";
 import type { AllocationFormState } from "@/utils/allocationFormState";
 import { allocationRowId, busiestDayProjectPercent } from "@/utils/allocationList";
 import { allocationPercentOptionsForDesignation, isValidAllocationPercentForDesignation } from "@/utils/allocationPercent";
@@ -74,4 +74,18 @@ export function usedPercentInDates(allocations: Record<string, unknown>[], start
   return busiestDayProjectPercent(others, start, end);
 }
 
-export const noRoomError = (used: number) => `Only ${Math.max(0, 100 - used)}% is available to allocate (projects use ${used}%; talent pool is free capacity).`;
+/** The first day after `start` from which `percent` stays free (dd/mm/yyyy), or null when something without an end date is in the way. */
+export function firstDayWithRoom(allocations: Record<string, unknown>[], start: string, percent: number, editingId = ""): string | null {
+  const from = parseApiDate(start);
+  if (!from) return null;
+  const next = allocations.flatMap((row) => {
+    const end = parseApiDate(String(row.end_date ?? row.endDate ?? ""));
+    return end && end >= from ? [new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)] : [];
+  });
+  const days = next.sort((a, b) => a.getTime() - b.getTime()).map(toApiDate);
+  return days.find((day) => usedPercentInDates(allocations, day, null, editingId) + percent <= 100) ?? null;
+}
+
+export const roomHint = (day: string | null) => (day ? `There is room from ${day}.` : "To allocate ahead, first give the allocation in the way an end date.");
+
+export const noRoomError = (used: number, day: string | null) => `Only ${Math.max(0, 100 - used)}% is free in these dates (projects use ${used}%). ${roomHint(day)}`;

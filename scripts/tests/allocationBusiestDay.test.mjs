@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { usedPercentInDates } from "../../src/utils/allocationFormCheck.ts";
+import { firstDayWithRoom, noRoomError, usedPercentInDates } from "../../src/utils/allocationFormCheck.ts";
 
 const on = (id, percent, start_date, end_date, project_code = `P${id}`) => ({ id, project_code, allocated_percent: percent, start_date, end_date });
 const january = on(1, 50, "01/01/2027", "31/01/2027");
@@ -38,4 +38,19 @@ test("an edited allocation doesn't count itself, only itself", () => {
 
 test("free capacity, ended and replaced allocations don't count", () => {
   assert.equal(used([on(1, 100, "01/01/2027", null, "BENCH"), { ...january, record_status: "SUPERSEDED" }, { ...january, status: "ENDED" }]), 0);
+});
+
+test("the form says from which day there is room", () => {
+  assert.equal(firstDayWithRoom([january, on(3, 100, "01/03/2027", "31/03/2027")], "10/01/2027", 100), "01/04/2027");
+  assert.equal(firstDayWithRoom([january, on(3, 50, "01/03/2027", "31/03/2027")], "10/01/2027", 50), "01/02/2027");
+  assert.match(noRoomError(100, "01/02/2027"), /Only 0% is free.*room from 01\/02\/2027/);
+});
+
+test("something without an end date is named as the reason", () => {
+  assert.equal(firstDayWithRoom([on(1, 100, "01/01/2027", null)], "10/01/2027", 100), null);
+  assert.match(noRoomError(100, null), /end date/);
+});
+
+test("the allocation being edited is not in its own way", () => {
+  assert.equal(firstDayWithRoom([on(1, 100, "01/01/2027", null), january], "10/01/2027", 100, "1"), "01/02/2027");
 });

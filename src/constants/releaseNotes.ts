@@ -34,6 +34,23 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-01",
+    releasedOn: "2026-12-29",
+    title: "Allocate people ahead of time",
+    highlights: [
+      {
+        area: "Allocations",
+        title: "Plan the next period now",
+        description: "HR can allocate someone to a project before the date, also to a project they are on already. It starts by itself on the first day. If the person is still busy, the form says from which day there is room.",
+      },
+      {
+        area: "Account menu",
+        title: "Choosing a role works again",
+        description: "The list under \"Acting as\" opened behind the menu. Now it opens in front, so you can switch between your roles.",
+      },
+    ],
+  },
+  {
     id: "2026-12-28-03",
     releasedOn: "2026-12-28",
     title: "A face next to every name",

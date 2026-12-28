@@ -4922,7 +4922,7 @@
 <tr>
 <td><code>reconcile_stale_manager_roles_daily</code></td>
 <td>daily 00:00:18</td>
-<td><code>reconcile_stale_manager_roles</code> → <code>AllocationService.reconcile_stale_manager_roles</code>: removes <code>ROLE_MANAGER</code> rows that no allocation backs any more.</td>
+<td><code>reconcile_stale_manager_roles</code> → <code>AllocationService.reconcile_stale_manager_roles</code>: removes <code>ROLE_MANAGER</code> rows that no allocation backs any more; then <code>start_manager_roles</code> gives the role to project managers whose allocation has begun.</td>
 <td>Nobody</td>
 <td>None</td>
 </tr>

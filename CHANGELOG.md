@@ -16,6 +16,11 @@ What changed in each version, for people who run or develop WebTrak. The format 
 - Only members of the organization can push. The check before a push asks GitHub, and says how to get access.
 - Documentation for contributing, pull requests, CI, changing the backend, the security policy, secure coding and data protection, with links in the developer portal.
 
+### Fixed
+
+- The list under "Acting as" opened behind the account menu, so no role could be chosen. Lists now open above every menu and window.
+- When someone is busy in the chosen dates, the allocate form says from which day there is room, or that an allocation without an end date is in the way.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added and changed

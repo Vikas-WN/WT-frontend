@@ -1,5 +1,6 @@
 import { toRows } from "@/utils/apiRows";
 import { formatApiDate, normalizeToApiDate, parseApiDate } from "@/utils/apiDate";
+import { allocationTimeline } from "@/utils/allocationTimeline";
 import { isTalentPoolWindowInEffect } from "@/utils/talentPoolWindow";
 
 const DEALLOCATED_STATUS_EXACT = new Set([
@@ -656,7 +657,9 @@ export function parseEmployeeAllocationsResponse(res: unknown): EmployeeAllocati
   const empId = String(o.emp_id ?? o.empId ?? "").trim() || undefined;
   const totalRaw = o.total_elements ?? o.totalElements ?? allocations.length;
   const totalElements = Number(totalRaw);
-  const projectTotal = sumProjectAllocatedPercent(allocations);
+  // As of today: what is still to begin is listed, and doesn't count yet.
+  const begun = allocations.filter((row) => allocationTimeline(String(row.start_date ?? row.startDate ?? ""), "").tone !== "upcoming");
+  const projectTotal = sumProjectAllocatedPercent(begun);
   const totalPercentRaw = o.total_allocated_percent ?? o.totalAllocatedPercent;
   const apiTotal =
     totalPercentRaw !== undefined && totalPercentRaw !== null && totalPercentRaw !== ""

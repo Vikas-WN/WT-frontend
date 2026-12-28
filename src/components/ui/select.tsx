@@ -94,7 +94,7 @@ function SelectContent({
         alignItemWithTrigger={alignItemWithTrigger}
         positionMethod={positionMethod}
         collisionPadding={collisionPadding}
-        className="isolate z-[200]"
+        className="isolate z-[260]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
@@ -109,7 +109,7 @@ function SelectContent({
             // default is surface-1, which would paint a darker band across the
             // top and bottom of a surface-2 panel.
             "[--wt-dropdown-scroll-fade:var(--wt-surface-raised)]",
-            "wt-combobox-scroll relative isolate z-[200] max-h-[min(15rem,var(--available-height,100dvh))] w-[min(var(--anchor-width),var(--available-width,100vw))] max-w-[var(--available-width,calc(100vw-1rem))] min-w-0 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-wt-border-md bg-wt-surface-raised p-1 text-wt-text shadow-lg duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            "wt-combobox-scroll relative isolate z-[260] max-h-[min(15rem,var(--available-height,100dvh))] w-[min(var(--anchor-width),var(--available-width,100vw))] max-w-[var(--available-width,calc(100vw-1rem))] min-w-0 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-wt-border-md bg-wt-surface-raised p-1 text-wt-text shadow-lg duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
             className
           )}
           {...props}

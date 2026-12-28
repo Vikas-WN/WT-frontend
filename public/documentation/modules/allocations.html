@@ -4652,7 +4652,8 @@
 <p><strong>Billing status.</strong> <code>BILLED</code>, <code>BUFFER</code>, <code>INVESTMENT</code>, <code>TALENT_POOL</code> (not stored for <code>NONBILLABLE</code> type).</p>
 <p><strong>Allocation type.</strong> <code>STAFFING</code>, <code>DEPLOYABLE</code>, <code>LOCKED</code>, <code>NONBILLABLE</code>, <code>NONDEPLOYABLE</code>, <code>OFFBOARDED</code>. A <code>LOCKED</code> allocation needs a locked-in date inside its range and cannot be deallocated before it.</p>
 <p><strong>Open end.</strong> An allocation with no end date is treated as running for 3 years from today (<code>OPEN_END_HORIZON_YEARS</code>). <code>add_years_clamped</code> turns 29 February into 28 February in a non-leap target year.</p>
-<p><strong>Manager role.</strong> Allocating someone with <code>is_manager</code>, or with a designation containing "project manager", gives them the project-scoped manager role. Deallocating removes it.</p>
+<p><strong>Manager role.</strong> Allocating someone with <code>is_manager</code>, or with a designation containing "project manager", gives them the project-scoped manager role. Deallocating removes it. A project manager allocated ahead gets it on the first day, not before.</p>
+<p><strong>Allocating ahead.</strong> The start date can lie in the future. Until then the person stays in the talent pool or on their current project, and the new allocation is listed as "Starts in …". On the start date it counts by itself: time logs, talent pool, lists and approvals all go by the dates. If the person is on a project without an end date, that allocation needs one first.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">HR / Admin</label><label for="__tabbed_2_2">Manager</label><label for="__tabbed_2_3">Employee</label></div>
 <div class="tabbed-content">
@@ -4690,11 +4691,11 @@
 <li>Allocation start and locked-in dates cannot be before the employee's date of joining.</li>
 <li>For non-system projects the allocation must lie within the project's start and end dates (when set).</li>
 <li>The end date, when given, must be after the start date.</li>
-<li>One active allocation per person per project. A second gets "Allocation already exists, update the existing allocation".</li>
-<li>Hours 1–8, percent allowed for the designation, and the new hours plus the busiest day of existing non-filler allocations in the range must not exceed 8.</li>
+<li>A person can have several allocations on one project, one after the other, but never two on the same day. A second one in the same dates is refused, and the message says from when to when the other one runs.</li>
+<li>Hours 1–8, percent allowed for the designation, and the new hours plus the busiest day of existing non-filler allocations in the range must not exceed 8. A refusal says from which day there is room, or that an allocation without an end date is in the way.</li>
 <li>A <code>LOCKED</code> allocation cannot be deallocated before its locked-in date.</li>
-<li>Deallocation sets <code>is_active=false</code> and <code>end_date=today</code>, removes the project manager role, and rebuilds the talent pool.</li>
-<li><strong>Extension request</strong>: raised by Manager, DM, AM, HR or Admin within their project scope, for an active project and an active employee, on an allocation that has an end date. The new end date must be at least 7 days after the current one. Only one pending request per allocation. Only HR/Admin decide; rejection needs a reason; only pending requests can be decided.</li>
+<li>Deallocation sets <code>is_active=false</code> and <code>end_date=today</code>, removes the project manager role unless the person is on that project in another allocation now, and rebuilds the talent pool.</li>
+<li><strong>Extension request</strong>: raised by Manager, DM, AM, HR or Admin within their project scope, for an active project and an active employee, on an allocation that has an end date. The new end date must be at least 7 days after the current one. Only one pending request per allocation. Only HR/Admin decide; rejection needs a reason; only pending requests can be decided. An extension that would run into what the person is allocated to next is refused.</li>
 <li><strong>Double-allocation repair</strong> finds people whose BENCH row plus project hours exceed 8 on any day, and rebuilds their talent pool share only. Project allocations are not changed.</li>
 <li>Offboarding caps every active non-BENCH allocation at the last working day (see <a href="offboarding.html">Offboarding</a>). Moving the LWD later does not restore the cut.</li>
 </ol>
@@ -4901,7 +4902,7 @@
 <tr>
 <td><code>reconcile_stale_manager_roles_daily</code></td>
 <td>00:00:18 daily</td>
-<td>Removes project manager roles where the person has no active allocation on that project.</td>
+<td>Removes project manager roles where the person has no active allocation on that project, and gives the role to project managers whose allocation began in the last 7 days.</td>
 </tr>
 <tr>
 <td><code>allocation_ending_reminder_daily</code></td>

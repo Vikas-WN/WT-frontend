@@ -9,6 +9,7 @@ import { MY_HOLIDAYS_QUERY_KEY } from "@/constants/nonWorkingDay";
 import { useCompanyHolidays } from "@/hooks/timelog/useCompanyHolidays";
 import { holidayCalendarStorageService } from "@/services/holidayCalendarStorage.service";
 import { hrmsService } from "@/services/hrms.service";
+import { allocationTimeline } from "@/utils/allocationTimeline";
 import { nextWorkingDays } from "@/utils/home/comingUp";
 import { parseHolidayCalendarDate, upcomingHolidayRowsInYear, type HolidayCalendarRow } from "@/utils/holidayCalendarTable";
 import { formatApiDate as isoDate } from "@/utils/timelog/weekDates";
@@ -37,6 +38,8 @@ export function useHomeProjects() {
   const projects = useMemo<HomeProject[]>(
     () =>
       (query.data ?? [])
+        // Allocated ahead of time: not a project they are on now.
+        .filter((row) => allocationTimeline(String(row.start_date ?? row.startDate ?? ""), "").tone !== "upcoming")
         .map((row) => ({
           name: String(row.project_name ?? row.projectName ?? row.project_code ?? row.projectCode ?? "").trim(),
           percent: Number(row.allocation_percentage ?? row.allocationPercentage ?? row.percentage ?? 0),
