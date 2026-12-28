@@ -1,0 +1,65 @@
+"use client";
+
+import { FileText, Film, Paperclip, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+
+import { TicketSection } from "@/components/dashboard/spaces/ticket/TicketSection";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { TICKET_COPY as COPY, TICKET_FILE_ACCEPT, TICKET_LIMITS } from "@/constants/spaces";
+import type { ChangeTicket } from "@/hooks/spaces/useTickets";
+import { spaceService } from "@/services/space.service";
+import type { Space, Ticket, TicketFile } from "@/types/space";
+import { formatBytes } from "@/utils/chatFiles";
+import { storedDocumentHref } from "@/utils/documentLinks";
+
+function Preview({ file }: { file: TicketFile }) {
+  if (file.content_type.startsWith("image/")) {
+    // eslint-disable-next-line @next/next/no-img-element -- same-origin, access-checked download route
+    return <img src={storedDocumentHref(file.ref)} alt="" loading="lazy" className="size-12 rounded object-cover" />;
+  }
+  const Icon = file.content_type.startsWith("video/") ? Film : FileText;
+  return <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded bg-wt-surface-3 text-wt-text-muted"><Icon className="size-5" /></span>;
+}
+
+export function TicketFiles({ space, ticket, canWrite, change }: { space: Space; ticket: Ticket; canWrite: boolean; change: ChangeTicket }) {
+  const picker = useRef<HTMLInputElement>(null);
+  // UI state: the file somebody asked to remove, until they confirm.
+  const [removing, setRemoving] = useState<TicketFile | null>(null);
+  const mayRemove = (file: TicketFile) => canWrite && (file.uploaded_by.user_id === space.me || space.role === "ADMIN");
+  const add = (files: FileList | null) => {
+    for (const file of files ?? []) change.mutate(() => spaceService.addFile(space.key, ticket.number, file));
+  };
+  const button = canWrite && ticket.file_list.length < TICKET_LIMITS.files ? <Button variant="ghost" size="sm" onClick={() => picker.current?.click()}><Paperclip aria-hidden /> {COPY.addFile}</Button> : null;
+
+  return (
+    <TicketSection title={COPY.files} action={button}>
+      <input ref={picker} type="file" multiple hidden accept={TICKET_FILE_ACCEPT} aria-label={COPY.addFile} onChange={(event) => { add(event.target.files); event.target.value = ""; }} />
+      {ticket.file_list.length === 0 ? <p className="text-sm text-wt-text-muted">{canWrite ? COPY.noFiles : COPY.none}</p> : null}
+      <ul className="flex flex-wrap gap-2">
+        {ticket.file_list.map((file) => (
+          <li key={file.id} className="flex items-center rounded-md border border-wt-border">
+            <a href={storedDocumentHref(file.ref)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-md p-1.5 pr-3 hover:bg-wt-surface-2">
+              <Preview file={file} />
+              <span className="min-w-0 max-w-40">
+                <span className="block truncate text-xs font-medium text-wt-text">{file.name}</span>
+                <span className="block truncate text-2xs text-wt-text-muted">{formatBytes(file.size_bytes)} · {file.uploaded_by.name}</span>
+              </span>
+            </a>
+            {mayRemove(file) ? <Button variant="ghost" size="icon-sm" aria-label={COPY.removeFile(file.name)} onClick={() => setRemoving(file)}><Trash2 aria-hidden /></Button> : null}
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={removing !== null}
+        tone="danger"
+        title={COPY.removeFileTitle}
+        description={COPY.removeFileHint}
+        confirmLabel={COPY.remove}
+        loading={change.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => { if (removing) change.mutate(() => spaceService.removeFile(space.key, ticket.number, removing.id), { onSettled: () => setRemoving(null) }); }}
+      />
+    </TicketSection>
+  );
+}

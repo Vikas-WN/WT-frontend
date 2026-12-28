@@ -56,7 +56,7 @@ function shiftEnter(editor: Editor): boolean {
   return editor.commands.splitBlock();
 }
 
-function chatKeys(host: ChatEditorHost) {
+function chatKeys(host: ChatEditorHost, longText: boolean) {
   return Extension.create({
     name: "chatKeys",
     priority: KEYS_PRIORITY,
@@ -71,8 +71,8 @@ function chatKeys(host: ChatEditorHost) {
         return true;
       };
       return {
-        // In a list or a code block Enter goes on with it (the editor's own behaviour); anywhere else it sends.
-        Enter: () => (editor.isActive("listItem") || editor.isActive("codeBlock") ? false : submit()),
+        // In a long text, a list or a code block Enter goes on with it (the editor's own behaviour); anywhere else it sends.
+        Enter: () => (longText || editor.isActive("listItem") || editor.isActive("codeBlock") ? false : submit()),
         "Mod-Enter": submit,
         "Shift-Enter": () => shiftEnter(editor),
         Escape: () => host.cancel(),
@@ -116,7 +116,7 @@ function chatShortcuts(host: ChatEditorHost, store: ChatMenuStore) {
 }
 
 /** Everything the chat editor can do. `withShortcuts` is off while editing a message that was already sent. */
-export function chatExtensions(host: ChatEditorHost, store: ChatMenuStore, withShortcuts: boolean): AnyExtension[] {
+export function chatExtensions(host: ChatEditorHost, store: ChatMenuStore, { withShortcuts, longText }: { withShortcuts: boolean; longText: boolean }): AnyExtension[] {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
@@ -126,9 +126,9 @@ export function chatExtensions(host: ChatEditorHost, store: ChatMenuStore, withS
     Placeholder.configure({ placeholder: host.placeholder }),
     ChatMention.extend({ priority: MENU_PRIORITY }).configure({
       HTMLAttributes: { "data-mention": "" },
-      suggestion: { allowSpaces: true, ...menuOn("@", COPY.mentionList, store, host.people, insertMention) },
+      suggestion: { allowSpaces: true, ...menuOn("@", longText ? COPY.mentionPeople : COPY.mentionList, store, host.people, insertMention) },
     }),
-    chatKeys(host),
+    chatKeys(host, longText),
     ...(withShortcuts ? [chatShortcuts(host, store)] : []),
   ];
 }

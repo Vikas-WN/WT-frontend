@@ -253,6 +253,10 @@ export function notificationCategoryLabel(
       return "Internship";
     case "ANNOUNCEMENT":
       return "Announcement";
+    case "TICKET_ASSIGNED":
+    case "TICKET_MENTION":
+    case "TICKET_UPDATED":
+      return "Ticket";
     case "CHAT_MENTION":
       return "Chat";
     case "BUG_REPORTED":
@@ -313,6 +317,8 @@ export function notificationGroupLabel(categoryLabel: string): string {
       return "Time Logs";
     case "Expense":
       return "Expenses";
+    case "Ticket":
+      return "Tickets";
     case "Allocation":
     case "Extend Project Allocation":
       return "Allocations";
@@ -345,6 +351,7 @@ export const NOTIFICATION_GROUP_ORDER = [
   "Leave & Time Off",
   "Time Logs",
   "Expenses",
+  "Tickets",
   "Allocations",
   "Announcements",
   "Employee Lifecycle",

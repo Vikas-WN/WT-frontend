@@ -25,6 +25,7 @@ import { applyResolvedTheme } from "@/utils/dashboard/theme";
 import { AppSidebar } from "@/components/dashboard/AppSidebar";
 import { HeaderSearch } from "@/components/dashboard/HeaderSearch";
 import { appBreadcrumb } from "@/constants/sidebarNavigation";
+import { useSpacesShown } from "@/hooks/spaces/useSpaces";
 import { useSidebarBadges } from "@/hooks/navigation/useSidebarBadges";
 import { ReportBugButton } from "@/components/dashboard/bug-reports/ReportBugButton";
 import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
@@ -69,12 +70,14 @@ export function DashboardChrome({ children }: { children: ReactNode }) {
     [activeSection, navChildActiveOptions, pathname]
   );
 
+  const showSpaces = useSpacesShown();
   const visibleNavigation = useMemo(() => {
     return filterVisibleNavigation(dashboardNavigation, userRoles, {
       hasHrAccess,
       hasAccountManagerAccess,
       showExitSurveyNav: requiresExitSurvey,
       requiresSelfOnboarding,
+      showSpaces,
     });
   }, [
     userRoles,
@@ -82,6 +85,7 @@ export function DashboardChrome({ children }: { children: ReactNode }) {
     hasAccountManagerAccess,
     requiresExitSurvey,
     requiresSelfOnboarding,
+    showSpaces,
   ]);
 
   // The drawer belongs to the current page and closes when navigation completes.

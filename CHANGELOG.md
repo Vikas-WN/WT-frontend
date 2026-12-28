@@ -6,6 +6,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ### Added and changed
 
+- Project spaces, first part: a page for each project's team with boards, tickets, filters, people and settings. Cards move by dragging or from their menu. Hidden until the backend switches it on with `SPACES_FOR`.
 - A photo or the initials left of every person's name, the same on every page. One click shows who it is, with their job title, department and a button to write to them.
 - A Jira card for every pull request: the title names it, and it has to be on *In Progress*. The workflow CDD moves a release from `develop` to `uat`, `prod` and `main` after a scorecard, and the cards follow by themselves.
 - Important changes need a person's approval: settings, sign-in, packages and the checks. A comment on the pull request says what, why, who and how, and the scorecard asks again before a release.

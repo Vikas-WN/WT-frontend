@@ -166,6 +166,8 @@ export const dashboardNavigation: NavItem[] = [
     label: "Projects",
     icon: "folder",
     children: [
+      // Shown to whoever has a space or may create one: see `showSpaces`.
+      { id: "spaces", label: "Spaces", roles: ENGAGE_ROLES, icon: "layoutGrid" },
       {
         id: "clients",
         label: "Clients",
@@ -390,10 +392,11 @@ export const dashboardNavigation: NavItem[] = [
 function childVisible(
   child: NavChild,
   userRoles: string[],
-  options: { hasHrAccess: boolean; showExitSurveyNav?: boolean }
+  options: { hasHrAccess: boolean; showExitSurveyNav?: boolean; showSpaces?: boolean }
 ): boolean {
   if (child.id === "employee" && !options.hasHrAccess) return false;
   if (child.id === "exit-interview" && !options.showExitSurveyNav) return false;
+  if (child.id === "spaces" && !options.showSpaces) return false;
   return child.roles.length === 0 ? true : child.roles.some((r) => userRoles.includes(r));
 }
 
@@ -404,6 +407,8 @@ export function filterVisibleNavigation(
     hasHrAccess: boolean;
     hasAccountManagerAccess?: boolean;
     showExitSurveyNav?: boolean;
+    /** The server says whether project spaces are on for this person. */
+    showSpaces?: boolean;
     /** Employee is still on the pre-active onboarding flow — hide every nav
      * destination since none of them (Help & Guide, Referral, Reports, etc.)
      * are relevant or even reachable until onboarding is complete. */

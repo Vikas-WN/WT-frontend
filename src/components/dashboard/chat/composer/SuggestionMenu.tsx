@@ -5,10 +5,12 @@ import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { ChatAvatar } from "@/components/dashboard/chat/ChatAvatar";
+import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
 import { CHAT_MENU_LIST_ID } from "@/constants/chatComposer";
 import { cn } from "@/lib/utils";
 import type { ChatMenu } from "@/types/chat";
 import type { ChatMenuStore } from "@/utils/chatMenuStore";
+import { personKey } from "@/utils/person";
 
 const WIDTH = 320;
 const MARGIN = 8;
@@ -56,7 +58,9 @@ export function SuggestionMenu({ editor, store, focused }: { editor: Editor; sto
             onClick={() => shown.pick(option)}
             className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-wt-text", i === shown.active && "bg-wt-brand-soft")}
           >
-            {option.person ? <ChatAvatar size="sm" name={option.person.name} userId={option.person.user_id} hasPhoto={option.person.has_photo} /> : null}
+            {/* Outside chat nobody has said yet whether there is a photo: PersonFace looks it up. */}
+            {option.person && option.person.has_photo !== undefined ? <ChatAvatar size="sm" name={option.person.name} userId={option.person.user_id} hasPhoto={option.person.has_photo} /> : null}
+            {option.person && option.person.has_photo === undefined ? <PersonFace name={option.person.name} who={personKey({ userId: option.person.user_id })} card={false} /> : null}
             <span className="min-w-0 flex-1 truncate font-medium">{option.label}</span>
             {option.detail ? <span className="shrink-0 truncate text-xs text-wt-text-muted">{option.detail}</span> : null}
           </li>

@@ -28,6 +28,7 @@ import {
   Calendar,
   Clock,
   ShieldCheck,
+  SquareKanban,
   Star,
   Sun,
   Timer,
@@ -108,6 +109,7 @@ export const APP_NAVIGATION: readonly AppNavSection[] = [
     id: "work",
     label: "Work",
     entries: [
+      { navId: "spaces", label: "Spaces", icon: SquareKanban, description: "Boards and tickets for the projects you work on." },
       { navId: "allocation", label: "Projects", icon: Folder, description: "Projects synced from WK Business. Open one to see who is allocated and until when." },
       { navId: "allocation-extension", label: "Extensions", icon: ArrowRightToLine },
       { navId: "talent-pool", label: "Talent pool", icon: Users },

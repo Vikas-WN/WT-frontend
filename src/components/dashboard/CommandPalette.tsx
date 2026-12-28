@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { GLOBAL_SEARCH_MIN_LENGTH, GLOBAL_SEARCH_QUERY_KEY } from "@/constants/search";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
+import { useSpacesShown } from "@/hooks/spaces/useSpaces";
 import { useAuth } from "@/context/AuthContext";
 import { UserAvatar } from "@/components/dashboard/ui/profile";
 import { hrmsService, type SearchHit } from "@/services/hrms.service";
@@ -142,6 +143,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const showSpaces = useSpacesShown();
   const pages = useMemo(() => {
     const roles = userRoles.map((r) => r.toUpperCase());
     return flattenPages(
@@ -149,9 +151,10 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         hasHrAccess: roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN"),
         hasAccountManagerAccess: roles.includes("ROLE_AM"),
         showExitSurveyNav: true,
+        showSpaces,
       })
     );
-  }, [userRoles]);
+  }, [userRoles, showSpaces]);
 
   const open = useCallback(() => {
     setQuery("");
