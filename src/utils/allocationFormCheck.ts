@@ -1,7 +1,7 @@
 import type { AllocationPercentRow } from "@/types/allocationPercent";
 import { formatApiDateDisplay, parseApiDate, validateRequiredApiDate } from "@/utils/apiDate";
 import type { AllocationFormState } from "@/utils/allocationFormState";
-import { sumOverlappingProjectAllocatedPercent } from "@/utils/allocationList";
+import { allocationRowId, busiestDayProjectPercent } from "@/utils/allocationList";
 import { allocationPercentOptionsForDesignation, isValidAllocationPercentForDesignation } from "@/utils/allocationPercent";
 import { validateAllocationWithinProjectDates } from "@/utils/allocationProjectDates";
 import { isEligibleForProjectAllocation } from "@/utils/userStatus";
@@ -68,11 +68,10 @@ export function checkAllocationForm(form: AllocationFormState, { role, roleError
   return { ok: true, startDate: start.date, endDate, lockedInDate };
 }
 
-/** The share already on projects in these dates. When editing, the allocation's own old share doesn't count. */
-export function usedPercentInDates(allocations: Record<string, unknown>[], start: string, end: string | null, ownPercent?: string): number {
-  const used = sumOverlappingProjectAllocatedPercent(allocations, start, end);
-  const own = Number(ownPercent || 0);
-  return Number.isFinite(own) ? Math.max(0, used - own) : used;
+/** The share taken on the busiest of these dates. When editing, the allocation itself (`editingId`) doesn't count. */
+export function usedPercentInDates(allocations: Record<string, unknown>[], start: string, end: string | null, editingId = ""): number {
+  const others = editingId ? allocations.filter((row) => allocationRowId(row) !== editingId) : allocations;
+  return busiestDayProjectPercent(others, start, end);
 }
 
 export const noRoomError = (used: number) => `Only ${Math.max(0, 100 - used)}% is available to allocate (projects use ${used}%; talent pool is free capacity).`;
