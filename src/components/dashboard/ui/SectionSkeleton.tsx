@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileBanner } from "@/components/employee-directory/ProfileBanner";
 
 export function FormFieldsSkeleton({ rows = 3 }: { rows?: number }) {
   return (
@@ -19,7 +20,7 @@ export function FormGridSkeleton({ fields = 12 }: { fields?: number }) {
       {Array.from({ length: fields }).map((_, index) => (
         <div key={index} className="space-y-2">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-[var(--wt-control)] w-full" />
         </div>
       ))}
     </div>
@@ -45,16 +46,16 @@ export function MetricCardsSkeleton({ count = 3 }: { count?: number }) {
 
 export function TableRowsSkeleton({ rows = 5, columns = 4 }: { rows?: number; columns?: number }) {
   return (
-    <div className="space-y-2 rounded-lg border border-wt-border p-3" aria-hidden>
-      <div className="flex gap-3 border-b border-wt-border pb-2">
+    <div className="wt-flush divide-y divide-wt-border" aria-hidden>
+      <div className="flex h-[var(--wt-row-head)] items-center gap-6 bg-wt-surface-2 px-4">
         {Array.from({ length: columns }).map((_, index) => (
-          <Skeleton key={index} className="h-4 flex-1" />
+          <Skeleton key={index} className="h-3 w-16" style={{ marginRight: "auto" }} />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, rowIndex) => (
-        <div key={rowIndex} className="flex gap-3 py-1">
+        <div key={rowIndex} className="flex h-[var(--wt-row)] items-center gap-6 px-4">
           {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton key={colIndex} className="h-4 flex-1" />
+            <Skeleton key={colIndex} className="h-3.5 flex-1" />
           ))}
         </div>
       ))}
@@ -64,15 +65,19 @@ export function TableRowsSkeleton({ rows = 5, columns = 4 }: { rows?: number; co
 
 export function ProfileHeaderSkeleton() {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4" aria-hidden>
-      <div className="flex min-w-0 flex-1 items-start gap-5">
-        <Skeleton className="size-16 shrink-0 rounded-full" />
-        <div className="min-w-0 flex-1 space-y-2">
+    <div className="overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1" aria-hidden>
+      <ProfileBanner />
+      <div className="flex items-start gap-3 px-4 sm:gap-5 sm:px-6">
+        <Skeleton className="relative -mt-4 size-[4.5rem] shrink-0 rounded-full sm:-mt-10 sm:size-[6.25rem]" />
+        <div className="min-w-0 flex-1 space-y-2 pt-4">
           <Skeleton className="h-6 w-48 max-w-full" />
           <Skeleton className="h-4 w-64 max-w-full" />
         </div>
+        <Skeleton className="mt-4 hidden h-9 w-28 sm:block" />
       </div>
-      <Skeleton className="h-9 w-28" />
+      <div className="mx-4 mt-4 grid gap-3 border-t border-wt-border py-4 sm:mx-6 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-10 w-32 max-w-full" />)}
+      </div>
     </div>
   );
 }

@@ -127,6 +127,8 @@ export function ProjectSelectField({
         <Input
           id={inputId}
           type="text"
+          role="combobox"
+          autoComplete="off"
           value={query}
           disabled={disabled}
           required={required}
@@ -156,13 +158,9 @@ export function ProjectSelectField({
           }}
         />
         {isOpen && !disabled ? (
-          <ul
-            id={listId}
-            role="listbox"
-            className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-wt-border bg-wt-surface-1 py-1 text-sm shadow-lg"
-          >
+          <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-wt-border bg-wt-surface-1 py-1 text-sm shadow-lg">
             {filteredOptions.length === 0 && !showAddOption ? (
-              <li className="px-3 py-2 text-wt-text-muted">
+              <p role="status" className="px-3 py-2 text-wt-text-muted">
                 {trimmedQuery
                   ? onAddProject
                     ? "No matches"
@@ -172,10 +170,11 @@ export function ProjectSelectField({
                     : options.length
                       ? "Type to search your allocated projects"
                       : "You are not allocated to any project"}
-              </li>
+              </p>
             ) : null}
+            <ul id={listId} role="listbox" aria-label={label}>
             {filteredOptions.map((opt) => (
-              <li key={opt.code}>
+              <li key={opt.code} role="presentation">
                 <Button
                   type="button"
                   role="option"
@@ -192,21 +191,22 @@ export function ProjectSelectField({
                 </Button>
               </li>
             ))}
+            </ul>
             {showAddOption ? (
-              <li className="border-t border-wt-border">
+              <div className="border-t border-wt-border">
                 <Button
                   type="button"
                   variant="ghost"
-                  className="block h-auto w-full justify-start rounded-none px-3 py-2 text-[var(--wt-brand)] hover:bg-[var(--wt-brand-soft)]"
+                  className="block h-auto w-full justify-start rounded-none px-3 py-2 text-wt-brand hover:bg-wt-brand-soft"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleAddProject}
                 >
                   {addProjectLabel?.(trimmedQuery) ??
                     `Add "${trimmedQuery}" as project`}
                 </Button>
-              </li>
+              </div>
             ) : null}
-          </ul>
+          </div>
         ) : null}
       </div>
     </Field>

@@ -1,0 +1,57 @@
+import type { ProjectCard } from "@/utils/projectCards";
+
+export const PROJECT_RECORD_COPY = {
+  code: "Project code",
+  client: "Client",
+  type: "Type",
+  status: "Status",
+  start: "Start",
+  end: "End",
+  noEnd: "No end date",
+  timeLeft: "Time left",
+  accountManager: "Account manager",
+  deliveryManager: "Delivery manager",
+  clientId: "WK Business client",
+  people: "People",
+  peopleCount: (n: number) => `${n} allocation${n === 1 ? "" : "s"}`,
+  searchPeople: "Search by name, email or employee ID",
+  loadingPeople: "Loading the people on this project",
+  peopleFailed: "The people on this project could not be loaded",
+  noPeople: "Nobody is on this project right now",
+  noPeopleHint: "Allocate someone to see them here.",
+  noPeopleMatch: "Nobody matches your search",
+  clearSearch: "Clear search",
+  person: "Person",
+  role: "Role",
+  share: "Allocation",
+  dates: "Dates",
+  actions: "Actions",
+  deallocate: "Deallocate",
+  deallocateName: (name: string) => `Deallocate ${name}`,
+  deallocated: "Employee deallocated. Capacity returned to the talent pool.",
+  deallocateFailed: "Could not deallocate employee.",
+  refreshPeople: "Refresh people",
+  retry: "Try again",
+  notFound: "This project isn't in the list",
+  notFoundHint: "It may have been removed from WK Business. Close this panel to see all projects.",
+} as const;
+
+export const PROJECT_STATE_LABEL: Record<ProjectCard["state"], string> = { active: "Active", ended: "Ended", upcoming: "Upcoming", inactive: "Inactive" };
+export const PROJECT_STATE_TONE: Record<ProjectCard["state"], "success" | "neutral" | "info"> = { active: "success", ended: "neutral", upcoming: "info", inactive: "neutral" };
+
+export const OPPORTUNITIES_COPY = {
+  title: "Opportunities",
+  refresh: "Refresh opportunities",
+  loading: "Loading opportunities",
+  count: (n: number) => `${n} opportunit${n === 1 ? "y" : "ies"}`,
+  linkedCount: (linked: number, client: number) => `${linked} linked to this project${client ? ` · ${client} for the client` : ""}`,
+  noClient: "This project has no WK Business client, so there are no opportunities to show.",
+  integrationOff: "WK Business is not connected, so opportunities can't be shown.",
+  failed: "Opportunities could not be loaded.",
+  noneLinked: "No opportunities are linked to this project.",
+  noneForClient: "No opportunities are linked to this client.",
+  retry: "Try again",
+  probability: (n: number) => `${n}% likely`,
+  openEnd: "open",
+  unknownStart: "?",
+} as const;

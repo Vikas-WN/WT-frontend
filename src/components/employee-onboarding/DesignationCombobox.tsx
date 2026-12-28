@@ -211,6 +211,7 @@ export function DesignationCombobox({
           disabled={isDisabled}
           required={required}
           aria-required={required || undefined}
+          role="combobox"
           aria-expanded={isOpen}
           aria-controls={listId}
           aria-autocomplete="list"
@@ -272,7 +273,7 @@ export function DesignationCombobox({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="block h-auto w-full justify-start rounded-none px-3 py-2 text-[var(--wt-brand)] hover:bg-[var(--wt-brand-soft)]"
+                  className="block h-auto w-full justify-start rounded-none px-3 py-2 text-wt-brand hover:bg-wt-brand-soft"
                   disabled={isCreating}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void handleCreate()}

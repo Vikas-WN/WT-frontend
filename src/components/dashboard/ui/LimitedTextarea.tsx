@@ -65,10 +65,10 @@ export function LimitedTextarea({
         }}
       />
       <div className="mt-1.5 flex items-start justify-between gap-3 text-xs">
-        <p id={noteId} aria-live="polite" className={cn(warn ? (level === "limit" || pasteCut ? "font-medium text-rose-600 dark:text-rose-400" : "font-medium text-amber-700 dark:text-amber-400") : "text-wt-text-muted")}>
+        <p id={noteId} aria-live="polite" className={cn(warn ? (level === "limit" || pasteCut ? "font-medium text-wt-danger" : "font-medium text-wt-warning") : "text-wt-text-muted")}>
           {message}
         </p>
-        <span className={cn("shrink-0 tabular-nums", level === "limit" ? "font-semibold text-rose-600 dark:text-rose-400" : level === "near" ? "font-semibold text-amber-700 dark:text-amber-400" : "text-wt-text-muted")}>
+        <span className={cn("shrink-0 tabular-nums", level === "limit" ? "font-semibold text-wt-danger" : level === "near" ? "font-semibold text-wt-warning" : "text-wt-text-muted")}>
           {REASON_COPY.counter(value.length, max)}
         </span>
       </div>

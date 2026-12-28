@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 /**
@@ -10,12 +10,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 export function RouteProgress() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  // UI state: idle (hidden) | running (creeping forward) | done (snapping to the end and fading).
-  const [state, setState] = useState<"idle" | "running" | "done">("idle");
-  const first = useRef(true);
+  const route = `${pathname}?${search}`;
+  // Remember the originating page only for navigations that last long enough to show the bar.
+  const [origin, setOrigin] = useState<string | null>(null);
 
   // Side effect: a document-level click listener notices link clicks that will navigate within the app.
   useEffect(() => {
+    let pending: number | undefined;
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.("a");
@@ -23,23 +24,19 @@ export function RouteProgress() {
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      setState("running");
+      // A cached route can finish in a frame. Don't flash the bar on those clicks.
+      window.clearTimeout(pending);
+      pending = window.setTimeout(() => setOrigin(route), 120);
     };
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, []);
+    return () => {
+      window.clearTimeout(pending);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [route]);
 
-  // Side effect: the route changing means the new page is in — finish the bar, then hide it.
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setState("done");
-    const timer = window.setTimeout(() => setState("idle"), 420);
-    return () => window.clearTimeout(timer);
-  }, [pathname, search]);
-
-  if (state === "idle") return null;
-  return <div className="wt-route-progress" data-state={state} aria-hidden />;
+  if (origin === null) return null;
+  const state = origin === route ? "running" : "done";
+  const finish = () => setOrigin(null);
+  return <div className="wt-route-progress" data-state={state} onAnimationEnd={finish} aria-hidden />;
 }

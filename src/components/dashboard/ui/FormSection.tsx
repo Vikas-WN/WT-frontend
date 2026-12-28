@@ -30,7 +30,7 @@ export function FormSection({
         <h4 className={cn(SECTION_TITLE_CLASS, "text-base")}>{formatUILabel(title)}</h4>
         {description ? <p className={SECTION_DESCRIPTION_CLASS}>{description}</p> : null}
       </header>
-      <div className="min-w-0 space-y-5">{children}</div>
+      <div className="min-w-0 space-y-3.5">{children}</div>
     </section>
   );
 }
@@ -43,8 +43,8 @@ export function FormSubsection({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-6 border-t border-wt-border/80 pt-6">
-      <h5 className={cn("mb-4", SECTION_TITLE_CLASS, "text-sm")}>{formatUILabel(title)}</h5>
+    <div className="mt-5 border-t border-wt-border pt-5">
+      <h5 className={cn("mb-3", SECTION_TITLE_CLASS, "text-sm")}>{formatUILabel(title)}</h5>
       <div className="min-w-0">{children}</div>
     </div>
   );

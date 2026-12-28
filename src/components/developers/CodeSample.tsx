@@ -18,7 +18,7 @@ export function CodeSample({ title, samples }: { title: string; samples: CodeSam
           aria-pressed={language === id}
           onClick={() => choose(id)}
           className={cn(
-            "h-9 rounded-lg px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-wt-brand",
+            "h-8 rounded-lg px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-wt-brand",
             language === id ? "bg-wt-brand-soft text-wt-brand" : "text-wt-text-muted hover:text-wt-text"
           )}
         >

@@ -4,6 +4,9 @@ const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { month: "short" });
 
+/** "09:30" */
+export const formatClock = (date: Date) => TIME_FORMAT.format(date);
+
 /** "dd/mm/yyyy HH:MM[:SS]" (the API's date-time, office time) -> a local Date, or null. */
 export function parseApiDateTime(value: string | null | undefined): Date | null {
   const [datePart, timePart = "00:00"] = String(value ?? "").trim().split(/\s+/);
@@ -17,7 +20,7 @@ export function parseApiDateTime(value: string | null | undefined): Date | null 
 
 export function eventDateParts(start: string): { day: string; month: string } {
   const date = parseApiDateTime(start);
-  return date ? { day: String(date.getDate()), month: MONTH_FORMAT.format(date).toUpperCase() } : { day: "–", month: "" };
+  return date ? { day: String(date.getDate()), month: MONTH_FORMAT.format(date) } : { day: "–", month: "" };
 }
 
 /** "Wed 15 Oct · 10:00 – 11:30" (adds the end date when the event spans days). */

@@ -1,7 +1,7 @@
 "use client";
 
 import { RequiredMark } from "@/components/ui/required-mark";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AdaptiveSelectField,
@@ -137,21 +137,15 @@ export function SkillRatingsListInput({
   };
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-wt-border bg-wt-surface-1/80 p-3.5 shadow-sm transition-all duration-[var(--wt-duration)] ease-[var(--wt-ease)] dark:bg-wt-surface-2",
-        className
-      )}
-    >
+    <div role="group" aria-label={label} className={cn("min-w-0", className)}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <label className="flex items-center gap-1.5 text-sm font-semibold text-wt-text">
-            <Sparkles className="size-3.5 text-[var(--wt-brand)]" />
+          <p className="flex items-center gap-1.5 text-sm font-medium text-wt-text">
             {label}
             {required ? <RequiredMark /> : null}
-          </label>
+          </p>
           {hint || Number.isFinite(maxItems) ? (
-            <p className="mt-0.5 text-[11px] text-wt-text-muted">
+            <p className="mt-0.5 text-xs text-wt-text-muted">
               {hint}
               {hint && Number.isFinite(maxItems) ? " · " : ""}
               {Number.isFinite(maxItems) ? `Up to ${maxItems} skills` : ""}
@@ -164,8 +158,7 @@ export function SkillRatingsListInput({
           type="button"
           onClick={handleAdd}
           disabled={disabled || atLimit}
-          className="h-8 gap-1 rounded-lg px-2.5 text-xs"
-          title={atLimit ? `You can add up to ${maxItems} skills` : undefined}
+                    title={atLimit ? `You can add up to ${maxItems} skills` : undefined}
         >
           <Plus className="size-3.5" />
           Add
@@ -177,17 +170,17 @@ export function SkillRatingsListInput({
           type="button"
           onClick={handleAdd}
           disabled={disabled}
-          className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-wt-border bg-wt-surface-2/70 px-4 py-6 text-center transition-colors hover:border-[color-mix(in_srgb,var(--wt-brand)_35%,var(--wt-border))] hover:bg-wt-brand-soft/40 dark:bg-wt-surface-3/40"
+          className="flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-wt-border-md px-4 py-4 text-center transition-colors hover:bg-wt-surface-2"
         >
           <p className="text-sm font-medium text-wt-text">Add at least one skill</p>
           <p className="text-xs text-wt-text-muted">Include a self rating from 1–5</p>
         </button>
       ) : (
-        <div className="space-y-2.5 overflow-x-clip">
+        <div className="divide-y divide-wt-border overflow-x-clip border-y border-wt-border">
           {value.map((item, idx) => (
             <div
               key={idx}
-              className="flex min-w-0 items-start gap-2 rounded-xl border border-wt-border bg-wt-surface-2/80 p-2.5 transition-shadow hover:shadow-sm dark:bg-wt-surface-3/50"
+              className="flex min-w-0 items-start gap-2 py-3"
             >
               {(() => {
                 const isCustomSkill =
@@ -201,14 +194,14 @@ export function SkillRatingsListInput({
                 <div className="sm:col-span-1">
                   {normalizedSkillOptions.length > 0 && !isCustomSkill ? (
                     <AdaptiveSelectField
-                      label="Skill Name"
+                      label="Skill"
                       value={item.skill}
                       options={normalizedSkillOptions}
                       onChange={(v) => handleChange(idx, "skill", v)}
                       disabled={disabled}
                       required
                       searchPlaceholder="Search available skills…"
-                      placeholder="Select Skill"
+                      placeholder="Choose a skill"
                       // Skill names are long, so clamp to the viewport rather than the
                       // portal host: inside a modal the reported width is the panel's and
                       // the list still spills past the page edge.
@@ -216,7 +209,7 @@ export function SkillRatingsListInput({
                     />
                   ) : (
                     <InputField
-                      label="Skill Name"
+                      label="Skill"
                       placeholder="e.g. React, Python"
                       value={item.skill}
                       onChange={(v) => handleChange(idx, "skill", v)}
@@ -224,7 +217,7 @@ export function SkillRatingsListInput({
                       required
                       description={
                         allowCustomSkills
-                          ? "Custom skill entry enabled because the skill is not in the predefined list."
+                          ? "This skill is not in the list yet."
                           : undefined
                       }
                     />
@@ -240,7 +233,7 @@ export function SkillRatingsListInput({
                           onClick={() => disableCustomSkill(idx)}
                           disabled={disabled}
                         >
-                          Choose From List
+                          Choose from the list
                         </Button>
                       ) : (
                         <Button
@@ -251,7 +244,7 @@ export function SkillRatingsListInput({
                           onClick={() => enableCustomSkill(idx)}
                           disabled={disabled}
                         >
-                          Create New Skill
+                          Add a skill not in the list
                         </Button>
                       )}
                     </div>
@@ -260,7 +253,7 @@ export function SkillRatingsListInput({
                 <div className="flex min-w-0 gap-2">
                   <div className="min-w-0 flex-1">
                     <SelectField
-                      label="Self Rating"
+                      label="Self rating"
                       options={RATING_OPTIONS}
                       value={displaySelfRating(item.self_rating)}
                       onChange={(v) => handleChange(idx, "self_rating", v)}
@@ -274,7 +267,7 @@ export function SkillRatingsListInput({
                   {showWebknotRating ? (
                     <div className="min-w-0 flex-1">
                       <SelectField
-                        label="WK Rating"
+                        label="WebKnot rating"
                         options={[
                           { label: "None", value: "" },
                           ...RATING_OPTIONS.map((r) => ({ label: r, value: r })),
@@ -294,9 +287,10 @@ export function SkillRatingsListInput({
               <Button
                 variant="ghost"
                 type="button"
-                className="mt-[26px] h-[38px] w-[38px] shrink-0 p-0 text-rose-500 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-500/10"
+                className="mt-[26px] h-[38px] w-[38px] shrink-0 p-0 text-wt-danger hover:bg-wt-danger-soft hover:text-wt-danger"
                 onClick={() => handleRemove(idx)}
                 disabled={disabled}
+                aria-label={`Remove ${item.skill.trim() || "this skill"}`}
                 title="Remove skill"
               >
                 <Trash2 className="size-4" />

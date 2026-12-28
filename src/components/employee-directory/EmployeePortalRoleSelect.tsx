@@ -48,10 +48,8 @@ function LockedPortalRoleChip({
   return (
     <span
       className={cn(
-        // Match table-inline / form select chrome so locked rows don't look like a different control.
-        "inline-flex w-full max-w-full items-center gap-1.5 rounded-xl border border-wt-border bg-wt-surface-1 font-medium text-wt-text",
-        "shadow-none dark:border-wt-border-md dark:bg-wt-surface-2",
-        compact ? "h-9 min-h-9 px-2.5 text-xs" : "h-11 min-h-11 px-3.5 text-sm"
+        "inline-flex w-full max-w-full items-center gap-1.5 text-wt-text",
+        compact ? "px-2.5 text-sm" : "h-[var(--wt-control)] text-sm font-medium"
       )}
       title={
         invited

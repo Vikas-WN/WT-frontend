@@ -13,17 +13,17 @@ function Fold({ header, children, nested = false }: { header: ReactNode; childre
   // Local UI state only: whether this group is open. Everything starts folded.
   const [open, setOpen] = useState(false);
   return (
-    <div className={cn(nested ? "rounded-lg border border-wt-border bg-wt-surface-2/40" : "")}>
+    <div className={cn(nested && "border-t border-wt-border")}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-wt-surface-2/60"
+        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wt-brand"
       >
         <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-wt-text-muted transition-transform", !open && "-rotate-90")} />
         <span className="flex min-w-0 flex-1 items-center justify-between gap-3">{header}</span>
       </button>
-      <div className={cn("grid transition-[grid-template-rows] duration-200", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+      <div className={cn("grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div inert={!open} className="min-h-0 overflow-hidden">
           {children}
         </div>
@@ -34,10 +34,10 @@ function Fold({ header, children, nested = false }: { header: ReactNode; childre
 
 function MemberRow({ member }: { member: DepartmentMember }) {
   return (
-    <li className="grid grid-cols-1 gap-1.5 border-t border-wt-border px-3 py-2 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_repeat(3,8.5rem)] sm:items-center sm:gap-2">
+    <li className="grid grid-cols-1 gap-1.5 border-t border-wt-border py-2 pl-7 pr-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,8.5rem)] sm:items-center sm:gap-2">
       <span className="min-w-0">
         <span className="block truncate text-sm text-wt-text">{member.name}</span>
-        {member.emp_id ? <span className="block text-xs text-wt-text-faint">{member.emp_id}</span> : null}
+        {member.emp_id ? <span className="block text-xs text-wt-text-muted">{member.emp_id}</span> : null}
       </span>
       {[
         [COPY.columns.self, member.employee_average],
@@ -45,7 +45,7 @@ function MemberRow({ member }: { member: DepartmentMember }) {
         [COPY.columns.result, member.six_month_result],
       ].map(([label, score]) => (
         <span key={label as string} className="flex items-center gap-2 sm:justify-start">
-          <span className="w-14 text-[11px] font-medium uppercase tracking-wide text-wt-text-faint sm:hidden">{label}</span>
+          <span className="w-14 text-xs text-wt-text-muted sm:hidden">{label}</span>
           <LevelPill score={score as number | null} short exact size="xs" />
         </span>
       ))}
@@ -60,9 +60,9 @@ function BandGroup({ band }: { band: DepartmentBand }) {
       header={
         <>
           <span className="min-w-0 truncate text-sm font-medium text-wt-text">
-            {band.band} <span className="text-xs font-normal text-wt-text-faint">· {plural(band.members.length, "person", "people")}</span>
+            {band.band} <span className="text-xs font-normal text-wt-text-muted">{plural(band.members.length, "person", "people")}</span>
           </span>
-          {band.average != null ? <LevelPill score={band.average} short exact size="xs" /> : <span className="text-xs text-wt-text-faint">{COPY.noResult}</span>}
+          {band.average != null ? <LevelPill score={band.average} short exact size="xs" /> : <span className="text-xs text-wt-text-muted">{COPY.noResult}</span>}
         </>
       }
     >
@@ -90,7 +90,7 @@ export function DepartmentFold({
   const bands = bandsInDepartment(people, bandOrder);
   return (
     <Fold header={header}>
-      <div className="space-y-2 pb-2 pl-6 pt-1" aria-label={`${department} bands`}>
+      <div className="pl-6" aria-label={`${department} bands`}>
         {bands.map((band) => (
           <BandGroup key={band.band} band={band} />
         ))}

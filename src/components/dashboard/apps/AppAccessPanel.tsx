@@ -16,11 +16,11 @@ export function AppAccessPanel({ app }: { app: AppKeyResponse }) {
   const form = useAppAccessForm(app);
 
   return (
-    <div className="space-y-5 rounded-2xl border border-wt-border bg-wt-surface-1 p-5 shadow-sm">
+    <div className="max-w-2xl space-y-5">
       {form.showFullAccess ? (
-        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-wt-text">
+        <div className="space-y-2 rounded-lg border border-wt-warning-line bg-wt-warning-soft p-3 text-sm text-wt-text">
           <p className="flex gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-wt-warning" aria-hidden />
             {app.full_api_access ? COPY.fullAccessWarning : COPY.fullAccessOff}
           </p>
           <label className="flex cursor-pointer items-center gap-2 font-medium">
@@ -51,7 +51,7 @@ export function AppAccessPanel({ app }: { app: AppKeyResponse }) {
           {COPY.ipsHint} {app.last_used_ip ? COPY.lastUsedIp(app.last_used_ip) : null}
         </p>
         {app.last_denied_ip && app.last_denied_at ? (
-          <p className="text-xs text-rose-600">{COPY.lastDenied(app.last_denied_ip, formatApiDateDisplay(app.last_denied_at))}</p>
+          <p className="text-xs text-wt-danger">{COPY.lastDenied(app.last_denied_ip, formatApiDateDisplay(app.last_denied_at))}</p>
         ) : null}
       </div>
 
@@ -69,13 +69,9 @@ export function AppAccessPanel({ app }: { app: AppKeyResponse }) {
         <p className="text-xs text-wt-text-muted">{COPY.rateHint}</p>
       </div>
 
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={form.reset} disabled={!form.canReset}>
-          {COPY.reset}
-        </Button>
-        <Button variant="brand" onClick={form.save} disabled={!form.canSave}>
-          {form.saving ? COPY.saving : COPY.save}
-        </Button>
+      <div className="flex gap-2">
+        <Button onClick={form.save} disabled={!form.canSave}>{form.saving ? COPY.saving : COPY.save}</Button>
+        <Button variant="outline" onClick={form.reset} disabled={!form.canReset}>{COPY.reset}</Button>
       </div>
     </div>
   );

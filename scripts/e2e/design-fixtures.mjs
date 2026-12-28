@@ -8,8 +8,13 @@ export const PREVIEW_PROJECTS=[
   {project_code:"PRJ-003",project_name:"Design system foundations",client_name:"WebKnot",project_type:"INTERNAL",start_date:"01/10/2026",end_date:"30/01/2027",opportunity_ids:[]},
   {project_code:"PRJ-004",project_name:"Partner onboarding",client_name:"Northstar",project_type:"BILLABLE",start_date:"01/07/2026",end_date:"30/09/2026",opportunity_ids:[]},
 ];
-export function designFixture(path,url){
+export function designFixture(path){
   if(path==="/profile")return PREVIEW_USER;
+  if (path.startsWith("/allocation/user/colleague/")) {
+    const person = PREVIEW_PEOPLE.find(p => path.endsWith("/" + p.emp_id));
+    if (!person) return null;
+    return { emp_id: person.emp_id, employee_name: person.name, employee_email: person.email, role: person.role, department: person.department };
+  }
   if(path==="/roles")return {roles:PREVIEW_ROLES};
   if(path==="/auth/me")return {...PREVIEW_USER,message:"ok",session_inactivity_minutes:240};
   if(path==="/user/onboard"||path==="/user/invited")return {content:PREVIEW_PEOPLE,totalElements:PREVIEW_PEOPLE.length,totalPages:1,number:0,size:100};

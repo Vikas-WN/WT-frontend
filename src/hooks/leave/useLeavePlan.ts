@@ -31,7 +31,7 @@ export function useLeaveDraftImpact(draft: LeaveDraft | undefined, enabled: bool
   });
 }
 
-/** The days on the form, for the picture under the dates. The server's count wins where there is one. */
+/** The days on the form, for the row under the dates and the summary beside the form. The server's count wins where there is one. */
 export function useLeavePlan(draft: LeaveDraft, editing: boolean) {
   const holidays = useNonOptionalHolidayDates();
   const { data: impact } = useLeaveDraftImpact(draft, !editing);
@@ -48,5 +48,5 @@ export function useLeavePlan(draft: LeaveDraft, editing: boolean) {
   const to = parseApiDate(draft.request_to_date);
   const single = draft.is_half_day || draft.request_from_date === draft.request_to_date;
   const dates = !strip || !from || !to ? "" : single ? dayAndMonth(from) : `${dayAndMonth(from)} – ${dayAndMonth(to)}`;
-  return { strip, dates, days: impact?.leave_days ?? strip?.total ?? 0 };
+  return { strip, dates, days: impact?.leave_days ?? strip?.total ?? 0, impact: impact ?? null };
 }

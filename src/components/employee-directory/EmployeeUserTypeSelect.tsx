@@ -268,13 +268,13 @@ export function EmployeeUserTypeSelect({
           onChange={handleChange}
           options={selectOptions}
           disabled={saving}
-          aria-label="User Type"
+          aria-label="User type"
           variant="table-inline"
           className="w-full min-w-0"
           align="end"
           contentClassName="min-w-[min(14rem,calc(100vw-1rem))] w-max max-w-[min(var(--available-width,100vw),calc(100vw-1rem))]"
           placeholder="Select user type"
-          clearSelectionOnEmptyInput
+          clearSelectionOnEmptyInput={false}
         />
       </div>
 

@@ -10,10 +10,10 @@ export const CELEBRATION_HR_ROLES = ["ROLE_HR", "ROLE_ADMIN"];
 /** Mirrors MAX_WORDS in the backend's app/domain/celebration_posts.py. */
 export const CELEBRATION_MAX_WORDS = 1000;
 
-export const CELEBRATION_KIND: Record<CelebrationPostKind, { label: string; channel: string; hint: string; image: string }> = {
-  BIRTHDAY: { label: "Birthday", channel: "Birthdays", hint: "The person's name and a birthday picture. Never their age.", image: "/celebrations/birthday-cake.gif" },
-  ANNIVERSARY: { label: "Work anniversary", channel: "Work anniversaries", hint: "How many years, and a message from each manager under their own name, all in one post.", image: "/celebrations/anniversary.gif" },
-  JOINER: { label: "New joiner", channel: "New joiners", hint: "Role and department, once onboarding is done. The phone number only if they agreed.", image: "/celebrations/welcome.gif" },
+export const CELEBRATION_KIND: Record<CelebrationPostKind, { label: string; channel: string; hint: string }> = {
+  BIRTHDAY: { label: "Birthday", channel: "Birthdays", hint: "The person's name and a birthday picture. Never their age." },
+  ANNIVERSARY: { label: "Work anniversary", channel: "Work anniversaries", hint: "How many years, and a message from each manager under their own name, all in one post." },
+  JOINER: { label: "New joiner", channel: "New joiners", hint: "Role and department, once onboarding is done. The phone number only if they agreed." },
 };
 
 export const CELEBRATION_STATUS: Record<CelebrationPostStatus, { label: string; tone: "success" | "warning" | "info" | "neutral" }> = {
@@ -36,7 +36,12 @@ export const CELEBRATION_COPY = {
   emptyManager: "When someone on your team has a work anniversary in the next two weeks, you can write them a message here.",
   loadFailed: "The celebrations could not be loaded.",
   retry: "Try again",
-  columns: { person: "Person", what: "What", day: "Day", message: "Message", status: "Status" },
+  channelsTitle: "Where they are posted",
+  channelsHint: "Each kind goes to its own Google Chat space.",
+  more: (kind: string) => `Try out ${kind}`,
+  openPost: (name: string) => `Open ${name}`,
+  writeFor: (name: string) => `Write a message for ${name}`,
+  columns: { person: "Person", what: "What", day: "Day", message: "Message", status: "Status", action: "Action" },
   years: (years: number) => (years === 1 ? "1 year" : `${years} years`),
   waitingFor: (names: string[]) => `Waiting for ${names.join(", ")}`,
   noManager: "No manager set. HR can write a message.",

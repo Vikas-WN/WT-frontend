@@ -10,7 +10,6 @@ import { notifySuccess } from "@/lib/notify";
 import { TALENT_POOL_REPAIR_COPY as COPY } from "@/constants/talentPoolRepair";
 import type { TalentPoolRepairResult } from "@/types/talentPool";
 
-
 /** HR: find people the old talent-pool rule left at 100% + 100%, and fix them after a look at who they are. */
 export function TalentPoolRepairAction({ onFixed }: { onFixed: () => void }) {
   const repair = useTalentPoolRepair();
@@ -38,7 +37,7 @@ export function TalentPoolRepairAction({ onFixed }: { onFixed: () => void }) {
 
   return (
     <>
-      <Button type="button" variant="outline" className="h-11" onClick={check} disabled={repair.isPending}>
+      <Button type="button" variant="outline" onClick={check} disabled={repair.isPending}>
         <ScanSearch className="size-4" aria-hidden /> {repair.isPending && !open ? COPY.checking : COPY.check}
       </Button>
       <ConfirmDialog
@@ -50,7 +49,7 @@ export function TalentPoolRepairAction({ onFixed }: { onFixed: () => void }) {
         onConfirm={fix}
         onCancel={() => setOpen(false)}
       >
-        <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-wt-border bg-wt-surface-2/60 p-3 text-sm">
+        <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto rounded-lg border border-wt-border p-3 text-sm">
           {(preview?.people ?? []).map((p) => (
             <li key={p.id} className="flex flex-wrap justify-between gap-x-3">
               <span className="font-medium text-wt-text [overflow-wrap:anywhere]">{p.name}</span>

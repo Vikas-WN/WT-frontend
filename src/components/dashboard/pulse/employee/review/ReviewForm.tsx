@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { KpiStep } from "@/components/dashboard/pulse/employee/review/KpiStep";
+import { ConflictNotice, RevisionNotice } from "@/components/dashboard/pulse/employee/review/ReviewNotices";
 import { StepRail } from "@/components/dashboard/pulse/employee/review/StepRail";
 import { SubmitStep } from "@/components/dashboard/pulse/employee/review/SubmitStep";
 import { ValuesStep } from "@/components/dashboard/pulse/employee/review/ValuesStep";
@@ -19,39 +20,6 @@ import { PULSE_COPY } from "@/constants/pulseCopy";
 import { Button } from "@/components/ui/button";
 import type { ChecklistGroup, ChecklistItem } from "@/utils/pulseChecklist";
 import type { MonthlySubmissionItem } from "@/types/kpi";
-
-function RevisionNotice({ submission }: { submission: MonthlySubmissionItem }) {
-  const byHr = submission.admin_review?.action === "REJECT";
-  const comment = (byHr ? submission.admin_review?.comments : submission.manager_review?.comments) || "Update your review and resubmit.";
-  return (
-    <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 sm:p-5">
-      <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-      <div>
-        <p className="text-sm font-semibold text-wt-text">{byHr ? "HR sent this back for changes" : "Sent back for changes"}</p>
-        <p className="mt-1 text-sm text-wt-text-muted">{comment}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Another tab or device saved newer work on this review. Saving is paused here so that work is never overwritten. */
-function ConflictNotice({ onReload }: { onReload: () => void }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 sm:p-5">
-      <AlertTriangle className="size-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-wt-text">This review was changed somewhere else</p>
-        <p className="mt-1 text-sm text-wt-text-muted">
-          Another tab or device saved newer answers, so changes here are paused to avoid overwriting them. Reload to continue from the latest version.
-          What you typed on this screen since then won&apos;t be kept.
-        </p>
-      </div>
-      <Button type="button" variant="brand" size="sm" onClick={onReload}>
-        Reload latest
-      </Button>
-    </div>
-  );
-}
 
 /** The monthly self-review: step rail + one step at a time, with the
  *  progress header and the Back / Next / Submit bar always in view. */
@@ -139,8 +107,8 @@ export function ReviewForm({
         // The side columns are slimmer on smaller screens so the form keeps its width. 1024–1199px (tablets in
         // landscape) is too narrow for three: form | Path to Promotion, with the steps above. Phones: the banner.
         showPromotion
-          ? "grid grid-cols-1 min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] laptop:grid-cols-[13rem_minmax(0,1fr)_15rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem] xl:gap-5 2xl:grid-cols-[19rem_minmax(0,1fr)_24rem]"
-          : "grid grid-cols-1 min-w-0 items-start gap-4 laptop:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-5 2xl:grid-cols-[19rem_minmax(0,1fr)]"
+          ? "grid grid-cols-1 min-w-0 items-start gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] laptop:grid-cols-[13rem_minmax(0,1fr)_15rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[16rem_minmax(0,1fr)_21rem]"
+          : "grid grid-cols-1 min-w-0 items-start gap-4 laptop:gap-6 laptop:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]"
       }
     >
       {/* Wide screens: the journey panel on the left replaces the header, stepper and "What's left" above the form. */}
@@ -177,14 +145,14 @@ export function ReviewForm({
         </div>
 
         {step !== "submit" && !progress.canSubmit ? (
-          <details className="group rounded-xl border border-wt-border bg-wt-surface-1 laptop:hidden">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-wt-text [&::-webkit-details-marker]:hidden">
+          <details className="group laptop:hidden">
+            <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-wt-text [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 truncate">
-                {PULSE_COPY.checklistTitle} <span className="font-normal text-wt-text-muted">· {progress.missing.length} to go</span>
+                {PULSE_COPY.checklistTitle} <span className="font-normal text-wt-text-muted">{progress.missing.length} to go</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-wt-text-muted transition-transform group-open:rotate-90" aria-hidden />
             </summary>
-            <SubmissionChecklist groups={progress.checklist} onSelect={jumpTo} className="max-h-[50vh] overflow-y-auto rounded-t-none border-0 border-t p-4" />
+            <SubmissionChecklist groups={progress.checklist} onSelect={jumpTo} className="mt-2 max-h-[50vh] overflow-y-auto" />
           </details>
         ) : null}
 
@@ -197,8 +165,8 @@ export function ReviewForm({
           {stepHasOwnNav ? null : (
             <div className="flex items-center justify-between gap-3 border-t border-wt-border pt-4">
               {index > 0 ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => goTo(-1)}>
-                  <ChevronLeft className="size-4" /> Back
+                <Button type="button" variant="ghost" onClick={() => goTo(-1)}>
+                  <ChevronLeft aria-hidden /> Back
                 </Button>
               ) : (
                 <span aria-hidden />
@@ -206,15 +174,16 @@ export function ReviewForm({
               {isLast ? (
                 <div className="flex min-w-0 items-center gap-3">
                   {!progress.canSubmit ? (
-                    <span className="hidden truncate text-xs text-wt-text-muted sm:block">To do: {progress.missing.join(" · ")}</span>
+                    <span className="hidden truncate text-xs text-wt-text-muted sm:block">To do: {progress.missing.join(", ")}</span>
                   ) : null}
-                  <Button type="button" variant="brand" onClick={api.actions.send} disabled={api.submitting || !progress.canSubmit}>
-                    <Send className="size-4" /> {api.submitting ? "Submitting…" : "Submit self review"}
+                  {/* Beside the rail, which carries the same button on wide screens, this one is for narrower ones. */}
+                  <Button type="button" className="laptop:hidden" onClick={api.actions.send} disabled={api.submitting || !progress.canSubmit}>
+                    {api.submitting ? "Submitting…" : "Submit self review"}
                   </Button>
                 </div>
               ) : (
-                <Button type="button" variant="brand" size="sm" onClick={() => goTo(1)}>
-                  Next <ChevronRight className="size-4" />
+                <Button type="button" onClick={() => goTo(1)}>
+                  Next <ChevronRight aria-hidden />
                 </Button>
               )}
             </div>

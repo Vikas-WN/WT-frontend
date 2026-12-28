@@ -1,358 +1,110 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { FormFieldsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
-import { ExitInterviewFormFields } from "@/components/exit-interview/ExitInterviewFormFields";
-import {
-  ExitInterviewValidationSummary,
-  collectExitInterviewMissingFields,
-  focusExitInterviewField,
-} from "@/components/exit-interview/ExitInterviewValidationSummary";
-import { WebTrakBrand } from "@/components/shared/WebTrakBrand";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
 import { ApiError } from "@/api/error";
+import { FormFieldsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { ExitFacts } from "@/components/exit-interview/ExitFacts";
+import { ExitSurveyForm } from "@/components/exit-interview/ExitSurveyForm";
+import { PublicSurveyMessage, PublicSurveyShell } from "@/components/exit-interview/PublicSurveyShell";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EXIT_SURVEY_BLOCKERS, EXIT_SURVEY_COPY as COPY, exitSurveyBlocker } from "@/constants/exitSurvey";
 import { exitInterviewService } from "@/services/exitInterview.service";
-import {
-  buildExitInterviewSubmitBody,
-  initialFormAnswers,
-  validateExitInterviewAnswers,
-} from "@/utils/exitInterview";
-import { applyResolvedTheme } from "@/utils/dashboard/theme";
-import { formatApiDateDisplay } from "@/utils/apiDate";
 import type { ExitSurveyMagicLinkContext } from "@/types/exit-interview";
+import { formatApiDateDisplay } from "@/utils/apiDate";
+import { applyResolvedTheme } from "@/utils/dashboard/theme";
+import { buildExitInterviewSubmitBody } from "@/utils/exitInterview";
+import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
-type Blocker = { title: string; message: string };
+type Phase = "loading" | "ready" | "submitting" | "submitted";
+type Blocker = NonNullable<ReturnType<typeof exitSurveyBlocker>>;
+const statusOf = (error: unknown) => (error instanceof ApiError ? error.status : undefined);
 
-function resolveLoadBlocker(error: unknown): Blocker {
-  if (error instanceof ApiError) {
-    switch (error.status) {
-      case 404:
-        return {
-          title: "Link not found",
-          message:
-            "This exit survey link is invalid or has been removed. Please contact HR to receive a new link.",
-        };
-      case 410:
-        return {
-          title: "Link expired",
-          message:
-            "This exit survey link has expired or has already been used. Please contact HR to receive a new link.",
-        };
-      case 403:
-      case 401:
-        return {
-          title: "Access denied",
-          message:
-            "You do not have access to this exit survey. Open it from the secure link sent to your registered email.",
-        };
-      case 409:
-        return {
-          title: "Already submitted",
-          message: "Your exit survey has already been submitted. Thank you!",
-        };
-      default:
-        return {
-          title: "Something went wrong",
-          message:
-            error.message || "Unable to load the exit survey. Please try again later.",
-        };
-    }
-  }
-  return {
-    title: "Something went wrong",
-    message: "Unable to load the exit survey. Please try again later.",
-  };
-}
-
-function resolveSubmitBlocker(error: unknown): Blocker | null {
-  if (error instanceof ApiError) {
-    if (error.status === 403 || error.status === 401) {
-      return {
-        title: "Access denied",
-        message:
-          "You do not have access to this exit survey. Open it from the secure link sent to your registered email.",
-      };
-    }
-    if (error.status === 410) {
-      return {
-        title: "Link expired",
-        message:
-          "This exit survey link has expired or has already been used. Please contact HR to receive a new link.",
-      };
-    }
-    if (error.status === 409) {
-      return {
-        title: "Already submitted",
-        message: "Your exit survey has already been submitted. Thank you!",
-      };
-    }
-  }
-  return null;
-}
-
-function PublicBackdrop() {
+function Survey({ context, submitting, error, onSubmit }: { context: ExitSurveyMagicLinkContext; submitting: boolean; error: string | null; onSubmit: (answers: Record<string, unknown>) => void }) {
   return (
-    <div className="pointer-events-none fixed inset-0 bg-[var(--wt-bg)]" aria-hidden="true">
-      <div className="absolute -left-24 top-0 h-[420px] w-[420px] rounded-full bg-[var(--wt-brand)]/20 blur-[100px]" />
-      <div className="absolute bottom-0 right-0 h-[360px] w-[360px] rounded-full bg-[var(--wt-brand)]/10 blur-[90px]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.04),transparent_55%)]" />
-    </div>
-  );
-}
-
-function PublicShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative min-h-dvh bg-[var(--wt-bg)] text-wt-text">
-      <PublicBackdrop />
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-10 sm:px-8">
-        <header className="flex items-center justify-between">
-          <WebTrakBrand variant="login" />
-        </header>
-        <main className="flex flex-1 flex-col justify-center py-8">{children}</main>
-        <footer className="pb-2 text-center text-xs text-wt-text-faint">
-          © {new Date().getFullYear()} WebTrak. All rights reserved.
-        </footer>
+    <div className="wt-content-panel">
+      <div className="space-y-4 border-b border-wt-border px-4 py-5 sm:px-6">
+        <div>
+          <p className="text-sm text-wt-text-muted">{COPY.title}</p>
+          <h1 className="text-2xl font-semibold text-wt-text">{COPY.welcome(context.employee_name ?? "")}</h1>
+          {context.email ? <p className="text-sm text-wt-text-muted">{context.email}</p> : null}
+        </div>
+        <ExitFacts form={context.form} autofill={context.prefill} resignation={context.resignation_date} lastDay={context.last_working_day} />
+        {context.expires_at ? <p className="text-xs text-wt-text-muted">This link is valid until {formatApiDateDisplay(context.expires_at)}.</p> : null}
       </div>
+      {context.form.fields.length ? (
+        <div className="px-4 pb-5 sm:px-6"><ExitSurveyForm form={context.form} submitting={submitting} error={error} managersAsText onSubmit={onSubmit} /></div>
+      ) : null}
     </div>
   );
 }
 
-function LoadingCard() {
-  return (
-    <div
-      className="rounded-2xl border border-wt-border bg-wt-surface-1/95 p-6 shadow-xl backdrop-blur-sm sm:p-8"
-      aria-busy="true"
-    >
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-4 w-72" />
-      </div>
-      <div className="mt-6">
-        <FormFieldsSkeleton rows={5} />
-      </div>
-    </div>
-  );
-}
-
-function BlockerCard({ blocker }: { blocker: Blocker }) {
-  return (
-    <div
-      role="alert"
-      className="rounded-2xl border border-wt-border bg-wt-surface-1/95 p-6 text-center shadow-xl backdrop-blur-sm sm:p-8"
-    >
-      <h1 className="text-xl font-semibold tracking-tight text-wt-text">{blocker.title}</h1>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-wt-text-muted">
-        {blocker.message}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        className="mt-8 rounded-xl px-5"
-        onClick={() => {
-          window.location.href = "/login";
-        }}
-      >
-        Return to login
-      </Button>
-    </div>
-  );
-}
-
-function ThankYouCard() {
-  return (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1/95 p-6 text-center shadow-xl backdrop-blur-sm sm:p-8">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/15 text-xl text-emerald-400">
-        ✓
-      </div>
-      <h1 className="mt-4 text-xl font-semibold tracking-tight text-wt-text">
-        Thank you — your exit survey has been submitted
-      </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-wt-text-muted">
-        Your responses have been recorded and will be reviewed by HR. You can close this page.
-      </p>
-    </div>
-  );
-}
-
-/** Public, no-login exit survey flow for offboarded interns opening their emailed magic link. */
+/** The exit survey behind an emailed link, for people who can no longer sign in. */
 export function ExitSurveyMagicLinkClient({ token }: { token: string }) {
-  const [phase, setPhase] = useState<"loading" | "ready" | "submitting" | "submitted">("loading");
-  const [blocker, setBlocker] = useState<Blocker | null>(null);
+  // Where the person is in the survey, what the link opened, and what went wrong. This page is outside the
+  // signed-in app, so it has no query client.
+  const [phase, setPhase] = useState<Phase>("loading");
   const [context, setContext] = useState<ExitSurveyMagicLinkContext | null>(null);
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [blocker, setBlocker] = useState<Blocker | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const didLoad = useRef(false);
+  const requested = useRef(false);
 
+  // The public pages are always dark, like the sign-in page.
   useEffect(() => {
     applyResolvedTheme("dark");
   }, []);
 
+  // Opens the link once, also when React runs effects twice in development.
   useEffect(() => {
-    if (didLoad.current) return;
-    didLoad.current = true;
+    if (requested.current) return;
+    requested.current = true;
     exitInterviewService
       .getMagicLinkContext(token)
       .then((res) => {
         setContext(res.data);
-        setAnswers(initialFormAnswers(res.data.form));
         setPhase("ready");
       })
-      .catch((error: unknown) => {
-        setBlocker(resolveLoadBlocker(error));
-        setPhase("submitted");
-      });
+      .catch((error: unknown) => setBlocker(exitSurveyBlocker(statusOf(error)) ?? EXIT_SURVEY_BLOCKERS.unknown));
   }, [token]);
 
-  const onChange = useCallback((key: string, value: unknown) => {
-    setAnswers((prev) => ({ ...prev, [key]: value }));
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  }, []);
-
-  const missingFields = useMemo(
-    () => collectExitInterviewMissingFields(context?.form.fields ?? [], fieldErrors),
-    [context, fieldErrors]
-  );
-
-  const handleSubmit = async () => {
+  const submit = async (answers: Record<string, unknown>) => {
     if (!context || phase !== "ready") return;
-    const errors = validateExitInterviewAnswers(context.form, answers);
-    setFieldErrors(errors);
-    const missing = collectExitInterviewMissingFields(context.form.fields, errors);
-    if (missing.length) {
-      focusExitInterviewField(missing[0].key);
-      return;
-    }
-
     setSubmitError(null);
     setPhase("submitting");
     try {
-      await exitInterviewService.submitViaMagicLink(
-        token,
-        buildExitInterviewSubmitBody(context.form, answers)
-      );
+      await exitInterviewService.submitViaMagicLink(token, buildExitInterviewSubmitBody(context.form, answers));
       setPhase("submitted");
-    } catch (error: unknown) {
-      const resolved = resolveSubmitBlocker(error);
-      if (resolved) {
-        setBlocker(resolved);
-        setPhase("submitted");
-        return;
-      }
-      setSubmitError(
-        error instanceof ApiError
-          ? error.message
-          : "Unable to submit the exit survey. Please try again."
-      );
+    } catch (error) {
+      // A link that stopped working ends the survey; anything else can be tried again.
+      const status = statusOf(error);
+      const ended = status === 404 ? null : exitSurveyBlocker(status);
+      if (ended) setBlocker(ended);
+      else setSubmitError(status && status < 500 ? toUserFriendlyApiErrorMessage(error, COPY.submitFailed) : COPY.submitFailed);
       setPhase("ready");
     }
   };
 
-  if (blocker) {
-    return (
-      <PublicShell>
-        <BlockerCard blocker={blocker} />
-      </PublicShell>
-    );
-  }
+  const content = () => {
+    if (blocker) {
+      return (
+        <PublicSurveyMessage
+          isError
+          title={blocker.title}
+          message={blocker.message}
+          action={
+            <>
+              {blocker.canRetry ? <Button onClick={() => window.location.reload()}>{COPY.retry}</Button> : null}
+              <Link href="/login" className={buttonVariants({ variant: "outline" })}>{COPY.login}</Link>
+            </>
+          }
+        />
+      );
+    }
+    if (phase === "submitted") return <PublicSurveyMessage title={COPY.thanks} message={COPY.publicThanksHint} />;
+    if (!context) return <div aria-busy className="wt-content-panel p-6"><FormFieldsSkeleton rows={5} /></div>;
+    return <Survey context={context} submitting={phase === "submitting"} error={submitError} onSubmit={(answers) => void submit(answers)} />;
+  };
 
-  if (phase === "submitted") {
-    return (
-      <PublicShell>
-        <ThankYouCard />
-      </PublicShell>
-    );
-  }
-
-  if (phase === "loading" || !context) {
-    return (
-      <PublicShell>
-        <LoadingCard />
-      </PublicShell>
-    );
-  }
-
-  const { form, prefill } = context;
-  const submitting = phase === "submitting";
-
-  return (
-    <PublicShell>
-      <div className="rounded-2xl border border-wt-border bg-wt-surface-1/95 p-6 shadow-xl backdrop-blur-sm sm:p-8">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-[var(--wt-brand)]">Exit Survey</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-wt-text">
-            Welcome{context.employee_name ? `, ${context.employee_name}` : ""}
-          </h1>
-          {context.email ? (
-            <p className="text-sm text-wt-text-muted">{context.email}</p>
-          ) : null}
-        </div>
-
-        <div className="mt-5 grid gap-3 rounded-xl border border-wt-border bg-wt-surface-1 p-4 text-sm sm:grid-cols-2">
-          {/* LWD-only exits (intern / consultant / contractual) have no resignation date. */}
-          {formatApiDateDisplay(context.resignation_date) ? (
-            <div>
-              <span className="text-wt-text-muted">Resignation date</span>
-              <p className="font-medium tabular-nums">
-                {formatApiDateDisplay(context.resignation_date)}
-              </p>
-            </div>
-          ) : null}
-          <div>
-            <span className="text-wt-text-muted">Last working day</span>
-            <p className="font-medium tabular-nums">
-              {formatApiDateDisplay(context.last_working_day) || "—"}
-            </p>
-          </div>
-        </div>
-
-        {context.expires_at ? (
-          <p className="mt-3 text-xs text-wt-text-faint">
-            This link is valid until {formatApiDateDisplay(context.expires_at)}.
-          </p>
-        ) : null}
-
-        {form.fields.length ? (
-          <div className="mt-6">
-            <ExitInterviewFormFields
-              fields={form.fields}
-              autofill={prefill}
-              answers={answers}
-              errors={fieldErrors}
-              onChange={onChange}
-              disabled={submitting}
-              reportingManagersAsText
-            />
-            {missingFields.length ? (
-              <div className="mt-6">
-                <ExitInterviewValidationSummary missingFields={missingFields} />
-              </div>
-            ) : null}
-            {submitError ? (
-              <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-red-200">
-                {submitError}
-              </p>
-            ) : null}
-            <div className="mt-6 flex justify-end">
-              <Button
-                variant="brand"
-                size="sm"
-                type="button"
-                className="px-4 py-2 text-sm"
-                disabled={submitting}
-                onClick={handleSubmit}
-              >
-                {submitting ? "Submitting…" : "Submit Exit Survey"}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </PublicShell>
-  );
+  return <PublicSurveyShell>{content()}</PublicSurveyShell>;
 }

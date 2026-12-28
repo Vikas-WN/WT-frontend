@@ -42,11 +42,11 @@ export function ManagementListCard({
   const compact = density === "compact";
 
   return (
-    <div className={cn("space-y-6 wt-soft-in", className)}>
+    <div className={cn("space-y-4 wt-soft-in", className)}>
       {embedded ? null : <PageHero title={title} description={description} action={headerAction} raw />}
       {aboveCard}
       <section className={cn("wt-list-workspace", compact && "wt-list-compact")}>
-        {embedded ? <header className="wt-list-heading"><div className="min-w-0"><h2 className="text-base font-semibold text-wt-text">{title}</h2>{description ? <p className="mt-1 text-xs leading-relaxed text-wt-text-muted">{description}</p> : null}</div>{headerAction}</header> : null}
+        {embedded ? <header className="wt-list-heading"><div className="min-w-0"><h2 className="text-base font-semibold text-wt-text">{title}</h2>{description ? <p className="mt-0.5 text-xs text-wt-text-muted">{description}</p> : null}</div>{headerAction}</header> : null}
         {hasToolbar ? <div className="wt-list-toolbar">{toolbar ?? <div className="wt-management-toolbar">{search ? <div className="wt-management-search">{search}</div> : null}{filters ? <div className="wt-management-filters">{filters}</div> : null}</div>}</div> : null}
         <div className="wt-list-content">{children}</div>
       </section>

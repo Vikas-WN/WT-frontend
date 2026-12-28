@@ -20,9 +20,9 @@ const MIN = 1;
 const MAX = 5;
 
 const SERIES = [
-  { key: "employee", label: "Self rating", stroke: "stroke-teal-500", fill: "fill-teal-500", dash: "5 4" },
-  { key: "manager", label: "Manager rating", stroke: "stroke-amber-500", fill: "fill-amber-500", dash: "2 4" },
-  { key: "final", label: "Final score", stroke: "stroke-[var(--wt-brand)]", fill: "fill-[var(--wt-brand)]", dash: undefined },
+  { key: "employee", label: "Self rating", stroke: "stroke-wt-success-solid", fill: "fill-wt-success-solid", dash: "5 4" },
+  { key: "manager", label: "Manager rating", stroke: "stroke-wt-warning-solid", fill: "fill-wt-warning-solid", dash: "2 4" },
+  { key: "final", label: "Final score", stroke: "stroke-wt-brand", fill: "fill-wt-brand", dash: undefined },
 ] as const;
 
 /** Self rating, manager rating and final score, month after month (a year at a glance). A line breaks where a month has
@@ -59,13 +59,13 @@ export function TrendChart({ points, className }: { points: readonly TrendPoint[
             {[1, 2, 3, 4, 5].map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-wt-border" strokeDasharray={v === 1 ? undefined : "3 4"} />
-                <text x={PAD.left - 8} y={y(v) + 4} textAnchor="end" className="fill-wt-text-faint text-[10px]">
+                <text x={PAD.left - 8} y={y(v) + 4} textAnchor="end" className="fill-wt-text-muted text-xs">
                   {pulseRatingShort(v)}
                 </text>
               </g>
             ))}
             {points.map((p, i) => (
-              <text key={p.month} x={x(i)} y={H - 12} textAnchor="middle" className="fill-wt-text-muted text-[10px]">
+              <text key={p.month} x={x(i)} y={H - 12} textAnchor="middle" className="fill-wt-text-muted text-xs">
                 {formatMonthLabel(p.month, "short").split(" ")[0]}
               </text>
             ))}
@@ -78,13 +78,13 @@ export function TrendChart({ points, className }: { points: readonly TrendPoint[
               points.map((p, i) =>
                 p[s.key] == null ? null : (
                   <circle key={`${s.key}-${p.month}`} cx={x(i)} cy={y(p[s.key] as number)} r={s.key === "final" ? 4 : 3} className={cn(s.fill, "stroke-wt-surface-1")} strokeWidth={1.5}>
-                    <title>{`${formatMonthLabel(p.month)} · ${s.label}: ${(p[s.key] as number).toFixed(2)}`}</title>
+                    <title>{`${formatMonthLabel(p.month)}, ${s.label}: ${(p[s.key] as number).toFixed(2)}`}</title>
                   </circle>
                 )
               )
             )}
             {!anyData ? (
-              <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-wt-text-faint text-xs">
+              <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-wt-text-muted text-xs">
                 No reviewed months in this period yet
               </text>
             ) : null}

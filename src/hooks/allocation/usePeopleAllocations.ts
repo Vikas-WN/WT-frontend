@@ -5,8 +5,10 @@ import { useMemo, useState } from "react";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import { toAllocationItem } from "@/utils/allocationItems";
 import { isListedAllocationRowInEffect, withTalentPoolLabel, type AllocationListView } from "@/utils/allocationList";
+import { capacityByPerson, groupByPerson } from "@/utils/peopleCapacity";
 import { matchesSummary, summarizeAllocations, type SummaryKey } from "@/utils/allocationTimeline";
 import {
+  ALL_FILTER,
   EMPTY_PEOPLE_ALLOCATION_FILTERS,
   buildPeopleAllocationRows,
   clientFilterOptions,
@@ -18,7 +20,7 @@ import {
 
 type Row = Record<string, unknown>;
 
-/** The People allocations list: every allocation as one row, narrowed by the filters. The data itself comes from the page's queries. */
+/** The People allocations list: every person with their allocations, narrowed by the filters. The data itself comes from the page's queries. */
 export function usePeopleAllocations(allocations: readonly Row[], projects: readonly Row[]) {
   // UI state: current or history, the filters, and the fact chosen above the list; the records stay in the parent.
   const [scope, setScopeValue] = useState<AllocationListView>("current");
@@ -34,7 +36,10 @@ export function usePeopleAllocations(allocations: readonly Row[], projects: read
     () => sortByEndDate(filterPeopleAllocations(rows, filters)).flatMap((row) => itemByRow.get(row) ?? []).filter((item) => !fact || matchesSummary(item, fact)),
     [rows, filters, itemByRow, fact]
   );
-  const pagination = useClientPagination(items, { pageSize: 25, resetKeys: [JSON.stringify(filters), scope, fact] });
+  const used = useMemo(() => capacityByPerson([...itemByRow.values()]), [itemByRow]);
+  // One entry per person, in the order of whoever has an allocation ending first.
+  const people = useMemo(() => groupByPerson(items), [items]);
+  const pagination = useClientPagination(people, { pageSize: 25, resetKeys: [JSON.stringify(filters), scope, fact] });
 
   return {
     scope,
@@ -48,11 +53,16 @@ export function usePeopleAllocations(allocations: readonly Row[], projects: read
       setFilters(EMPTY_PEOPLE_ALLOCATION_FILTERS);
       setFact(null);
     },
+    clearFact: () => setFact(null),
+    activeFilters: [filters.endFrom, filters.endTo].filter(Boolean).length + [filters.status, filters.type, filters.project, filters.client].filter((value) => value !== ALL_FILTER).length,
     isFiltered: fact !== null || JSON.stringify(filters) !== JSON.stringify(EMPTY_PEOPLE_ALLOCATION_FILTERS),
     summary,
     fact,
     toggleFact: (key: SummaryKey) => setFact((prev) => (prev === key ? null : key)),
     total: rows.length,
+    totalPeople: used.size,
+    /** Share of each person's time on projects today; filters don't change it. */
+    used,
     pagination,
     projectOptions: useMemo(() => projectFilterOptions(rows), [rows]),
     clientOptions: useMemo(() => clientFilterOptions(rows), [rows]),

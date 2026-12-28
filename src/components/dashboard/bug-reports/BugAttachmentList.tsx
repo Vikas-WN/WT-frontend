@@ -11,7 +11,7 @@ const isImage = (a: BugAttachment) => (a.content_type ?? "").startsWith("image/"
 export function BugAttachmentList({ attachments }: { attachments: readonly BugAttachment[] }) {
   if (attachments.length === 0) return null;
   return (
-    <div className="mt-3">
+    <div>
       <p className="mb-1.5 text-xs font-medium text-wt-text-muted">
         {COPY.files} · {attachments.length}
       </p>
@@ -25,19 +25,19 @@ export function BugAttachmentList({ attachments }: { attachments: readonly BugAt
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`${COPY.openFile} ${a.file_name}`}
-                className="group flex items-center gap-2 overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 p-1.5 pr-3 transition-colors hover:border-[var(--wt-brand)]/50"
+                className="group flex items-center gap-2 overflow-hidden rounded-md border border-wt-border p-1.5 pr-3 hover:bg-wt-surface-2"
               >
                 {isImage(a) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- same-origin, access-checked download route
-                  <img src={href} alt="" loading="lazy" className="size-12 rounded-lg object-cover" />
+                  <img src={href} alt="" loading="lazy" className="size-12 rounded object-cover" />
                 ) : (
-                  <span className="grid size-12 place-items-center rounded-lg bg-wt-surface-3 text-wt-text-muted" aria-hidden>
+                  <span className="grid size-12 place-items-center rounded bg-wt-surface-3 text-wt-text-muted" aria-hidden>
                     {(a.content_type ?? "").startsWith("video/") ? <Film className="size-5" /> : <FileText className="size-5" />}
                   </span>
                 )}
                 <span className="min-w-0 max-w-[10rem]">
                   <span className="block truncate text-xs font-medium text-wt-text">{a.file_name}</span>
-                  <span className="block text-[11px] text-wt-text-muted">{formatFileSize(a.size_bytes)}</span>
+                  <span className="block text-2xs text-wt-text-muted">{formatFileSize(a.size_bytes)}</span>
                 </span>
               </a>
             </li>

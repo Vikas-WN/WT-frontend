@@ -1,63 +1,53 @@
 "use client";
 
-import { AllocationRow } from "@/components/dashboard/allocation/AllocationRow";
+import { AllocationLine } from "@/components/dashboard/allocation/AllocationLine";
 import { AllocationRowsSkeleton } from "@/components/dashboard/allocation/AllocationRowsSkeleton";
 import { PagedFooter } from "@/components/dashboard/allocation/PagedFooter";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { SelectField } from "@/components/dashboard/ui/forms";
+import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
+import { Button } from "@/components/ui/button";
 import { ALLOCATION_COPY, FORECAST_COPY as COPY, FORECAST_PRESETS, FORECAST_SORT_CHOICES, PERSON_COPY } from "@/constants/allocationView";
+import type { AllocationForecastState } from "@/hooks/allocation/useAllocationForecast";
 import { useForecastRows } from "@/hooks/allocation/useForecastRows";
-import type { AllocationRecord } from "@/types/allocationView";
 import { cn } from "@/lib/utils";
+import type { AllocationRecord } from "@/types/allocationView";
 
 /** Whose allocation ends within the chosen number of days. */
-export function AllocationForecast({ rows, projects, days, daysInput, onDaysInput, onCommit, onDays, loading, failed, onOpen }: {
-  rows: readonly AllocationRecord[];
-  projects: readonly AllocationRecord[];
-  days: number;
-  daysInput: string;
-  onDaysInput: (value: string) => void;
-  onCommit: () => void;
-  onDays: (days: number) => void;
-  loading: boolean;
-  failed: boolean;
-  onOpen: (row: AllocationRecord) => void;
-}) {
+export function AllocationForecast({ forecast, projects, onOpen }: { forecast: AllocationForecastState; projects: readonly AllocationRecord[]; onOpen: (row: AllocationRecord) => void }) {
+  const { rows, days, loading, failed } = forecast;
   const view = useForecastRows(rows, projects, days);
   return (
-    <section className="space-y-4 border-t border-wt-border pt-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section aria-labelledby="allocation-forecast" className="wt-list-workspace">
+      <header className="wt-list-heading">
         <div>
-          <h3 className="text-base font-semibold text-wt-text">{COPY.title}</h3>
+          <h2 id="allocation-forecast" className="text-base font-semibold text-wt-text">{COPY.title}</h2>
           <p className="text-sm text-wt-text-muted">{COPY.description(days)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-wt-text-muted">
+          <ToolbarFilterSelect id="forecast-sort" className="w-44 min-w-0" aria-label={COPY.sortLabel} value={view.sortId} options={FORECAST_SORT_CHOICES} onChange={(value) => value && view.setSortId(value)} />
           <span>{COPY.within}</span>
-          {FORECAST_PRESETS.map((preset) => (
-            <button key={preset} type="button" aria-pressed={days === preset} disabled={loading} onClick={() => onDays(preset)} className={cn("h-9 min-w-11 rounded-lg border px-3 font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[var(--wt-brand)]", days === preset ? "border-transparent bg-wt-brand-soft text-wt-brand" : "border-wt-border hover:text-wt-text")}>
-              {preset}
-            </button>
-          ))}
-          <input type="number" min={1} max={365} className="input-field h-9 !w-20 px-3 text-sm tabular-nums" value={daysInput} onChange={(event) => onDaysInput(event.target.value)} onBlur={onCommit} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} disabled={loading} aria-label={COPY.inputLabel} />
+          <div role="group" aria-label={COPY.within} className="flex gap-1">
+            {FORECAST_PRESETS.map((preset) => (
+              <Button key={preset} type="button" size="sm" variant={days === preset ? "secondary" : "outline"} aria-pressed={days === preset} disabled={loading} className={cn("tabular-nums", days === preset && "bg-wt-brand-soft text-wt-brand")} onClick={() => forecast.choose(preset)}>{preset}</Button>
+            ))}
+          </div>
+          <input type="number" min={1} max={365} className="wt-input w-16 tabular-nums" value={forecast.input} onChange={(event) => forecast.setInput(event.target.value)} onBlur={forecast.commit} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} disabled={loading} aria-label={COPY.inputLabel} />
           <span>{COPY.days}</span>
         </div>
-      </div>
+      </header>
       {loading && !rows.length ? (
         <AllocationRowsSkeleton rows={3} label={PERSON_COPY.loading} />
       ) : failed ? (
-        <EmptyState variant="inline" title={COPY.failed} />
+        <EmptyState title={COPY.failed} description={ALLOCATION_COPY.loadFailedHint} action={<Button type="button" variant="outline" onClick={() => void forecast.refetch()}>{ALLOCATION_COPY.retry}</Button>} />
       ) : rows.length ? (
         <>
-          <div className="w-full sm:w-56">
-            <SelectField label={ALLOCATION_COPY.sort} value={view.sortId} options={FORECAST_SORT_CHOICES} onChange={(value) => value && view.setSortId(value)} clearSelectionOnEmptyInput={false} />
-          </div>
-          <div className={cn("wt-alloc-list transition-opacity", loading && "opacity-60")}>
-            <ul>{view.pagination.pageItems.map((item, index) => <AllocationRow key={item.id} item={item} index={index} showProject onOpen={onOpen} />)}</ul>
-          </div>
+          <ul className={cn("@container divide-y divide-wt-border px-4 transition-opacity", loading && "opacity-60")}>
+            {view.pagination.pageItems.map((item) => <AllocationLine key={item.id} item={item} lead="both" onOpen={onOpen} />)}
+          </ul>
           <PagedFooter pagination={view.pagination} />
         </>
       ) : (
-        <EmptyState variant="inline" title={COPY.empty(days)} />
+        <EmptyState title={COPY.empty(days)} />
       )}
     </section>
   );

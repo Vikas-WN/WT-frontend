@@ -19,7 +19,7 @@ export function AddToCalendarMenu({ event }: { event: AppEvent }) {
   return (
     <details ref={ref} className="group relative">
       <summary className="list-none [&::-webkit-details-marker]:hidden">
-        <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[var(--wt-brand)] hover:bg-wt-surface-2">
+        <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-wt-brand hover:bg-wt-surface-2">
           <CalendarPlus className="size-3.5" aria-hidden /> {COPY.addToCalendar}
         </span>
       </summary>

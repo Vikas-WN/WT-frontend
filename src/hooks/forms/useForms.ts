@@ -15,9 +15,10 @@ function apiErrorMessage(error: unknown, fallback: string): string {
   return toUserFriendlyApiErrorMessage(error, error instanceof ApiError ? error.message : fallback);
 }
 
-export function useMyForms(params: ListParams & { status?: "all" | "todo" | "done" } = {}) {
+export function useMyForms(params: ListParams & { status?: "all" | "todo" | "done" } = {}, enabled = true) {
   return useQuery({
     queryKey: FORM_QUERY_KEYS.minePage(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => (await formService.mine(params, signal)).data ?? EMPTY_PAGE,
     staleTime: 30_000,

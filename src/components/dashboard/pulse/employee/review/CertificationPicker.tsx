@@ -52,11 +52,11 @@ export function CertificationPicker({
         itemToStringLabel={(id: string) => nameOf.get(id) ?? id}
         disabled={disabled}
       >
-        <ComboboxChips ref={anchor} className="min-h-11 rounded-xl border-wt-border bg-wt-surface-2/50 px-2 py-1.5">
+        <ComboboxChips ref={anchor} className="min-h-[var(--wt-control)] rounded-lg border-wt-border-md bg-wt-surface-1 px-1.5 py-1">
           <ComboboxValue>
             {(ids: string[]) =>
               ids.map((id) => (
-                <ComboboxChip key={id} className="h-7 rounded-lg bg-[var(--wt-brand-soft)] px-2 text-xs text-wt-text">
+                <ComboboxChip key={id} className="h-6 rounded-md bg-wt-brand-soft px-2 text-xs text-wt-text">
                   {nameOf.get(id) ?? id}
                 </ComboboxChip>
               ))
@@ -65,7 +65,7 @@ export function CertificationPicker({
           <ComboboxChipsInput
             placeholder={value.length ? "Add another…" : "Search and select certifications"}
             aria-label="Certifications"
-            className="h-7 bg-transparent px-1 text-sm text-wt-text placeholder:text-wt-text-faint"
+            className="h-6 bg-transparent px-1 text-sm text-wt-text placeholder:text-wt-text-muted"
           />
           <ComboboxTrigger aria-label="Show all certifications" className="ml-auto rounded-md p-1 text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text" />
         </ComboboxChips>
@@ -82,25 +82,25 @@ export function CertificationPicker({
       </Combobox>
 
       {value.length > 0 ? (
-        <ul className="space-y-2" aria-label="Selected certifications">
+        <ul className="divide-y divide-wt-border" aria-label="Selected certifications">
           {value.map((id) => {
             const name = nameOf.get(id) ?? id;
             const missingProof = proofOf(Number(id)).trim().length === 0;
             return (
-              <li key={id} className="flex flex-col gap-1.5 rounded-xl border border-wt-border bg-wt-surface-2/40 p-2.5 sm:flex-row sm:items-center">
+              <li key={id} className="flex flex-col gap-1.5 py-2 sm:flex-row sm:items-center">
                 <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug text-wt-text sm:max-w-[40%]" title={name}>{name}</span>
                 <input
                   type="text"
                   value={proofOf(Number(id))}
                   onChange={(e) => onProof(Number(id), e.target.value)}
-                  placeholder="Proof — a link or note (required)"
+                  placeholder="Proof: a link or note (required)"
                   aria-label={`Proof for ${name}`}
                   aria-required
                   aria-invalid={missingProof}
                   disabled={disabled}
                   className={cn(
-                    "min-w-0 flex-1 rounded-lg border bg-wt-surface-1 px-3 py-1.5 text-sm text-wt-text placeholder:text-wt-text-faint focus:border-[var(--wt-brand)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25",
-                    missingProof ? "border-amber-500/60" : "border-wt-border"
+                    "min-w-0 flex-1 rounded-lg border bg-wt-surface-1 px-3 py-1.5 text-sm text-wt-text placeholder:text-wt-text-muted focus-visible:outline-2 focus-visible:outline-wt-brand",
+                    missingProof ? "border-wt-warning-line" : "border-wt-border-md"
                   )}
                 />
                 <button
@@ -108,7 +108,7 @@ export function CertificationPicker({
                   onClick={() => onChange(value.filter((v) => v !== id).map(Number))}
                   disabled={disabled}
                   aria-label={`Remove ${name}`}
-                  className="self-end rounded-md p-1 text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text sm:self-auto"
+                  className="flex size-7 cursor-pointer items-center justify-center self-end rounded-md text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text sm:self-auto"
                 >
                   <X className="size-4" aria-hidden />
                 </button>

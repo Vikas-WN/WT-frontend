@@ -55,7 +55,7 @@ export function ResumeDropZone({ file, onPick }: ResumeDropZoneProps) {
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
       className={cn(
-        "drop-zone relative flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all",
+        "drop-zone relative flex cursor-pointer flex-col items-center justify-center gap-3 rounded-md border border-dashed p-8 text-center transition-all",
         "duration-[var(--wt-duration)] ease-[var(--wt-ease)]",
         zoneClass,
       )}
@@ -64,14 +64,16 @@ export function ResumeDropZone({ file, onPick }: ResumeDropZoneProps) {
         ref={inputRef}
         type="file"
         accept=".pdf,.doc,.docx"
-        className="hidden"
+        className="sr-only"
+        aria-label={DROP_ZONE_LABELS.upload}
+        onClick={(e) => e.stopPropagation()}
         onChange={handleChange}
       />
 
       {file ? (
         <>
-          <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/10">
-            <FileText className="size-6 text-emerald-600 dark:text-emerald-400" />
+          <div className="flex size-10 items-center justify-center rounded-md bg-wt-success-soft">
+            <FileText className="size-6 text-wt-success" />
           </div>
           <div>
             <p className="text-sm font-medium text-wt-text">{file.name}</p>
@@ -93,7 +95,7 @@ export function ResumeDropZone({ file, onPick }: ResumeDropZoneProps) {
       ) : (
         <>
           <div className={cn(
-            "flex size-12 items-center justify-center rounded-full",
+            "flex size-10 items-center justify-center rounded-md",
             error ? "bg-destructive/10" : "bg-wt-surface-2",
           )}>
             <Upload className={cn("size-6", error ? "text-destructive" : "text-wt-text-muted")} />
@@ -105,7 +107,7 @@ export function ResumeDropZone({ file, onPick }: ResumeDropZoneProps) {
             <p className="mt-1 text-xs text-wt-text-muted">
               {error ? "" : DROP_ZONE_LABELS.browse}
             </p>
-            <p className="mt-0.5 text-[11px] text-wt-text-faint">
+            <p className="mt-0.5 text-2xs text-wt-text-muted">
               {DROP_ZONE_LABELS.formats}
             </p>
           </div>

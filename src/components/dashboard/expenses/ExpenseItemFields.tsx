@@ -20,8 +20,8 @@ export function ExpenseItemFields({ number, item, errors, categories, onChange, 
   onRemove?: () => void;
 }) {
   return (
-    <fieldset className="wt-soft-in min-w-0 rounded-2xl border border-wt-border bg-wt-surface-2/40 p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <fieldset className="min-w-0 border-t border-wt-border pt-4">
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
         <legend className="float-left text-sm font-semibold text-wt-text">{COPY.item(number)}</legend>
         {onRemove ? (
           <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`${COPY.removeItem} ${COPY.item(number)}`}>
@@ -29,12 +29,12 @@ export function ExpenseItemFields({ number, item, errors, categories, onChange, 
           </Button>
         ) : null}
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <DatePickerField label={COPY.date} required value={item.expense_date} onChange={(expense_date) => onChange({ expense_date })} error={errors.expense_date} />
         <SelectField label={COPY.category} required placeholder={COPY.categoryPlaceholder} value={item.category} options={categories} onChange={(category) => onChange({ category })} error={errors.category} />
         <InputField label={COPY.amount} required inputMode="decimal" value={item.amount} onChange={(amount) => onChange({ amount })} error={errors.amount} />
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <InputField label={COPY.itemDescription} required value={item.description} placeholder={COPY.itemDescriptionPlaceholder} onChange={(description) => onChange({ description })} error={errors.description} />
         <div>
           <FileField label={COPY.receipt} required accept={RECEIPT_ACCEPT} maxSizeBytes={RECEIPT_MAX_BYTES} currentFileName={item.receipt_name || undefined} onPick={onReceipt} />

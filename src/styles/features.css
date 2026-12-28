@@ -1,0 +1,301 @@
+/* Motion and drawing that belong to one feature: time log, leave, celebrations, the seasonal look and the companion.
+   Colours come from tokens.css. Everything here stops under reduced motion (see globals.css). */
+/* The reverse WebKnot lockup stays violet on the cover in both themes. */
+.wt-profile-banner {
+  --wt-mark-light: #e2d6ff;
+  --wt-mark-mid: #b79aef;
+  --wt-mark-deep: #7050b0;
+  background: #2c1c47;
+}
+
+/* ── Not found page (space) ─────────────────────────────────────── */
+
+/* A side panel (native <dialog>) that slides in from the right and back out, with its backdrop fading alongside.
+   `translate` is used so nothing else's `transform` is disturbed. Browsers without `overlay` transitions simply close
+   it at once. */
+
+/* Birthday avatar flourishes (directory) */
+@keyframes wt-birthday-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(8deg);
+  }
+}
+
+@keyframes wt-birthday-pop {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(0.85) rotate(12deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate(2px, -3px) scale(1.15) rotate(-8deg);
+    opacity: 1;
+  }
+}
+
+@keyframes wt-birthday-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, #f59e0b 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, #f59e0b 18%, transparent);
+  }
+}
+
+.wt-birthday-avatar {
+  animation: wt-birthday-ring 1.6s ease-in-out infinite;
+}
+
+.wt-birthday-badge {
+  pointer-events: none;
+  position: absolute;
+  inset: -6px -4px auto auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  line-height: 1;
+}
+
+.wt-birthday-cake {
+  display: inline-block;
+  font-size: 12px;
+  animation: wt-birthday-bob 1.1s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+.wt-birthday-popper {
+  display: inline-block;
+  margin-top: -2px;
+  margin-right: -2px;
+  font-size: 10px;
+  animation: wt-birthday-pop 1.25s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-birthday-avatar,
+  .wt-birthday-cake,
+  .wt-birthday-popper {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Sonner toasts: one message, one capsule, top centre under the header,
+   on desktop and phone alike.   */
+/* Motion uses `translate`/`scale` so Sonner keeps `transform` for      */
+/* stacking the capsules.                                               */
+/* ------------------------------------------------------------------ */
+@property --wt-ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@keyframes wt-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wt-ring-color, var(--wt-brand)) 40%, transparent); }
+  100% { box-shadow: 0 0 0 18px color-mix(in srgb, var(--wt-ring-color, var(--wt-brand)) 0%, transparent); }
+}
+
+/* Route-change progress bar (top of the screen). */
+.wt-route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 400;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--wt-brand), color-mix(in srgb, var(--wt-brand) 55%, white));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--wt-brand) 60%, transparent);
+}
+.wt-route-progress[data-state="running"] { animation: wt-route-run 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+.wt-route-progress[data-state="done"] { animation: wt-route-done var(--wt-duration-slow) var(--wt-ease) forwards; }
+@keyframes wt-route-run { from { transform: scaleX(0); opacity: 1; } to { transform: scaleX(0.92); opacity: 1; } }
+@keyframes wt-route-done { from { transform: scaleX(0.92); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
+
+/* ───────── Seasonal looks (Diwali · Holi · Christmas · cricket season) ─────────
+   Subtle on purpose: a thin ribbon across the very top, a tinted greeting and a gently different accent on the
+   greeting icon. Switched on per date by the server (HR's setting) via `data-season` on <html>. */
+html[data-season]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  background: var(--wt-season-ribbon);
+  background-size: 200% 100%;
+  animation: wt-season-flow 14s linear infinite;
+}
+html[data-season="diwali"] {
+  --wt-season-ribbon: linear-gradient(90deg, #f59e0b, #f97316, #fbbf24, #f59e0b);
+  --wt-season-tint: #f59e0b;
+}
+html[data-season="holi"] {
+  --wt-season-ribbon: linear-gradient(90deg, #ec4899, #8b5cf6, #22c1c3, #f5c451, #ec4899);
+  --wt-season-tint: #ec4899;
+}
+html[data-season="christmas"] {
+  --wt-season-ribbon: linear-gradient(90deg, #dc2626, #16a34a, #dc2626, #16a34a);
+  --wt-season-tint: #16a34a;
+}
+html[data-season="cricket"] {
+  --wt-season-ribbon: linear-gradient(90deg, #16a34a, #2563eb, #16a34a);
+  --wt-season-tint: #16a34a;
+}
+@keyframes wt-season-flow {
+  to {
+    background-position: 200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-season]::before {
+    animation: none;
+  }
+}
+html.wt-reduce-motion[data-season]::before {
+  animation: none;
+}
+
+/* ───────── Festive artwork (see components/seasonal/SeasonalDecor.tsx) ───────── */
+.wt-deco-flame {
+  transform-origin: 42px 32px;
+  animation: wt-deco-flicker 1.3s ease-in-out infinite;
+}
+.wt-deco-glow {
+  animation: wt-deco-twinkle 2.6s ease-in-out infinite;
+}
+@keyframes wt-deco-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes wt-deco-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  35% { transform: scale(0.93, 1.07) rotate(-2deg); }
+  70% { transform: scale(1.05, 0.96) rotate(2deg); }
+}
+
+/* ───────── Knot, the desk pet ───────── */
+.wt-pet { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; outline: none; }
+.wt-pet:not([data-pet-mode]) { visibility: hidden; }
+/* Make room for the last control in landscape while keeping each touch target at least 44px. */
+@media (max-height: 440px) {
+  .wt-companion-menu { padding-block: 4px; }
+  .wt-companion-menu > * { margin-block: 0; }
+  .wt-companion-menu [aria-pressed] { padding-block: 3px; }
+  .wt-companion-menu > [data-slot="button"]:first-of-type { margin-block: 6px; }
+}
+.wt-pet:active { cursor: grabbing !important; }
+.wt-pet:focus-visible .wt-pet-inner { filter: drop-shadow(0 0 0 2px var(--wt-brand)); outline: 2px solid var(--wt-brand); outline-offset: 4px; border-radius: 24px; }
+.wt-pet-inner { will-change: transform; } /* the body's springs write its transform every frame, so no CSS transition (it would lag behind them) */
+.wt-pet-heart { color: #fb7185; animation: wt-pet-float-up 1.2s ease-out forwards; }
+@keyframes wt-pet-float-up {
+  from { transform: translateY(0) scale(0.7); opacity: 1; }
+  to { transform: translateY(-46px) scale(1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-pet-heart { animation: none !important; }
+}
+
+/* Chat: confetti when someone reacts with 🎉. Reduced-motion users get the global near-zero animation duration. */
+@keyframes wt-confetti-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg) scale(0.6); }
+}
+.wt-confetti {
+  animation: wt-confetti-burst 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+/* ── Time logs ──────────────────────────────────────────────────────────────────────────────────────────────────────
+ * Motion explains what changed: hours fill, the month moves the way you went, a new entry is marked for a moment.
+ * Tokens only, no staggering. Reduced motion is handled by the global rule. */
+@keyframes wt-cal-in { from { opacity: 0; transform: translateX(var(--from-x, 0)); } }
+.wt-cal-month { animation: wt-cal-in var(--wt-duration-slow) var(--wt-ease) backwards; }
+.wt-cal-month[data-from="right"] { --from-x: 8px; }
+.wt-cal-month[data-from="left"] { --from-x: -8px; }
+
+.wt-fill-w { transition: width var(--wt-duration-slow) var(--wt-ease); }
+.wt-timeline-block { transition: left var(--wt-duration) var(--wt-ease), width var(--wt-duration) var(--wt-ease), background-color var(--wt-duration) var(--wt-ease); }
+
+.wt-entry-card { transition: opacity var(--wt-duration) var(--wt-ease), background-color var(--wt-duration) var(--wt-ease); }
+.wt-entry-card[data-removing] { opacity: 0.4; }
+/* Just added or just submitted: marked while the page says so (data-fresh, data-wave), then an ordinary entry again. */
+.wt-entry-card:is([data-fresh], [data-wave]) { background-color: var(--wt-brand-soft); }
+
+@keyframes wt-unfold { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+.wt-unfold { display: grid; grid-template-rows: 1fr; animation: wt-unfold var(--wt-duration-slow) var(--wt-ease); }
+
+/* The entry on the form's timeline follows the pointer, and settles when let go. */
+.wt-timeline-edit { transition: left var(--wt-duration) var(--wt-ease), width var(--wt-duration) var(--wt-ease), background-color var(--wt-duration) var(--wt-ease); }
+.wt-timeline-edit[data-dragging] { transition-duration: 60ms; }
+::view-transition-group(wt-entry-morph), ::view-transition-group(wt-remark-morph) { animation-duration: var(--wt-duration-slow); animation-timing-function: var(--wt-ease); }
+::view-transition-group(wt-remark-morph) { z-index: 1; }
+::view-transition-image-pair(wt-entry-morph) { overflow: clip; border-radius: var(--wt-radius-panel); }
+::view-transition-old(wt-entry-morph), ::view-transition-new(wt-entry-morph) { height: 100%; object-fit: cover; object-position: top; animation-duration: var(--wt-duration); }
+/* The card's text is gone early, so it never shows through the form (or the other way round). */
+::view-transition-old(wt-entry-morph) { animation-duration: 80ms; }
+
+/* ── Leave, comp-off and work-from-home requests ──────────────────────────────────────────────────────────────────── */
+
+/* A request that just arrived, and a decision the server just accepted, tint their row while the page says so. */
+.wt-request-row { transition: background-color var(--wt-duration-slow) var(--wt-ease); }
+.wt-request-row[data-fresh] { background-color: var(--wt-brand-soft); }
+.wt-request-row[data-decided] { background-color: var(--wt-success-soft); }
+.wt-request-row[data-decided="REJECTED"] { background-color: var(--wt-danger-soft); }
+.wt-companion-animated .wt-companion-body { transform-origin: 48px 86px; animation: wt-companion-breathe 3s ease-in-out infinite; }
+.wt-companion-animated .wt-companion-eyes { transform-origin: 48px 40px; animation: wt-knot-blink 5s infinite; }
+.wt-companion-party .wt-companion-body, .wt-companion-laugh .wt-companion-body { animation: wt-companion-cheer .5s ease-in-out infinite; }
+.wt-companion-animated .wt-companion-flame, .wt-companion-animated .wt-companion-aura { transform-origin: center bottom; animation: wt-companion-breathe 1s ease-in-out infinite; }
+@keyframes wt-companion-breathe { 50% { transform: translateY(-2px) scale(1.015,.99); } }
+@keyframes wt-companion-cheer { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .wt-companion * { animation: none !important; } }
+html.wt-reduce-motion .wt-companion * { animation: none !important; }
+html[data-season]::before { animation: none; opacity: .65; height: 2px; }
+.wt-festival-card[data-festival="diwali"] { border-left: 3px solid #d6ac6c; }
+.wt-festival-card[data-festival="holi"] { border-left: 3px solid #bc9cc5; }
+.wt-festival-card[data-festival="christmas"] { border-left: 3px solid #7aa08d; }
+.wt-festival-card[data-festival="cricket"] { border-left: 3px solid #7c9fc4; }
+/* Locomotion follows the physics engine's mode, rather than looping a walk at rest. */
+.wt-companion-leg-left { transform-origin: 35px 80px; }
+.wt-companion-leg-right { transform-origin: 61px 80px; }
+[data-pet-mode="walk"] .wt-companion-leg-left { animation: wt-pet-step .38s ease-in-out infinite; }
+[data-pet-mode="walk"] .wt-companion-leg-right { animation: wt-pet-step .38s ease-in-out -.19s infinite; }
+.wt-companion-tail { transform-origin: 70px 77px; }
+.wt-companion-animated .wt-companion-tail { animation: wt-pet-tail 2.4s ease-in-out infinite; }
+.wt-companion-arms { transform-origin: 48px 65px; }
+.wt-companion-party .wt-companion-arms { animation: wt-pet-arms .5s ease-in-out infinite; }
+.wt-companion-ear-left { transform-origin: 33px 26px; }
+.wt-companion-ear-right { transform-origin: 64px 26px; }
+.wt-companion-party .wt-companion-ear-left { animation: wt-pet-tail .5s ease-in-out infinite; }
+.wt-companion-party .wt-companion-ear-right { animation: wt-pet-tail .5s ease-in-out -.25s infinite; }
+.wt-companion-salute { transform-origin: 74px 70px; animation: wt-pet-salute 1s ease-in-out infinite; }
+@keyframes wt-pet-step { 50% { transform: translateY(-3px) rotate(-12deg); } }
+@keyframes wt-pet-tail { 50% { transform: rotate(-7deg); } }
+@keyframes wt-pet-arms { 50% { transform: translateY(-4px) scaleY(.8); } }
+@keyframes wt-pet-salute { 50% { transform: rotate(-35deg); } }
+@media (prefers-reduced-motion: reduce) { .wt-pet svg * { animation: none !important; } }
+html.wt-reduce-motion .wt-pet svg * { animation: none !important; }
+/* Articulated gaits: contact and swing advance with actual distance traveled. */
+.wt-pet .wt-companion-leg-left { animation: none; transform: var(--wt-foot-left, none); }
+.wt-pet .wt-companion-leg-right { animation: none; transform: var(--wt-foot-right, none); }
+.wt-companion-arm-left { transform-origin: 28px 58px; transform: var(--wt-arm-left, none); }
+.wt-companion-arm-right { transform-origin: 68px 58px; transform: var(--wt-arm-right, none); }
+.wt-companion[data-character="virat"] .wt-companion-body,
+.wt-companion[data-character="dhoni"] .wt-companion-body,
+.wt-companion[data-character="goku"] .wt-companion-body { animation: wt-human-idle 4.5s ease-in-out infinite; }
+.wt-pet[data-pet-mode="walk"] .wt-companion-body { animation: none; }
+@keyframes wt-human-idle { 50% { transform: translateY(-.5px); } }
+/* Signature actions are choreographed frame by frame (utils/companionPose.ts); while one plays, the CSS idle motion steps aside. */
+.wt-companion-acting .wt-companion-body,
+.wt-companion-acting .wt-companion-ear-left,
+.wt-companion-acting .wt-companion-ear-right,
+.wt-companion-acting .wt-companion-tail { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .wt-pet svg [class] { animation: none !important; transform: none !important; } }
+html.wt-reduce-motion .wt-pet svg [class] { animation: none !important; transform: none !important; }
+@keyframes wt-companion-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.wt-companion-animated .wt-companion-eyes { animation-name: wt-companion-blink; }

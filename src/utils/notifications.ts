@@ -266,3 +266,11 @@ export function dedupeLeaveRequestNotifications(
 
   return result;
 }
+
+/** Fallback label for a notification without a category: the role named in its text. */
+export function extractRoleFromNotificationMessage(message: string): string {
+  const pipeMatch = message.match(/\|\s*([^|]+?)\s+submitted/i);
+  if (pipeMatch?.[1]) return pipeMatch[1].trim();
+  const roleWordMatch = message.match(/\b(HR|Manager|Employee|Emp|Admin|Finance)\b/i);
+  return roleWordMatch?.[1] ? roleWordMatch[1].trim() : "—";
+}

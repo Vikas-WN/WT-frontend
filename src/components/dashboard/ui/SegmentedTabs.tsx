@@ -28,8 +28,8 @@ export function SegmentedTabs({
           aria-selected={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "rounded-md px-3 py-1 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]",
-            value === option.value ? "bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-sm)]" : "text-wt-text-muted hover:text-wt-text"
+            "rounded-md border px-2.5 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand",
+            value === option.value ? "border-wt-border bg-wt-surface-1 text-wt-text" : "border-transparent text-wt-text-muted hover:text-wt-text"
           )}
         >
           {option.label}

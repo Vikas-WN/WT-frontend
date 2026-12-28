@@ -7,7 +7,7 @@ export function StatusCodeList({ statuses }: { statuses: readonly EndpointStatus
       {statuses.map(({ status, meaning }) => (
         <div key={status} className="flex gap-4 px-4 py-3 text-sm">
           <dt className="w-10 shrink-0 font-mono font-semibold text-wt-text">{status}</dt>
-          <dd className="min-w-0 leading-relaxed text-wt-text-muted"><InlineText text={meaning} /></dd>
+          <dd className="min-w-0 text-wt-text-muted"><InlineText text={meaning} /></dd>
         </div>
       ))}
     </dl>

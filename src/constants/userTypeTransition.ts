@@ -1,0 +1,18 @@
+export const USER_TYPE_TRANSITION_COPY = {
+  title: "Change user type",
+  change: (from: string, to: string) => `Changing from ${from} to ${to}.`,
+  fullTimeDate: "Set the transition date for this employee's full-time start.",
+  otherDate: "Set the transition date for this user-type change.",
+  date: "Transition date",
+  designation: "Designation",
+  selectBand: "Select band",
+  loadingBands: "Loading bands…",
+  bandFirst: "Select a band first",
+  noDepartment: "Employee department is required",
+  loadingDesignations: "Loading designations…",
+  selectDesignation: "Select designation",
+  noDesignations: "No designations for this band",
+  designationsFailed: "We couldn't load the designations.",
+  retry: "Try again",
+  submit: "Change user type",
+} as const;

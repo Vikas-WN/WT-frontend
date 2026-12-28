@@ -12,7 +12,7 @@ export function ShareEmailPreviewFrame({ preview }: { preview: ShareEmailPreview
         title={COPY.previewTitle}
         srcDoc={preview.html}
         sandbox=""
-        className="h-[min(60vh,560px)] w-full rounded-2xl border border-wt-border bg-white"
+        className="h-[min(60vh,560px)] w-full rounded-lg border border-wt-border bg-white"
       />
     </div>
   );

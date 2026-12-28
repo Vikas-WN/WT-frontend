@@ -20,5 +20,5 @@ export function useDecisionStamp() {
   }, []);
   const stampOf = (id: string) => (decision && decision.id === id ? decision.status : undefined);
 
-  return { stamp, stampOf };
+  return { stamp, stampOf, stampedId: decision?.id ?? "" };
 }

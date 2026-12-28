@@ -27,13 +27,13 @@ export function RichTextBox({ text, showFormatting, limit, nearLimit, children }
   const length = markdown.length;
   return (
     <Tooltip.Provider delay={400}>
-      <div className="min-w-0 rounded-xl border border-wt-border bg-wt-surface-1 focus-within:border-[var(--wt-brand)] focus-within:ring-2 focus-within:ring-[var(--wt-brand)]/20">
+      <div className="min-w-0 rounded-md border border-wt-border bg-wt-surface-1 focus-within:border-wt-brand">
         {showFormatting ? <FormattingToolbar editor={editor} onLink={openLink} /> : null}
         <EditorContent editor={editor} />
         {children}
       </div>
       {length >= limit - nearLimit ? (
-        <p role="status" className={cn("mt-1 text-right text-[11px]", length > limit ? "font-medium text-rose-600" : "text-wt-text-muted")}>
+        <p role="status" className={cn("mt-1 text-right text-2xs", length > limit ? "font-medium text-wt-danger" : "text-wt-text-muted")}>
           {length} / {limit}
         </p>
       ) : null}

@@ -6,7 +6,9 @@ import { CHAT_SHOW_FORMATTING_KEY as KEY } from "@/constants/chatComposer";
 
 function remembered(): boolean {
   try {
-    return window.localStorage.getItem(KEY) !== "0";
+    const choice = window.localStorage.getItem(KEY);
+    // Until someone chooses, a phone keeps the room for the messages.
+    return choice === null ? window.innerWidth >= 768 : choice !== "0";
   } catch {
     return true; // private mode
   }

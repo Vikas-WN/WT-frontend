@@ -1,11 +1,6 @@
-/**
- * Title Case for field labels and headers — capitalizes words that start with a
- * lowercase letter; preserves acronyms and already-capitalized words (e.g. ID, Email).
- */
+/** Sentence case for field labels and headings: a capital at the start, and the words after it as they were written (ID, WebKnot). */
 export function formatUILabel(label: string): string {
-  return label.replace(/\b([a-z][\w']*)/g, (word) =>
-    word.charAt(0).toUpperCase() + word.slice(1)
-  );
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /** Title Case for UI copy (screen titles, section headers, labels, buttons). */

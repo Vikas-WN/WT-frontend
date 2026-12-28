@@ -1,148 +1,89 @@
 "use client";
 
 import type { ReactNode } from "react";
-
-import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LEAVE_PAGE_COPY } from "@/constants/leavePage";
 import { LEAVE_YEAR_COPY as YEAR } from "@/constants/leaveYearSummary";
-import { type LeaveDraft, useLeaveDraftImpact } from "@/hooks/leave/useLeavePlan";
+import type { useLeavePlan } from "@/hooks/leave/useLeavePlan";
 import { useMyLeaveBalance } from "@/hooks/leave/useMyLeaveBalance";
-import { cn } from "@/lib/utils";
 import { formatBalanceDays } from "@/utils/leaveRequestDisplay";
+
+const COPY = LEAVE_PAGE_COPY.balance;
+const PLAN = LEAVE_PAGE_COPY.plan;
+const TITLE_CLASS = "text-sm font-semibold text-wt-text";
 
 const days = (value: number | null | undefined) => {
   const { amount, unit } = formatBalanceDays(value);
   return `${amount} ${unit}`;
 };
 
-function Row({ label, hint, children, dot }: { label: string; hint?: string; children: ReactNode; dot?: string }) {
+function Row({ label, hint, strong, children }: { label: string; hint?: string; strong?: boolean; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5" title={hint}>
-      <dt className="flex min-w-0 items-center gap-2 text-sm text-wt-text-muted">
-        {dot ? <span className={cn("size-2 shrink-0 rounded-full", dot)} aria-hidden /> : null}
-        {label}
-      </dt>
-      <dd className="shrink-0 text-right text-sm font-semibold tabular-nums text-wt-text">{children}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <dt className="text-sm text-wt-text-muted">{label}{hint ? <span className="block text-xs text-wt-text-faint">{hint}</span> : null}</dt>
+      <dd className={strong ? "shrink-0 whitespace-nowrap text-right text-base font-semibold tabular-nums text-wt-text" : "max-w-[70%] shrink-0 text-right text-sm font-medium tabular-nums text-wt-text"}>{children}</dd>
     </div>
   );
 }
 
-function BalanceSkeleton() {
+/** What the request being written would use, and what is left afterwards. The server's figures win where it gives them. */
+function PlanRows({ plan, credits, isCompOff }: { plan: ReturnType<typeof useLeavePlan>; credits: number; isCompOff: boolean }) {
+  const { strip, dates, impact } = plan;
+  if (!strip) return <p className="text-sm text-wt-text-muted">{PLAN.empty}</p>;
+  const skipped = PLAN.skippedValue(strip.weekendDays, strip.holidays);
+  const creditsLeft = credits - strip.total;
   return (
-    <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5" aria-hidden>
-      <Skeleton className="h-4 w-28" />
-      <Skeleton className="mt-3 h-9 w-24" />
-      <Skeleton className="mt-4 h-1.5 w-full" />
-      <Skeleton className="mt-4 h-4 w-full" />
-      <Skeleton className="mt-2 h-4 w-full" />
-    </div>
+    <dl>
+      <Row label={PLAN.dates}>{dates}</Row>
+      <Row label={PLAN.working}>{plan.days > 0 ? days(plan.days) : PLAN.none}</Row>
+      {skipped ? <Row label={PLAN.skipped}>{skipped}</Row> : null}
+      {impact && impact.lop_days > 0 ? <Row label={PLAN.unpaid}><span className="text-wt-warning">{days(impact.lop_days)}</span></Row> : null}
+      {impact && impact.leave_days > 0 ? <Row label={PLAN.after} strong>{days(Math.max(0, impact.balance_after))}</Row> : null}
+      {isCompOff && creditsLeft >= 0 ? <Row label={PLAN.after} strong>{days(creditsLeft)}</Row> : null}
+    </dl>
   );
 }
 
-/**
- * The person's leave in one calm card that reads the same in a narrow side column or at full width: what is available
- * (with the Primary / Secondary split), comp-off (tracked separately), and this year so far: opening, accrued, and
- * taken (approved, with what is still pending). Replaces the 2x2 icon tiles and the four-column year strip, whose
- * labels and "approved · pending" line wrapped in the side column.
- */
-export function LeaveBalanceSummary({
-  enabled = true,
-  selectedType,
-  draft,
-}: {
-  enabled?: boolean;
-  selectedType?: string;
-  /** The request being written: the part of the balance it would use is marked on the bar. */
-  draft?: LeaveDraft;
-}) {
+/** Beside the form: what this request does, then the balance it comes from and this year's figures. */
+export function LeaveBalanceSummary({ enabled = true, plan, isCompOff = false }: { enabled?: boolean; plan?: ReturnType<typeof useLeavePlan>; isCompOff?: boolean }) {
   const { data, isLoading, isError, refetch } = useMyLeaveBalance({ enabled });
-  const { data: impact } = useLeaveDraftImpact(draft, Boolean(draft));
+  const credits = Number(data?.comp_off_balance ?? 0);
+  const year = data?.year_summary;
 
-  if (isLoading) return <BalanceSkeleton />;
-  if (isError) {
-    return (
-      <p className="text-sm text-rose-700 dark:text-rose-300">
-        Couldn&apos;t load your leave balance.{" "}
-        <Button type="button" variant="link" className="h-auto p-0 underline" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </p>
-    );
-  }
-  if (!data?.leave) return null;
-
-  const primary = Math.max(0, Number(data.leave.primary ?? 0));
-  const secondary = Math.max(0, Number(data.leave.secondary ?? 0));
-  const total = Number(data.leave.total ?? 0);
-  const compOff = Number(data.comp_off_balance ?? 0);
-  const compOffOnly = String(selectedType ?? "").trim().toUpperCase() === "COMP_OFF";
-  const split = primary + secondary;
-  const planned = split > 0 ? Math.min(100, ((impact?.covered_days ?? 0) / split) * 100) : 0;
-
-  if (compOffOnly) {
-    return (
-      <section aria-label="Comp-off balance" className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-        <p className="text-sm font-medium text-wt-text-muted">Comp-off available</p>
-        <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-wt-text">
-          <AnimatedNumber value={compOff} decimals={Number.isInteger(compOff) ? 0 : 1} />
-          <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{formatBalanceDays(compOff).unit}</span>
-        </p>
-        <p className="mt-1 text-xs text-wt-text-faint">Earned for days you worked; separate from your leave balance.</p>
-      </section>
-    );
-  }
-
-  const year = data.year_summary;
   return (
-    <section aria-label="Your leave balance" className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-      <p className="text-sm font-medium text-wt-text-muted">Available to take</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-wt-text">
-        <AnimatedNumber value={total} decimals={Number.isInteger(total) ? 0 : 1} />
-        <span className="ml-1.5 text-sm font-medium text-wt-text-faint">{formatBalanceDays(total).unit}</span>
-      </p>
-
-      <div className="relative mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-wt-surface-3" aria-hidden>
-        {split > 0 ? (
-          <>
-            <span className="h-full rounded-full bg-[var(--wt-brand)]" style={{ width: `${(primary / split) * 100}%` }} />
-            <span className="h-full flex-1 rounded-full bg-emerald-500" />
-            <span className="wt-balance-planned" style={{ width: `${planned}%` }} />
-          </>
-        ) : null}
-      </div>
-
-      <dl className="mt-3">
-        <Row label="Primary" dot="bg-[var(--wt-brand)]" hint="Used first">
-          {days(primary)}
-        </Row>
-        <Row label="Secondary" dot="bg-emerald-500" hint="Used once Primary runs out; includes leave carried forward from last year">
-          {days(secondary)}
-        </Row>
-        <Row label="Comp-off" dot="bg-amber-500" hint="Earned for days you worked; not part of the total above">
-          {days(compOff)} <span className="font-normal text-wt-text-faint">· separate</span>
-        </Row>
-      </dl>
-
-      {year ? (
-        <div className="mt-4 border-t border-wt-border pt-4">
-          <p className="text-xs font-semibold text-wt-text">This year · {year.year}</p>
-          <dl className="mt-1">
-            <Row label={YEAR.opening} hint={YEAR.openingHint}>
-              {days(year.carried_forward)}
-            </Row>
-            <Row label={YEAR.accrued} hint={YEAR.accruedHint}>
-              {days(year.accrued)}
-            </Row>
-            <Row label={YEAR.taken} hint={YEAR.takenHint}>
-              {days(year.taken_approved ?? year.leaves_taken)}
-              <span className="block text-xs font-normal text-wt-text-faint">
-                {formatBalanceDays(year.taken_pending ?? 0).amount} {YEAR.pending}
-              </span>
-            </Row>
-          </dl>
-        </div>
+    <div className="divide-y divide-wt-border [&>section]:py-4 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0">
+      {plan ? (
+        <section aria-labelledby="leave-plan-title" aria-live="polite">
+          <h3 id="leave-plan-title" className={`${TITLE_CLASS} mb-1`}>{PLAN.title}</h3>
+          <PlanRows plan={plan} credits={credits} isCompOff={isCompOff} />
+        </section>
       ) : null}
-    </section>
+      {isLoading ? (
+        <section aria-busy="true"><Skeleton className="h-4 w-28" /><Skeleton className="mt-3 h-8 w-24" /><Skeleton className="mt-4 h-4 w-full" /><Skeleton className="mt-2 h-4 w-full" /></section>
+      ) : isError ? (
+        <section role="alert" className="space-y-2 text-sm text-wt-danger"><p>{COPY.failed}</p><Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>{COPY.retry}</Button></section>
+      ) : data?.leave ? (
+        <section aria-labelledby="leave-balance-title">
+          <h3 id="leave-balance-title" className={TITLE_CLASS}>{COPY.title}</h3>
+          <dl className="mt-1">
+            <Row label={COPY.available} strong>{days(Number(data.leave.total ?? 0))}</Row>
+            <Row label={COPY.primary}>{days(Math.max(0, Number(data.leave.primary ?? 0)))}</Row>
+            <Row label={COPY.secondary}>{days(Math.max(0, Number(data.leave.secondary ?? 0)))}</Row>
+            <Row label={COPY.compOff} hint={COPY.compOffHint}>{days(credits)}</Row>
+          </dl>
+        </section>
+      ) : null}
+      {year ? (
+        <section aria-labelledby="leave-year-title">
+          <h3 id="leave-year-title" className={TITLE_CLASS}>{COPY.year(year.year)}</h3>
+          <dl className="mt-1">
+            <Row label={YEAR.opening}>{days(year.carried_forward)}</Row>
+            <Row label={YEAR.accrued}>{days(year.accrued)}</Row>
+            <Row label={YEAR.taken} hint={year.taken_pending ? COPY.pending(days(year.taken_pending)) : undefined}>{days(year.taken_approved ?? year.leaves_taken)}</Row>
+          </dl>
+        </section>
+      ) : null}
+    </div>
   );
 }

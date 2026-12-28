@@ -8,10 +8,9 @@ import {
   TableHeader,
   TableRow,
   TableCheckbox,
-  WT_STICKY_TABLE_HEAD_CLASS,
   WtTable,
 } from "@/components/dashboard/ui/wtTable";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { TableSortHeader } from "@/components/dashboard/ui/TableSortHeader";
 import { DEFAULT_PAGE_SIZE, useClientPagination } from "@/hooks/useClientPagination";
@@ -34,6 +33,8 @@ import {
   prepareTableForDisplay,
   resolveEmployeeNameFromRow,
 } from "@/utils/tableDisplay";
+import { INVITED_COPY as COPY, selectedCountLabel } from "@/constants/onboarding";
+import { useResendInvite } from "@/hooks/onboarding/useResendInvite";
 import { TABLE_ROW_SELECTED_CLASS } from "@/components/dashboard/ui/uiLayout";
 
 const DATA_COLUMNS = [
@@ -63,14 +64,14 @@ const SORT_OPTIONS: ListSortOption<Record<string, unknown>>[] = [
   },
   {
     id: "created_on_asc",
-    label: "Created On",
+    label: "Created on",
     columnKeys: ["created_on"],
     direction: "asc",
     getValue: (row) => pickRowField(row, ["created_on", "created_at", "createdAt"]),
   },
   {
     id: "created_on_desc",
-    label: "Created On",
+    label: "Created on",
     columnKeys: ["created_on"],
     direction: "desc",
     getValue: (row) => pickRowField(row, ["created_on", "created_at", "createdAt"]),
@@ -91,223 +92,64 @@ const SORT_OPTIONS: ListSortOption<Record<string, unknown>>[] = [
   },
 ];
 
-type Props = {
-  rows: Array<Record<string, unknown>>;
-  searchResetKey?: string;
-  resendingEmail?: string | null;
-  bulkResending?: boolean;
-  onResendInvite: (email: string) => void;
-  onBulkResendInvite: (emails: string[]) => void | Promise<void>;
-};
+/** The invited people, with the invite to send again for those who have not started. */
+export function InvitedEmployeesTable({ rows }: { rows: Array<Record<string, unknown>> }) {
+  const { sendingTo, batch, busy, resend, resendMany } = useResendInvite();
+  // The order of the list, and the people picked for one batch.
+  const [sortId, setSortId] = useState(SORT_OPTIONS[0].id);
+  const [selected, setSelected] = useState<string[]>([]);
 
-export function InvitedEmployeesTable({
-  rows,
-  searchResetKey = "",
-  resendingEmail = null,
-  bulkResending = false,
-  onResendInvite,
-  onBulkResendInvite,
-}: Props) {
-  const [sortId, setSortId] = useState(SORT_OPTIONS[0]?.id ?? "");
-  const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
-  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const display = useMemo(() => prepareTableForDisplay([...DATA_COLUMNS], rows), [rows]);
+  const sorted = useMemo(() => applyListSort(display.rows, sortId, SORT_OPTIONS), [display.rows, sortId]);
+  const pagination = useClientPagination(sorted, { pageSize: DEFAULT_PAGE_SIZE, resetKeys: [sortId] });
 
-  const { columns: displayColumns, rows: displaySourceRows } = useMemo(
-    () => prepareTableForDisplay([...DATA_COLUMNS], rows),
-    [rows]
-  );
-
-  const sortedRows = useMemo(
-    () => applyListSort(displaySourceRows, sortId, SORT_OPTIONS),
-    [displaySourceRows, sortId]
-  );
-
-  const pagination = useClientPagination(sortedRows, {
-    pageSize: DEFAULT_PAGE_SIZE,
-    resetKeys: [sortId, searchResetKey],
-  });
-
-  useEffect(() => {
-    setSelectedEmails([]);
-  }, [searchResetKey]);
-
-  const resendableEmailsOnPage = useMemo(
-    () =>
-      pagination.pageItems
-        .filter(isResendableInvitedEmployeeRow)
-        .map((row) => invitedEmployeeWorkEmail(row)),
-    [pagination.pageItems]
-  );
-
-  const selectedResendableCount = selectedEmails.length;
-  const allResendableOnPageSelected =
-    resendableEmailsOnPage.length > 0 &&
-    resendableEmailsOnPage.every((email) => selectedEmails.includes(email));
-  const someResendableOnPageSelected =
-    resendableEmailsOnPage.some((email) => selectedEmails.includes(email)) &&
-    !allResendableOnPageSelected;
-
-  const selectionBusy = bulkResending || Boolean(resendingEmail);
-
-  function toggleRowSelection(email: string, checked: boolean) {
-    const normalized = email.trim().toLowerCase();
-    if (!normalized) return;
-    setSelectedEmails((prev) => {
-      if (checked) {
-        return mergeEmailSelection(prev, [normalized]);
-      }
-      return prev.filter((value) => value !== normalized);
-    });
-  }
-
-  function toggleSelectAllOnPage(checked: boolean) {
-    if (!checked) {
-      setSelectedEmails((prev) =>
-        prev.filter((email) => !resendableEmailsOnPage.includes(email))
-      );
-      return;
-    }
-    setSelectedEmails((prev) => mergeEmailSelection(prev, resendableEmailsOnPage));
-  }
-
-  async function handleBulkResend() {
-    if (!selectedEmails.length || bulkResending) return;
-    await onBulkResendInvite(selectedEmails);
-    setSelectedEmails([]);
-  }
+  const onPage = pagination.pageItems.filter(isResendableInvitedEmployeeRow).map(invitedEmployeeWorkEmail);
+  const picked = onPage.filter((email) => selected.includes(email)).length;
+  const toggle = (emails: string[], checked: boolean) => setSelected((prev) => (checked ? mergeEmailSelection(prev, emails) : prev.filter((email) => !emails.includes(email))));
 
   return (
-    <div className="space-y-2">
-      {selectedResendableCount > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="brand"
-            size="sm"
-            type="button"
-            className="h-9 px-3 text-sm"
-            disabled={selectionBusy}
-            onClick={() => void handleBulkResend()}
-          >
-            {bulkResending
-              ? "Resending Invites…"
-              : `Resend Invite (${selectedResendableCount})`}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            className="h-9 px-3 text-sm"
-            disabled={selectionBusy}
-            onClick={() => setSelectedEmails([])}
-          >
-            Clear Selection
-          </Button>
+    <>
+      {selected.length ? (
+        <div className="flex flex-wrap items-center gap-2 border-b border-wt-border px-4 py-2 text-sm">
+          <span role="status" className="mr-2 tabular-nums text-wt-text-muted">{selectedCountLabel(selected.length)}</span>
+          <Button size="sm" disabled={busy} onClick={() => void resendMany(selected).then(() => setSelected([]))}>{batch ? COPY.resending : COPY.resend}</Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setSelected([])}>{COPY.clearSelection}</Button>
         </div>
       ) : null}
-      <div
-        className="wt-scroll-x-visible wt-scroll-both-chain relative max-h-[min(70vh,520px)] rounded-xl border border-wt-border"
-        style={{ overscrollBehaviorY: "auto" }}
-        ref={tableScrollRef}
-        onWheel={(event) => {
-          const el = tableScrollRef.current;
-          if (!el) return;
-          if (el.scrollHeight <= el.clientHeight) return;
-          const deltaY = event.deltaY;
-          const scrollingDown = deltaY > 0;
-          const atTop = el.scrollTop <= 0;
-          const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-          const blockedAtBoundary = (scrollingDown && atBottom) || (!scrollingDown && atTop);
-          if (!blockedAtBoundary) return;
-
-          const pageScroller = el.closest(".wt-page-scroll") as HTMLElement | null;
-          if (!pageScroller) return;
-          event.preventDefault();
-          pageScroller.scrollBy({ top: deltaY, behavior: "auto" });
-        }}
-      >
+      <div role="region" aria-label={COPY.title} tabIndex={0} className="overflow-x-auto">
         <WtTable className="min-w-max">
-          <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-            <TableRow className="hover:bg-transparent">
+          <TableHeader>
+            <TableRow>
               <TableHead className="w-10">
-                <span className="sr-only">Select</span>
-                <TableCheckbox
-                  checked={allResendableOnPageSelected}
-                  indeterminate={someResendableOnPageSelected}
-                  disabled={!resendableEmailsOnPage.length || selectionBusy}
-                  onCheckedChange={(checked) => toggleSelectAllOnPage(checked)}
-                  aria-label="Select all resendable employees on this page"
-                />
+                <TableCheckbox checked={onPage.length > 0 && picked === onPage.length} indeterminate={picked > 0 && picked < onPage.length} disabled={!onPage.length || busy} onCheckedChange={(checked) => toggle(onPage, checked)} aria-label={COPY.selectAll} />
               </TableHead>
-              {displayColumns.map((col) => {
-                const columnSortOpts = sortOptionsForColumn(col, SORT_OPTIONS);
-                const activeDir = columnSortOpts.length
-                  ? activeSortDirectionForColumn(col, sortId, SORT_OPTIONS)
-                  : null;
+              {display.columns.map((column) => {
+                const sortable = sortOptionsForColumn(column, SORT_OPTIONS).length > 0;
                 return (
-                  <TableHead key={col}>
-                    <TableSortHeader
-                      label={formatTableColumnHeader(col)}
-                      activeDirection={activeDir}
-                      sortable={columnSortOpts.length > 0}
-                      onSort={
-                        columnSortOpts.length
-                          ? () => setSortId(toggleColumnSort(col, sortId, SORT_OPTIONS))
-                          : undefined
-                      }
-                    />
+                  <TableHead key={column}>
+                    <TableSortHeader label={formatTableColumnHeader(column)} sortable={sortable} activeDirection={sortable ? activeSortDirectionForColumn(column, sortId, SORT_OPTIONS) : null} onSort={sortable ? () => setSortId(toggleColumnSort(column, sortId, SORT_OPTIONS)) : undefined} />
                   </TableHead>
                 );
               })}
-              <TableHead>Actions</TableHead>
+              <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pagination.pageItems.map((row, idx) => {
+            {pagination.pageItems.map((row, index) => {
               const email = invitedEmployeeWorkEmail(row);
               const canResend = isResendableInvitedEmployeeRow(row);
-              const isResending = Boolean(email && resendingEmail === email);
-              const isSelected = Boolean(email && selectedEmails.includes(email));
-              const rowKey = String(row.emp_id ?? email ?? idx);
-              const employeeName = resolveEmployeeNameFromRow(row);
-
+              const isSelected = Boolean(email) && selected.includes(email);
+              const name = resolveEmployeeNameFromRow(row);
               return (
-                <TableRow
-                  key={rowKey}
-                  className={isSelected ? TABLE_ROW_SELECTED_CLASS : undefined}
-                >
-                  <TableCell className="px-3 py-2">
-                    {canResend ? (
-                      <TableCheckbox
-                        checked={isSelected}
-                        disabled={selectionBusy || isResending}
-                        onCheckedChange={(checked) => toggleRowSelection(email, checked)}
-                        aria-label={`Select ${employeeName}`}
-                      />
-                    ) : null}
+                <TableRow key={String(row.emp_id ?? email ?? index)} className={isSelected ? TABLE_ROW_SELECTED_CLASS : undefined}>
+                  <TableCell>
+                    {canResend ? <TableCheckbox checked={isSelected} disabled={busy} onCheckedChange={(checked) => toggle([email], checked)} aria-label={`Select ${name}`} /> : null}
                   </TableCell>
-                  {displayColumns.map((col) => (
-                    <TableCell key={col} className="px-3 py-2 whitespace-nowrap">
-                      {formatTableCellValue(col, row[col])}
-                    </TableCell>
-                  ))}
-                  <TableCell className="px-3 py-2 whitespace-nowrap">
-                    {canResend && selectedResendableCount === 0 ? (
-                      <Button
-                        variant="brand"
-                        size="xs"
-                        type="button"
-                        className="px-2.5 py-1 text-xs"
-                        disabled={selectionBusy || isResending}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onResendInvite(email);
-                        }}
-                      >
-                        {isResending ? "Resending Invite…" : "Resend Invite"}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-wt-text-muted">—</span>
-                    )}
+                  {display.columns.map((column) => <TableCell key={column} className={column === "name" ? "font-medium" : undefined}>{formatTableCellValue(column, row[column])}</TableCell>)}
+                  <TableCell className="text-right">
+                    {canResend && !selected.length ? (
+                      <Button size="xs" variant="outline" disabled={busy} aria-label={`${COPY.resend} to ${name}`} onClick={() => void resend(email)}>{sendingTo === email ? COPY.resending : COPY.resend}</Button>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               );
@@ -325,6 +167,6 @@ export function InvitedEmployeesTable({
         onPageChange={pagination.setPage}
         onPageSizeChange={pagination.setPageSize}
       />
-    </div>
+    </>
   );
 }

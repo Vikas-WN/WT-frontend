@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/ratingTone";
+import { LevelName } from "@/components/dashboard/pulse/shared/LevelName";
 import { pulseRatingLabel } from "@/constants/pulseRatings";
 import { cn } from "@/lib/utils";
 import { formatWeight } from "@/utils/kpiParameters";
@@ -31,12 +31,12 @@ export interface ReadKpiGroup {
 function OverallLine({ text, onEdit }: { text: string; onEdit: () => void }) {
   const written = text.trim().length > 0;
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border bg-[var(--wt-brand-soft)]/40 px-4 py-3 text-sm sm:px-5 @2xl:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)_3rem] @2xl:items-start">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border px-4 py-2 text-sm @2xl:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)_3rem] @2xl:items-start">
       <p className="font-semibold text-wt-text">Overall comment</p>
-      <p className={cn("line-clamp-3 leading-relaxed [overflow-wrap:anywhere]", written ? "text-wt-text-muted" : "font-medium text-amber-700 dark:text-amber-400")}>
+      <p className={cn("line-clamp-3 [overflow-wrap:anywhere]", written ? "text-wt-text-muted" : "font-medium text-wt-warning")}>
         {written ? text.trim() : "Not written yet"}
       </p>
-      <button type="button" onClick={onEdit} className={cn(LINK, "min-h-8 justify-self-start @2xl:justify-self-end")}>
+      <button type="button" onClick={onEdit} className={cn(LINK, "min-h-6 justify-self-start @2xl:justify-self-end")}>
         Edit
       </button>
     </div>
@@ -47,32 +47,22 @@ function OverallLine({ text, onEdit }: { text: string; onEdit: () => void }) {
 export type ReasonShown = (rating: number | null, reason: string) => boolean;
 
 // Columns follow the section's width (it is the @container), so the read-through stays readable inside a narrow column.
-const ROW = "grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border px-4 py-3 text-sm sm:px-5 @2xl:grid-cols-[minmax(9rem,1fr)_12rem_minmax(0,2fr)_3rem] @2xl:items-start";
-const LINK = "rounded px-1 text-sm font-medium text-[var(--wt-brand)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50";
-
-function Level({ rating }: { rating: number | null }) {
-  if (rating == null || rating < 1) return <p className="font-medium text-amber-700 dark:text-amber-400">Not rated yet</p>;
-  return (
-    <p className="flex items-center gap-2 font-medium text-wt-text">
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", LEVEL_TONE[rating]?.bar)} />
-      {pulseRatingLabel(rating)}
-    </p>
-  );
-}
+const ROW = "grid grid-cols-1 gap-x-4 gap-y-1 border-t border-wt-border px-4 py-2 text-sm @2xl:grid-cols-[minmax(9rem,1fr)_12rem_minmax(0,2fr)_3rem] @2xl:items-start";
+const LINK = "cursor-pointer rounded text-sm font-medium text-wt-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand/50";
 
 export function Line({ line, reasonShown, onEdit }: { line: ReadLine; reasonShown: ReasonShown; onEdit: () => void }) {
   const rated = line.rating != null && line.rating >= 1;
   const text = reasonShown(line.rating, line.reason) ? line.reason.trim() || "No reason written yet." : rated ? "No comment needed at this level." : "";
   return (
     <div className={ROW}>
-      <p className="font-semibold text-wt-text">{line.title}</p>
-      <Level rating={line.rating} />
-      <p className="line-clamp-2 leading-relaxed text-wt-text-muted">{text}</p>
+      <p className="font-medium text-wt-text">{line.title}</p>
+      <LevelName rating={line.rating} missing="Not rated yet" className={rated ? undefined : "text-wt-warning"} />
+      <p className="line-clamp-2 text-wt-text-muted">{text}</p>
       <button
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${line.title}`}
-        className={cn(LINK, "min-h-8 justify-self-start @2xl:justify-self-end")}
+        className={cn(LINK, "min-h-6 justify-self-start @2xl:justify-self-end")}
       >
         Edit
       </button>
@@ -82,9 +72,9 @@ export function Line({ line, reasonShown, onEdit }: { line: ReadLine; reasonShow
 
 export function Section({ title, meta, onEdit, children }: { title: string; meta?: ReactNode; onEdit?: () => void; children: ReactNode }) {
   return (
-    <section className="@container overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-        <h3 className="text-[0.9375rem] font-semibold text-wt-text">
+    <section className="@container overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+        <h3 className="text-base font-semibold text-wt-text">
           {title} {meta ? <span className="font-normal text-wt-text-muted">· {meta}</span> : null}
         </h3>
         {onEdit ? (
@@ -124,7 +114,7 @@ export function KpiReadSection({
     <Section title="KPIs" meta={`${rated} of ${all.length} rated`}>
       {groups.map((group, i) => (
         <details key={group.key} className="group border-t border-wt-border" open={i === 0}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-wt-surface-2/60 px-4 py-2.5 text-sm font-semibold text-wt-text sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-wt-surface-2 px-4 py-2.5 text-sm font-semibold text-wt-text [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 truncate">
               {group.parameter ?? "KPIs"}{" "}
               <span className="font-normal text-wt-text-muted">

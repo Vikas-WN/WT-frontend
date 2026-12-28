@@ -1,0 +1,244 @@
+/*
+ * WebTrak 2.0 structure and shared parts. One rule per part, built only on tokens.css, in the `components` layer so a
+ * utility class on an element always wins. Reference: docs/design/DESIGN_SYSTEM.md.
+ */
+@layer components {
+  /* ------------------------------------------------------------ page header */
+  .wt-page-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 1.5rem;
+    min-height: 2.25rem;
+  }
+  .wt-page-hero h1,
+  .wt-chrome-title h1 {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--wt-text);
+  }
+  .wt-page-hero-surface {
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius-panel);
+    background: var(--wt-surface-1);
+    padding: 1rem 1.25rem;
+  }
+  .wt-page-eyebrow { color: var(--wt-text-faint); font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+  .wt-page-description { margin-top: 0.125rem; max-width: 76ch; color: var(--wt-text-muted); font-size: 0.8125rem; line-height: 1.25rem; }
+  .wt-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .wt-chrome-title { margin-inline: auto; max-width: 1600px; padding: 1.25rem var(--wt-page-pad) 0; }
+
+  /* --------------------------------------------------------------- surfaces */
+  .wt-surface-card,
+  .wt-content-panel,
+  .wt-home-card {
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius-panel);
+    background: var(--wt-surface-1);
+  }
+  .wt-home-card-heading { min-height: 1.75rem; }
+
+  /* A list page: one bordered pane. Toolbar on top, the table runs edge to edge, the pager closes it. */
+  .wt-list-workspace {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius-panel);
+    background: var(--wt-surface-1);
+  }
+  .wt-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--wt-border); }
+  .wt-list-toolbar { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--wt-border); }
+  .wt-list-content { display: flex; flex-direction: column; min-width: 0; }
+  .wt-list-content > * { margin-block: 0; }
+  .wt-list-content > :not(.wt-data-view, .wt-table-shell, .wt-empty-panel, .wt-pagination, table, .wt-flush) { margin: 0.75rem; }
+  .wt-management-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+  .wt-management-search { flex: 1 1 220px; min-width: 0; max-width: 340px; }
+  .wt-management-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-left: auto; }
+
+  /* A filter strip that is not inside a list pane. */
+  .wt-filter-bar { padding: 0.625rem 0.75rem; }
+
+  /* ----------------------------------------------------------------- tables */
+  .wt-table-shell { border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); background: var(--wt-surface-1); }
+  .wt-empty-panel { border: 1px dashed var(--wt-border-md); border-radius: var(--wt-radius-panel); }
+  /* Inside a pane the pane already draws the edge: never a box in a box. */
+  :is(.wt-list-workspace, .wt-content-panel, .wt-surface-card, [data-slot="card"]) .wt-empty-panel { border-color: transparent; border-radius: 0; background: transparent; }
+  .wt-scrollable-table,
+  [data-slot="table"] { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+  :is(.wt-scrollable-table, [data-slot="table"]).table-fixed { width: 100%; }
+  .wt-table-sticky-head th,
+  :is(.wt-scroll-both, .wt-scroll-both-chain, .wt-scroll-chain) :is(.wt-scrollable-table, [data-slot="table"]) thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-clip: padding-box;
+  }
+  .wt-profile-table thead th { position: static; }
+  .wt-data-pagination { border-top: 1px solid var(--wt-border); }
+  .wt-pagination { padding: 0.5rem 0.75rem; }
+  /* Plain tables written by hand get the same head and rows. */
+  .wt-page-scroll table:not([data-slot], .rdp, [role="grid"]) thead th { font-size: 0.75rem; font-weight: 500; color: var(--wt-text-muted); }
+
+  /* ---------------------------------------------------------------- records */
+  .wt-record-list { display: grid; }
+  .wt-record-card { min-width: 0; padding: 0.75rem 1rem; border-bottom: 1px solid var(--wt-border); background: var(--wt-surface-1); }
+  .wt-record-card:last-child { border-bottom: 0; }
+  .wt-record-title { font-size: 0.8125rem; font-weight: 600; color: var(--wt-text); overflow-wrap: anywhere; }
+  .wt-record-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 1rem; margin-top: 0.625rem; }
+  .wt-record-fields dt { color: var(--wt-text-faint); font-size: 0.6875rem; line-height: 1rem; }
+  .wt-record-fields dd { color: var(--wt-text); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .wt-record-fields dd :is(input, select, button) { max-width: 100%; }
+  .wt-record-fields dd [class*="whitespace-nowrap"] { white-space: normal; }
+
+  /* ------------------------------------------------- strips of a few numbers */
+  .wt-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); background: var(--wt-surface-1); }
+  /* Each cell draws its own hairline, so a last row that is not full leaves no grey block. */
+  .wt-summary > * { box-shadow: 0 0 0 1px var(--wt-border); }
+
+  /* ------------------------------------------------------------------ forms */
+  /* A native field that can't use the shared Input (dense grids, date and number fields). */
+  .wt-input { height: var(--wt-control); min-width: 0; padding-inline: 0.5rem; border: 1px solid var(--wt-border-md); border-radius: var(--wt-radius-control, 0.375rem); background: var(--wt-surface-1); color: var(--wt-text); font-size: 0.8125rem; }
+  .wt-input:focus-visible { border-color: var(--wt-brand); outline: none; box-shadow: 0 0 0 3px var(--wt-brand-muted); }
+  .wt-input:disabled { background: var(--wt-surface-3); color: var(--wt-text-muted); cursor: not-allowed; }
+
+  .wt-form-section { min-width: 0; padding-block: 1.25rem; border-top: 1px solid var(--wt-border); }
+  .wt-form-section:first-child { padding-top: 0; border-top: 0; }
+  .wt-form-section > header { margin-bottom: 0.875rem; padding-bottom: 0; border: 0; }
+  @media (min-width: 1100px) {
+    /* What the group is about on the left, its fields on the right: long forms scan down one edge. */
+    .wt-form-split .wt-form-section { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; }
+    .wt-form-split .wt-form-section > header { margin-bottom: 0; }
+  }
+
+  /* -------------------------------------------------------- tabs in a panel */
+  .wt-content-panel:has(> [data-page-tabs]) { overflow: visible; border: 0; background: transparent; }
+  .wt-content-panel > [data-page-tabs] > div { padding: 0; }
+  .wt-content-panel > .wt-tab-body { margin-top: 1rem; border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); background: var(--wt-surface-1); padding: 1rem; }
+  .wt-page-scroll main > [data-page-hero] { margin-bottom: 0; }
+
+  /* --------------------------------------------------------------- settings */
+  .wt-settings-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .wt-settings-navigation { display: flex; gap: 0.125rem; overflow-x: auto; padding-block: 0.25rem; border-bottom: 1px solid var(--wt-border); }
+  .wt-settings-navigation a { flex-shrink: 0; }
+  .wt-settings-workspace [id^="settings-"] { scroll-margin-top: 1.5rem; }
+  @media (min-width: 1100px) {
+    .wt-settings-workspace { grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem; }
+    .wt-settings-navigation { position: sticky; top: 1.25rem; flex-direction: column; overflow: visible; border: 0; }
+  }
+
+  /* --------------------------------------------------------------- projects */
+  .wt-project-collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.75rem; }
+  .wt-project-card { display: flex; flex-direction: column; min-width: 0; gap: 0.75rem; padding: 0.875rem 1rem; text-align: left; border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); background: var(--wt-surface-1); transition: border-color var(--wt-duration-fast); }
+  .wt-project-card:hover { border-color: var(--wt-border-md); }
+  .wt-project-status { display: inline-flex; align-items: center; gap: 0.3125rem; border-radius: 0.25rem; padding: 0.0625rem 0.375rem; background: var(--wt-surface-3); color: var(--wt-text-muted); font-size: 0.6875rem; line-height: 1rem; font-weight: 500; }
+  .wt-project-active { background: var(--wt-success-soft); color: var(--wt-success); }
+
+  /* --------------------------------------------------- filters on a phone */
+  .wt-filter-disclosure { min-width: 0; }
+  @media (max-width: 639px) {
+    .wt-filter-body { margin-top: 0.625rem; }
+    .wt-filter-body[data-expanded="false"] { display: none; }
+    .wt-management-filters { width: 100%; margin-left: 0; }
+    .wt-management-search { max-width: none; }
+    .wt-page-hero .wt-page-actions { width: 100%; }
+    /* Icons alone, such as refresh, stay beside the title instead of taking a row of their own. */
+    .wt-page-hero:has(.wt-page-actions [data-size^="icon"]):not(:has(.wt-page-actions :is(a, button, input):not([data-size^="icon"]))) { flex-wrap: nowrap; align-items: flex-start; }
+    .wt-page-hero > .wt-page-actions:has([data-size^="icon"]):not(:has(:is(a, button, input):not([data-size^="icon"]))) { width: auto; flex: none; }
+    /* The directory turns into records: every field keeps its name. */
+    .wt-directory-scroll { max-height: none; overflow: visible; border: 0; }
+    .wt-directory-table { display: block; width: 100%; min-width: 0; }
+    .wt-directory-table thead { display: none; }
+    .wt-directory-table tbody { display: block; }
+    .wt-directory-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 1rem; padding: 0.875rem 1rem; border-bottom: 1px solid var(--wt-border); }
+    .wt-directory-table tbody td { display: block; width: auto; min-width: 0; max-width: none; height: auto; padding: 0; overflow: visible; white-space: normal; border: 0; }
+    .wt-directory-table tbody td:first-child { grid-column: 1 / -1; }
+    .wt-directory-table tbody td::before { content: attr(data-label); display: block; color: var(--wt-text-faint); font-size: 0.6875rem; line-height: 1rem; }
+    .wt-directory-table tbody td:first-child::before { display: none; }
+    .wt-directory-table :is(select, input, button) { max-width: 100%; }
+  }
+
+  /* ---------------------------------------------------------------- loading */
+  .wt-loader { display: inline-block; flex-shrink: 0; border: 2px solid var(--wt-border-md); border-top-color: var(--wt-brand); border-radius: 50%; animation: wt-spin 700ms linear infinite; }
+  .wt-loader--sm { width: 1rem; height: 1rem; }
+  .wt-loader--md { width: 1.5rem; height: 1.5rem; }
+  .wt-loader--lg { width: 2rem; height: 2rem; }
+  .wt-loading-overlay { position: fixed; inset: 0; z-index: var(--wt-z-toast); display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--wt-bg) 72%, transparent); }
+
+  /* ---------------------------------------------------------------- overlays */
+  .wt-modal-overlay { animation: wt-fade 140ms var(--wt-ease) backwards; }
+  .wt-modal-panel { animation: wt-dialog 180ms var(--wt-ease-out) backwards; }
+  .wt-side-panel { animation: wt-side 200ms var(--wt-ease-out) backwards; }
+
+  /* One short fade when a tab or section swaps in. Nothing on a page slides in one by one. */
+  .wt-soft-in,
+  .wt-fade-up { animation: wt-fade 160ms var(--wt-ease) backwards; }
+
+  /* ----------------------------------------------------------------- shell */
+  /* Both ends of the header include the rule and the device inset in the same box. */
+  .wt-header-row {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: calc(var(--wt-header-h) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    border-bottom: 1px solid var(--wt-border);
+    background: var(--wt-surface-1);
+  }
+  .wt-appsidebar {
+    width: var(--wt-sidebar-w);
+    transition: translate var(--wt-duration-slow) var(--wt-ease-out);
+  }
+  @media (min-width: 64rem) {
+    .wt-appsidebar { transition: width var(--wt-duration-slow) var(--wt-ease); }
+    .wt-appsidebar[data-collapsed="true"] { width: var(--wt-sidebar-w-collapsed); }
+  }
+
+  /* ---------------------------------------------------------------- toasts */
+  [data-sonner-toast].wt-toast { font-family: var(--font-sans); }
+}
+
+@keyframes wt-spin { to { transform: rotate(360deg); } }
+@keyframes wt-fade { from { opacity: 0; } }
+@keyframes wt-dialog { from { opacity: 0; transform: translateY(6px); } }
+@keyframes wt-side { from { transform: translateX(24px); opacity: 0; } }
+
+/* Dialogs keep clear of the notch and the home bar. Unlayered: it replaces the overlay's own block padding. */
+@supports (padding: max(0px)) {
+  .wt-modal-overlay {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The toast library ships unlayered rules of its own, so these have to be unlayered as well. */
+[data-sonner-toaster].wt-toaster { --width: min(24rem, calc(100vw - 1.5rem)); font-family: var(--font-sans); }
+[data-sonner-toast][data-styled="true"].wt-toast {
+  gap: 0.625rem;
+  padding: 0.625rem 2.25rem 0.625rem 0.75rem;
+  border: 1px solid var(--wt-border-md);
+  border-left: 3px solid var(--wt-toast-accent, var(--wt-brand));
+  border-radius: 0.5rem;
+  background: var(--wt-surface-raised);
+  color: var(--wt-text);
+  box-shadow: var(--wt-shadow-lg);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.wt-toast--success { --wt-toast-accent: var(--wt-success-solid); }
+.wt-toast--error { --wt-toast-accent: var(--wt-danger-solid); }
+.wt-toast--warning { --wt-toast-accent: var(--wt-warning-solid); }
+[data-sonner-toast][data-styled="true"] .wt-toast__title { font-weight: 500; white-space: pre-line; }
+[data-sonner-toast][data-styled="true"] .wt-toast__description { color: var(--wt-text-muted); }
+[data-sonner-toast][data-styled="true"].wt-toast [data-close-button] {
+  top: 0.5rem; right: 0.5rem; left: auto; width: 1.5rem; height: 1.5rem; transform: none;
+  border: 0; border-radius: 0.25rem; background: transparent; color: var(--wt-text-muted);
+}
+[data-sonner-toast][data-styled="true"].wt-toast [data-close-button]:hover { background: var(--wt-surface-3); color: var(--wt-text); }
+
+@media (max-width: 639px) {
+  /* Below 16px iOS zooms the page when a field takes focus. */
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { font-size: 1rem; }
+}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Lock } from "lucide-react";
 
 import { PathToPromotionCard } from "@/components/dashboard/pulse/employee/promotion/PathToPromotionCard";
 import { SubmissionSummary } from "@/components/dashboard/pulse/employee/SubmissionSummary";
@@ -10,7 +9,7 @@ import { isEditable } from "@/components/dashboard/pulse/employee/review/reviewM
 import { MonthSwitcher } from "@/components/dashboard/pulse/shared/MonthSwitcher";
 import { WindowPill } from "@/components/dashboard/pulse/shared/WindowPill";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useAuth } from "@/context/AuthContext";
 import {
   useActiveCertifications,
@@ -41,23 +40,7 @@ function useDefaultMonth(): string {
 }
 
 function ClosedNotice({ month }: { month: string }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 px-6 py-12 text-center">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,color-mix(in_srgb,var(--wt-brand)_7%,transparent),transparent_70%)]"
-      />
-      <div className="relative">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-wt-surface-2 text-wt-text-faint">
-          <Lock className="size-6" aria-hidden />
-        </span>
-        <h3 className="mt-4 text-lg font-semibold tracking-tight text-wt-text">{formatMonthLabel(month)} isn&apos;t open yet</h3>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-wt-text-muted">
-          HR opens the monthly self-review on a schedule. When it opens you can rate your KPIs and values and write your review — we&apos;ll notify you.
-        </p>
-      </div>
-    </div>
-  );
+  return <EmptyState title={`${formatMonthLabel(month)} isn't open yet`} description="HR opens the monthly self-review on a schedule. When it opens you can rate your KPIs and values, and we'll notify you." />;
 }
 
 /** My monthly self-review, month by month: pick a month, fill it in while its
@@ -101,12 +84,12 @@ export function EmployeeMonthlyReviewPanel() {
   const formShown = !loading && Boolean(windowQ.data?.open) && !kpis.isLoading && !values.isLoading && !certs.isLoading && Boolean(draft.data && isEditable(draft.data)) && !(existing.data && !editable);
 
   const body = () => {
-    if (loading) return <SectionLoading label="" />;
+    if (loading) return <TableRowsSkeleton rows={6} columns={2} />;
     if (existing.data && !editable) return <SubmissionSummary submission={existing.data} />;
     if (!windowQ.data?.open) {
       return existing.data ? <SubmissionSummary submission={existing.data} /> : <ClosedNotice month={month} />;
     }
-    if (kpis.isLoading || values.isLoading || certs.isLoading) return <SectionLoading label="" />;
+    if (kpis.isLoading || values.isLoading || certs.isLoading) return <TableRowsSkeleton rows={6} columns={2} />;
     if (!draft.data || !isEditable(draft.data)) {
       return draft.data ? (
         <SubmissionSummary submission={draft.data} />
@@ -140,7 +123,7 @@ export function EmployeeMonthlyReviewPanel() {
   };
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthSwitcher value={month} onChange={setChosen} marks={months.data} />
         <WindowPill status={windowQ.data} loading={windowQ.isLoading} openLabel="Accepting submissions" closedLabel="Window closed" />

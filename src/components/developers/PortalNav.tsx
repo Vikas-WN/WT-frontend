@@ -14,10 +14,10 @@ function isCurrent(pathname: string, href: string): boolean {
 export function PortalNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label={PORTAL_COPY.navigation} className="space-y-6">
+    <nav aria-label={PORTAL_COPY.navigation} className="space-y-4">
       {PORTAL_NAVIGATION.map((group) => (
         <div key={group.title}>
-          <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-wt-text-faint">{group.title}</p>
+          <p className="mb-1 px-2.5 text-xs font-medium text-wt-text-muted">{group.title}</p>
           <ul className="space-y-0.5">
             {group.pages.map((page) => {
               const current = isCurrent(pathname, page.href);
@@ -27,8 +27,8 @@ export function PortalNav() {
                     href={page.href}
                     aria-current={current ? "page" : undefined}
                     className={cn(
-                      "flex min-h-10 items-center rounded-lg px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand",
-                      current ? "bg-wt-brand-soft font-semibold text-wt-brand" : "text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text"
+                      "flex min-h-8 items-center rounded-lg px-2.5 text-sm pointer-coarse:min-h-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand",
+                      current ? "bg-wt-brand-soft font-medium text-wt-brand" : "text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text"
                     )}
                   >
                     {page.label}

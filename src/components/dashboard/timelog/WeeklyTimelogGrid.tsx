@@ -1,15 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
 import {
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
   TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
 } from "@/components/dashboard/ui/wtTable";
 import {
   subCategoriesFor,
@@ -107,7 +103,7 @@ export function WeeklyTimelogGrid({
 
   return (
     <div className="space-y-3">
-      <div className="wt-scroll-both overflow-x-auto rounded-lg border border-wt-border">
+      <div className="wt-scroll-both overflow-x-auto rounded-lg border border-wt-border" tabIndex={0} role="region" aria-label="Time logs of the week">
         <table className="min-w-[1040px] w-full text-sm border-collapse">
           <thead className="bg-wt-surface-2 text-wt-text-muted">
             <tr>
@@ -186,7 +182,7 @@ export function WeeklyTimelogGrid({
                             label: p.project_name,
                           }))}
                           placeholder="Search projects…"
-                          inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                          inputClassName="wt-input w-full px-2 py-1.5 text-sm"
                           showChevron
                         />
                       </TableCell>
@@ -208,7 +204,7 @@ export function WeeklyTimelogGrid({
                           }}
                           options={taskOptions}
                           placeholder="Search tasks…"
-                          inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                          inputClassName="wt-input w-full px-2 py-1.5 text-sm"
                           showChevron
                         />
                       </TableCell>
@@ -226,7 +222,7 @@ export function WeeklyTimelogGrid({
                                 ? "Search sub categories…"
                                 : "—"
                             }
-                            inputClassName="input-field w-full px-2 py-1.5 text-sm"
+                            inputClassName="wt-input w-full px-2 py-1.5 text-sm"
                             showChevron
                           />
                         ) : (
@@ -235,7 +231,7 @@ export function WeeklyTimelogGrid({
                       </TableCell>
                       <TableCell className="px-2 py-2 min-w-[200px]">
                         <input
-                          className="input-field w-full min-w-[180px] px-2 py-1.5 text-sm"
+                          className="wt-input w-full min-w-[180px] px-2 py-1.5 text-sm"
                           disabled={!metadataEditable}
                           value={row.comment}
                           onChange={(e) =>
@@ -254,7 +250,7 @@ export function WeeklyTimelogGrid({
                               type="text"
                               inputMode="decimal"
                               disabled={!cellEditable}
-                              className="input-field w-11 max-w-[2.75rem] mx-auto px-0.5 py-1.5 text-xs text-center tabular-nums disabled:opacity-60"
+                              className="wt-input w-11 max-w-[2.75rem] mx-auto px-0.5 py-1.5 text-xs text-center tabular-nums disabled:opacity-60"
                               value={row.hours_by_date[key] ?? ""}
                               onChange={(e) => {
                                 const raw = e.target.value;
@@ -323,7 +319,7 @@ export function WeeklyTimelogGrid({
                             type="button"
                             variant="outline"
                             size="xs"
-                            className="border-emerald-300 px-1 py-0.5 text-[10px] text-emerald-700 hover:bg-emerald-50"
+                            className="border-wt-success-line px-1 py-0.5 text-2xs text-wt-success hover:bg-wt-success-soft"
                             onClick={() => onApproveDay?.(key)}
                           >
                             Approve
@@ -332,7 +328,7 @@ export function WeeklyTimelogGrid({
                             type="button"
                             variant="destructive"
                             size="xs"
-                            className="px-1 py-0.5 text-[10px]"
+                            className="px-1 py-0.5 text-2xs"
                             onClick={() => onRejectDay?.(key)}
                           >
                             Reject

@@ -30,7 +30,7 @@ export function Pager({
 }) {
   if (totalPages <= 1) return null;
   const button =
-    "inline-flex size-7 items-center justify-center rounded-lg border border-wt-border text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-40";
+    "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-wt-border text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-40";
   return (
     <div className={cn("flex items-center justify-between gap-2 text-xs text-wt-text-muted", className)} aria-label="Pages">
       <span className="tabular-nums">

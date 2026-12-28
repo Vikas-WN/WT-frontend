@@ -5,7 +5,6 @@ export type ProjectTimelogCardListProps = {
   weekTotals: Record<string, ProjectWeekEmployeeTotal[]>;
   weekTotalsLoading: boolean;
   expandedProject: string | null;
-  selectedEmployee: string | null;
   onToggleProject: (code: string) => void;
   onSelectEmployee: (email: string | null) => void;
 };

@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { buttonVariants } from "@/components/ui/button";
+import { HOME_HEADER_COPY as COPY } from "@/constants/homeCards";
 
 export function AddWidgetMenu({
   hiddenWidgets,
@@ -18,21 +19,22 @@ export function AddWidgetMenu({
   hiddenWidgets: Array<{ id: string; title: string }>;
   onShow: (id: string) => void;
 }) {
+  // UI state: whether the menu is open.
   const [open, setOpen] = useState(false);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        className={buttonVariants({ variant: "outline", size: "sm" })}
+        className={buttonVariants({ variant: "outline", size: "default" })}
         disabled={hiddenWidgets.length === 0}
       >
-        <Plus className="size-4" /> Add widget
+        <Plus aria-hidden /> {COPY.addWidget}
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverPositioner side="bottom" align="end" sideOffset={8} className="z-[280]">
           <PopoverContent className="w-56 p-1.5">
             {hiddenWidgets.length === 0 ? (
-              <p className="px-2.5 py-2 text-xs text-wt-text-muted">All widgets are shown.</p>
+              <p className="px-2.5 py-2 text-xs text-wt-text-muted">{COPY.allShown}</p>
             ) : (
               <ul className="space-y-0.5">
                 {hiddenWidgets.map((w) => (

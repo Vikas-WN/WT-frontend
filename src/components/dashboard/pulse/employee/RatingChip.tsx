@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function RatingChip({ value }: { value: number | null | undefined }) {
   if (value == null) {
     return (
-      <span className="inline-flex min-w-[4.5rem] justify-center rounded-lg border border-dashed border-wt-border px-2 py-1 text-xs text-wt-text-faint">
+      <span className="inline-flex min-w-[4.5rem] justify-center rounded-lg px-2 py-0.5 text-xs text-wt-text-muted">
         –
       </span>
     );
@@ -16,7 +16,7 @@ export function RatingChip({ value }: { value: number | null | undefined }) {
     <span
       title={pulseRatingLabel(value)}
       className={cn(
-        "inline-flex min-w-[4.5rem] items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold",
+        "inline-flex min-w-[4.5rem] items-center justify-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium",
         tone?.selected
       )}
     >

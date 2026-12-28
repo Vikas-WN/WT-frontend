@@ -24,15 +24,15 @@ export function StagePipeline({
             <span
               className={cn(
                 "flex size-[18px] items-center justify-center rounded-full border-2 transition-colors",
-                stage.state === "done" && "border-emerald-500 bg-emerald-500 text-white",
-                stage.state === "current" && "border-[var(--wt-brand)] bg-wt-surface-1",
+                stage.state === "done" && "border-wt-success-solid bg-wt-success text-wt-surface-1",
+                stage.state === "current" && "border-wt-brand bg-wt-surface-1",
                 stage.state === "todo" && "border-wt-border-md bg-wt-surface-1"
               )}
             >
               {stage.state === "done" ? <Check className="size-2.5" strokeWidth={4} aria-hidden /> : null}
-              {stage.state === "current" ? <span className="size-1.5 rounded-full bg-[var(--wt-brand)]" /> : null}
+              {stage.state === "current" ? <span className="size-1.5 rounded-full bg-wt-brand" /> : null}
             </span>
-            {showLabels ? <span className={cn("text-[10px] font-medium", stage.state === "todo" ? "text-wt-text-faint" : "text-wt-text-muted")}>{stage.label}</span> : null}
+            {showLabels ? <span className="text-xs font-medium text-wt-text-muted">{stage.label}</span> : null}
           </span>
         </li>
       ))}
@@ -41,6 +41,6 @@ export function StagePipeline({
 }
 
 function connector(prev: Stage, next: Stage): string {
-  if (prev.state === "done" && next.state !== "todo") return "bg-emerald-500";
+  if (prev.state === "done" && next.state !== "todo") return "bg-wt-success-solid";
   return "bg-wt-border-md";
 }

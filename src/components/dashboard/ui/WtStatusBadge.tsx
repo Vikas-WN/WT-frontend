@@ -27,7 +27,7 @@ export function EmployeeStatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={cn(getEmployeeStatusBadgeClassName(status), "wt-status-badge-motion")}
+      className={cn(getEmployeeStatusBadgeClassName(status))}
       role="status"
       aria-label={`Status: ${label}`}
     >
@@ -39,7 +39,7 @@ export function EmployeeStatusBadge({ status }: { status: string }) {
 /** Training / session lifecycle statuses in Learning & Development tables. */
 export function TrainingStatusBadge({ status }: { status: string }) {
   return (
-    <Badge variant="secondary" className={cn(trainingStatusTone(status), "wt-status-badge-motion")}>
+    <Badge variant="secondary" className={cn(trainingStatusTone(status))}>
       {formatTrainingStatusLabel(status)}
     </Badge>
   );
@@ -65,7 +65,7 @@ export function RequestStatusBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn(filledBadgeClass(uiStatusTone(key)), "wt-status-badge-motion", className)}
+      className={cn(filledBadgeClass(uiStatusTone(key)), className)}
       role="status"
       aria-label={`Status: ${label}`}
     >
@@ -87,7 +87,7 @@ export function WtStatusBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn(filledBadgeClass(tone), "wt-status-badge-motion", className)}
+      className={cn(filledBadgeClass(tone), className)}
     >
       {children}
     </Badge>

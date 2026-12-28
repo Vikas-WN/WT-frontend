@@ -67,6 +67,13 @@ export function useExpensesPage() {
     editing,
     formOpen: url.get("new") === "1" || editing !== null,
     exporting,
+    /** Something other than the tab's own starting filter is set. */
+    filtered: search.trim() !== "" || status !== EXPENSE_DEFAULT_STATUS[scope],
+    clearFilters: () => {
+      setSearch("");
+      setStatus(EXPENSE_DEFAULT_STATUS[scope]);
+      setPage(0);
+    },
     setPage,
     setExporting,
     setSearch: (value: string) => {

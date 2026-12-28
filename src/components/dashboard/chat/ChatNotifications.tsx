@@ -39,7 +39,7 @@ export function ChatNotificationsButton() {
       aria-pressed={on}
       disabled={push.busy}
       onClick={() => (reason ? showErrorToast(reason) : on ? push.disable() : push.enable())}
-      className={`grid size-8 place-items-center rounded-lg hover:bg-wt-surface-2 disabled:opacity-60 ${on ? "text-[var(--wt-brand)]" : "text-wt-text-muted hover:text-wt-text"}`}
+      className={`grid size-8 place-items-center rounded-md hover:bg-wt-surface-2 disabled:opacity-60 ${on ? "text-wt-brand" : "text-wt-text-muted hover:text-wt-text"}`}
     >
       <Icon className="size-4" aria-hidden />
     </button>
@@ -61,14 +61,14 @@ export function ChatNotificationsBanner() {
     setDismissed(true);
   };
   return (
-    <div className="mx-3 mb-2 rounded-xl border border-[color-mix(in_srgb,var(--wt-brand)_25%,transparent)] bg-[var(--wt-brand-soft)] p-3">
+    <div className="mx-3 mb-2 border-y border-wt-border py-3">
       <div className="flex items-start gap-2">
-        <BellRing className="mt-0.5 size-4 shrink-0 text-[var(--wt-brand)]" aria-hidden />
+        <BellRing className="mt-0.5 size-4 shrink-0 text-wt-brand" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-wt-text">{PUSH_COPY.bannerTitle}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-wt-text-muted">{PUSH_COPY.bannerBody}</p>
+          <p className="mt-0.5 text-xs text-wt-text-muted">{PUSH_COPY.bannerBody}</p>
           <div className="mt-2 flex gap-2">
-            <Button type="button" size="sm" variant="brand" disabled={push.busy} onClick={push.enable}>
+            <Button type="button" size="sm" variant="outline" disabled={push.busy} onClick={push.enable}>
               {PUSH_COPY.bannerAction}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={dismiss}>

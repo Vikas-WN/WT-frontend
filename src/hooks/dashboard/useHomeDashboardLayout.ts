@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type WidgetSize = "normal" | "wide";
-export type WidgetLayoutItem = { id: string; size: WidgetSize; hidden: boolean };
+import { defaultLayout, reconcileLayout, type WidgetLayoutItem, type WidgetSize } from "@/utils/home/widgetLayout";
+
+export type { WidgetSize };
 
 const STORAGE_KEY = "wt-home-dashboard-layout-v1";
 
@@ -37,25 +38,6 @@ function writeStoredLayout(layout: WidgetLayoutItem[]): void {
   }
 }
 
-function defaultLayout(defaultOrder: readonly string[], defaultSizes: Readonly<Record<string, WidgetSize>> = {}): WidgetLayoutItem[] {
-  return defaultOrder.map((id) => ({ id, size: defaultSizes[id] ?? "normal", hidden: false }));
-}
-
-/** Merges saved layout with the current widget catalog: keeps the saved
- *  order/size/hidden for ids that still exist, drops ids that no longer do,
- *  and appends any new widget ids (shipped after the user last customized)
- *  at the end, visible by default. */
-function reconcile(defaultOrder: readonly string[], saved: WidgetLayoutItem[] | null, defaultSizes: Readonly<Record<string, WidgetSize>> = {}): WidgetLayoutItem[] {
-  if (!saved || saved.length === 0) return defaultLayout(defaultOrder, defaultSizes);
-  const knownIds = new Set(defaultOrder);
-  const savedIds = new Set(saved.map((item) => item.id));
-  const result = saved.filter((item) => knownIds.has(item.id));
-  for (const id of defaultOrder) {
-    if (!savedIds.has(id)) result.push({ id, size: defaultSizes[id] ?? "normal", hidden: false });
-  }
-  return result;
-}
-
 /** Per-browser, drag-to-reorder / resize / show-hide layout for the Home
  *  dashboard's widget grid. Persisted to localStorage — a personal device
  *  preference, not shared state, so it doesn't need a backend round-trip. */
@@ -66,7 +48,7 @@ export function useHomeDashboardLayout(defaultOrder: readonly string[], defaultS
   // layout first, then snapped every customized grid to the real one a
   // moment later.
   const [layout, setLayout] = useState<WidgetLayoutItem[]>(() =>
-    reconcile(defaultOrder, readStoredLayout(), defaultSizes)
+    reconcileLayout(defaultOrder, readStoredLayout(), defaultSizes)
   );
   const isFirstRender = useRef(true);
 
@@ -75,7 +57,7 @@ export function useHomeDashboardLayout(defaultOrder: readonly string[], defaultS
       isFirstRender.current = false;
       return;
     }
-    setLayout(reconcile(defaultOrder, readStoredLayout(), defaultSizes));
+    setLayout(reconcileLayout(defaultOrder, readStoredLayout(), defaultSizes));
     // Only re-reconcile if the widget catalog itself changes, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultOrder.join(",")]);

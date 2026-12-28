@@ -46,7 +46,7 @@ export function ExpenseFormDialog({ meta, claim, onClose }: { meta: ExpenseMeta;
                 onRemove={form.items.length > 1 ? () => form.removeItem(item.key) : undefined}
               />
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-wt-border py-3">
               <Button type="button" variant="outline" onClick={form.addItem} disabled={!form.canAdd}>
                 <Plus className="mr-1 size-4" aria-hidden /> {COPY.addItem}
               </Button>

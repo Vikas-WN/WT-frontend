@@ -9,6 +9,8 @@ import { endpoints } from "@/api/endpoints";
 import { ApiError } from "@/api/error";
 import { hrmsService } from "@/services/hrms.service";
 import { useAuth } from "@/context/AuthContext";
+import { useLeaveDeepLink } from "@/hooks/leave/useLeaveDeepLink";
+import { useJumpToHighlight, useLeaveHighlight } from "@/hooks/leave/useLeaveHighlight";
 import { useMyLeaveRequests } from "@/hooks/leave/useMyLeaveRequests";
 import { useRequestSend } from "@/hooks/requests/useRequestSend";
 import { useClientPagination } from "@/hooks/useClientPagination";
@@ -26,8 +28,6 @@ import { applyListSort, LEAVE_REQUEST_SORT_OPTIONS } from "@/utils/listSort";
 import { isAccountManagerEmployeeUser } from "@/utils/roles";
 import type { LeaveConfirmState, LeaveRequestFormState } from "@/types/leaveRequestForm";
 
-type WfhTab = "request" | "view";
-
 const EMPTY_ROWS: Array<Record<string, unknown>> = [];
 
 /**
@@ -41,12 +41,10 @@ export function useWfhPage() {
   const userEmail = useMemo(() => String(user?.email ?? "").trim(), [user?.email]);
   const deepLinkRequestId = searchParams.get("requestId")?.trim() ?? "";
 
-  // UI state: the apply form and its manager pickers, which request is being edited, and which tab is showing.
+  // UI state: the apply form and its manager pickers, and which request is being edited.
   const [form, setForm] = useState<LeaveRequestFormState>(() => ({ ...createDefaultLeaveRequestForm(), request_type: "WFH" }));
   const [managerEmails, setManagerEmails] = useState<string[]>([]);
-  const [additionalEmails, setAdditionalEmails] = useState<string[]>([]);
   const [editingRequestId, setEditingRequestId] = useState("");
-  const [tab, setTab] = useState<WfhTab>(deepLinkRequestId || searchParams.get("tab") === "view" ? "view" : "request");
   const [exceptionOpen, setExceptionOpen] = useState(false);
   const [confirmState, setConfirmState] = useState<LeaveConfirmState | null>(null);
   // UI state: the history date filters (last month → this month; a deep link starts wide) and its sort.
@@ -82,6 +80,8 @@ export function useWfhPage() {
     return applyListSort(wfhOnly, sortId, LEAVE_REQUEST_SORT_OPTIONS);
   }, [requestsQ.rows, sortId]);
   const pagination = useClientPagination(sortedRows, { resetKeys: [sortId, fromDate, toDate] });
+  const highlightId = useLeaveHighlight(useLeaveDeepLink(), sortedRows);
+  useJumpToHighlight(highlightId, sortedRows, pagination);
 
   const invalidateBalance = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: LEAVE_QUERY_ROOT });
@@ -105,9 +105,8 @@ export function useWfhPage() {
     }
   }, []);
 
-  const { freshIds, waiting, prepare, sent } = useRequestSend(sortedRows, tab === "view");
+  const { freshIds, sent } = useRequestSend(sortedRows, true);
   const actions = useWfhRequestActions({
-    onSubmit: prepare,
     onSubmitted: sent,
     form,
     setForm,
@@ -115,8 +114,6 @@ export function useWfhPage() {
     setEditingRequestId,
     managerEmails,
     setManagerEmails,
-    setAdditionalRecipientEmails: setAdditionalEmails,
-    setViewTab: setTab,
     requiresClientApproval,
     routesToHr,
     runAction,
@@ -156,8 +153,7 @@ export function useWfhPage() {
     managerEmails,
     setManagerEmails,
     editing: Boolean(editingRequestId),
-    tab,
-    setTab,
+    listFirst: searchParams.get("tab") === "view" && !deepLinkRequestId,
     exceptionOpen,
     setExceptionOpen,
     submitException,
@@ -169,20 +165,22 @@ export function useWfhPage() {
     requiresClientApproval,
     routesToHr,
     actions,
-    requestWaiting: waiting,
     history: {
       freshIds,
       rows: sortedRows,
       loading: requestsQ.isFetching,
+      failed: requestsQ.isError,
+      onRetry: () => void reloadRequests(),
       sortId,
       onSortChange: setSortId,
-      sortOptions: LEAVE_REQUEST_SORT_OPTIONS,
       pagination,
-      highlightRequestId: deepLinkRequestId,
+      highlightRequestId: highlightId,
       fromDate,
       toDate,
-      onFromDateChange: setFromDate,
-      onToDateChange: setToDate,
+      onRangeChange: (from: string, to: string) => {
+        setFromDate(from);
+        setToDate(to);
+      },
     },
   };
 }

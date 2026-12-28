@@ -88,7 +88,7 @@ export const APP_NAVIGATION: readonly AppNavSection[] = [
       { navId: "my-allocations", label: "My allocations", icon: MapPin },
       { navId: "my-assets", label: "My assets", icon: Laptop, description: "What the company has given you." },
       { navId: "expenses", label: "Expenses", icon: ReceiptText, description: "Claim back what you spent for work." },
-      { navId: "policies", label: "Policies", icon: BookOpen, description: "Company policies, and the ones waiting for your acknowledgement." },
+      { navId: "policies", label: "Policies", icon: BookOpen, description: "The employee handbook and other company policies." },
       { navId: "exit-interview", label: "Exit survey", icon: FileText },
     ],
   },
@@ -120,7 +120,7 @@ export const APP_NAVIGATION: readonly AppNavSection[] = [
         children: [
           { navId: "reports-workforce", label: "Workforce overview" },
           { navId: "reports-section-2", label: "Utilization vs effort" },
-          { navId: "reports-heatmap", label: "Utilisation heatmap" },
+          { navId: "reports-heatmap", label: "Utilization heatmap" },
           { navId: "reports-bench", label: "Bench" },
           { navId: "reports-section-3", label: "Attrition & retention" },
           { navId: "reports-section-4", label: "Skill & capacity" },
@@ -176,6 +176,12 @@ export const APP_NAV_FOOTER: readonly AppNavEntry[] = [
   { navId: "settings", label: "Settings", icon: SettingsIcon, alwaysVisible: true },
 ];
 
+/** Pages that open by link only, so the sidebar has no name for them. */
+const UNLISTED_PAGES: Record<string, { section: string | null; page: string }> = {
+  "background-verification": { section: "Admin", page: "Background verification" },
+  "reports-section-5": { section: "Reports", page: "Engagement" },
+};
+
 /** Breadcrumb for a page: the section heading and the page name, from the sidebar's own labels. */
 export function appBreadcrumb(navId: string): { section: string | null; page: string; title: string; description?: string } | null {
   for (const section of APP_NAVIGATION) {
@@ -185,6 +191,8 @@ export function appBreadcrumb(navId: string): { section: string | null; page: st
       if (child) return { section: entry.label, page: child.label, title: child.label };
     }
   }
+  const unlisted = UNLISTED_PAGES[navId];
+  if (unlisted) return { ...unlisted, title: unlisted.page };
   const footer = APP_NAV_FOOTER.find((e) => e.navId === navId);
   return footer ? { section: null, page: footer.label, title: footer.label } : null;
 }

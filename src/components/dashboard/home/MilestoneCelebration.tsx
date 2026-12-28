@@ -38,7 +38,7 @@ export function MilestoneCelebration({ name, years, onClose }: { name: string; y
   const first = name.trim().split(/\s+/)[0] || "there";
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4"
       role="presentation"
       onClick={onClose}
     >
@@ -47,20 +47,16 @@ export function MilestoneCelebration({ name, years, onClose }: { name: string; y
         aria-modal="true"
         aria-label={milestoneTitle(years)}
         onClick={(event) => event.stopPropagation()}
-        className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 p-8 text-center shadow-[var(--wt-shadow-lg)]"
+        className="relative w-full max-w-sm overflow-hidden rounded-lg border border-wt-border bg-wt-surface-1 p-8 text-center shadow-[var(--wt-shadow-lg)]"
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,color-mix(in_srgb,var(--wt-brand)_14%,transparent),transparent_70%)]"
-        />
         <div className="relative">
           <Knot mood="party" size={104} className="mx-auto" />
-          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--wt-brand)]">Congratulations, {first}!</p>
+          <p className="mt-3 text-xs font-semibold text-wt-brand">Congratulations, {first}!</p>
           <p className="mt-2 text-6xl font-bold tabular-nums tracking-tight text-wt-text">
             <AnimatedNumber value={years} />
           </p>
           <h2 className="mt-1 text-lg font-semibold text-wt-text">{milestoneTitle(years)}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-wt-text-muted">
+          <p className="mt-2 text-sm text-wt-text-muted">
             Thank you for everything you have built and everyone you have helped along the way. Here is to the next chapter.
           </p>
           <Button type="button" variant="brand" className="mt-6" onClick={onClose}>

@@ -16,15 +16,15 @@ function ReportCard({ report, onClose }: { report: ChatReport; onClose: (outcome
   // UI state: what was done, typed before closing the report.
   const [outcome, setOutcome] = useState("");
   return (
-    <li className="rounded-xl border border-wt-border p-3">
+    <li className="py-4 first:pt-0">
       <p className="text-xs text-wt-text-muted">
-        {report.conversation} · reported by {report.reporter}
+        {COPY.reportedBy(report.conversation, report.reporter)}
       </p>
       <p className="mt-1 text-sm font-medium text-wt-text">“{report.reason}”</p>
-      <ul className="mt-2 space-y-1 rounded-lg bg-wt-surface-2 p-2">
+      <ul className="mt-2 space-y-1.5 border-l-2 border-wt-border pl-3">
         {report.messages.map((m) => (
-          <li key={m.id} className={cn("text-xs", m.reported ? "rounded bg-rose-500/10 px-1.5 py-1 text-wt-text" : "text-wt-text-muted")}>
-            <span className="font-semibold">{m.sender_name}</span> <span className="text-wt-text-faint">{clockTime(m.created_at)}</span>
+          <li key={m.id} className={cn("text-xs", m.reported ? "rounded bg-wt-danger-soft px-1.5 py-1 text-wt-text" : "text-wt-text-muted")}>
+            <span className="font-semibold">{m.sender_name}</span> <span className="text-wt-text-muted">{clockTime(m.created_at)}</span>
             <span className="block whitespace-pre-wrap break-words">{m.body}</span>
             {m.attachment ? <MessageAttachment attachment={m.attachment} /> : null}
           </li>
@@ -45,13 +45,13 @@ export function ChatReportsDialog({ onClose }: { onClose: () => void }) {
   const { reports, resolve } = useChatReports(true);
   const items = reports.data ?? [];
   return (
-    <WtFormDialog open title={COPY.reportedMessages} onClose={onClose} cancelLabel="Close" maxWidthClass="max-w-2xl">
+    <WtFormDialog open title={COPY.reportedMessages} onClose={onClose} cancelLabel={COPY.close} maxWidthClass="max-w-2xl">
       {reports.isLoading ? (
         <p className="text-sm text-wt-text-muted">{COPY.loading}</p>
       ) : items.length === 0 ? (
         <p className="text-sm text-wt-text-muted">{COPY.noReports}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-wt-border">
           {items.map((r) => (
             <ReportCard key={r.report_id} report={r} onClose={(outcome) => resolve.mutate({ reportId: r.report_id, outcome })} />
           ))}

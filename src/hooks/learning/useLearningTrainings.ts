@@ -135,7 +135,7 @@ export function useTrainingDetail(
         throw new Error(
           employeeView
             ? "Training not found. You can see open trainings and the ones assigned to you."
-            : "Training not found in list."
+            : "It may have been removed, or the link is wrong."
         );
       }
       return found;

@@ -20,12 +20,12 @@
   }
 
   .drop-zone--file {
-    border-color: color-mix(in srgb, var(--success, #10b981) 40%, transparent);
-    background: color-mix(in srgb, var(--success, #10b981) 5%, transparent);
+    border-color: color-mix(in srgb, var(--wt-success) 40%, transparent);
+    background: var(--wt-success-soft);
   }
 
   .drop-zone--error {
-    border-color: color-mix(in srgb, var(--danger, #ef4444) 40%, transparent);
-    background: color-mix(in srgb, var(--danger, #ef4444) 5%, transparent);
+    border-color: color-mix(in srgb, var(--wt-danger) 40%, transparent);
+    background: var(--wt-danger-soft);
   }
 }

@@ -23,13 +23,12 @@ export function ExportButtons({ build, disabled = false }: { build: () => PulseR
     }
   };
   return (
-    <div className="inline-flex overflow-hidden rounded-lg border border-wt-border" role="group" aria-label="Export">
-      <Button type="button" variant="ghost" size="sm" className="rounded-none" disabled={disabled || busy !== null} onClick={() => void run("pdf")}>
-        <FileText className="size-4" /> {busy === "pdf" ? "Preparing…" : "PDF"}
+    <div className="inline-flex gap-2" role="group" aria-label="Export">
+      <Button type="button" variant="outline" disabled={disabled || busy !== null} onClick={() => void run("pdf")}>
+        <FileText aria-hidden /> {busy === "pdf" ? "Preparing…" : "PDF"}
       </Button>
-      <span aria-hidden className="w-px bg-wt-border" />
-      <Button type="button" variant="ghost" size="sm" className="rounded-none" disabled={disabled || busy !== null} onClick={() => void run("xlsx")}>
-        <FileSpreadsheet className="size-4" /> {busy === "xlsx" ? "Preparing…" : "Excel"}
+      <Button type="button" variant="outline" disabled={disabled || busy !== null} onClick={() => void run("xlsx")}>
+        <FileSpreadsheet aria-hidden /> {busy === "xlsx" ? "Preparing…" : "Excel"}
       </Button>
     </div>
   );

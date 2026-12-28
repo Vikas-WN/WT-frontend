@@ -2,114 +2,122 @@
 
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { formatUiStatusLabel } from "@/utils/statusLabel";
-import { TASK_CATEGORY_LABELS } from "@/utils/timelog/categories";
-import { formatTimelogTableDate } from "@/utils/timelog/weekDates";
+import { LINK_CLASS } from "@/components/dashboard/ui/uiLayout";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
+import { RequestStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
+import { Button } from "@/components/ui/button";
+import { ADD_TIME_COPY } from "@/constants/addTimelog";
+import type { DayTimelogEntry } from "@/hooks/timelog/useDayTimelog.types";
+import { parseApiDate } from "@/utils/apiDate";
+import { TASK_CATEGORY_LABELS, type TimelogProjectOption } from "@/utils/timelog/categories";
+import { formatDuration } from "@/utils/timelog/entryTimes";
 import { resolveTimelogProjectLabel } from "@/utils/timelog/projectLabel";
-import { timelogStatusBadgeClass } from "@/utils/timelog/statusTone";
+import { toIsoDateKey } from "@/utils/timelog/weekDates";
+import { ManagerRemark } from "../ManagerRemark";
 import type { TimelogTableProps } from "./TimelogTable.types";
 
-export function TimelogTable({
-  entries,
-  total,
-  page,
-  size,
-  loading,
-  onPageChange,
-  projectOptions = [],
-}: TimelogTableProps) {
-  const totalPages = Math.max(1, Math.ceil(total / size));
-  const startItem = total === 0 ? 0 : page * size + 1;
-  const endItem = Math.min((page + 1) * size, total);
+const COPY = ADD_TIME_COPY.page;
+const taskOf = (entry: DayTimelogEntry) =>
+  [TASK_CATEGORY_LABELS[entry.task_category] ?? entry.task_category, entry.sub_category].filter(Boolean).join(" / ");
+const dayOf = (entry: DayTimelogEntry) =>
+  parseApiDate(entry.log_date)?.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) ?? entry.log_date;
 
-  if (loading && entries.length === 0) {
-    return <TableRowsSkeleton rows={6} columns={8} />;
-  }
+type RowProps = { entry: DayTimelogEntry; projectOptions: TimelogProjectOption[]; onOpenDay: (dateKey: string) => void };
 
-  if (!loading && entries.length === 0) {
+function DayLink({ entry, onOpenDay }: Omit<RowProps, "projectOptions">) {
+  return (
+    <button type="button" className={`${LINK_CLASS} cursor-pointer whitespace-nowrap tabular-nums`} onClick={() => onOpenDay(toIsoDateKey(entry.log_date))}>
+      {dayOf(entry)}
+    </button>
+  );
+}
+
+function EntryRow({ entry, projectOptions, onOpenDay }: RowProps) {
+  return (
+    <TableRow>
+      <TableCell className="align-top"><DayLink entry={entry} onOpenDay={onOpenDay} /></TableCell>
+      <TableCell className="align-top whitespace-normal">
+        <span className="block font-medium text-wt-text">{resolveTimelogProjectLabel(entry, projectOptions)}</span>
+        <span className="block text-xs text-wt-text-muted">{taskOf(entry)}</span>
+      </TableCell>
+      <TableCell className="text-right align-top font-medium tabular-nums text-wt-text">{formatDuration(entry.hours)}</TableCell>
+      <TableCell className="max-w-md min-w-60 align-top whitespace-normal [overflow-wrap:anywhere]">
+        {entry.description || "—"}
+        <ManagerRemark status={entry.status} remark={entry.manager_comment} className="mt-1.5" />
+      </TableCell>
+      <TableCell className="align-top"><RequestStatusBadge status={entry.status} /></TableCell>
+    </TableRow>
+  );
+}
+
+function EntryRecord({ entry, projectOptions, onOpenDay }: RowProps) {
+  return (
+    <li className="wt-record-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <DayLink entry={entry} onOpenDay={onOpenDay} />
+          <p className="mt-0.5 text-sm font-medium text-wt-text [overflow-wrap:anywhere]">{resolveTimelogProjectLabel(entry, projectOptions)} · {formatDuration(entry.hours)}</p>
+          <p className="text-xs text-wt-text-muted">{taskOf(entry)}</p>
+        </div>
+        <RequestStatusBadge status={entry.status} />
+      </div>
+      {entry.description ? <p className="mt-1.5 text-sm text-wt-text-muted [overflow-wrap:anywhere]">{entry.description}</p> : null}
+      <ManagerRemark status={entry.status} remark={entry.manager_comment} className="mt-1.5" />
+    </li>
+  );
+}
+
+/** Every entry, newest first. The date opens that day on the calendar, where an entry can be fixed. */
+export function TimelogTable(props: TimelogTableProps) {
+  const { entries, total, page, size, loading, projectOptions = [], onOpenDay } = props;
+  if (loading && !entries.length) return <div className="wt-list-workspace"><TableRowsSkeleton rows={8} columns={5} /></div>;
+  if (props.failed && !entries.length) {
     return (
-      <EmptyState
-        title="No timelog entries found"
-        description="Entries you log will show up here."
-      />
+      <div className="wt-list-workspace">
+        <EmptyState title={COPY.failedTitle} description={COPY.failedDescription} action={<Button variant="outline" onClick={props.onRetry}>{COPY.retry}</Button>} />
+      </div>
     );
   }
-
+  if (!entries.length) {
+    return (
+      <div className="wt-list-workspace">
+        <EmptyState title={COPY.noEntriesTitle} description={COPY.noEntriesDescription} action={<Button variant="brand" onClick={props.onOpenCalendar}>{COPY.openCalendar}</Button>} />
+      </div>
+    );
+  }
   return (
-    <div className="space-y-3">
-      <ScrollableTable maxHeightClass="max-h-[min(60vh,520px)]">
+    <section className="wt-list-workspace" aria-label={COPY.entries} aria-busy={loading}>
+      <div className="overflow-x-auto max-md:hidden">
         <WtTable>
-          <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
+          <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Date</TableHead>
-              <TableHead>Project</TableHead>
-              <TableHead>Task</TableHead>
-              <TableHead>Sub category</TableHead>
-              <TableHead>Hours</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Manager remarks</TableHead>
+              <TableHead>{COPY.columns.date}</TableHead>
+              <TableHead>{COPY.columns.work}</TableHead>
+              <TableHead className="text-right">{COPY.columns.hours}</TableHead>
+              <TableHead>{COPY.columns.description}</TableHead>
+              <TableHead>{COPY.columns.status}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {entries.map((entry) => {
-              const taskLabel =
-                TASK_CATEGORY_LABELS[entry.task_category] ?? entry.task_category;
-              return (
-                <TableRow key={entry.id}>
-                  <TableCell>{formatTimelogTableDate(entry.log_date)}</TableCell>
-                  <TableCell className="font-medium text-wt-text">
-                    {resolveTimelogProjectLabel(entry, projectOptions)}
-                  </TableCell>
-                  <TableCell>{taskLabel}</TableCell>
-                  <TableCell>{entry.sub_category || "—"}</TableCell>
-                  <TableCell className="tabular-nums font-medium text-wt-text">
-                    {entry.hours}h
-                  </TableCell>
-                  <TableCell className="max-w-[200px] truncate">
-                    {entry.description || "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={cn("border", timelogStatusBadgeClass(entry.status))}>
-                      {formatUiStatusLabel(entry.status)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-[200px] truncate text-xs">
-                    {entry.manager_comment || "—"}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
+          <TableBody>{entries.map((entry) => <EntryRow key={entry.id} entry={entry} projectOptions={projectOptions} onOpenDay={onOpenDay} />)}</TableBody>
         </WtTable>
-      </ScrollableTable>
-
+      </div>
+      <ul className="wt-record-list md:hidden">
+        {entries.map((entry) => <EntryRecord key={entry.id} entry={entry} projectOptions={projectOptions} onOpenDay={onOpenDay} />)}
+      </ul>
       {total > size ? (
         <ListPagination
-          className="mt-0 w-full"
+          className="wt-pagination"
           page={page}
-          totalPages={totalPages}
+          totalPages={Math.max(1, Math.ceil(total / size))}
           totalItems={total}
-          rangeStart={startItem}
-          rangeEnd={endItem}
+          rangeStart={page * size + 1}
+          rangeEnd={Math.min((page + 1) * size, total)}
           pageSize={size}
           loading={loading}
-          onPageChange={onPageChange}
+          onPageChange={props.onPageChange}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

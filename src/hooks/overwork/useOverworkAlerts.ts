@@ -9,8 +9,8 @@ import { overworkService } from "@/services/overwork.service";
 import type { OverworkAction, OverworkAnswer } from "@/types/overwork";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
-export function useOverworkAlerts() {
-  return useQuery({ queryKey: OVERWORK_QUERY_KEY, queryFn: async () => (await overworkService.list()).data });
+export function useOverworkAlerts(enabled = true) {
+  return useQuery({ queryKey: OVERWORK_QUERY_KEY, enabled, queryFn: async () => (await overworkService.list()).data });
 }
 
 export function useOverworkAnswer(alertId: number, onDone: () => void) {

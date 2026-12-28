@@ -30,7 +30,7 @@ const tabsListVariants = cva(
       variant: {
         /** Soft segmented control */
         default:
-          "h-11 gap-1 rounded-xl bg-wt-surface-3/70 p-1 dark:bg-wt-surface-2 dark:ring-wt-border-md",
+          "min-h-[var(--wt-control)] gap-0.5 rounded-lg bg-wt-surface-3 p-0.5",
         /** Underline row for page / card headers */
         line: "h-auto gap-0 rounded-none bg-transparent p-0",
       },
@@ -58,10 +58,10 @@ function TabsList({
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
         className={cn(
-          "pointer-events-none absolute z-0 transition-[left,width,top,height] duration-[360ms] ease-[var(--wt-ease)] motion-reduce:transition-none",
+          "pointer-events-none absolute z-0 transition-[left,width,top,height] duration-[var(--wt-duration)] ease-[var(--wt-ease)] motion-reduce:transition-none",
           variant === "line"
-            ? "bottom-0 left-[var(--active-tab-left)] h-0.5 w-[var(--active-tab-width)] rounded-full bg-[var(--wt-brand)] group-data-vertical/tabs:hidden"
-            : "left-[var(--active-tab-left)] top-[var(--active-tab-top)] h-[var(--active-tab-height)] w-[var(--active-tab-width)] rounded-lg bg-wt-surface-1 shadow-[0_1px_3px_#18215912] dark:bg-wt-surface-3 dark:shadow-none dark:ring-wt-border-md"
+            ? "bottom-0 left-[var(--active-tab-left)] h-0.5 w-[var(--active-tab-width)] bg-wt-brand group-data-vertical/tabs:hidden"
+            : "left-[var(--active-tab-left)] top-[var(--active-tab-top)] h-[var(--active-tab-height)] w-[var(--active-tab-width)] rounded-md border border-wt-border bg-wt-surface-1"
         )}
       />
     </TabsPrimitive.List>
@@ -81,16 +81,16 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start",
 
         // Segmented (default)
-        "group-data-[variant=default]/tabs-list:h-9 group-data-[variant=default]/tabs-list:rounded-lg group-data-[variant=default]/tabs-list:border-0 group-data-[variant=default]/tabs-list:px-3.5",
+        "group-data-[variant=default]/tabs-list:h-[calc(var(--wt-control)-0.25rem)] group-data-[variant=default]/tabs-list:rounded-md group-data-[variant=default]/tabs-list:border-0 group-data-[variant=default]/tabs-list:px-2.5",
         "group-data-[variant=default]/tabs-list:text-wt-text-muted",
         "group-data-[variant=default]/tabs-list:hover:text-wt-text",
         "group-data-[variant=default]/tabs-list:data-active:text-wt-text",
 
         // Underline (line)
-        "group-data-[variant=line]/tabs-list:h-11 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:border-0 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:px-4 group-data-[variant=line]/tabs-list:shadow-none",
+        "group-data-[variant=line]/tabs-list:h-9 pointer-coarse:min-h-11 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:border-0 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:shadow-none",
         "group-data-[variant=line]/tabs-list:text-wt-text-muted",
         "group-data-[variant=line]/tabs-list:hover:text-wt-text",
-        "group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:text-wt-text group-data-[variant=line]/tabs-list:data-active:shadow-none",
+        "group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:text-wt-brand group-data-[variant=line]/tabs-list:data-active:shadow-none",
 
         // Brand underline indicator (line only)
         "after:pointer-events-none after:absolute after:opacity-0 after:transition-opacity after:duration-[var(--wt-duration)] after:ease-[var(--wt-ease)]",

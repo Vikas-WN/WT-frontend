@@ -124,10 +124,10 @@ export const sessionLogoutMessages: Record<SessionLogoutReason, string> = {
 };
 
 export const sessionLogoutTitles: Record<SessionLogoutReason, string> = {
-  idle: "Logged Out Due to Inactivity",
-  expired: "Session Expired",
-  server: "Session Ended",
-  inactive: "Account Inactive",
+  idle: "Signed out after inactivity",
+  expired: "Your session expired",
+  server: "Your session ended",
+  inactive: "Your account is inactive",
 };
 
 export function sessionLogoutReasonToErrorCode(reason: SessionLogoutReason): string {
