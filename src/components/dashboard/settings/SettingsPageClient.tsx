@@ -5,6 +5,7 @@ import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { PageHero } from "@/components/dashboard/ui/PageHero";
 import { CompanionPicker } from "@/components/mascot/CompanionPicker";
 import { SETTINGS_COPY as COPY } from "@/constants/settings";
+import { PULSE_ENABLED } from "@/constants/pulseFeature";
 import type { SettingsSectionId } from "@/constants/settingsNavigation";
 import { useAuth } from "@/context/AuthContext";
 import { useGoogleAccount } from "@/hooks/integrations/useGoogleAccount";
@@ -58,7 +59,7 @@ export function SettingsPageClient() {
               <CelebrationPrivacySection />
               {isAdmin ? <TimelogTaskSettings /> : null}
               {isHrOrAdmin ? <SeasonalThemeSettingsSection /> : null}
-              {isHrOrAdmin ? <PulseScoreSettingsSection /> : null}
+              {PULSE_ENABLED && isHrOrAdmin ? <PulseScoreSettingsSection /> : null}
               <SettingsSaveBar dirty={form.dirty} saving={form.isSaving} onSave={() => void form.save()} onDiscard={form.discard} />
             </div>
           </div>
