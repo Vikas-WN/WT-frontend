@@ -1,0 +1,49 @@
+# A person has to approve what matters: the comment "A person has to approve this" and the status "Human approval".
+# The guide: docs/operations/delivery.md in the backend. The same file is in both repositories.
+name: Approval
+
+on:
+  # These events always take this file and ci/ from the default branch, never from the pull request. So a pull request
+  # can't approve itself. It is safe because nothing of the pull request is checked out or run.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created]
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Review given]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: approval-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  approval:
+    name: Look for the approval
+    if: >-
+      github.event_name == 'pull_request_target'
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '/approve'))
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.pull_requests[0].number)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write # the comment
+      statuses: write # "Human approval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            ci/approval.py
+            ci/review.json
+            .github/CODEOWNERS
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Has a person approved what matters?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number }}
+        run: python3 ci/approval.py --pull "$PULL"

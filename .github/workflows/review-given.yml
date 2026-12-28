@@ -1,0 +1,17 @@
+# Does nothing itself. It only tells approval.yml that somebody used GitHub's Approve button, because that workflow
+# needs rights which a workflow of a pull request must not have.
+name: Review given
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  tell:
+    name: Tell the approval check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: echo "A review was given."

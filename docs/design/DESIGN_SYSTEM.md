@@ -35,7 +35,7 @@ fill**. Give anything that needs an edge a `border-wt-border`; use `surface-2` a
 no bitmap, no other colours. The sidebar and header share `.wt-header-row` (56px), so their bottom line is one line.
 
 ## Type
-Inter. `text-2xs` 11, `text-xs` 12, `text-sm` 13 (reading size), `text-base` 14, `text-lg` 16, `text-xl` 18, `text-2xl` 22
+Avenir Next where the device has it (every Mac, iPhone and iPad), else Inter. Avenir Next is a paid font, so its files never go into this public repository. `text-2xs` 11, `text-xs` 12, `text-sm` 13 (reading size), `text-base` 14, `text-lg` 16, `text-xl` 18, `text-2xl` 22
 (page title). Weights 400, 500, 600. No capitals-only labels, no letter spacing. Numbers in columns get `tabular-nums`.
 
 ## Size, shape, depth, motion

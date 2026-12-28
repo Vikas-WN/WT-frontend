@@ -42,6 +42,7 @@ jobs:
     permissions:
       contents: read
       checks: read # to see that every check passed
+      pull-requests: read # to see that a person approved what matters
     outputs:
       commit: ${{ steps.score.outputs.commit }}
       old: ${{ steps.score.outputs.old }}

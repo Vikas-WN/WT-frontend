@@ -42,7 +42,7 @@ pnpm build
 
 6. Push. The last line says **Push accepted** with the link to open a pull request.
 7. Open the pull request **into `develop`**. GitHub suggests `main`: change that. The title starts with the card: `WEBTRAK-12: what changes`.
-8. Merge with **Squash and merge** when **All checks passed** and **Jira pre-merge check** are green and a code owner has approved.
+8. Merge with **Squash and merge** when **All checks passed**, **Jira pre-merge check** and **Human approval** are green and a code owner has approved.
 
 Does the change touch what the API sends or takes? Then the backend (`webtrak1.0`) needs a change too. Name both pull requests in each other.
 

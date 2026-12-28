@@ -44,6 +44,12 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         description:
           "WebTrak's emails say what happened in the headline, list the facts below it and have one clear button. They fit your screen, your phone and dark mode, and end with how to reach Webknot.",
       },
+      {
+        area: "Requests",
+        title: "The number of days, in every email",
+        description:
+          "Emails about leave, work from home and comp off now show how many days it is, next to the dates. For leave, weekends and holidays are not counted.",
+      },
     ],
   },
   {

@@ -47,6 +47,10 @@
           {
             "context": "Jira pre-merge check",
             "integration_id": 15368
+          },
+          {
+            "context": "Human approval",
+            "integration_id": 15368
           }
         ]
       }

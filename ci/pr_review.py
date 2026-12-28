@@ -94,6 +94,12 @@ def read_patches(base: str, files: list[File], skip: re.Pattern[str]) -> None:
 # ---- what can be said without AI ----
 
 
+def person(files: list[File], settings: Json) -> str:
+    """What in this change needs a person's approval. ci/approval.py enforces it with the same rules."""
+    hit = [r["why"] for r in settings["risk"] if r.get("person") and any(re.search(r["paths"], f.name) for f in files)]
+    return "; ".join(why[0].lower() + why[1:] for why in hit)
+
+
 def risk(files: list[File], settings: Json) -> tuple[str, list[str]]:
     """The highest rule that fits, and every reason. The rules are in ci/review.json."""
     reasons: dict[str, tuple[int, list[str]]] = {}
@@ -302,6 +308,8 @@ def comment(pull: Pull, settings: Json, checks: dict[str, str], extra: dict[str,
             told += [f"⚠️ Not mentioned: {safe(one, 300)}" for one in ai["unsaid"][:6]] + [f"⚠️ Said, but not in the changes: {safe(one, 300)}" for one in ai["undone"][:6]]
         lines += [f"- {one}" for one in told] or ["✅ It says what changed, why, and how it was checked."]
     lines += ["", f"### Risk: {level}", "", *([f"- {one}" for one in reasons] or ["- 🟢 Nothing here touches sign-in, permissions, data or deployment."])]
+    if ask := person(pull.files, settings):
+        lines.append(f"\n✋ **A person has to approve this before it is merged**, because it {ask}. How: the comment about the approval, on this page.")
     if checks:
         lines += ["", "### Checks", "", "| Check | Result |", "| --- | --- |", *(f"| {name} | {'✅' if result == 'success' else f'❌ {result}'} |" for name, result in checks.items())]
     for title, text in extra.items():

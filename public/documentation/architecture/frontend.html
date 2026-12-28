@@ -5106,6 +5106,7 @@
 <h3 id="root-layout">Root layout<a class="headerlink" href="#root-layout" title="Permanent link">&para;</a></h3>
 <p><code>src/app/layout.tsx</code> is a server component. It:</p>
 <ul>
+<li>Text is set in Avenir Next where the device has it (every Mac, iPhone and iPad) and in Inter everywhere else. Avenir Next is a paid font: its files need a web licence and must not be added to the public website repository.</li>
 <li>Loads two self-hosted variable fonts with <code>next/font/local</code> (Inter as <code>--font-inter</code>, Plus Jakarta Sans as <code>--font-brand</code>). They are self-hosted on purpose: <code>next/font/google</code> downloads during <code>next build</code>, which fails on a build machine that cannot reach Google's font CDN (the production Docker build).</li>
 <li>Injects a synchronous inline theme script (<code>themeInitScript()</code> from <code>src/components/shared/ThemeInitScript</code>) in <code>&lt;head&gt;</code> so dark mode is applied before first paint.</li>
 <li>Wraps everything in <code>AuthProvider</code>, and mounts <code>Toaster</code> (sonner), <code>PwaHost</code> and <code>RouteProgress</code> once for the whole app.</li>

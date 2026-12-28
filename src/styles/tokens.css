@@ -144,7 +144,9 @@
   --sidebar-border: var(--wt-sidebar-border);
   --sidebar-ring: var(--wt-brand);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* Avenir Next is a paid font: used where the device has it (every Mac, iPhone and iPad), never shipped from this
+     public repository. Everyone else gets Inter, which is. */
+  --font-sans: "Avenir Next", "Avenir Next LT Pro", var(--font-inter), system-ui, sans-serif;
 }
 
 :is(.dark, [data-theme="dark"]) {

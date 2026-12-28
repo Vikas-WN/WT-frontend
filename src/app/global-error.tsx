@@ -10,7 +10,7 @@ const CHUNK_ERRORS = ["Loading chunk", "ChunkLoadError", "Failed to fetch dynami
  * This replaces the root layout, so neither the stylesheet nor the fonts are certain to be there. Everything is inline,
  * in system colours that follow the device's light or dark setting.
  */
-const BODY: CSSProperties = { colorScheme: "light dark", margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", padding: "1.5rem", boxSizing: "border-box", fontFamily: "Inter, system-ui, sans-serif", background: "Canvas", color: "CanvasText" };
+const BODY: CSSProperties = { colorScheme: "light dark", margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", padding: "1.5rem", boxSizing: "border-box", fontFamily: "'Avenir Next', 'Avenir Next LT Pro', Inter, system-ui, sans-serif", background: "Canvas", color: "CanvasText" };
 const BUTTON: CSSProperties = { minHeight: "2.25rem", padding: "0 0.875rem", borderRadius: "6px", border: "1px solid GrayText", font: "inherit", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer", background: "Canvas", color: "CanvasText" };
 const MAIN_BUTTON: CSSProperties = { ...BUTTON, border: "1px solid CanvasText", background: "CanvasText", color: "Canvas" };
 

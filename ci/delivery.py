@@ -18,9 +18,11 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from ci import approval  # noqa: E402
 from ci.jira import WORKING, Jira, JiraProblem, keys, same  # noqa: E402
 
 COMES_FROM = {"uat": "develop", "prod": "uat", "master": "prod", "main": "prod"}
@@ -35,6 +37,7 @@ MOVES = {"develop": (WORKING, "Done"), "uat": ("Done", "Verify"), "prod": ("QA",
 NEEDS_OWNER = {"prod", "master", "main"}
 ENOUGH = 80  # of 100
 MANY = 25  # changes in one step
+APPROVAL = "ci/approval.py"  # and those didn't have to be approved by a person
 RULE = "ci/jira.py"  # changes from before this file existed didn't have to name a card
 CARD_FOR = re.compile(r"^Card-For: ([0-9a-f]{7,40})\s*$", re.MULTILINE)
 
@@ -45,7 +48,7 @@ def git(*words: str) -> str:
     return subprocess.run(["git", *words], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def github(path: str) -> dict:
+def github(path: str) -> Any:
     return json.loads(subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout)
 
 
@@ -92,9 +95,26 @@ class Line:
     must: bool = True
 
 
-def owners(text: str) -> set[str]:
-    line = next((one.split("#")[0].split() for one in text.splitlines() if one.startswith("*")), [])
-    return {name.removeprefix("@").casefold() for name in line[1:]}
+def not_approved(commits: list[str], repo: str, run: Run = git, api: Callable[[str], Any] = github) -> list[str]:
+    """The changes that matter and that no person approved. Asked again here, so a status alone is never enough.
+
+    Someone can still approve an old one: the comment "/approve ..." on its pull request counts after the merge too."""
+    commits = [one for one in commits if works(run, "cat-file", "-e", f"{one}^:{APPROVAL}")]
+    if not commits:
+        return []
+    settings = json.loads(Path("ci/review.json").read_text(encoding="utf-8"))
+    who = Path(".github/CODEOWNERS").read_text(encoding="utf-8")
+    missing = []
+    for commit in commits:
+        pulls = [one for one in api(f"repos/{repo}/commits/{commit}/pulls") if one["merge_commit_sha"] == commit]
+        if pulls:
+            good = approval.decide(pulls[0]["number"], repo, who, settings, api).good
+        else:  # pushed without a pull request
+            files = run("diff", "--name-only", "--no-renames", f"{commit}^", commit).splitlines()
+            good = not approval.needs(files, settings)
+        if not good:
+            missing.append(f"#{pulls[0]['number']}" if pulls else commit[:8])
+    return missing
 
 
 def version_at(commit: str, run: Run) -> str:
@@ -106,7 +126,7 @@ def version_at(commit: str, run: Run) -> str:
 
 
 def scorecard(
-    to: str, card: str, actor: str, repo: str, jira: Jira, run: Run = git, api: Callable[[str], dict] = github
+    to: str, card: str, actor: str, repo: str, jira: Jira, run: Run = git, api: Callable[[str], Any] = github
 ) -> tuple[str, str, Changes, list[Line]]:
     new, old = run("rev-parse", f"origin/{COMES_FROM[to]}"), run("rev-parse", f"origin/{to}")
     forward = works(run, "merge-base", "--is-ancestor", old, new)
@@ -122,13 +142,15 @@ def scorecard(
     green = [c for c in checks if c["conclusion"] == "success" and c["app"]["slug"] == "github-actions"]
     lines.append(Line("Every check passed on this commit", bool(green), "'All checks passed' isn't green."))
     if to in NEEDS_OWNER:
-        allowed = actor.casefold() in owners(Path(".github/CODEOWNERS").read_text(encoding="utf-8"))
+        allowed = actor.casefold() in approval.owners(Path(".github/CODEOWNERS").read_text(encoding="utf-8"))
         lines.append(Line("A code owner started it", allowed, f"{actor} isn't in CODEOWNERS."))
     status = jira.status(card) if keys(card) == [card] else None
     lines.append(
         Line(f"The release card is on '{WORKING}'", same(status, WORKING), f"{card} is on '{status or 'nothing'}'.")
     )
     lines.append(Line("Every change names its card", not brings.without, f"No card in {', '.join(brings.without)}."))
+    missing = not_approved(brings.commits, repo, run, api)
+    lines.append(Line("A person approved every important change", not missing, f"Not approved: {', '.join(missing)}."))
     others = {one: jira.status(one) for one in brings.cards if one != card}
     waiting = [f"{k} ({s or 'missing'})" for k, s in others.items() if not any(same(s, r) for r in READY[to])]
     lines.append(Line(f"Every card is on '{READY[to][0]}' or further", not waiting, f"Not yet: {', '.join(waiting)}."))

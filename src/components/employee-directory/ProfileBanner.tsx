@@ -18,7 +18,7 @@ export function ProfileBanner() {
       />
       <div className="grid h-[clamp(5.5rem,19cqw,6rem)] place-content-center gap-1 pb-5 text-center @[35rem]:h-[clamp(6.5rem,10cqw,8rem)] @[35rem]:pb-0">
         <span className="text-[clamp(12px,1.5cqw,18px)] leading-tight font-normal tracking-tight text-white/90">{lead}</span>
-        <span className="font-[family-name:var(--font-brand)] text-[clamp(19px,2.45cqw,30px)] leading-tight font-bold tracking-tight">{headline}</span>
+        <span className="text-[clamp(19px,2.45cqw,30px)] leading-tight font-bold tracking-tight">{headline}</span>
       </div>
       <div className="absolute right-3 bottom-2 flex items-center gap-[.3em] text-[12px] leading-none uppercase @[35rem]:right-5 @[35rem]:bottom-4 @[35rem]:text-[clamp(14px,1.55cqw,18px)]">
         <WebTrakMark className="h-[1.4em] w-auto" />

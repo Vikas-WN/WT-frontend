@@ -46,17 +46,26 @@
     {
       "level": "high",
       "why": "Touches sign-in, sessions or the way to the backend",
-      "paths": "^middleware\\.ts|^src/app/api/|^src/lib/(auth|serverApi)|^src/context/Auth"
+      "paths": "^middleware\\.ts|^src/app/api/|^src/lib/(auth|serverApi)|^src/context/Auth",
+      "person": "Can everybody still do only what their role allows?"
     },
     {
       "level": "high",
       "why": "Changes the checks or the deployment itself",
-      "paths": "^\\.github/|^ci/|^Dockerfile|^next\\.config"
+      "paths": "^\\.github/|^ci/|^Dockerfile|^next\\.config",
+      "person": "Is any check weaker than before? Does it ask for more rights?"
+    },
+    {
+      "level": "medium",
+      "why": "Changes settings",
+      "paths": "^config/|^\\.env\\.example|^\\.npmrc",
+      "person": "Is the value right for each environment? No secret in it?"
     },
     {
       "level": "medium",
       "why": "Changes installed packages",
-      "paths": "^package\\.json|^pnpm-"
+      "paths": "^package\\.json|^pnpm-",
+      "person": "Is every new package needed, known and maintained?"
     },
     {
       "level": "medium",
