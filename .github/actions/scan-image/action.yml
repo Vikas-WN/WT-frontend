@@ -1,0 +1,41 @@
+name: Scan a container image
+description: Fails on a serious security hole that has a fix, and keeps the list of everything inside. The same file is in both repositories.
+
+inputs:
+  image:
+    description: The name of an image on this machine
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Trivy
+      shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        curl -fsSLo trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+        echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tgz" | sha256sum -c
+        tar -xzf trivy.tgz trivy
+    - name: Serious holes that have a fix
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        code=0
+        "$RUNNER_TEMP/trivy" image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE" > scan.txt || code=$?
+        cat scan.txt
+        { echo "### Image scan"; echo '```text'; head -c 60000 scan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        rm scan.txt
+        exit "$code"
+    - name: List everything inside (SBOM)
+      if: always()
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: '"$RUNNER_TEMP/trivy" image --quiet --format cyclonedx --output "$RUNNER_TEMP/sbom.cdx.json" "$IMAGE"'
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: sbom
+        path: ${{ runner.temp }}/sbom.cdx.json
+        retention-days: 30

@@ -1,0 +1,61 @@
+# Part of CI on every pull request, and once a week by itself: new holes are found in packages that didn't change.
+name: Security
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        description: The commit to compare with
+        type: string
+        required: true
+  schedule:
+    - cron: "30 3 * * 1" # Monday, 09:00 in India. GitHub runs it from the default branch only
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE: ${{ inputs.base || 'HEAD~1' }}
+
+jobs:
+  scan:
+    name: Secrets and packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      - name: Install the scanners
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSLo actionlint.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSLo zizmor.tgz https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          sha256sum -c <<'SUMS'
+          3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  zizmor.tgz
+          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz
+          8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tgz
+          SUMS
+          tar -xzf gitleaks.tgz gitleaks && tar -xzf actionlint.tgz actionlint && tar -xzf zizmor.tgz
+      - name: Passwords and keys
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="$BASE..HEAD" .'
+      - name: Packages with known holes
+        if: always()
+        run: |
+          pnpm audit --json > packages.json || true
+          python3 ci/vulnerabilities.py < packages.json
+      - name: These workflow files
+        if: always()
+        run: |
+          # actionlint 1.7.12 doesn't know GitHub's "$/" yet, the way to name an action of this repository
+          "$RUNNER_TEMP/actionlint" -color -ignore '"\$/\.github/'
+          "$RUNNER_TEMP/zizmor" --offline .github

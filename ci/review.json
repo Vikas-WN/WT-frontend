@@ -71,8 +71,11 @@
   ],
   "sections_from": {},
   "check_names": {
-    "app": "Tests, types, lint and production build",
-    "security": "Security"
+    "quality": "Quality: types and lint",
+    "tests": "Test: unit tests",
+    "browser": "Test: a real browser",
+    "security": "Security: secrets and packages",
+    "image": "Build: the container starts and has no known holes"
   },
   "house_rules": [
     "Components hold no API calls or business logic, use no `any`, and take their texts and query keys from src/constants.",

@@ -208,7 +208,7 @@ Each business area is a vertical slice: a dashboard route and page client on the
 | Timesheets | `timelog` | `timelog` | Weekly logging per project, manager approval, reminders for missing logs |
 | Expenses | `expenses` | `expense` | Claims with receipts, manager approval, then payment recorded by Finance; Excel export |
 | Google Chat app | — | `google_chat` | Time-off requests and approvals from Google Chat, over the same services |
-| AI assistant | — | `assistant/` | Answers work questions in Google Chat through OpenAI, with Claude as the backup: picks skills, then uses their read-only lookups. Model, limits and skills come from `assistant_config/`, or live from `config_server/`. Traces go to Langfuse when set. Uses Drive, Chat, calendar, to-dos and mail only with the person's own Google sign-in, and sends or changes something only after they press a button |
+| AI assistant | — | `assistant/` | Answers work questions in Google Chat through OpenAI: picks skills, then uses their read-only lookups. Model, limits and skills come from `assistant_config/`, or live from `config_server/`. Traces go to Langfuse when set. Uses Drive, Chat, calendar, to-dos and mail only with the person's own Google sign-in, and sends or changes something only after they press a button |
 | Projects and allocation | `allocation`, `allocation-extension`, `my-allocations`, `clients` | `project`, `allocation`, `allocation_extension`, `client`, `opportunity` | Allocations with % capacity, bench / Talent Pool, extension requests, WK Business sync |
 | Learning | `learning-development` | `learning` | Trainings, sessions, attendance, assessments, withdrawals |
 | Assets | `assets`, `my-assets` | `assets` | Asset register, assignment, QR codes |
@@ -329,7 +329,7 @@ Each codebase ships as one Docker image (`webtrak-frontend`, `webtrak-backend`, 
 | `APP_TIMEZONE`, `SCHEDULER_TIMEZONE`, `ENABLE_SCHEDULER` | Backend | Business zone and job scheduling |
 | *(none — fixed in code)* | Both | Sessions end only after 4 hours of inactivity (`src/constants/sessionPolicy.ts`, mirrored by the backend's `session_policy.py`); there is no absolute session cap and no env setting for it |
 
-**Build pipeline:** every pull request runs `.github/workflows/checks.yml` in its repository: tests, types, builds, migrations, assistant skills, evals and security. See `docs/operations/pull-requests.md` in the backend.
+**Build pipeline:** every pull request, and every merge into `develop`, `uat` or `prod`, runs `.github/workflows/ci.yml` in its repository: quality, tests, security, and a container that is built, started and scanned. `security.yml` also runs every week. See `docs/operations/pull-requests.md` in the backend; how deploying will work is in `docs/operations/delivery-plan.md` there.
 
 **Mismatch to fix:** the backend Dockerfile says `EXPOSE 8000`, but uvicorn listens on 8080.
 
