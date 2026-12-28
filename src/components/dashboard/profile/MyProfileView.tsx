@@ -2,7 +2,7 @@
 
 import { Pencil } from "lucide-react";
 import { ImageCropDialog } from "@/components/dashboard/ui/ImageCropDialog";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { MyDocumentsSection } from "@/components/dashboard/profile/MyDocumentsSection";
 import { MyProfileForm } from "@/components/dashboard/profile/MyProfileForm";
@@ -77,8 +77,7 @@ export function MyProfileView({ profile, fallbackName, fallbackEmail, onboarded,
 
 function PhotoButton({ disabled, save }: { disabled: boolean; save: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [src, setSrc] = useState("");
-  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+  const [picked, setPicked] = useState<File | null>(null); // the photo in the crop window
   return (
     <>
       <button type="button" disabled={disabled} title="Change profile picture" aria-label="Change profile picture"
@@ -89,9 +88,9 @@ function PhotoButton({ disabled, save }: { disabled: boolean; save: (file: File)
       <input hidden ref={input} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
-        if (file) setSrc(URL.createObjectURL(file));
+        if (file) setPicked(file);
       }} />
-      {src && <ImageCropDialog imageSrc={src} onCancel={() => setSrc("")} onConfirm={(file) => { setSrc(""); save(file); }} />}
+      {picked && <ImageCropDialog file={picked} onCancel={() => setPicked(null)} onConfirm={(file) => { setPicked(null); save(file); }} />}
     </>
   );
 }

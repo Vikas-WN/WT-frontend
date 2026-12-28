@@ -631,7 +631,7 @@ export function FileField({
 }) {
   const fieldId = useId();
   // UI state: the picked photo (as an object URL) while its crop dialog is open.
-  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const isMulti = Boolean(multiple);
   const hasFile = Boolean(currentFileName);
   // Track the src that failed to load so a new src automatically clears the state
@@ -697,24 +697,22 @@ export function FileField({
             }
             setFileError(null);
             if (cropToSquare && !isMulti && picked[0]?.type.startsWith("image/")) {
-              setCropSrc(URL.createObjectURL(picked[0]));
+              setCropFile(picked[0]);
               return;
             }
             if (isMulti) onPickFiles?.(picked);
             else onPick?.(picked[0] ?? null);
           }}
         />
-        {cropSrc ? (
+        {cropFile ? (
           <ImageCropDialog
-            imageSrc={cropSrc}
+            file={cropFile}
             onCancel={() => {
-              URL.revokeObjectURL(cropSrc);
-              setCropSrc(null);
+              setCropFile(null);
               if (inputRef.current) inputRef.current.value = "";
             }}
             onConfirm={(cropped) => {
-              URL.revokeObjectURL(cropSrc);
-              setCropSrc(null);
+              setCropFile(null);
               if (inputRef.current) inputRef.current.value = "";
               onPick?.(cropped);
             }}

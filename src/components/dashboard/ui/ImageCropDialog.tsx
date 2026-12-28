@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { MODAL_BODY_CLASS, MODAL_FOOTER_CLASS, MODAL_HEADER_CLASS, MODAL_OVERLAY_CLASS, MODAL_PANEL_CLASS } from "@/components/dashboard/ui/uiLayout";
@@ -13,18 +13,21 @@ const OUTPUT = 512;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const KEY_STEP = 12;
+/** The longest side drawn on screen. Phone photos are larger than some browsers can draw; the crop uses the original. */
+const PREVIEW = 1600;
 
 /** Pick the part of a photo to keep: drag to position, slide or scroll to zoom, inside a circular frame. */
 export function ImageCropDialog({
-  imageSrc,
+  file,
   onConfirm,
   onCancel,
 }: {
-  imageSrc: string;
+  file: File;
   onConfirm: (cropped: File) => void;
   onCancel: () => void;
 }) {
-  const imageRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRef = useRef<ImageBitmap | null>(null);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
   // UI state: the loaded picture's size, the zoom, where it has been dragged to, and whether it is being saved.
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
@@ -32,6 +35,34 @@ export function ImageCropDialog({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  // Decoding happens outside React. The picture is drawn, never used as an address in the page.
+  useEffect(() => {
+    let closed = false;
+    let bitmap: ImageBitmap | null = null;
+    createImageBitmap(file)
+      .then((decoded) => {
+        if (closed) return decoded.close();
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) throw new Error("Canvas is not available");
+        bitmap = decoded;
+        const shrink = Math.min(1, PREVIEW / Math.max(decoded.width, decoded.height));
+        canvas.width = Math.max(1, Math.round(decoded.width * shrink));
+        canvas.height = Math.max(1, Math.round(decoded.height * shrink));
+        context.drawImage(decoded, 0, 0, canvas.width, canvas.height);
+        imageRef.current = decoded;
+        setNatural({ width: decoded.width, height: decoded.height });
+      })
+      .catch(() => {
+        if (!closed) setFailed(true);
+      });
+    return () => {
+      closed = true;
+      imageRef.current = null;
+      bitmap?.close();
+    };
+  }, [file]);
 
   const scale = natural ? Math.max(CIRCLE / natural.width, CIRCLE / natural.height) * zoom : 1;
   const displayWidth = natural ? natural.width * scale : 0;
@@ -117,14 +148,9 @@ export function ImageCropDialog({
             onWheel={onWheel}
             onKeyDown={onKeyDown}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL being cropped on a canvas */}
-            <img
-              ref={imageRef}
-              src={imageSrc}
-              alt=""
-              draggable={false}
-              onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-              onError={() => setFailed(true)}
+            <canvas
+              ref={canvasRef}
+              aria-hidden
               className="pointer-events-none absolute left-1/2 top-1/2 max-w-none"
               style={{
                 width: displayWidth || undefined,

@@ -31,7 +31,7 @@ export function cropSquareFor(input: {
 }
 
 /** Draw the chosen square into a JPEG of `outputSize` pixels (white behind transparent pixels). */
-export function renderCrop(image: HTMLImageElement, square: CropSquare, outputSize: number, fileName: string): Promise<File> {
+export function renderCrop(image: ImageBitmap, square: CropSquare, outputSize: number, fileName: string): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = outputSize;
   canvas.height = outputSize;
