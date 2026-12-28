@@ -2386,6 +2386,8 @@
       
         
       
+        
+      
     
     
     
@@ -2474,6 +2476,34 @@
     
   
     Allocations and the talent pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/project-spaces.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project spaces
   
 
     
@@ -3927,6 +3957,17 @@
     <span class="md-ellipsis">
       
         skills-matrix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#spaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spaces
       
     </span>
   </a>
@@ -5390,6 +5431,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#spaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spaces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#staffing-requests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5496,7 +5548,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>487 operations</strong> in <strong>58 areas</strong>.</p>
+<p><strong>513 operations</strong> in <strong>59 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5708,6 +5760,10 @@
 <tr>
 <td><a href="#skills-matrix">skills-matrix</a></td>
 <td>1</td>
+</tr>
+<tr>
+<td><a href="#spaces">spaces</a></td>
+<td>26</td>
 </tr>
 <tr>
 <td><a href="#staffing-requests">staffing-requests</a></td>
@@ -8996,6 +9052,175 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/skills-matrix/search</code></td>
 <td>Skills matrix search</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="spaces">spaces<a class="headerlink" href="#spaces" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces</code></td>
+<td>The spaces I am in</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces</code></td>
+<td>Create the space of a project</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}</code></td>
+<td>One space: people, statuses, work types, boards</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/spaces/{key}</code></td>
+<td>Change a space's name, text or key</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/boards</code></td>
+<td>Add a board</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/boards/{board_id}</code></td>
+<td>Change a board</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/boards/{board_id}</code></td>
+<td>Remove a board, not its tickets</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/boards/{board_id}/cards</code></td>
+<td>The cards of a board</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/filters</code></td>
+<td>Save a filter</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/filters/{filter_id}</code></td>
+<td>Remove a saved filter</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/members/{user_id}</code></td>
+<td>Name someone, or change their role</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/members/{user_id}</code></td>
+<td>Take back what someone was named</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/search</code></td>
+<td>Tickets that fit a filter, newest first</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/tickets</code></td>
+<td>Create a ticket</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}</code></td>
+<td>One ticket with everything on it</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}</code></td>
+<td>Change a ticket</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/comments</code></td>
+<td>Comment on a ticket</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/comments/{comment_id}</code></td>
+<td>Change my comment</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/comments/{comment_id}</code></td>
+<td>Delete a comment</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/files</code></td>
+<td>Attach a file</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/files/{file_id}</code></td>
+<td>Remove a file</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/move</code></td>
+<td>Move a card</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/watch</code></td>
+<td>Watch a ticket</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/tickets/{number}/watch</code></td>
+<td>Stop watching a ticket</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/work-types</code></td>
+<td>Set the work types</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/workflow</code></td>
+<td>Set the statuses and the allowed moves</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 </tbody>

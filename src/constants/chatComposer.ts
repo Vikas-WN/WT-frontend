@@ -54,6 +54,7 @@ export const CHAT_COMPOSER_COPY = {
   hideFormatting: "Hide formatting",
   mention: "Mention someone",
   mentionList: "People in this conversation",
+  mentionPeople: "People you can mention",
   shortcuts: "Run a shortcut",
   shortcutList: "Shortcuts",
   goTo: "Go to",

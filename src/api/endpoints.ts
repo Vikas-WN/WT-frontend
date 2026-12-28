@@ -529,6 +529,11 @@ export const endpoints = {
     receipt: (id: number, itemId: number) => `${api}/expenses/${id}/items/${itemId}/receipt`,
   },
 
+  spaces: {
+    base: `${api}/spaces`,
+    byKey: (key: string) => `${api}/spaces/${encodeURIComponent(key)}`,
+  },
+
   overwork: {
     base: `${api}/overwork-alerts`,
     acknowledge: (id: number) => `${api}/overwork-alerts/${id}/acknowledge`,

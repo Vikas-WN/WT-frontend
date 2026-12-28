@@ -9,21 +9,22 @@ import { CHAT_MENU_SIZE, CHAT_PAGE_SHORTCUTS } from "@/constants/chatComposer";
 import { dashboardNavigation, filterVisibleNavigation } from "@/constants/dashboardNavigation";
 import { useAuth } from "@/context/AuthContext";
 import { chatService } from "@/services/chat.service";
-import type { ChatMenuOption } from "@/types/chat";
+import type { ChatMenuOption, ChatPerson } from "@/types/chat";
 import { matchPeople } from "@/utils/chatDisplay";
 import { TEXT_COMMANDS } from "@/utils/chatFiles";
 
 const MEMBERS_FRESH_MS = 60_000;
 
-/** The people "@" offers: the others in this conversation. */
-export function useMentionOptions(conversationId: number) {
+/** The people "@" offers: the others in this conversation, or the given ones where there is no conversation. */
+export function useMentionOptions(conversationId: number | null, given: readonly ChatPerson[] = []) {
   const members = useQuery({
-    queryKey: CHAT_QUERY_KEYS.members(conversationId),
-    queryFn: async () => (await chatService.conversationMembers(conversationId)).data ?? [],
+    queryKey: CHAT_QUERY_KEYS.members(conversationId ?? 0),
+    queryFn: async () => (await chatService.conversationMembers(conversationId ?? 0)).data ?? [],
     staleTime: MEMBERS_FRESH_MS,
+    enabled: conversationId !== null,
   });
   return (query: string): ChatMenuOption[] =>
-    matchPeople(members.data ?? [], query, CHAT_MENU_SIZE).map((person) => ({
+    matchPeople(conversationId === null ? given : (members.data ?? []), query, CHAT_MENU_SIZE).map((person) => ({
       id: String(person.user_id),
       label: person.name,
       detail: person.department ?? undefined,

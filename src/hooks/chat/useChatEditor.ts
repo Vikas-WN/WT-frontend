@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { CHAT_PROSE_CLASS } from "@/constants/chatComposer";
 import { useChatShortcuts, useMentionOptions } from "@/hooks/chat/useChatMenus";
-import type { ChatLinkDraft } from "@/types/chat";
+import type { ChatLinkDraft, ChatPerson } from "@/types/chat";
 import { chatExtensions, type ChatEditorHost } from "@/utils/chatEditorExtensions";
 import { markdownOf, readLink } from "@/utils/chatFormatting";
 import { markdownToDoc, textToParagraphs } from "@/utils/chatMarkdown/toEditor";
@@ -23,7 +23,11 @@ const EDITOR_CLASS = [
 const linkDraftOf = (editor: Editor) => (editor.isActive("codeBlock") ? null : readLink(editor));
 
 interface Options {
-  conversationId: number;
+  /** Null outside chat: `people` says who can be mentioned. */
+  conversationId: number | null;
+  people?: readonly ChatPerson[];
+  /** Enter starts a new line, and Cmd/Ctrl+Enter submits: for longer texts. */
+  longText?: boolean;
   /** The box's name for screen readers, and its placeholder. */
   label: string;
   /** Markdown to start from (editing a message). */
@@ -36,8 +40,8 @@ interface Options {
 }
 
 /** The formatted text box of chat: the editor, the list that opens on "@" or "/", the link dialog and the text as Markdown. */
-export function useChatEditor({ conversationId, label, initial, withShortcuts = false, onSubmit, onCancel, onFile }: Options) {
-  const people = useMentionOptions(conversationId);
+export function useChatEditor({ conversationId, people: given, longText = false, label, initial, withShortcuts = false, onSubmit, onCancel, onFile }: Options) {
+  const people = useMentionOptions(conversationId, given);
   const shortcuts = useChatShortcuts();
   const [menu] = useState(createChatMenuStore);
   // UI state: the link being added or changed, while its dialog is open.
@@ -66,7 +70,7 @@ export function useChatEditor({ conversationId, label, initial, withShortcuts = 
         if (!latest.current.shortcuts.openPage(option)) target.chain().focus().insertContent(`${option.id} `).run();
       },
     };
-    return chatExtensions(host, menu, withShortcuts);
+    return chatExtensions(host, menu, { withShortcuts, longText });
   });
 
   const editor = useEditor({

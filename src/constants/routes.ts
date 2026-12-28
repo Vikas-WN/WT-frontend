@@ -1,4 +1,7 @@
 
+/** The page of one project space. */
+export const spaceHref = (key: string) => `/dashboard/spaces/${encodeURIComponent(key)}`;
+
 /** Path for each dashboard nav id (route-based; no ?tab=). */
 export const DASHBOARD_ROUTES: Record<string, string> = {
   home: "/dashboard/home",
@@ -15,6 +18,7 @@ export const DASHBOARD_ROUTES: Record<string, string> = {
   "my-allocations": "/dashboard/my-allocations",
   "my-assets": "/dashboard/my-assets",
   expenses: "/dashboard/expenses",
+  spaces: "/dashboard/spaces",
   colleague: "/dashboard/colleague",
   offboarding: "/dashboard/offboarding",
   compliance: "/dashboard/compliance",
@@ -89,6 +93,7 @@ const PATH_TO_NAV_ID: Array<{ prefix: string; id: string }> = [
   { prefix: "/dashboard/my-allocations", id: "my-allocations" },
   { prefix: "/dashboard/my-assets", id: "my-assets" },
   { prefix: "/dashboard/expenses", id: "expenses" },
+  { prefix: "/dashboard/spaces", id: "spaces" },
   { prefix: "/dashboard/colleague", id: "my-allocations" },
   { prefix: "/dashboard/allocation", id: "allocation" },
   { prefix: "/dashboard/offboarding", id: "offboarding" },

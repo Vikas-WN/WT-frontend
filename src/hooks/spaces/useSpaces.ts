@@ -1,0 +1,66 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { ApiEnvelope } from "@/api/httpClient";
+import { SPACE_QUERY_KEYS, SPACES_COPY, SPACES_FRESH_MS } from "@/constants/spaces";
+import { useAuth } from "@/context/AuthContext";
+import { showErrorToast } from "@/lib/toast";
+import { spaceService } from "@/services/space.service";
+import type { Space, SpaceInput } from "@/types/space";
+import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
+
+export function useSpaceList(enabled = true) {
+  return useQuery({ queryKey: SPACE_QUERY_KEYS.list, queryFn: async () => (await spaceService.list()).data, enabled, staleTime: SPACES_FRESH_MS });
+}
+
+/** Whether "Spaces" belongs in the menu: I am in one, or may create one. */
+export function useSpacesShown(): boolean {
+  const { user } = useAuth();
+  const list = useSpaceList(Boolean(user));
+  return list.data?.enabled ?? false;
+}
+
+export function useSpace(key: string) {
+  return useQuery({ queryKey: SPACE_QUERY_KEYS.space(key), queryFn: async () => (await spaceService.get(key)).data });
+}
+
+export function useCreateSpace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: SpaceInput) => (await spaceService.create(input)).data,
+    onSuccess: (space) => {
+      client.setQueryData(SPACE_QUERY_KEYS.space(space.key), space);
+      return client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
+    },
+    onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),
+  });
+}
+
+/** Any change to how the space is set up. The answer is the whole space, so nothing has to be fetched again but the cards. */
+export function useChangeSpace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (change: () => Promise<ApiEnvelope<Space>>) => (await change()).data,
+    onSuccess: (space) => {
+      client.setQueryData(SPACE_QUERY_KEYS.space(space.key), space);
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.boards(space.key) });
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.searches(space.key) });
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
+    },
+    onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),
+  });
+}
+
+/** Takes a person off the space. Answers null when that was me and I can't see it any more. */
+export function useRemoveMember(key: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: number) => (await spaceService.removeMember(key, userId)).data ?? null,
+    onSuccess: (space) => {
+      if (space) client.setQueryData(SPACE_QUERY_KEYS.space(space.key), space);
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
+    },
+    onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),
+  });
+}

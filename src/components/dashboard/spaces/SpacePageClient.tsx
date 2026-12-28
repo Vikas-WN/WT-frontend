@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+
+import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
+import { SpaceBoardView } from "@/components/dashboard/spaces/board/SpaceBoardView";
+import { SpaceHeader } from "@/components/dashboard/spaces/SpaceHeader";
+import { SpacePeople } from "@/components/dashboard/spaces/SpacePeople";
+import { SpaceToolbar } from "@/components/dashboard/spaces/SpaceToolbar";
+import { TicketList } from "@/components/dashboard/spaces/TicketList";
+import { SpaceSettings } from "@/components/dashboard/spaces/settings/SpaceSettings";
+import { CreateTicketDialog } from "@/components/dashboard/spaces/ticket/CreateTicketDialog";
+import { TicketPanel } from "@/components/dashboard/spaces/ticket/TicketPanel";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { Button } from "@/components/ui/button";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
+import { SPACE_COPY as COPY } from "@/constants/spaces";
+import { useSpacePage } from "@/hooks/spaces/useSpacePage";
+
+/** One space: its board, list, people and settings, with the open ticket over them. */
+export function SpacePageClient({ spaceKey }: { spaceKey: string }) {
+  const page = useSpacePage(spaceKey);
+  const space = page.space.data;
+
+  if (!space) {
+    return (
+      <DashboardPageShell>
+        {page.space.isError
+          ? <EmptyState title={COPY.notFound} description={COPY.notFoundHint} action={<Button variant="outline" nativeButton={false} render={<Link href={DASHBOARD_ROUTES.spaces} />}>{COPY.back}</Button>} />
+          : <TableRowsSkeleton rows={6} />}
+      </DashboardPageShell>
+    );
+  }
+
+  const withTickets = page.view === "board" || page.view === "list";
+  return (
+    <DashboardPageShell>
+      <SpaceHeader space={space} page={page} />
+      {withTickets ? <SpaceToolbar space={space} page={page} /> : null}
+      {page.view === "board" && page.board ? <SpaceBoardView key={page.board.id} space={space} board={page.board} page={page} /> : null}
+      {page.view === "list" ? <TicketList space={space} page={page} /> : null}
+      {page.view === "people" ? <SpacePeople space={space} isAdmin={page.isAdmin} /> : null}
+      {page.view === "settings" ? <SpaceSettings space={space} /> : null}
+      {/* Two dialogs can't be open at once: the ticket steps aside while one below it is written, and comes back. */}
+      {page.ticket && !page.starting ? <TicketPanel key={page.ticket} space={space} number={page.ticket} page={page} /> : null}
+      {page.starting ? <CreateTicketDialog space={space} start={page.starting} onClose={page.stopStarting} onOpen={page.openTicket} /> : null}
+    </DashboardPageShell>
+  );
+}

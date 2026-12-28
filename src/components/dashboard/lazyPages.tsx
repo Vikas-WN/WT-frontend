@@ -117,6 +117,18 @@ export const LazyExpensesPageClient = lazyPage(
   "Loading expenses…"
 );
 
+export const LazySpacesPageClient = lazyPage(
+  () => import("@/components/dashboard/spaces/SpacesPageClient"),
+  "SpacesPageClient",
+  "Loading spaces…"
+);
+
+export const LazySpacePageClient = lazyPage(
+  () => import("@/components/dashboard/spaces/SpacePageClient"),
+  "SpacePageClient",
+  "Loading the space…"
+);
+
 export const LazyCelebrationsPageClient = lazyPage(
   () => import("@/components/dashboard/celebrations/CelebrationsPageClient"),
   "CelebrationsPageClient",
