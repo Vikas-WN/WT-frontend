@@ -85,7 +85,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Git and releases
 - Branch from `develop`. Changes go `develop` → `uat` → `prod`; `main` follows `prod`. No force pushes.
-- `prod` differs from `develop` on purpose in six files that switch Pulse off. Anything else is a mistake.
+- `develop`, `uat`, `prod` and `main` hold the same files after a release. Pulse has one switch for all of them: `src/constants/pulseFeature.ts`.
 - Never commit `.env` files or `.github/modernize`.
 
 ## Done means

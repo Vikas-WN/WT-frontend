@@ -135,7 +135,7 @@ calendar days and chips, where the shared button would be wrong.
 | `/dashboard/learning-development/scores` | by role | redirect to the right page | Done |
 | `/dashboard/learning-development/sessions` | by role | redirect to the right page | Done |
 | `/dashboard/learning-development/trainers` | by role | redirect to the right page | Done |
-| `/dashboard/pulse` | everyone; hidden in production | Form, approval inbox, report | Done |
+| `/dashboard/pulse` | everyone | Form, approval inbox, report | Done |
 
 ### Administration
 | Route | For | Composed as | State |
@@ -168,4 +168,4 @@ calendar days and chips, where the shared button would be wrong.
 | `/integrations-api` | - | Document | Done |
 | `/documentation` | - | redirect to the generated site | Done |
 
-Pulse screens exist on `develop` and are switched off in production.
+Pulse screens can be switched off for everyone in `src/constants/pulseFeature.ts`. They are on.
