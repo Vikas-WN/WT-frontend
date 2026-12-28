@@ -4269,23 +4269,55 @@
 <td>All of them</td>
 </tr>
 <tr>
-<td>Workflow files</td>
-<td>actionlint and zizmor, when you changed one</td>
-<td>actionlint and zizmor</td>
+<td>Code</td>
+<td>Backend: formatting, unsafe code, documentation, workflow files. Website: types and lint</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>Passwords and keys</td>
+<td>The common kinds, and private files such as <code>.env</code>, in every new commit</td>
+<td>All kinds</td>
 </tr>
 <tr>
 <td>Also</td>
-<td></td>
-<td>Passwords and keys, packages with known holes</td>
+<td>One version number (backend)</td>
+<td>Packages with known holes, migrations, the container</td>
 </tr>
 <tr>
 <td>When it fails</td>
-<td>Nothing is pushed</td>
-<td>The run <strong>Push</strong> is red, and there is no link</td>
+<td>Nothing leaves your computer</td>
+<td>The run is red, and there is no link</td>
 </tr>
 </tbody>
 </table>
-<p>Switch the first one on once per clone: <code>pre-commit install</code>. It can be skipped with <code>git push --no-verify</code>, and GitHub can't refuse a push afterwards: the branch is there, but marked red. What really stops a merge are the <a href="#switch-it-on">branch rules</a>.</p>
+<p><strong>The first one works in every IDE</strong>: PyCharm, IntelliJ, WebStorm, VS Code, Cursor and a terminal, because Git itself runs it. It takes about half a minute and shows what failed in the IDE's push message or Git log. It switches itself on: in the backend when you start <code>python main.py</code>, on the website with <code>pnpm install</code> or <code>pnpm dev</code>.</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Backend</th>
+<th>Website</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Switch it on by hand</td>
+<td><code>python ci/before_push.py --install</code></td>
+<td><code>node ci/before-push.mjs --install</code></td>
+</tr>
+<tr>
+<td>Run the checks without pushing</td>
+<td><code>python ci/before_push.py --now</code></td>
+<td><code>pnpm check</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>It checks the files as they are in your folder. Commit everything first, so that what is checked is what is pushed.</li>
+<li>A branch from before version 2.1 is stopped: merge <code>develop</code> into it first.</li>
+<li>It needs no database, no network and nothing extra to install.</li>
+</ul>
+<p>Don't skip it with <code>git push --no-verify</code>. Git allows that, and GitHub can't refuse a push afterwards: the branch is there, but marked red. What really stops a merge are the <a href="#switch-it-on">branch rules</a>.</p>
 <p><strong>To add a check:</strong> add a job to <code>ci.yml</code>, put its name in <code>needs</code> of both <code>review</code> and <code>passed</code>, and give it a readable name in <code>ci/review.json</code>.</p>
 <p>The databases for the backend checks must be local and their names must start with <code>webtrak_ci</code>. <code>python -m ci.prepare_database</code> fills an empty one.</p>
 <h3 id="a-package-has-a-known-hole">A package has a known hole<a class="headerlink" href="#a-package-has-a-known-hole" title="Permanent link">&para;</a></h3>
@@ -4293,7 +4325,7 @@
 <h3 id="adding-or-upgrading-a-backend-package">Adding or upgrading a backend package<a class="headerlink" href="#adding-or-upgrading-a-backend-package" title="Permanent link">&para;</a></h3>
 <p><code>poetry add &lt;name&gt;</code>, or <code>poetry update &lt;name&gt;</code> for a newer version. Commit <code>pyproject.toml</code> and <code>poetry.lock</code> together: the checks fail when they don't fit.</p>
 <h3 id="formatting">Formatting<a class="headerlink" href="#formatting" title="Permanent link">&para;</a></h3>
-<p>black and isort format the code, with the settings in <code>pyproject.toml</code>. <code>pre-commit install</code> runs them, and a search for keys, on every commit. If the check <strong>Quality / Formatting</strong> fails: <code>isort . &amp;&amp; black .</code></p>
+<p>black and isort format the code, with the settings in <code>pyproject.toml</code>. <code>pre-commit install</code> is optional: it runs them, and a search for keys, on every commit too. If the check <strong>Quality / Formatting</strong> fails: <code>isort . &amp;&amp; black .</code></p>
 <h3 id="who-is-asked-for-a-review">Who is asked for a review<a class="headerlink" href="#who-is-asked-for-a-review" title="Permanent link">&para;</a></h3>
 <p>The code owners in <code>.github/CODEOWNERS</code>, for every pull request that isn't a draft. On the website GitHub does it. In the backend <code>.github/workflows/request-review.yml</code> does it, because GitHub needs a paid plan for that in a private repository. The author is never asked. Asking doesn't stop anyone from merging: only the <a href="#switch-it-on">branch rules</a> do.</p>
 <h3 id="after-the-merge">After the merge<a class="headerlink" href="#after-the-merge" title="Permanent link">&para;</a></h3>

@@ -1,9 +1,8 @@
-# Runs on the files of each commit. Once per clone: pipx install pre-commit && pre-commit install
+# Optional: runs on the files of each commit. Once per clone: pipx install pre-commit && pre-commit install
 # By hand, on everything: pre-commit run --all-files. The pull request checks run the same tools.
 minimum_pre_commit_version: "4.0.0"
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit] # before a push: ci/before-push.mjs, which needs no installing
 default_stages: [pre-commit]
-fail_fast: true # so that "Push accepted", the last step, only comes when everything passed
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -28,19 +27,17 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
-  # The workflow files are valid and safe, before a push.
+  # The workflow files are valid and safe.
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
     hooks:
       - id: actionlint
         args: [-ignore, '"\$/\.github/'] # it doesn't know GitHub's "$/" yet
-        stages: [pre-commit, pre-push]
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: v1.33.1
     hooks:
       - id: zizmor
         args: [--no-progress, --offline]
-        stages: [pre-commit, pre-push]
   - repo: local
     hooks:
       - id: eslint
@@ -54,18 +51,3 @@ repos:
         language: system
         files: \.tsx?$
         pass_filenames: false
-      - id: unit-tests
-        name: tests
-        entry: pnpm test:unit
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-push]
-      - id: push-accepted
-        name: push
-        entry: python3 ci/push_accepted.py
-        language: system
-        pass_filenames: false
-        always_run: true
-        verbose: true
-        stages: [pre-push]

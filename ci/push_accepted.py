@@ -1,6 +1,6 @@
 """Says "Push accepted" with the link to open a pull request. The same file is in both repositories.
 
-On your computer it is the last step of the pre-push hook, which stops at the first failure. On GitHub it gets the results in CHECKS.
+On GitHub it gets the results in CHECKS. Before a push the same words come from the checks on your computer.
 """
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ def main() -> int:
     env = os.environ
     checks = json.loads(env.get("CHECKS") or "{}")
     failed = [name for name, check in checks.items() if check["result"] != "success"]
-    repo = env.get("GITHUB_REPOSITORY") or repository(env.get("PRE_COMMIT_REMOTE_URL", ""))
-    branch = env.get("BRANCH") or env.get("PRE_COMMIT_REMOTE_BRANCH", "").removeprefix("refs/heads/")
+    repo = env.get("GITHUB_REPOSITORY", "")
+    branch = env.get("BRANCH", "")
     text = message(repo, branch, failed, env.get("PULL_REQUEST", ""))
     print(text)
     if summary := env.get("GITHUB_STEP_SUMMARY"):

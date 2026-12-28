@@ -3915,14 +3915,14 @@
 </ol>
 <h2 id="new-backend-engineer">New backend engineer<a class="headerlink" href="#new-backend-engineer" title="Permanent link">&para;</a></h2>
 <ol>
-<li><code>poetry sync --with dev,docs,ci</code>, then <code>pre-commit install</code>.</li>
+<li><code>poetry sync --with dev,docs,ci</code>, then <code>python ci/before_push.py --install</code>: every push is <a href="../operations/pull-requests.html#every-push">checked first</a>.</li>
 <li>Read <a href="../architecture/backend-layers.html">Backend layers</a>, <a href="../architecture/authorization.html">Authorization</a> and <a href="../architecture/data-model.html">Data model</a>.</li>
 <li>Read the <a href="../design/09-decision-records.html">decision records</a> before you propose another way: they say what was tried.</li>
 <li>When you change a route, run <code>python scripts/gen_api_reference.py</code>. For these docs, see <a href="../getting-started/docs-site.html">Docs site setup</a>.</li>
 </ol>
 <h2 id="new-frontend-engineer">New frontend engineer<a class="headerlink" href="#new-frontend-engineer" title="Permanent link">&para;</a></h2>
 <ol>
-<li><code>pnpm install</code>, then read <a href="../architecture/frontend.html">Frontend architecture</a>.</li>
+<li><code>pnpm install</code>, which also switches on the <a href="../operations/pull-requests.html#every-push">checks before a push</a>, then read <a href="../architecture/frontend.html">Frontend architecture</a>.</li>
 <li>The celebrations page is a small, recent example of the structure: <code>src/components/dashboard/celebrations/</code>, its hooks, service, types and constants.</li>
 <li><code>/documentation/</code> is built from the backend's <code>docs/</code> and is behind the sign-in. Check <code>middleware.ts</code> before you change public paths.</li>
 <li>Before you finish: <code>pnpm exec tsc --noEmit</code>, <code>pnpm lint</code>, <code>pnpm test:unit</code>, <code>pnpm build</code>.</li>

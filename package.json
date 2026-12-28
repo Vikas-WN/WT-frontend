@@ -1,9 +1,11 @@
 {
   "name": "webtrak",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm exec next dev --turbopack",
+    "prepare": "node -e \"import('./ci/before-push.mjs').then((m) => console.log(m.install())).catch(() => {})\"",
+    "check": "node ci/before-push.mjs --now",
+    "dev": "node ci/before-push.mjs --install && pnpm exec next dev --turbopack",
     "build": "pnpm exec next build",
     "start": "pnpm exec next start",
     "lint": "eslint",

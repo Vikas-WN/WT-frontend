@@ -14,9 +14,7 @@ pnpm install
 cp .env.example .env.local
 ```
 
-```bash
-pre-commit install
-```
+`pnpm install` also makes Git check every push first, in PyCharm, IntelliJ, WebStorm, VS Code, Cursor and a terminal. If a check fails, nothing leaves your computer. Don't skip it with `--no-verify`.
 
 Ask a teammate for the values in the settings file. Never commit it. The backend has to run on port 8080: see its README.
 
@@ -29,7 +27,7 @@ Ask a teammate for the values in the settings file. Never commit it. The backend
 5. Check it:
 
 ```bash
-pnpm exec tsc --noEmit && pnpm lint && pnpm test:unit
+pnpm check
 ```
 
 ```bash

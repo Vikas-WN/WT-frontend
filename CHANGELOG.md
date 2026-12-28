@@ -4,6 +4,13 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+### Added and changed
+
+- Checks before every push, the same in PyCharm, IntelliJ, WebStorm, VS Code, Cursor and a terminal: types, lint, tests, passwords and keys. When one fails, nothing leaves the computer. `pnpm install` switches them on, and nothing extra has to be installed.
+- `pre-commit` is optional now, for checks on each commit.
+
 ## [2.0.0] - 2026-12-28
 
 WebTrak 2.0. The first version with a number; what came before is only in the Git history.

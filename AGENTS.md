@@ -29,6 +29,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `pnpm build` — production build (only step that currently type-checks)
 - `pnpm lint` — ESLint flat config (0 errors; ~80 `react-hooks/set-state-in-effect` warnings are known and tolerated, see `eslint.config.mjs`)
 - Typecheck: `pnpm exec tsc --noEmit`
+- `pnpm check` — types, lint and tests, as before a push. Git runs `ci/before-push.mjs` on every push by itself, in every IDE; `pnpm install` switches it on. Never push with `--no-verify`
 - `pnpm test:unit` — Node's own test runner on `scripts/tests/*.test.mjs`; for rules in `src/utils` and `src/constants`. There is no component test framework: check screens by running the app
 
 ## Architecture
