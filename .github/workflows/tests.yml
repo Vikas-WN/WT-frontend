@@ -1,0 +1,31 @@
+# The tests, used by ci.yml and push.yml.
+name: Tests
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash # stops at the first failure, also inside a pipe
+
+jobs:
+  tests:
+    name: Unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      - name: Run every test
+        run: pnpm test:unit | tee "$RUNNER_TEMP/tests.txt"
+      - name: Show the result
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/tests.txt" ] || exit 0
+          { echo "### Tests"; echo '```text'; grep -E '^(ℹ|✖)' "$RUNNER_TEMP/tests.txt" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

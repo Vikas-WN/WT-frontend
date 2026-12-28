@@ -49,21 +49,10 @@ jobs:
 
   # ---- Test ----
   tests:
-    name: Test / Unit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    name: Test
+    uses: $/.github/workflows/tests.yml
     permissions:
       contents: read
-    steps:
-      - *checkout
-      - *setup
-      - name: Run every test
-        run: pnpm test:unit | tee "$RUNNER_TEMP/tests.txt"
-      - name: Show the result
-        if: always()
-        run: |
-          [ -f "$RUNNER_TEMP/tests.txt" ] || exit 0
-          { echo "### Tests"; echo '```text'; grep -E '^(ℹ|✖)' "$RUNNER_TEMP/tests.txt" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   browser:
     name: Test / Browser
