@@ -53,6 +53,10 @@ ARG NEXT_PUBLIC_APP_RELEASE=dev
 ENV NEXT_PUBLIC_APP_RELEASE=$NEXT_PUBLIC_APP_RELEASE
 # Set at container runtime (not build time): API_BASE_URL=http://<backend-host>:8080
 
+# The newest system packages, and no npm: server.js doesn't need it, and it brings old packages of its own.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # next.config.ts sets `output: "standalone"`: the build traces the actual
 # runtime dependency graph and emits server.js + only the node_modules it
 # needs (~37MB here vs. 700MB+ for the full node_modules this stage used to
