@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExitSurveyMagicLinkClient } from "@/components/exit-interview/ExitSurveyMagicLinkClient";
 
 export const metadata: Metadata = {
-  title: "Exit Survey — WebTrak",
+  title: "Exit survey | WebTrak",
 };
 
 type PageProps = {

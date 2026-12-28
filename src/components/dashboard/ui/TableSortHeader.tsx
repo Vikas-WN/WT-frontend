@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/button";
 import type { SortDirection } from "@/utils/listSort";
 import { cn } from "@/lib/utils";
 
+const SORT_WORD: Record<SortDirection, string> = { asc: "ascending", desc: "descending" };
+
+/** The matching `aria-sort` for the header cell around the button. */
+export function ariaSort(direction: SortDirection | null | undefined): "ascending" | "descending" | "none" {
+  return direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none";
+}
+
 export function TableSortHeader({
   label,
   activeDirection = null,
@@ -19,7 +26,7 @@ export function TableSortHeader({
   className?: string;
 }) {
   if (!sortable || !onSort) {
-    return <span className={cn("text-sm font-medium text-wt-text-muted", className)}>{label}</span>;
+    return <span className={cn("text-xs font-medium text-wt-text-muted", className)}>{label}</span>;
   }
 
   const SortIcon =
@@ -32,17 +39,10 @@ export function TableSortHeader({
       size="sm"
       onClick={onSort}
       className={cn(
-        "-ml-2 h-8 px-2 text-sm font-medium text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text dark:text-wt-text dark:hover:text-wt-text",
+        "-ml-1.5 h-6 gap-1 rounded-sm px-1.5 text-xs font-medium text-wt-text-muted hover:bg-wt-surface-3",
         className
       )}
-      aria-label={`Sort by ${label}`}
-      aria-sort={
-        activeDirection === "asc"
-          ? "ascending"
-          : activeDirection === "desc"
-            ? "descending"
-            : "none"
-      }
+      aria-label={`Sort by ${label}${activeDirection ? `, now ${SORT_WORD[activeDirection]}` : ""}`}
     >
       <span>{label}</span>
       <SortIcon
@@ -50,7 +50,7 @@ export function TableSortHeader({
           "size-3.5 shrink-0",
           activeDirection
             ? "text-wt-text"
-            : "text-wt-text-muted dark:text-wt-text-faint"
+            : "text-wt-text-faint"
         )}
         aria-hidden
       />

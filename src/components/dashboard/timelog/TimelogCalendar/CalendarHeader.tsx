@@ -14,15 +14,14 @@ type Props = Pick<TimelogCalendarProps, "viewYear" | "viewMonth" | "doj" | "onNa
 export function CalendarHeader({ viewYear, viewMonth, doj, onNavigate, onGoToToday, onGoToMonth }: Props) {
   const range = useCalendarRange(viewYear, viewMonth, doj);
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="wt-list-heading">
       <div className="flex items-center gap-1">
         <Button variant="ghost" size="icon-sm" type="button" disabled={!range.canGoPrevious} onClick={() => onNavigate(-1)} aria-label={COPY.previous}>
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <h3 key={`${viewYear}-${viewMonth}`} aria-live="polite"
-          className="wt-fade-up min-w-[9.5rem] text-center font-[family-name:var(--font-brand)] text-lg font-semibold tracking-tight text-wt-text">
-          {MONTH_NAMES[viewMonth]} <span className="text-wt-text-muted">{viewYear}</span>
-        </h3>
+        <h2 aria-live="polite" className="min-w-[8.5rem] text-center text-base font-semibold text-wt-text">
+          {MONTH_NAMES[viewMonth]} {viewYear}
+        </h2>
         <Button variant="ghost" size="icon-sm" type="button" disabled={!range.canGoNext} onClick={() => onNavigate(1)} aria-label={COPY.next}>
           <ChevronRight className="size-4" aria-hidden />
         </Button>

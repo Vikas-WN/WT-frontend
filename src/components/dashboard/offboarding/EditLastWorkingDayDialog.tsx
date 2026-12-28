@@ -63,7 +63,7 @@ export function EditLastWorkingDayDialog({
           required
           error={issue === "beforeResignation" ? issueMessage : null}
         />
-        <p className="text-xs leading-relaxed text-wt-text-muted">{COPY.statusHint}</p>
+        <p className="text-xs text-wt-text-muted">{COPY.statusHint}</p>
       </div>
     </WtFormDialog>
   );

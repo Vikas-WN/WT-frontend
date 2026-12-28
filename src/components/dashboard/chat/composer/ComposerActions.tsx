@@ -24,7 +24,7 @@ interface Props {
 export function ComposerActions({ editor, showFormatting, onToggleFormatting, onAttach, shortcuts }: Props) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-0.5">
-      {onAttach ? <ComposerButton icon={Plus} label={CHAT_COPY.attach} onClick={onAttach} className="rounded-full bg-wt-surface-2" /> : null}
+      {onAttach ? <ComposerButton icon={Plus} label={CHAT_COPY.attach} onClick={onAttach} /> : null}
       <ComposerButton icon={ALargeSmall} label={showFormatting ? COPY.hideFormatting : COPY.showFormatting} active={showFormatting} onClick={onToggleFormatting} />
       <EmojiPicker onPick={(emoji) => editor.chain().focus().insertContent(emoji).run()} />
       <ComposerButton icon={AtSign} label={COPY.mention} keys="@" onClick={() => typeTrigger(editor, "@")} />

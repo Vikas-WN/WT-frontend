@@ -1,27 +1,22 @@
-import type { AssetStatus } from "@/types/asset";
+import type { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
+import type { AssetItem, AssetStatus } from "@/types/asset";
 
-export const ASSET_STATUS_ORDER: AssetStatus[] = [
-  "AVAILABLE",
-  "ASSIGNED",
-  "IN_REPAIR",
-  "RETIRED",
-  "LOST",
-];
+type BadgeTone = Parameters<typeof filledBadgeClass>[0];
 
-export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
+const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
   AVAILABLE: "Available",
   ASSIGNED: "Assigned",
-  IN_REPAIR: "In Repair",
+  IN_REPAIR: "In repair",
   RETIRED: "Retired",
   LOST: "Lost",
 };
 
-export const ASSET_STATUS_TONE: Record<AssetStatus, string> = {
-  AVAILABLE: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
-  ASSIGNED: "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]",
-  IN_REPAIR: "bg-amber-500/12 text-amber-700 dark:text-amber-400",
-  RETIRED: "bg-wt-surface-3 text-wt-text-muted",
-  LOST: "bg-rose-500/12 text-rose-700 dark:text-rose-400",
+const ASSET_STATUS_TONE: Record<AssetStatus, BadgeTone> = {
+  AVAILABLE: "success",
+  ASSIGNED: "info",
+  IN_REPAIR: "warning",
+  RETIRED: "neutral",
+  LOST: "danger",
 };
 
 export function isAssetStatus(value: string): value is AssetStatus {
@@ -32,6 +27,11 @@ export function statusLabel(status: string): string {
   return isAssetStatus(status) ? ASSET_STATUS_LABELS[status] : status;
 }
 
-export function statusTone(status: string): string {
-  return isAssetStatus(status) ? ASSET_STATUS_TONE[status] : ASSET_STATUS_TONE.RETIRED;
+export function statusTone(status: string): BadgeTone {
+  return isAssetStatus(status) ? ASSET_STATUS_TONE[status] : "neutral";
+}
+
+/** "Dell Latitude 5440", or an empty text when neither was recorded. */
+export function assetModel(asset: Pick<AssetItem, "brand" | "model">): string {
+  return [asset.brand, asset.model].filter(Boolean).join(" ");
 }

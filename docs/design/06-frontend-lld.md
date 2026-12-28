@@ -143,9 +143,10 @@ full active-employee page until the redirect landed.
 
 | Level | Where | Notes |
 | --- | --- | --- |
-| Tokens | `src/app/globals.css` (~227 custom properties) | Light and dark (`.dark` / `[data-theme="dark"]`); brand blue retained in the Oct 2026 refresh (`61a4692`) |
+| Tokens | `src/styles/tokens.css` | The only source of colours, sizes and durations; light, dark, compact and touch (ADR-016) |
+| Shared anatomy | `src/styles/components.css`, `src/styles/features.css` | In a cascade layer, so a utility on an element wins |
 | Primitives | `src/components/ui/*` | button, input, select, combobox, date-picker, popover, tabs, table, checkbox, ConfirmDialog… |
-| Product components | `src/components/dashboard/ui/*` | `PageHero`, `DataTable`, `PagedList`, `ListFilters`, `FilterDisclosure`, `EmptyState`, `SectionSkeleton`, `WtStatusBadge`, `FormSection`, `FormActionBar`, `LimitedTextarea` |
+| Product components | `src/components/dashboard/ui/*` | `PageHero`, `DataTable`, `PagedList`, `FilterDisclosure`, `EmptyState`, `SectionSkeleton`, `WtStatusBadge`, `FormSection`, `FormActionBar`, `LimitedTextarea`, `SummaryStrip`, `ListToolbar`, `DetailList`, `SidePanel`, `ActivityTimeline` |
 
 Conventions: every list has loading (skeleton), empty (`EmptyState` with the next action) and error states; status
 uses `WtStatusBadge` tones, not ad-hoc colours; text limits are shown as you type (`LimitedTextarea`, matching
@@ -156,6 +157,9 @@ with counts, breadcrumb header with search, new sign-in, and a Home built around
 leave, who's where, holidays, learning). A
 requirement for every redesigned page: phone and tablet users must not lose anything, so each layout is checked at
 phone, tablet and desktop widths.
+
+**The December 2026 workspace redesign** put every screen on one system and one of nine archetypes. The rules are in
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), the state of each screen in [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md).
 
 ## 8. "What's new" and guard tests
 

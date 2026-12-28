@@ -21,12 +21,11 @@ export function HomePage() {
     <PortalPage page={home}>
       <PortalSearch className="max-w-2xl" />
       <PortalSection title={HOME_COPY.quickStart}>
-        <ol className="grid gap-3 md:grid-cols-3">
+        <ol className="grid gap-x-8 gap-y-4 md:grid-cols-3">
           {HOME_COPY.steps.map((step, index) => (
-            <li key={step.title} className="rounded-xl border border-wt-border bg-wt-surface-1 p-4">
-              <span className="grid size-7 place-items-center rounded-full bg-wt-brand-soft text-[13px] font-semibold text-wt-brand" aria-hidden>{index + 1}</span>
-              <h3 className="mt-3 text-sm font-semibold text-wt-text">{step.title}</h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-wt-text-muted"><InlineText text={step.text} /></p>
+            <li key={step.title} className="border-t border-wt-border-md pt-2.5">
+              <h3 className="text-sm font-semibold text-wt-text"><span className="tabular-nums text-wt-text-muted">{index + 1}.</span> {step.title}</h3>
+              <p className="mt-1 text-sm text-wt-text-muted"><InlineText text={step.text} /></p>
             </li>
           ))}
         </ol>

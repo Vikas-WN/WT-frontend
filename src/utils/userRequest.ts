@@ -1071,11 +1071,11 @@ export function approvalStageTone(value: unknown): string {
 
   const s = normalizeRequestStatus(value);
 
-  if (s === "SUBMITTED") return "text-[var(--wt-brand)]";
+  if (s === "SUBMITTED") return "text-wt-brand";
 
-  if (s === "APPROVED") return "text-emerald-700";
+  if (s === "APPROVED") return "text-wt-success";
 
-  if (s === "REJECTED") return "text-rose-700";
+  if (s === "REJECTED") return "text-wt-danger";
 
   return "text-wt-text";
 

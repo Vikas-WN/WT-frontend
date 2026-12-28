@@ -1,19 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Search } from "lucide-react";
+import { Lock } from "lucide-react";
 
 import { Pager, usePaged } from "@/components/dashboard/pulse/shared/Pager";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
 import { statusMeta } from "@/components/dashboard/pulse/shared/submissionStatus";
 import { ALL, STATUS_ORDER, type MonthStats, type StatusFilter } from "@/components/dashboard/pulse/submissions/submissionsModel";
 import { LevelPill } from "@/components/dashboard/pulse/insights/InsightsParts";
-import { UserAvatar } from "@/components/dashboard/ui/profile";
+import { SearchInput } from "@/components/dashboard/ui/SearchInput";
+import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
 import { parseBusinessDateTime, waitingTone } from "@/utils/pulse/reminders";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 import { Checkbox } from "@/components/ui/checkbox";
+
+const WAIT_TEXT = { calm: "text-wt-text-muted", warning: "text-wt-warning", danger: "text-wt-danger" } as const;
 
 /**
  * The month's submissions as a work queue: filter by status, search, tick the ones awaiting approval for a bulk
@@ -54,7 +57,7 @@ export function SubmissionQueue({
   onApprovePicked: () => void;
   bulkBusy: boolean;
 }) {
-  const chips: { key: StatusFilter; label: string; count: number }[] = [
+  const statuses: { key: StatusFilter; label: string; count: number }[] = [
     { key: ALL, label: "All", count: stats.total },
     ...STATUS_ORDER.filter((s) => (stats.byStatus[s] ?? 0) > 0).map((s) => ({ key: s as StatusFilter, label: statusMeta(s).label, count: stats.byStatus[s] })),
   ];
@@ -68,123 +71,61 @@ export function SubmissionQueue({
     return at == null ? null : Math.max(0, Math.floor((now - at) / 86_400_000));
   };
 
+  const why = (id: number) => (blocked?.get(id) === "own" ? "Your own review: someone else approves it" : "You reviewed this as its manager: someone else approves it");
+
   return (
-    <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-wt-border bg-wt-surface-1 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-wt-text-faint" aria-hidden />
-        <input
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          placeholder="Search name, ID or reviewer"
-          aria-label="Search submissions"
-          className="h-9 w-full rounded-lg border border-wt-border bg-wt-surface-2/50 pl-9 pr-3 text-sm text-wt-text placeholder:text-wt-text-faint focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/40"
+    <aside aria-label="Submissions" className="overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 lg:sticky lg:top-5">
+      <div className="space-y-2 border-b border-wt-border p-3">
+        <SearchInput id="pulse-queue-search" value={query} onChange={onQuery} placeholder="Name, ID or reviewer" aria-label="Search submissions" />
+        <ToolbarFilterSelect
+          compact
+          className="w-full"
+          value={filter}
+          onChange={(next) => onFilter(next as StatusFilter)}
+          options={statuses.map((s) => ({ value: s.key, label: s.key === ALL ? "All statuses" : `${s.label} (${s.count})` }))}
+          aria-label="Status"
         />
+        {readyIds.size > 0 ? (
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 text-xs text-wt-text-muted">{pickedCount ? `${pickedCount} of ${readyIds.size} selected` : `${readyIds.size} awaiting your approval`}</p>
+            <Button type="button" variant="ghost" size="sm" onClick={onPickAll}>{pickedCount === readyIds.size ? "Clear" : "Select all"}</Button>
+            {pickedCount > 0 ? <Button type="button" variant="outline" size="sm" disabled={bulkBusy} onClick={onApprovePicked}>{bulkBusy ? "Approving…" : `Approve ${pickedCount}`}</Button> : null}
+          </div>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by status">
-        {chips.map((chip) => {
-          const active = chip.key === filter;
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onFilter(chip.key)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
-                active ? "border-[var(--wt-brand)] bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" : "border-wt-border text-wt-text-muted hover:text-wt-text"
-              )}
-            >
-              {chip.label}
-              <span className={cn("tabular-nums", active ? "opacity-80" : "text-wt-text-faint")}>{chip.count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {readyIds.size > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2">
-          <p className="min-w-0 flex-1 text-xs text-wt-text">
-            <span className="font-semibold">{readyIds.size}</span> awaiting your approval{pickedCount ? ` · ${pickedCount} selected` : ""}
-          </p>
-          <Button type="button" variant="ghost" size="sm" onClick={onPickAll}>
-            {pickedCount === readyIds.size ? "Clear" : "Select all"}
-          </Button>
-          <Button type="button" variant="brand" size="sm" disabled={pickedCount === 0 || bulkBusy} onClick={onApprovePicked}>
-            {bulkBusy ? "Approving…" : `Approve ${pickedCount || ""}`.trim()}
-          </Button>
-        </div>
-      ) : null}
-
-      <ul className="-mr-1 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-        {rows.length === 0 ? <li className="px-2 py-8 text-center text-sm text-wt-text-muted">No submissions match.</li> : null}
+      {rows.length === 0 ? <p className="px-3 py-6 text-center text-sm text-wt-text-muted">No submissions match.</p> : null}
+      <ul className="max-h-[60vh] divide-y divide-wt-border overflow-y-auto">
         {paged.pageItems.map((row) => {
           const active = row.id === selectedId;
-          const ready = readyIds.has(row.id);
+          const days = waitedDays(row);
+          const reviewer = row.reviewer?.name ?? (row.managers.length ? `${row.managers[0].name}${row.managers.length > 1 ? ` +${row.managers.length - 1}` : ""}` : null);
           return (
-            <li key={row.id} className="relative">
-              <div
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-colors",
-                  active ? "border-[var(--wt-brand)] bg-[var(--wt-brand-soft)]" : "border-transparent hover:bg-wt-surface-2"
-                )}
-              >
-                {readyIds.size > 0 ? (
-                  <span className="relative z-10 flex w-4 shrink-0 justify-center">
-                    {blocked?.get(row.id) ? (
-                      <Lock
-                        className="size-3.5 text-wt-text-faint"
-                        aria-label={blocked.get(row.id) === "own" ? "Your own review: someone else approves it" : "You reviewed this as its manager: someone else approves it"}
-                      >
-                        <title>{blocked.get(row.id) === "own" ? "Your own review: someone else approves it" : "You reviewed this as its manager: someone else approves it"}</title>
-                      </Lock>
-                    ) : ready ? (
-                      <Checkbox
-                        checked={picked.has(row.id)}
-                        onCheckedChange={() => onTogglePick(row.id)}
-                        aria-label={`Select ${row.employee.name}'s review for approval`}
-
-                      />
-                    ) : null}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => onSelect(row)}
-                  aria-current={active ? "true" : undefined}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left after:absolute after:inset-0 after:content-['']"
-                >
-                  <UserAvatar profile={{ name: row.employee.name, emp_id: row.employee.emp_id, email: row.employee.email }} fallbackName={row.employee.name} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-wt-text">{row.employee.name}</span>
-                    <span className="block truncate text-[11px] text-wt-text-muted">
-                      {row.employee.emp_id ?? row.employee.email}
-                      {row.reviewer ? ` · ${row.reviewer.name}` : row.managers.length ? ` · ${row.managers[0].name}${row.managers.length > 1 ? ` +${row.managers.length - 1}` : ""}` : ""}
-                    </span>
-                  </span>
-                </button>
-                <span className="flex shrink-0 flex-col items-end gap-1">
-                  <StatusPill status={row.review_status} className="px-2 py-0.5 text-[10px]" />
-                  {row.final_score != null ? (
-                    <LevelPill score={Number(row.final_score)} short size="xs" />
-                  ) : waitedDays(row) != null ? (
-                    <span
-                      className={cn(
-                        "text-[10px] font-semibold tabular-nums",
-                        { calm: "text-wt-text-faint", warning: "text-amber-600 dark:text-amber-400", danger: "text-rose-600 dark:text-rose-400" }[waitingTone(waitedDays(row) ?? 0)]
-                      )}
-                    >
-                      {waitedDays(row) === 0 ? "since today" : `waiting ${waitedDays(row)}d`}
-                    </span>
+            <li key={row.id} className={cn("relative flex items-start gap-2.5 px-3 py-2 transition-colors", active ? "bg-wt-brand-soft" : "hover:bg-wt-surface-2")}>
+              {readyIds.size > 0 ? (
+                <span className="relative z-10 flex h-5 w-4 shrink-0 items-center justify-center">
+                  {blocked?.get(row.id) ? (
+                    <span title={why(row.id)}><Lock className="size-3.5 text-wt-text-muted" role="img" aria-label={why(row.id)} /></span>
+                  ) : readyIds.has(row.id) ? (
+                    <Checkbox checked={picked.has(row.id)} onCheckedChange={() => onTogglePick(row.id)} aria-label={`Select ${row.employee.name}'s review for approval`} />
                   ) : null}
                 </span>
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <button type="button" onClick={() => onSelect(row)} aria-current={active ? "true" : undefined} className="block w-full cursor-pointer truncate text-left text-sm font-medium text-wt-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-wt-brand">
+                  {row.employee.name}
+                </button>
+                <p className="truncate text-xs text-wt-text-muted">{[row.employee.emp_id ?? row.employee.email, reviewer].filter(Boolean).join(", ")}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <StatusPill status={row.review_status} />
+                  {row.final_score != null ? <LevelPill score={Number(row.final_score)} short size="xs" /> : days != null ? <span className={cn("text-xs", WAIT_TEXT[waitingTone(days)])}>{days === 0 ? "since today" : `waiting ${days}d`}</span> : null}
+                </p>
               </div>
             </li>
           );
         })}
       </ul>
-      <Pager {...paged} className="border-t border-wt-border pt-2.5" />
+      <Pager {...paged} className="border-t border-wt-border px-3 py-2" />
     </aside>
   );
 }

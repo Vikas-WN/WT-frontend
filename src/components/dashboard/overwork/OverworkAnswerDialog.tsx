@@ -25,7 +25,7 @@ export function OverworkAnswerDialog({ alert, onClose }: { alert: OverworkAlert;
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium text-wt-text">{COPY.action}</legend>
           {OVERWORK_ACTIONS.map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-wt-border px-4 py-3 text-sm text-wt-text has-[:checked]:border-wt-brand has-[:checked]:bg-wt-brand-soft">
+            <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-md border border-wt-border px-3 py-2 text-sm text-wt-text has-[:checked]:border-wt-brand has-[:checked]:bg-wt-brand-soft">
               <input type="radio" name="overwork-action" value={option.value} checked={form.action === option.value} onChange={() => form.setAction(option.value)} />
               {option.label}
             </label>

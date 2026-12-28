@@ -130,7 +130,7 @@ function Calendar({
         month_grid: "w-full border-collapse",
         weekdays: "flex",
         weekday: cn(
-          "w-8 text-[10px] font-medium uppercase tracking-widest text-muted-foreground/60 text-center",
+          "w-8 text-2xs font-medium text-muted-foreground/60 text-center",
           compact ? "h-5" : "h-6"
         ),
         week: cn("flex", compact ? "mt-0" : "mt-0.5"),
@@ -142,15 +142,15 @@ function Calendar({
           "text-muted-foreground/40 [&_.rdp-day_button]:text-muted-foreground/40",
         hidden: "invisible",
         today:
-          "border border-[var(--wt-brand)] text-foreground font-medium rounded-md",
+          "border border-wt-brand text-foreground font-medium rounded-md",
         selected:
-          "bg-[var(--wt-brand)] text-[var(--wt-brand-text)] font-medium rounded-md [&_.rdp-day_button]:bg-transparent",
+          "bg-wt-brand text-wt-brand-text font-medium rounded-md [&_.rdp-day_button]:bg-transparent",
         range_start:
-          "bg-[var(--wt-brand)] text-[var(--wt-brand-text)] rounded-l-md font-medium [&_.rdp-day_button]:bg-transparent",
+          "bg-wt-brand text-wt-brand-text rounded-l-md font-medium [&_.rdp-day_button]:bg-transparent",
         range_end:
-          "bg-[var(--wt-brand)] text-[var(--wt-brand-text)] rounded-r-md font-medium [&_.rdp-day_button]:bg-transparent",
+          "bg-wt-brand text-wt-brand-text rounded-r-md font-medium [&_.rdp-day_button]:bg-transparent",
         range_middle:
-          "bg-[var(--wt-brand-soft)] text-foreground rounded-none [&_.rdp-day_button]:bg-transparent",
+          "bg-wt-brand-soft text-foreground rounded-none [&_.rdp-day_button]:bg-transparent",
         ...classNames,
       }}
       {...props}

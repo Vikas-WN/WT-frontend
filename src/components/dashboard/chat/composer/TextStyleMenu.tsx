@@ -18,7 +18,7 @@ export function TextStyleMenu({ level, onPick }: { level: ChatTextLevel; onPick:
       <Toolbar.Button
         render={<Menu.Trigger />}
         aria-label={`${COPY.textStyle}: ${CHAT_TEXT_STYLES[level].label}`}
-        className="flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-wt-text-muted outline-none hover:bg-wt-surface-2 hover:text-wt-text focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]"
+        className="flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-wt-text-muted outline-none hover:bg-wt-surface-2 hover:text-wt-text focus-visible:ring-2 focus-visible:ring-wt-brand"
       >
         {CHAT_TEXT_STYLES[level].label}
         <ChevronDown className="size-3.5" aria-hidden />
@@ -41,7 +41,7 @@ export function TextStyleMenu({ level, onPick }: { level: ChatTextLevel; onPick:
                   aria-keyshortcuts={ariaKeys(style.keys)}
                   className={cn(
                     "flex cursor-pointer items-center justify-between gap-6 rounded-lg px-2.5 py-1.5 text-wt-text outline-none data-[highlighted]:bg-wt-surface-2",
-                    style.level === level && "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]"
+                    style.level === level && "bg-wt-brand-soft text-wt-brand"
                   )}
                 >
                   <span className={style.className}>{style.label}</span>

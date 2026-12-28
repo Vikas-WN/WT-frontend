@@ -1,9 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clampX, floorY, lookOffset, pickWanderTarget, stepFalling, stepWalk, throwVelocity } from "../../src/utils/petPhysics.ts";
+import { clampX, floorY, freeSpans, lookOffset, nearestFree, pickWanderTarget, pinFraction, pinnedX, stepFalling, stepWalk, throwVelocity, worldWithin } from "../../src/utils/petPhysics.ts";
 
 const world = { width: 1000, height: 700, size: 64, margin: 8, floorGap: 12 };
+
+test("pinning stays relative to the available area as the sidebar and viewport change", () => {
+  const desktop = { ...world, insetLeft: 232 };
+  const rail = { ...world, insetLeft: 60 };
+  const phone = { ...world, width: 390 };
+  assert.equal(pinFraction(-15, desktop), 0);
+  assert.equal(pinFraction(1024, desktop), 1);
+  assert.equal(pinnedX(0, desktop), 240);
+  assert.equal(pinnedX(0, rail), 68);
+  assert.equal(pinnedX(1, phone), 318);
+  assert.equal(pinnedX(pinFraction(584, desktop), phone), 163);
+  assert.equal(pinFraction(4, { ...world, width: 48 }), 0);
+});
+
+test("dragging, throwing and wandering keep the companion clear of navigation", () => {
+  const desktop = { ...world, insetLeft: 232 };
+  assert.equal(clampX(9, desktop), 240);
+  assert.equal(pickWanderTarget(840, desktop, () => 0), 240);
+  const thrown = stepFalling({ x: 241, y: 10, vx: -2000, vy: 0 }, 1 / 60, desktop);
+  assert.equal(thrown.body.x, 240);
+  assert.ok(thrown.body.vx > 0);
+});
 
 function settle(body) {
   let b = body;
@@ -74,4 +96,30 @@ test("eyes look towards the pointer, gently, and are still when it is on top of 
 test("clampX keeps a position in range", () => {
   assert.equal(clampX(-50, world), world.margin);
   assert.equal(clampX(5000, world), world.width - world.size - world.margin);
+});
+
+test("it stands beside controls, as close as possible to where it wants to be", () => {
+  const covers = (x, control) => x < control.right && x + world.size > control.left;
+  const save = { left: 880, right: 960 };
+  const pages = { left: 700, right: 820 };
+  const spans = freeSpans(world, [save, pages]);
+  const spot = nearestFree(928, spans);
+  assert.equal(spot, 630);
+  for (const control of [save, pages]) assert.ok(!covers(spot, control));
+  assert.equal(nearestFree(300, spans), 300, "a free spot is kept");
+  assert.equal(nearestFree(928, freeSpans(world, [])), 928, "nothing in the way: the pin holds");
+});
+
+test("a floor full of controls leaves nowhere to stand", () => {
+  assert.equal(nearestFree(500, freeSpans(world, [{ left: 0, right: 1000 }])), null);
+  assert.equal(nearestFree(500, freeSpans(world, [{ left: 0, right: 480 }, { left: 520, right: 1000 }])), null);
+});
+
+test("wandering stays inside the free stretch it is in", () => {
+  const [span] = freeSpans(world, [{ left: 600, right: 700 }]);
+  const within = worldWithin(world, span);
+  for (const random of [0, 0.5, 1]) {
+    const x = pickWanderTarget(300, within, () => random);
+    assert.ok(x >= span.left && x <= span.right, `x=${x}`);
+  }
 });

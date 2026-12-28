@@ -1,22 +1,25 @@
 export const WFH_COMMENT_MAX_LENGTH = 200;
 
 export const WFH_COPY = {
-  applyTab: "Apply for WFH",
-  historyTab: "History",
-  applyHeading: "Apply for WFH",
-  exceptionLink: "Need more than one day? Request an exception",
-  fromDate: "From date",
-  toDate: "To date",
-  toDateHint: "Same as the From date: regular WFH is one day.",
-  weeklyLimitHint: "Regular WFH is limited to one day a week. For more days, request an exception (it goes to HR).",
-  recipientsHeading: "Who needs to know",
-  fullDay: "Full day",
-  halfDayShort: "Half day",
-  halfDay: "Half-day (single day only)",
-  clientApproval: "I confirm client approval for this request (required on active client/staffing projects).",
+  formTitle: "Request work from home",
+  editTitle: "Edit request",
+  exceptionTitle: "Need more than one day?",
+  exceptionLink: "Request an exception",
+  weekTitle: "Your week",
+  weekEmpty: "Choose a day to see its week.",
+  weekHome: "Home",
+  weekHalf: "Half day",
+  weekHoliday: "Holiday",
+  date: "Date",
+  dateHint: "One day per request.",
+  weeklyLimitHint: "Regular work from home is one day a week. For more days, request an exception. It goes to HR.",
+  halfDay: "Half day",
+  clientApproval: "I confirm the client has approved this request.",
+  clientApprovalHint: "Needed while you are on an active client or staffing project.",
   talentPoolNotice: "You're not on a client project right now, so this request goes straight to HR for approval.",
   managersLabel: "Managers",
   commentsLabel: "Comments",
+  commentsPlaceholder: "What should your approver know?",
   submit: "Submit request",
   submitting: "Submitting…",
   saveChanges: "Save changes",
@@ -26,8 +29,17 @@ export const WFH_COPY = {
 } as const;
 
 export const WFH_EXCEPTION_COPY = {
+  title: "Request an exception",
   intro:
-    "Use this form to request more than the standard 1 WFH day per week — a second day in the same week, or several days in one request. It goes to HR for approval; your manager can see it but does not approve or reject it.",
+    "Ask for more than one day a week: a second day in the same week, or several days at once. HR approves it. Your manager can see it but does not decide it.",
+  from: "From",
+  to: "To",
+  reason: "Reason",
+  reasonPlaceholder: "Why do you need the extra days?",
+  cancel: "Cancel",
+  submit: "Send to HR",
+  submitting: "Sending…",
+  failed: "Failed to submit Custom Work From Home request.",
 } as const;
 
 export const WFH_ERRORS = {

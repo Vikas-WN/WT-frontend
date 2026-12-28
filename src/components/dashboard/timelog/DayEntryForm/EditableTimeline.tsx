@@ -13,7 +13,7 @@ import { TimelineTrack } from "../TimelineTrack";
 
 const COPY = ADD_TIME_COPY.form;
 const EDITING_ID = -1;
-const EDGE_CLASS = "absolute inset-y-0 w-4 cursor-ew-resize touch-none after:absolute after:inset-y-2.5 after:w-0.5 after:rounded-full after:bg-white/80";
+const EDGE_CLASS = "absolute inset-y-0 w-4 cursor-ew-resize touch-none after:absolute after:inset-y-2.5 after:w-0.5 after:rounded-full after:bg-wt-brand-text/80";
 
 type Props = {
   start: string;
@@ -63,9 +63,9 @@ export function EditableTimeline({ start, end, others, maxEntryHours, wrong, onC
             onKeyDown={drag.onKeyDown}
             {...drag.grabProps("move")}
             className={cn(
-              "wt-timeline-edit absolute inset-y-1 z-10 flex cursor-grab touch-none items-center justify-center rounded-md text-white/80 ring-2 ring-wt-surface-1 outline-none select-none",
-              "focus-visible:ring-[var(--wt-brand)] focus-visible:ring-offset-2 data-dragging:cursor-grabbing",
-              wrong ? "bg-rose-500" : "bg-[var(--wt-brand)]")}
+              "wt-timeline-edit absolute inset-y-1 z-10 flex cursor-grab touch-none items-center justify-center rounded-md text-wt-brand-text/80 ring-2 ring-wt-surface-1 outline-none select-none",
+              "focus-visible:ring-wt-brand focus-visible:ring-offset-2 data-dragging:cursor-grabbing",
+              wrong ? "bg-wt-danger-solid" : "bg-wt-brand")}
             style={{ left: `calc(${block.left}% + ${pullLeft}px)`, width: `calc(${block.width}% + ${pullRight - pullLeft}px)` }}
           >
             <span {...drag.grabProps("start")} className={cn(EDGE_CLASS, "-left-2 after:right-1")} data-edge="start" />

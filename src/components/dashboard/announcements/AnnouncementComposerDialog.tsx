@@ -23,7 +23,6 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       <Checkbox
         checked={checked}
         onCheckedChange={(next) => onChange(next === true)}
-
       />
       {label}
     </label>
@@ -107,11 +106,11 @@ export function AnnouncementComposerDialog({ onClose }: { onClose: () => void })
         ) : options.data ? (
           <AudiencePicker options={options.data} value={effective} onChange={setAudience} />
         ) : (
-          <p className="text-sm text-rose-600 dark:text-rose-400">{AUDIENCE_COPY.error}</p>
+          <p className="text-sm text-wt-danger">{AUDIENCE_COPY.error}</p>
         )}
 
         <div className="space-y-2">
-          <Toggle label={`${POLL_COPY.addPoll} — ${POLL_COPY.addPollHint}`} checked={poll !== null} onChange={(on) => setPoll(on ? EMPTY_POLL : null)} />
+          <Toggle label={`${POLL_COPY.addPoll}. ${POLL_COPY.addPollHint}`} checked={poll !== null} onChange={(on) => setPoll(on ? EMPTY_POLL : null)} />
           {poll ? <PollBuilder value={poll} onChange={setPoll} /> : null}
         </div>
 

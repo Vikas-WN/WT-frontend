@@ -24,11 +24,11 @@ function Checkbox({ className, indeterminate = false, checked, ...props }: Check
       checked={indeterminate ? true : checked}
       aria-checked={indeterminate ? "mixed" : checked}
       className={cn(
-        "peer relative inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] outline-none",
-        "border-wt-border-md bg-wt-surface-1 text-[var(--wt-brand-text)]",
+        "peer relative inline-flex size-4 shrink-0 items-center justify-center rounded-xs border outline-none",
+        "border-wt-border-md bg-wt-surface-1 text-wt-brand-text",
         "transition-[background-color,border-color,box-shadow] duration-150",
         "hover:border-[color-mix(in_srgb,var(--wt-brand)_55%,var(--wt-border-md))]",
-        "data-[checked]:border-[var(--wt-brand)] data-[checked]:bg-[var(--wt-brand)] data-[checked]:hover:border-[var(--wt-brand-hover)] data-[checked]:hover:bg-[var(--wt-brand-hover)]",
+        "data-[checked]:border-wt-brand data-[checked]:bg-wt-brand data-[checked]:hover:border-wt-brand-hover data-[checked]:hover:bg-wt-brand-hover",
         "focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--wt-brand)_30%,transparent)]",
         "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 group-has-disabled/field:opacity-50",

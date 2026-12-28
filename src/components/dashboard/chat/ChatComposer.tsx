@@ -22,7 +22,7 @@ interface Props {
 
 function FileToSend({ file, onRemove }: { file: File; onRemove: () => void }) {
   return (
-    <div className="mb-2 flex items-center gap-3 rounded-xl border border-wt-border bg-wt-surface-2/60 px-3 py-2">
+    <div className="mb-2 flex items-center gap-3 rounded-md border border-wt-border px-3 py-2">
       <Paperclip className="size-4 shrink-0 text-wt-text-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-wt-text">{file.name || COPY.pastedImage}</span>
@@ -48,7 +48,7 @@ export function ChatComposer({ conversationId, to, onSend }: Props) {
 
   return (
     <div
-      className={cn("border-t border-wt-border bg-wt-surface-1 p-3", dragging && "bg-[var(--wt-brand-soft)]")}
+      className={cn("border-t border-wt-border bg-wt-surface-1 px-4 py-3 max-md:px-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]", dragging && "bg-wt-brand-soft")}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -88,7 +88,7 @@ export function ChatComposer({ conversationId, to, onSend }: Props) {
             keys="Enter"
             disabled={!composer.canSend}
             onClick={() => void composer.submit()}
-            className="bg-[var(--wt-brand)] text-[var(--wt-brand-text)] hover:bg-[var(--wt-brand-hover)] hover:text-[var(--wt-brand-text)]"
+            className="bg-wt-brand text-wt-brand-text hover:bg-wt-brand-hover hover:text-wt-brand-text"
           />
         </div>
       </RichTextBox>

@@ -2,7 +2,6 @@
 
 import { giveFeedback } from "@/lib/feedback";
 import { useState } from "react";
-import { Ban, Undo2 } from "lucide-react";
 
 import { UserRequestRejectDialog } from "@/components/dashboard/leave/UserRequestRejectDialog";
 import { Button } from "@/components/ui/button";
@@ -26,8 +25,8 @@ type Pending = "switch" | "undo" | "cancel" | null;
 type Decision = "APPROVED" | "REJECTED";
 
 const SWITCH_BUTTON_CLASS: Record<Decision, string> = {
-  APPROVED: "border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300",
-  REJECTED: "border-rose-600/30 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300",
+  APPROVED: "border-wt-success-line text-wt-success hover:bg-wt-success-soft",
+  REJECTED: "border-wt-danger-line text-wt-danger hover:bg-wt-danger-soft",
 };
 
 function timeLeftLabel(seconds: number): string {
@@ -133,12 +132,12 @@ export function RequestReversalActions({
 
   return (
     <>
-      <div className="inline-flex items-center justify-end gap-1">
+      <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
         {switchTo ? (
           <Button
             type="button"
             variant="outline"
-            size="xs"
+            size="sm"
             className={SWITCH_BUTTON_CLASS[switchTo]}
             title={COPY.switchHint[switchTo]}
             onClick={() => setPending("switch")}
@@ -147,19 +146,19 @@ export function RequestReversalActions({
           </Button>
         ) : null}
         {canUndo ? (
-          <Button type="button" variant="outline" size="xs" title={timeLeftLabel(secondsLeft)} onClick={() => setPending("undo")}>
-            <Undo2 className="size-3" aria-hidden /> {decided ? COPY.undoLabel[decided] : COPY.undo}
+          <Button type="button" variant="outline" size="sm" title={timeLeftLabel(secondsLeft)} onClick={() => setPending("undo")}>
+            {decided ? COPY.undoLabel[decided] : COPY.undo}
           </Button>
         ) : null}
         {canCancel ? (
           <Button
             type="button"
             variant="outline"
-            size="xs"
-            className="border-rose-600/30 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+            size="sm"
+            className="border-wt-danger-line text-wt-danger hover:bg-wt-danger-soft"
             onClick={() => setPending("cancel")}
           >
-            <Ban className="size-3" aria-hidden /> {COPY.cancel}
+            {COPY.cancel}
           </Button>
         ) : null}
       </div>

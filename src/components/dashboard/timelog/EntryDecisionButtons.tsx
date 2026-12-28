@@ -13,11 +13,10 @@ export function EntryDecisionButtons({ timelogId, summary }: { timelogId: number
   const [rejecting, setRejecting] = useState(false);
   return (
     <div className="flex gap-2">
-      <Button size="sm" variant="outline" type="button" disabled={decision.busy} onClick={decision.approve}
-        className="border-emerald-500/50 text-emerald-700 dark:text-emerald-300">
+      <Button size="sm" variant="outline" type="button" disabled={decision.busy} onClick={decision.approve}>
         {COPY.approveEntry}
       </Button>
-      <Button size="sm" variant="destructive" type="button" disabled={decision.busy} onClick={() => setRejecting(true)}>
+      <Button size="sm" variant="outline" type="button" className="text-wt-danger" disabled={decision.busy} onClick={() => setRejecting(true)}>
         {COPY.rejectEntry}
       </Button>
       <ApprovalRemarkModal

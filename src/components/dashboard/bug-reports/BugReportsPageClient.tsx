@@ -1,121 +1,85 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Plus } from "lucide-react";
 
-import { BugReportCard } from "@/components/dashboard/bug-reports/BugReportCard";
-import { BugTriageDialog } from "@/components/dashboard/bug-reports/BugTriageDialog";
+import { BugReportPanel } from "@/components/dashboard/bug-reports/BugReportPanel";
+import { BugReportTable } from "@/components/dashboard/bug-reports/BugReportTable";
 import { ReportBugDialog } from "@/components/dashboard/bug-reports/ReportBugDialog";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { SelectField } from "@/components/dashboard/ui/forms";
-import { ManagementListContent } from "@/components/dashboard/ui/ManagementListCard";
-import { PageHero } from "@/components/dashboard/ui/PageHero";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { ListToolbar } from "@/components/dashboard/ui/ListToolbar";
+import { ManagementListCard, ManagementListContent } from "@/components/dashboard/ui/ManagementListCard";
+import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
 import { Button } from "@/components/ui/button";
-import {
-  BUG_REPORT_COPY,
-  BUG_REPORT_PAGE_SIZE,
-  BUG_REPORT_TRIAGE_ROLES,
-  BUG_SEVERITY_OPTIONS,
-  BUG_STATUS_OPTIONS,
-} from "@/constants/bugReports";
-import { useAuth } from "@/context/AuthContext";
-import { useAllBugReports, useMyBugReports } from "@/hooks/bug-reports/useBugReports";
-import type { BugReport, BugSeverity, BugStatus } from "@/types/bugReport";
+import { BUG_REPORT_COPY as COPY, BUG_REPORT_PAGE_SIZE, BUG_SEVERITY_OPTIONS, BUG_STATUS_OPTIONS } from "@/constants/bugReports";
+import { useBugReportsPage } from "@/hooks/bug-reports/useBugReportsPage";
 
-const ANY = "ALL";
+const plain = (all: string, options: ReadonlyArray<{ value: string; label: string }>) => [{ value: "", label: all }, ...options.map(({ value, label }) => ({ value, label }))];
+const STATUSES = plain(COPY.allStatuses, BUG_STATUS_OPTIONS);
+const SEVERITIES = plain(COPY.allSeverities, BUG_SEVERITY_OPTIONS);
 
-export function BugReportsPageClient() {
-  const { user } = useAuth();
-  const canTriage = BUG_REPORT_TRIAGE_ROLES.some((role) => (user?.roles ?? []).includes(role));
-  const focusedId = Number(useSearchParams().get("bugId")) || null;
-
-  const [status, setStatus] = useState<string>(ANY);
-  const [severity, setSeverity] = useState<string>(ANY);
-  const [page, setPage] = useState(0);
-  const [reviewing, setReviewing] = useState<BugReport | null>(null);
+function BugReportsView({ linkedId }: { linkedId: number | null }) {
+  const view = useBugReportsPage(linkedId);
+  const { canTriage, open } = view;
+  // Whether the "Report a bug" form is open.
   const [reporting, setReporting] = useState(false);
-
-  const mine = useMyBugReports();
-  const all = useAllBugReports(
-    {
-      status: status === ANY ? undefined : (status as BugStatus),
-      severity: severity === ANY ? undefined : (severity as BugSeverity),
-      page,
-    },
-    canTriage
-  );
-
-  const source = canTriage ? all : mine;
-  const items = useMemo(() => (canTriage ? all.data?.items : mine.data) ?? [], [canTriage, all.data, mine.data]);
-  const total = canTriage ? (all.data?.total ?? 0) : items.length;
-  const pages = Math.max(1, Math.ceil(total / BUG_REPORT_PAGE_SIZE));
-
-  const filterOptions = (all_: string, options: ReadonlyArray<{ value: string; label: string }>) => [
-    { value: ANY, label: all_ },
-    ...options.map(({ value, label }) => ({ value, label })),
-  ];
-
+  const isEmpty = view.items.length === 0;
+  const first = view.page * BUG_REPORT_PAGE_SIZE;
   return (
     <DashboardPageShell>
-      <PageHero
-        title={BUG_REPORT_COPY.pageTitle}
-        description={canTriage ? BUG_REPORT_COPY.pageDescriptionTriage : BUG_REPORT_COPY.pageDescriptionMine}
-        action={
-          <Button type="button" onClick={() => setReporting(true)}>
-            {BUG_REPORT_COPY.buttonLabel}
-          </Button>
-        }
-      />
-
-      {canTriage ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
-          <SelectField
-            label="Status"
-            value={status}
-            options={filterOptions(BUG_REPORT_COPY.allStatuses, BUG_STATUS_OPTIONS)}
-            onChange={(value) => { setStatus(value); setPage(0); }}
-            clearSelectionOnEmptyInput={false}
-          />
-          <SelectField
-            label="Severity"
-            value={severity}
-            options={filterOptions(BUG_REPORT_COPY.allSeverities, BUG_SEVERITY_OPTIONS)}
-            onChange={(value) => { setSeverity(value); setPage(0); }}
-            clearSelectionOnEmptyInput={false}
-          />
-        </div>
-      ) : null}
-
-      <ManagementListContent
-        isLoading={source.isLoading}
-        isEmpty={items.length === 0}
-        emptyTitle={canTriage ? BUG_REPORT_COPY.emptyTriage : BUG_REPORT_COPY.emptyMine}
-        emptyDescription=""
-      >
-        <div className="space-y-3">
-          {items.map((bug) => (
-            <BugReportCard
-              key={bug.id}
-              bug={bug}
-              showReporter={canTriage}
-              highlighted={bug.id === focusedId}
-              onReview={canTriage ? setReviewing : undefined}
+      <ManagementListCard
+        title={COPY.pageTitle}
+        description={canTriage ? COPY.pageDescriptionTriage : COPY.pageDescriptionMine}
+        headerAction={<Button variant="brand" onClick={() => setReporting(true)}><Plus aria-hidden /> {COPY.buttonLabel}</Button>}
+        toolbar={
+          canTriage ? (
+            <ListToolbar
+              className="wt-flush border-0 p-0"
+              filters={
+                <>
+                  <ToolbarFilterSelect value={view.status} onChange={view.setStatus} options={STATUSES} aria-label={COPY.columns.status} className="sm:w-40" />
+                  <ToolbarFilterSelect value={view.severity} onChange={view.setSeverity} options={SEVERITIES} aria-label={COPY.columns.severity} className="sm:w-40" />
+                </>
+              }
+              activeFilters={(view.status ? 1 : 0) + (view.severity ? 1 : 0)}
+              count={view.loaded ? COPY.count(view.total) : null}
             />
-          ))}
-        </div>
-        {canTriage && pages > 1 ? (
-          <div className="mt-4 flex items-center justify-between text-sm text-wt-text-muted">
-            <span>{total} reports · page {page + 1} of {pages}</span>
-            <div className="flex gap-2">
-              <Button type="button" size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
-              <Button type="button" size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button>
-            </div>
-          </div>
-        ) : null}
-      </ManagementListContent>
-
-      {reviewing ? <BugTriageDialog key={reviewing.id} bug={reviewing} onClose={() => setReviewing(null)} /> : null}
+          ) : undefined
+        }
+      >
+        {view.isError ? (
+          <EmptyState title={COPY.loadFailed} action={<Button variant="outline" onClick={view.refetch}>{COPY.retry}</Button>} />
+        ) : view.loaded && isEmpty && view.filtered ? (
+          <EmptyState title={COPY.noMatchTitle} description={COPY.noMatchHint} action={<Button variant="outline" onClick={view.clear}>{COPY.clear}</Button>} />
+        ) : (
+          <ManagementListContent isLoading={view.isLoading} isEmpty={isEmpty} emptyTitle={canTriage ? COPY.emptyTriage : COPY.emptyMine} emptyDescription={canTriage ? COPY.emptyTriageHint : COPY.emptyMineHint} skeletonColumns={5}>
+            <BugReportTable items={view.items} showReporter={canTriage} onOpen={view.setOpen} />
+            {canTriage && view.pages > 1 ? (
+              <ListPagination
+                page={view.page}
+                totalPages={view.pages}
+                totalItems={view.total}
+                pageSize={BUG_REPORT_PAGE_SIZE}
+                rangeStart={first + 1}
+                rangeEnd={Math.min(first + BUG_REPORT_PAGE_SIZE, view.total)}
+                onPageChange={view.setPage}
+                loading={view.isFetching}
+              />
+            ) : null}
+          </ManagementListContent>
+        )}
+      </ManagementListCard>
+      {open ? <BugReportPanel key={open.id} bug={open} canTriage={canTriage} onClose={() => view.setOpen(null)} /> : null}
       {reporting ? <ReportBugDialog onClose={() => setReporting(false)} /> : null}
     </DashboardPageShell>
   );
+}
+
+export function BugReportsPageClient() {
+  const linkedId = Number(useSearchParams().get("bugId")) || null;
+  // A new link starts a fresh view, so it opens its own report.
+  return <BugReportsView key={linkedId ?? "all"} linkedId={linkedId} />;
 }

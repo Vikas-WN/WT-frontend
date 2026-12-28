@@ -53,7 +53,9 @@ export function startMockApi({ port, designPreview = false, appPort = 3111 }) {
         return json(res, 401, { detail: "Not authenticated" });
       }
       if (designPreview) {
-        const fixture = designFixture(path,url);
+        // This admin endpoint returns TaskSettings directly, without a data envelope.
+        if (path === "/timelog/task-settings") return json(res, 200, { tasks: [], max_entry_hours: 8 });
+        const fixture = designFixture(path);
         if (fixture !== undefined) return json(res,200,{message:"ok",data:fixture});
       }
       if (path === "/auth/me") {

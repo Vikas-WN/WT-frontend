@@ -28,7 +28,6 @@ export function CelebrationsPageClient() {
     <DashboardPageShell>
       <div className="space-y-6">
         <PageHero title={COPY.title} description={COPY.description} raw action={<RefreshIconButton onClick={() => void upcoming.refetch()} loading={upcoming.isFetching} label={COPY.refresh} />} />
-        {isHr ? <CelebrationChannels /> : null}
         <ManagementListCard embedded title={COPY.upcomingTitle} description={COPY.upcomingHint}>
           {upcoming.isError ? (
             <EmptyState title={COPY.loadFailed} action={<Button variant="outline" onClick={() => void upcoming.refetch()}>{COPY.retry}</Button>} />
@@ -38,6 +37,7 @@ export function CelebrationsPageClient() {
             </ManagementListContent>
           )}
         </ManagementListCard>
+        {isHr ? <CelebrationChannels /> : null}
       </div>
       {open ? <CelebrationPostDialog post={open} onClose={() => setOpen(null)} /> : null}
     </DashboardPageShell>

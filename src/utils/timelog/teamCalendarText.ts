@@ -8,11 +8,14 @@ export const KIND_STYLE = Object.fromEntries(TEAM_CALENDAR_KINDS.map((k) => [k.k
   (typeof TEAM_CALENDAR_KINDS)[number]
 >;
 
-export function cellText(cell: TeamCalendarCell): string {
-  if (cell.kind === "missing" && cell.tag === "WFH") return "0h";
-  if (cell.kind === "hours") return formatSummaryHours(cell.hours);
-  if (cell.kind === "half-leave") return cell.hours ? `½L ${formatSummaryHours(cell.hours)}` : "½L";
-  return KIND_STYLE[cell.kind].symbol;
+/** The month grid has 28–31 narrow columns, so it says "L" where the week says "Leave". */
+const COMPACT_SYMBOL: Partial<Record<TeamCalendarCell["kind"], string>> = { leave: "L", "half-leave": "½L", holiday: "H", missing: "0" };
+
+export function cellText(cell: TeamCalendarCell, compact: boolean): string {
+  const symbol = (compact && COMPACT_SYMBOL[cell.kind]) || KIND_STYLE[cell.kind].symbol;
+  if (cell.kind === "hours") return formatSummaryHours(cell.hours) + (compact ? "" : "h");
+  if (cell.kind === "half-leave" && cell.hours) return `${symbol} ${formatSummaryHours(cell.hours)}${compact ? "" : "h"}`;
+  return symbol;
 }
 
 export function cellTitle(cell: TeamCalendarCell, person: string, day: string): string {
@@ -26,5 +29,5 @@ export function cellTitle(cell: TeamCalendarCell, person: string, day: string): 
 export function cellPendingText(hours: number | undefined, pending: number, compact: boolean): string {
   // The month grid has 28–31 narrow columns, so it drops the words; the cell's title still spells them out.
   if (compact) return (hours ? formatSummaryHours(hours) + "+" : "") + formatSummaryHours(pending);
-  return (hours ? hours + "h + " : "") + pending + "h pending";
+  return (hours ? hours + "h + " : "") + pending + "h waiting";
 }

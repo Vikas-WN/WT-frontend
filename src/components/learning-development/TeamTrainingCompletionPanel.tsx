@@ -1,22 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
+import { EnrollmentStatusBadge } from "@/components/learning-development/EnrollmentStatusBadge";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { Badge } from "@/components/ui/badge";
 import { hrmsService } from "@/services/hrms.service";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
+import { ListPagination } from "@/components/dashboard/ui/ListPagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import type { TeamTrainingCompletionRow } from "@/types/learning";
 import { cn } from "@/lib/utils";
 
@@ -51,81 +43,47 @@ export function TeamTrainingCompletionPanel() {
   );
 
   const data = rows.data ?? [];
+  const pages = useClientPagination(data);
   const overdueCount = data.filter((r) => r.is_overdue).length;
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <section aria-label="Team training completion" className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-wt-text">Team training completion</h2>
-          <p className="mt-0.5 text-sm text-wt-text-muted">
-            Your direct reports&apos; enrollments and mandatory-deadline status.
-          </p>
+          <h2 className="text-base font-semibold text-wt-text">Team training completion</h2>
+          <p className="mt-0.5 text-sm text-wt-text-muted">Your direct reports&apos; enrollments and mandatory deadlines.</p>
         </div>
-        {overdueCount > 0 ? (
-          <Badge variant="destructive">
-            {overdueCount} overdue
-          </Badge>
-        ) : null}
+        {overdueCount > 0 ? <WtStatusBadge tone="danger">{overdueCount} overdue</WtStatusBadge> : null}
       </div>
 
       {rows.status === "loading" ? (
-        <SectionLoading label="" />
+        <TableRowsSkeleton rows={4} columns={5} />
+      ) : rows.status === "error" ? (
+        <EmptyState title="Couldn't load your team's trainings" description="Reload the page to try again." />
       ) : data.length === 0 ? (
-        <EmptyState title="No Enrollments Yet" description="Your reports haven't enrolled in any trainings." />
+        <EmptyState title="No enrollments yet" description="Your reports haven't enrolled in any trainings." />
       ) : (
-        <ScrollableTable maxHeightClass="max-h-[min(60vh,520px)]">
-          <WtTable>
-            <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Employee</TableHead>
-                <TableHead>Training</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Progress</TableHead>
-                <TableHead>Deadline</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((row) => (
-                <TableRow
-                  key={`${row.user_id}-${row.training_id}`}
-                  className={cn(row.is_overdue && "bg-rose-500/5 hover:bg-rose-500/10")}
-                >
-                  <TableCell className="font-medium text-wt-text">{row.name}</TableCell>
-                  <TableCell className="whitespace-normal">
-                    {row.training_name}
-                    {row.is_mandatory ? (
-                      <Badge variant="outline" className="ml-2 text-[10px]">
-                        Mandatory
-                      </Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={row.enrollment_status === "COMPLETED" ? "default" : "outline"}>
-                      {row.enrollment_status ?? "IN PROGRESS"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="tabular-nums">{row.progress_percent}%</TableCell>
-                  <TableCell>
-                    {row.completion_deadline ? (
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1",
-                          row.is_overdue ? "font-medium text-rose-600 dark:text-rose-400" : "text-wt-text-muted"
-                        )}
-                      >
-                        {row.is_overdue ? <AlertTriangle className="size-3.5" /> : null}
-                        {row.completion_deadline}
-                      </span>
-                    ) : (
-                      <span className="text-wt-text-faint">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
+        <div className="wt-list-workspace">
+          <table aria-label="Team training completion" className="wt-stack-table w-full text-sm">
+            <thead>
+              <tr className="border-b border-wt-border">{["Person", "Training", "Status", "Progress", "Finish by"].map((heading) => <th key={heading} scope="col" className="px-4 py-2 text-left">{heading}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-wt-border">
+              {pages.pageItems.map((row) => (
+                <tr key={`${row.user_id}-${row.training_id}`}>
+                  <td data-wide className="px-4 py-2 font-medium text-wt-text">{row.name}</td>
+                  <td data-label="Training" className="px-4 py-2 text-wt-text">{row.training_name}{row.is_mandatory ? <span className="block text-xs text-wt-text-muted">Mandatory</span> : null}</td>
+                  <td data-label="Status" className="px-4 py-2"><EnrollmentStatusBadge status={row.enrollment_status ?? "IN_PROGRESS"} /></td>
+                  <td data-label="Progress" className="px-4 py-2 tabular-nums text-wt-text-muted">{row.progress_percent}%</td>
+                  <td data-label="Finish by" className={cn("px-4 py-2 tabular-nums", row.is_overdue ? "font-medium text-wt-danger" : "text-wt-text-muted")}>{row.completion_deadline ?? "—"}{row.is_overdue ? ", overdue" : ""}</td>
+                </tr>
               ))}
-            </TableBody>
-          </WtTable>
-        </ScrollableTable>
+            </tbody>
+          </table>
+          <div className="wt-data-pagination wt-flush">
+            <ListPagination page={pages.page} totalPages={pages.totalPages} totalItems={pages.totalItems} rangeStart={pages.rangeStart} rangeEnd={pages.rangeEnd} pageSize={pages.pageSize} pageSizeOptions={pages.pageSizeOptions} onPageChange={pages.setPage} onPageSizeChange={pages.setPageSize} />
+          </div>
+        </div>
       )}
     </section>
   );

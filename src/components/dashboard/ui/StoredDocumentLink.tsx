@@ -11,7 +11,7 @@ export function StoredDocumentLink({ value, label = "Open" }: { value: unknown; 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-sm font-medium text-[var(--wt-brand)] hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-medium text-wt-brand hover:underline"
     >
       <FileText className="size-3.5 shrink-0" aria-hidden />
       {label}

@@ -41,6 +41,39 @@ export function eachIsoDay(fromIso: string, toIso: string): string[] {
   return out;
 }
 
+interface OutPerson<E> {
+  name: string;
+  email: string;
+  entries: readonly E[];
+}
+
+/**
+ * Who is out on each day of the range, people A to Z. Weekends inside a longer leave count, because the person is away;
+ * a mandatory holiday inside a leave does not, because it is not a leave day.
+ */
+export function occurrencesByDay<E extends HalfDayEntry & { type: string; excluded_dates?: string[] }>(
+  people: readonly OutPerson<E>[],
+  fromIso: string,
+  toIso: string
+): Map<string, CalendarOccurrence[]> {
+  const byDay = new Map<string, CalendarOccurrence[]>();
+  for (const person of people) {
+    for (const entry of person.entries) {
+      const holidays = new Set(entry.excluded_dates ?? []);
+      const first = entry.from_date < fromIso ? fromIso : entry.from_date;
+      const last = entry.to_date > toIso ? toIso : entry.to_date;
+      for (const day of eachIsoDay(first, last)) {
+        if (holidays.has(day)) continue;
+        const list = byDay.get(day) ?? [];
+        list.push({ person, entry, halfOnDay: isHalfOnDay(entry, day) });
+        byDay.set(day, list);
+      }
+    }
+  }
+  for (const list of byDay.values()) list.sort((a, b) => a.person.name.localeCompare(b.person.name));
+  return byDay;
+}
+
 /** The month as full weeks, Monday first: `null` pads the days of the neighbouring months. */
 export function buildMonthCells(fromIso: string, toIso: string): (string | null)[] {
   const first = new Date(`${fromIso}T00:00:00`);

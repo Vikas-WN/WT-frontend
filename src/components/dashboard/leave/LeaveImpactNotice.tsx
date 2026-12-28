@@ -2,6 +2,7 @@
 
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { useLeaveImpact } from "@/hooks/leave/useLeaveImpact";
+import { LEAVE_PAGE_COPY } from "@/constants/leavePage";
 import { cn } from "@/lib/utils";
 
 /** Shown under the dates while requesting leave: is it covered by the balance, or how many of
@@ -23,7 +24,7 @@ export function LeaveImpactNotice({
 }) {
   const { data, isFetching } = useLeaveImpact({ fromDate, toDate, isHalfDay, halfDayFirst, halfDayLast, enabled });
   if (!enabled || (!data && !isFetching)) return null;
-  if (!data) return <p className="mt-4 text-xs text-wt-text-muted">Checking against your balance…</p>;
+  if (!data) return <p role="status" className="text-xs text-wt-text-muted">{LEAVE_PAGE_COPY.plan.checking}</p>;
 
   if (!data.message) return null;
   const lop = data.lop_days > 0;
@@ -45,20 +46,17 @@ export function LeaveImpactNotice({
       key={lop ? "lop" : "covered"}
       role="status"
       className={cn(
-        "wt-notice-in mt-4 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm",
+        "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm",
         lop
-          ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
-          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+          ? "border-wt-warning-line bg-wt-warning-soft text-wt-warning"
+          : "border-wt-success-line bg-wt-success-soft text-wt-success"
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
         <p className="font-medium">{headline}</p>
-        {data.leave_days > 0 ? (
-          <p className="mt-0.5 text-xs opacity-80">
-            Balance afterwards: {n(Math.max(0, data.balance_after))}. Leave is credited 1.5 days on the last day of every month.
-          </p>
-        ) : null}
+        {data.leave_days > 0 ? <p className="mt-0.5 text-xs lg:hidden">Balance afterwards: {n(Math.max(0, data.balance_after))}.</p> : null}
+        {lop ? <p className="mt-0.5 text-xs">{LEAVE_PAGE_COPY.plan.creditNote}</p> : null}
       </div>
     </div>
   );

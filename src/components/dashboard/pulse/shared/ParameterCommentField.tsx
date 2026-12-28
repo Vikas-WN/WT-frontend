@@ -1,10 +1,10 @@
 "use client";
 
-import { CheckCircle2, MessageSquareText } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
+import { ANSWER_FIELD_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
 import { PULSE_COPY } from "@/constants/pulseCopy";
 import { MAX_ITEM_COMMENT_LENGTH_UI } from "@/constants/pulse";
-import { cn } from "@/lib/utils";
 import { MIN_PARAMETER_COMMENT, isParameterCommentDone, reasonLength } from "@/utils/pulseChecklist";
 
 /** The overall comment on one KPI parameter, at the end of that parameter's screen: the employee's own on the self
@@ -32,25 +32,21 @@ export function ParameterCommentField({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn(
-        "scroll-mt-24 rounded-2xl border bg-wt-surface-1 p-4 shadow-sm sm:p-5",
-        done ? "border-emerald-500/30" : "border-[var(--wt-brand)]/30"
-      )}
+      className="scroll-mt-24 px-4 py-3.5"
     >
       <div className="mb-1 flex items-start justify-between gap-3">
-        <h3 id={`${id}-title`} className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-semibold text-wt-text">
-          <MessageSquareText className="size-4 shrink-0 text-[var(--wt-brand)]" aria-hidden />
+        <h3 id={`${id}-title`} className="min-w-0 text-sm font-semibold text-wt-text">
           <span className="[overflow-wrap:anywhere]">{PULSE_COPY.parameterCommentTitle(parameter)}</span>
         </h3>
-        {done ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" aria-label={PULSE_COPY.parameterCommentDone} /> : null}
+        {done ? <CheckCircle2 className="size-4 shrink-0 text-wt-success" aria-label={PULSE_COPY.parameterCommentDone} /> : null}
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-wt-text-muted">{PULSE_COPY.parameterCommentHint}</p>
+      <p className="mb-3 text-xs text-wt-text-muted">{PULSE_COPY.parameterCommentHint}</p>
       {employeeComment !== undefined ? (
-        <div className="mb-3 rounded-xl bg-wt-surface-2/70 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">
+        <div className="mb-3">
+          <p className="text-xs font-medium text-wt-text-muted">
             {PULSE_COPY.parameterCommentEmployeeLabel(employeeFirstName ?? "Employee")}
           </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-wrap text-sm text-wt-text-muted [overflow-wrap:anywhere]">
             {employeeComment?.trim() || PULSE_COPY.parameterCommentEmployeeNone}
           </p>
         </div>
@@ -65,10 +61,10 @@ export function ParameterCommentField({
         aria-label={PULSE_COPY.parameterCommentTitle(parameter)}
         aria-required
         aria-invalid={!done}
-        className="field-sizing-content min-h-24 w-full resize-y rounded-xl border border-wt-border bg-wt-surface-2/50 px-3.5 py-2.5 text-sm text-wt-text placeholder:text-wt-text-faint transition-colors focus:border-[var(--wt-brand)]/60 focus:bg-wt-surface-1 focus:outline-none focus:ring-2 focus:ring-[var(--wt-brand)]/25 disabled:opacity-60"
+        className={ANSWER_FIELD_CLASS}
       />
       <p className="mt-1.5 flex justify-end text-xs tabular-nums" aria-live="polite">
-        <span className={done ? "text-wt-text-faint" : "text-amber-700 dark:text-amber-400"}>
+        <span className={done ? "text-wt-text-muted" : "text-wt-warning"}>
           {done ? `${value.length}/${MAX_ITEM_COMMENT_LENGTH_UI}` : PULSE_COPY.parameterCommentMore(missing)}
         </span>
       </p>

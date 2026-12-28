@@ -1,3 +1,4 @@
+import { withIsoDateKeys } from "@/utils/timelog/weekDates";
 import { isTimelogDraft } from "@/utils/timelog/employeeEditability";
 
 export type TimelogGridRow = {
@@ -50,8 +51,9 @@ export function gridRowsFromWeekSnapshot(snapshot: TimelogWeekSnapshot | null, d
   if (!snapshot?.rows?.length) return [];
   return snapshot.rows.map((row, index) => {
     const hours_by_date: Record<string, string> = {};
+    const logged = withIsoDateKeys(row.hours_by_date);
     for (const key of dayKeys) {
-      const val = row.hours_by_date?.[key];
+      const val = logged?.[key];
       hours_by_date[key] = val != null && val > 0 ? String(val) : "";
     }
     return {
@@ -62,9 +64,9 @@ export function gridRowsFromWeekSnapshot(snapshot: TimelogWeekSnapshot | null, d
       sub_category: row.sub_category ?? "",
       comment: row.comment ?? "",
       hours_by_date,
-      entry_ids_by_date: row.entry_ids_by_date,
-      status_by_date: row.status_by_date,
-      manager_comment_by_date: row.manager_comment_by_date,
+      entry_ids_by_date: withIsoDateKeys(row.entry_ids_by_date),
+      status_by_date: withIsoDateKeys(row.status_by_date),
+      manager_comment_by_date: withIsoDateKeys(row.manager_comment_by_date),
     };
   });
 }

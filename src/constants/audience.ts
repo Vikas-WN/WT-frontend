@@ -19,7 +19,13 @@ export const AUDIENCE_COPY = {
   loading: "Loading who you can send to…",
   error: "Couldn't load your audience options.",
   chooseOne: "Choose at least one.",
-  teamHint: "Goes to everyone who reports to you.",
+} as const;
+
+/** Shared by the announcements, events and forms lists. */
+export const SENT_LIST_COPY = {
+  loadFailed: "Couldn't load the list",
+  loadFailedHint: "Nothing was changed. Try again in a moment.",
+  retry: "Try again",
 } as const;
 
 /** The "Who is this training for?" section of Create training and the Trainees page. */

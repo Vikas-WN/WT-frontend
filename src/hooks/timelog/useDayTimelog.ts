@@ -332,6 +332,14 @@ export function useDayTimelog() {
     setViewMonth(month);
   }, []);
 
+  /** Show one day (yyyy-mm-dd) with its month, from a list elsewhere on the page. */
+  const openDay = useCallback((dateKey: string) => {
+    const date = parseTimelogDate(dateKey);
+    if (!date) return;
+    goToMonth(date.getFullYear(), date.getMonth());
+    selectDate(dateKey);
+  }, [goToMonth, selectDate]);
+
   /** Every list that shows entries, so a corrected entry changes status everywhere at once. */
   const refreshLogs = useCallback(
     () => Promise.all(["day-timelog-logs", "day-timelog-day", "timelog-table"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
@@ -550,13 +558,6 @@ export function useDayTimelog() {
     viewMonth,
     calendar,
     selectedDate,
-    // Whether selectedDate/viewYear/viewMonth came from a notification's
-    // ?date= link — used to default MyWeeklyTimesheet into the calendar view,
-    // which is the only view that actually shows the selected day highlighted.
-    // The table view (the default otherwise) ignores selectedDate entirely, so
-    // without this a Timelog Approved/Rejected notification silently updated
-    // state the user never saw.
-    hasDeepLinkedDate: Boolean(deepLinkedDate),
     selectedDayEntries,
     wave,
     projectOptions,
@@ -570,13 +571,14 @@ export function useDayTimelog() {
     /** Nothing to show yet. Background refreshes keep the current entries on screen. */
     monthLoading: logsQuery.isLoading,
     dayLoading: dayLogsQuery.isLoading,
-    error: logsQuery.error || dayLogsQuery.error ? "Unable to load timelog data" : null,
+    error: logsQuery.error || dayLogsQuery.error ? "Couldn't load your time logs." : null,
     actionLoading,
     editingEntry,
     showEntryForm,
     navigateMonth,
     goToToday,
     goToMonth,
+    openDay,
     selectDate,
     changeEntryDate,
     tableEntries,
@@ -584,6 +586,7 @@ export function useDayTimelog() {
     tablePage,
     tablePageSize: TABLE_PAGE_SIZE,
     tableLoading: tableLogsQuery.isFetching && !tableLogsQuery.isPaused,
+    tableFailed: tableLogsQuery.isError,
     onTablePageChange,
     addEntry,
     saveAndSubmitEntry,

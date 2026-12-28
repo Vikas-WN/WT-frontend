@@ -25,7 +25,7 @@ export function MessageAttachment({ attachment, uploading, onMediaLoad }: { atta
 
   if (uploading) {
     return (
-      <div className="mt-1 flex w-72 max-w-full items-center gap-3 rounded-xl border border-wt-border bg-wt-surface-2/60 px-3 py-2.5">
+      <div className="mt-1 flex w-72 max-w-full items-center gap-3 rounded-md border border-wt-border px-3 py-2.5">
         <Loader2 className="size-5 animate-spin text-wt-text-muted" aria-hidden />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-wt-text">{attachment.file_name}</span>
@@ -35,7 +35,7 @@ export function MessageAttachment({ attachment, uploading, onMediaLoad }: { atta
     );
   }
   if (broken) {
-    return <p className="mt-1 text-sm italic text-wt-text-faint">{COPY.unavailableFile}</p>;
+    return <p className="mt-1 text-sm italic text-wt-text-muted">{COPY.unavailableFile}</p>;
   }
   if (attachment.kind === "image") {
     return (
@@ -47,7 +47,7 @@ export function MessageAttachment({ attachment, uploading, onMediaLoad }: { atta
           loading="lazy"
           onLoad={onMediaLoad}
           onError={() => setBroken(true)}
-          className="max-h-72 min-h-16 max-w-full rounded-xl border border-wt-border bg-wt-surface-2 object-contain sm:max-w-sm"
+          className="max-h-72 min-h-16 max-w-full rounded-md border border-wt-border bg-wt-surface-2 object-contain sm:max-w-sm"
         />
       </a>
     );
@@ -61,14 +61,14 @@ export function MessageAttachment({ attachment, uploading, onMediaLoad }: { atta
         playsInline
         onLoadedMetadata={onMediaLoad}
         onError={() => setBroken(true)}
-        className="mt-1 max-h-80 max-w-full rounded-xl border border-wt-border bg-black sm:max-w-sm"
+        className="mt-1 max-h-80 max-w-full rounded-md border border-wt-border bg-black sm:max-w-sm"
         aria-label={attachment.file_name}
       />
     );
   }
   if (attachment.kind === "audio") {
     return (
-      <div className="mt-1 flex w-80 max-w-full items-center gap-2 rounded-xl border border-wt-border bg-wt-surface-2/60 p-2">
+      <div className="mt-1 flex w-80 max-w-full items-center gap-2 rounded-md border border-wt-border p-2">
         <Music className="size-4 shrink-0 text-wt-text-muted" aria-hidden />
         <audio src={src} controls preload="none" onError={() => setBroken(true)} className="h-9 min-w-0 flex-1" aria-label={attachment.file_name} />
       </div>
@@ -77,9 +77,9 @@ export function MessageAttachment({ attachment, uploading, onMediaLoad }: { atta
   return (
     <a
       href={`${src}?download=true`}
-      className="mt-1 flex w-72 max-w-full items-center gap-3 rounded-xl border border-wt-border bg-wt-surface-2/60 px-3 py-2.5 hover:bg-wt-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]"
+      className="mt-1 flex w-72 max-w-full items-center gap-3 rounded-md border border-wt-border px-3 py-2.5 hover:bg-wt-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
+      <span className="grid size-10 shrink-0 place-items-center rounded bg-wt-surface-2 text-wt-text-muted">
         <DocumentIcon fileName={attachment.file_name} />
       </span>
       <span className="min-w-0 flex-1">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { Cake } from "lucide-react";
 import { DatePickerField } from "@/components/dashboard/ui/forms";
 import { cn } from "@/lib/utils";
 import { showErrorToast } from "@/lib/toast";
@@ -57,43 +56,17 @@ export function DateOfBirthConfirmField({
   }, [age, ageValid, value]);
 
   return (
-    <div
-      className={cn(
-        "sm:col-span-2 rounded-2xl border border-wt-border bg-[linear-gradient(145deg,color-mix(in_srgb,var(--wt-brand)_8%,var(--wt-surface-1)),var(--wt-surface-1)_55%)] p-4 shadow-sm transition-all duration-[var(--wt-duration)] ease-[var(--wt-ease)] dark:bg-wt-surface-2",
-        className
-      )}
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--wt-brand)] text-[var(--wt-brand-text)] shadow-sm">
-          <Cake className="size-4" />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-wt-text">Date of Birth</p>
-          <p className="text-xs text-wt-text-muted">Enter your date of birth.</p>
-        </div>
-      </div>
-
+    <div className={cn("sm:col-span-2", className)}>
       <DatePickerField
-        label="Date of Birth"
+        label="Date of birth"
         required={required}
         disabled={disabled}
         max={formatApiDate(new Date())}
         value={value}
         onChange={onChange}
       />
-
       {value && age !== null && ageValid ? (
-        <div
-          className={cn(
-            "mt-3 rounded-xl border px-3.5 py-3 transition-all duration-[var(--wt-duration)]",
-            "border-[color-mix(in_srgb,var(--wt-brand)_28%,var(--wt-border))] bg-wt-surface-1/90 dark:bg-wt-surface-3/50"
-          )}
-        >
-          <p className="text-sm text-wt-text">
-            Based on this date, your age is{" "}
-            <span className="font-semibold text-[var(--wt-brand)]">{age} years</span>.
-          </p>
-        </div>
+        <p className="mt-1.5 text-xs text-wt-text-muted" role="status">Age: {age} years</p>
       ) : null}
     </div>
   );

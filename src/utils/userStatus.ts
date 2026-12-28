@@ -63,9 +63,16 @@ export function getEmployeeStatusTone(status: unknown): EmployeeStatusTone {
   return "neutral";
 }
 
+const EMPLOYEE_STATUS_TONE_CLASS: Record<EmployeeStatusTone, string> = {
+  active: "bg-wt-success-soft text-wt-success",
+  inactive: "bg-wt-surface-3 text-wt-text-muted",
+  invited: "bg-wt-info-soft text-wt-info",
+  serving_notice: "bg-wt-warning-soft text-wt-warning",
+  neutral: "bg-wt-surface-3 text-wt-text-muted",
+};
+
 export function getEmployeeStatusBadgeClassName(status: unknown): string {
-  const tone = getEmployeeStatusTone(status);
-  return `wt-status-badge wt-status-badge--${tone.replace("_", "-")}`;
+  return `border-transparent rounded-sm px-1.5 py-px text-xs font-medium ${EMPLOYEE_STATUS_TONE_CLASS[getEmployeeStatusTone(status)]}`;
 }
 
 /** Employees who have not yet completed onboarding (Invited / legacy Onboarding). */

@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { BUG_REPORT_PAGE_SIZE, BUG_REPORT_QUERY_KEYS } from "@/constants/bugReports";
+import { BUG_REPORT_PAGE_SIZE, BUG_REPORT_QUERY_KEYS, BUG_SUBMIT_COPY } from "@/constants/bugReports";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { bugReportService } from "@/services/bugReports.service";
 import type { BugReportCreatePayload, BugReportUpdatePayload, BugSeverity, BugStatus } from "@/types/bugReport";
@@ -34,7 +34,7 @@ export function useCreateBugReport() {
     mutationFn: (payload: BugReportCreatePayload) => bugReportService.create(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: BUG_REPORT_QUERY_KEYS.all });
-      notifySuccess("Thanks — your report was sent to HR and Admin.");
+      notifySuccess(BUG_SUBMIT_COPY.thanks);
     },
     onError: (error) => notifyError(apiErrorMessage(error, "Couldn't send your report.")),
   });
@@ -47,7 +47,7 @@ export function useUpdateBugReport() {
       bugReportService.update(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: BUG_REPORT_QUERY_KEYS.all });
-      notifySuccess("Bug report updated — the reporter has been notified.");
+      notifySuccess("Bug report updated. The reporter has been notified.");
     },
     onError: (error) => notifyError(apiErrorMessage(error, "Couldn't update that report.")),
   });

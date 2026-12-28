@@ -17,13 +17,15 @@ A one-off celebratory burst — no persisted state, no API, purely a client-side
 
 **Frontend:** `src/lib/confetti.ts` exports `fireConfetti(options?)`. It draws a full-viewport `<canvas>` overlay, animates ~140 colored particles with gravity/drag for ~2.2s, then removes the canvas. No new npm dependency (see "Why hand-rolled" below) and no-ops under `prefers-reduced-motion` or during SSR.
 
-Called from three places, each right after its own success path — not from a shared "on any success" hook, because only these three moments should feel celebratory:
+Called from these places, never from a shared "on any success" hook, because only these moments should feel celebratory:
 
 | Call site | File |
 | --- | --- |
-| Leave request approved | `src/components/dashboard/leave/LeaveApprovalsPanel.tsx` (inside the Approve button's `runAction`) |
-| Comp-off earn/usage request approved | `src/components/comp-off/CompOffPageClient.tsx` (inside the Approve button's `runAction`) |
 | Onboarding submitted successfully | `src/components/employee-onboarding/SelfOnboardingPanel.tsx` (`submit()`, right after `hrmsService.completeMyOnboarding(fd)` resolves) |
+| A birthday or work anniversary of your own on Home | `src/components/dashboard/home/MilestoneCelebration.tsx`, `src/components/dashboard/home/celebrations/CelebrationMoment.tsx` |
+| The desk companion celebrates | `src/hooks/pet/useKnotPet.ts` |
+
+Approving a request no longer fires confetti: approvers do it many times in a row, so a short message is enough.
 
 **Why hand-rolled instead of a library:** the frontend's build environment can't run `pnpm install` to regenerate `pnpm-lock.yaml`, so adding a dependency like `canvas-confetti` risks a `pnpm install --frozen-lockfile` failure in CI/Docker with no way to verify it locally first. A ~120-line Canvas implementation avoids that risk entirely.
 

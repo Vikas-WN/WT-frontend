@@ -1,14 +1,8 @@
 "use client";
 
-import { WtFormDialog } from "@/components/allocation/WtFormDialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
-export function RevokeAppDialog({
-  open,
-  appName,
-  loading,
-  onClose,
-  onConfirm,
-}: {
+export function RevokeAppDialog({ open, appName, loading, onClose, onConfirm }: {
   open: boolean;
   appName: string;
   loading?: boolean;
@@ -16,17 +10,15 @@ export function RevokeAppDialog({
   onConfirm: () => void;
 }) {
   return (
-    <WtFormDialog
+    <ConfirmDialog
       open={open}
-      title="Revoke app"
-      description={`Revoke "${appName}"?`}
-      onClose={onClose}
-      onSubmit={onConfirm}
-      submitLabel="Revoke"
-      submittingLabel="Revoking…"
+      tone="danger"
+      title={`Revoke ${appName}?`}
+      description="Its key stops working at once, and the application that uses it loses access."
+      confirmLabel="Revoke"
       loading={loading}
-    >
-      <></>
-    </WtFormDialog>
+      onCancel={onClose}
+      onConfirm={onConfirm}
+    />
   );
 }

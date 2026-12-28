@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle } from "lucide-react";
+import { EXIT_SURVEY_COPY as COPY, missingAnswersLabel } from "@/constants/exitSurvey";
 import type { FormField } from "@/types/exit-interview";
 import { exitInterviewFieldAnchorId } from "@/components/exit-interview/ExitInterviewFormFields";
 
@@ -31,49 +32,28 @@ export function collectExitInterviewMissingFields(
 export function focusExitInterviewField(key: string): void {
   const el = document.getElementById(exitInterviewFieldAnchorId(key));
   if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
   el.focus({ preventScroll: true });
 }
 
-export function ExitInterviewValidationSummary({
-  missingFields,
-}: {
-  missingFields: ExitInterviewMissingField[];
-}) {
+/** Lists the questions still open, each a link to its place in the form. */
+export function ExitInterviewValidationSummary({ missingFields }: { missingFields: ExitInterviewMissingField[] }) {
   if (!missingFields.length) return null;
-
   return (
-    <div
-      role="alert"
-      className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"
-    >
-      <div className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-destructive">
-            {missingFields.length === 1
-              ? "1 question needs your answer before you can submit"
-              : `${missingFields.length} questions need your answer before you can submit`}
-          </p>
-          <ol className="mt-2 space-y-1.5">
-            {missingFields.map((item, index) => (
-              <li key={item.key} className="text-sm">
-                <button
-                  type="button"
-                  onClick={() => focusExitInterviewField(item.key)}
-                  className="text-left text-wt-text underline decoration-destructive/40 underline-offset-2 hover:decoration-destructive"
-                >
-                  <span className="tabular-nums text-wt-text-muted">{index + 1}. </span>
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-xs text-wt-text-muted">
-            Select a question to jump straight to it.
-          </p>
-        </div>
-      </div>
+    <div role="alert" className="rounded-md border border-wt-danger-line bg-wt-danger-soft p-4 text-sm">
+      <p className="flex items-center gap-2 font-medium text-wt-danger">
+        <AlertCircle className="size-4 shrink-0" aria-hidden />
+        {missingAnswersLabel(missingFields.length)}
+      </p>
+      <ol className="mt-2 list-decimal pl-5 space-y-1.5 text-wt-text">
+        {missingFields.map(({ key, label }) => (
+          <li key={key}>
+            <button type="button" onClick={() => focusExitInterviewField(key)} className="text-left underline underline-offset-2 hover:text-wt-brand">{label}</button>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-wt-text-muted">{COPY.jump}</p>
     </div>
   );
 }

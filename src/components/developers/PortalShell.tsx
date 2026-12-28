@@ -17,10 +17,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
       </a>
       <PortalHeader />
       <div className="mx-auto flex max-w-[1280px] px-4 sm:px-6">
-        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-52 shrink-0 overflow-y-auto py-8 pr-4 lg:block">
+        <aside className="sticky top-[var(--wt-header-h)] hidden h-[calc(100dvh-var(--wt-header-h))] w-48 shrink-0 overflow-y-auto border-r border-wt-border py-5 pr-4 lg:block">
           <PortalNav />
         </aside>
-        <main id={CONTENT_ID} tabIndex={-1} className="min-w-0 flex-1 py-8 outline-none lg:pl-8">{children}</main>
+        <main id={CONTENT_ID} tabIndex={-1} className="min-w-0 flex-1 py-6 outline-none lg:pl-8">{children}</main>
       </div>
     </div>
   );

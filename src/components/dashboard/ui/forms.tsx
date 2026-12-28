@@ -102,7 +102,7 @@ export function ApiDateField({
   return (
     <Field className={cn(FORM_FIELD_CLASS, className)} data-invalid={invalid || undefined}>
       <FieldLabel label={label} required={required} htmlFor={fieldId} />
-      <InputGroup className="h-11">
+      <InputGroup>
         <InputGroupInput
           id={fieldId}
           type="text"
@@ -158,7 +158,7 @@ export function ApiDateField({
 
 export function ReadonlyDateField({ value, className }: { value: string; className?: string }) {
   return (
-    <InputGroup className={cn("h-11 opacity-80", className)}>
+    <InputGroup className={cn("opacity-80", className)}>
       <InputGroupInput
         type="text"
         className="api-date-field"
@@ -760,7 +760,7 @@ export function UploadTile({
     <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
       <p className="text-sm font-medium">{label}</p>
       <Input
-        className="h-10 cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-sm file:font-medium"
+        className="cursor-pointer py-1 file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-sm file:font-medium"
         type="file"
         onChange={(e) => onPick(e.target.files?.[0] ?? null)}
       />

@@ -85,7 +85,7 @@ export function ReferralForm({
   const step1Valid = Boolean(selectedJob && candidateName.trim() && !hasNumericName && candidateEmail.trim() && !isInvalidEmail && candidatePhone.trim() && !isInvalidPhone);
 
   const handleSelect = useCallback(
-    (title: string | null, _eventDetails?: object) => {
+    (title: string | null) => {
       const job = title ? jobs.find((j: Job) => j.title === title) ?? null : null;
       onSelectJob(job);
       setIsFiltering(false);
@@ -100,7 +100,7 @@ export function ReferralForm({
   }, [selectedJob?.id]);
 
   const handleInputValueChange = useCallback(
-    (next: string | null, _details?: object) => {
+    (next: string | null) => {
       const value = next ?? "";
       if (value === "") {
         setIsFiltering(false);
@@ -165,7 +165,7 @@ export function ReferralForm({
                       <WtLoader size="md" label="Loading jobs" />
                     </div>
                   ) : error ? (
-                    <p className="px-3 py-4 text-center text-sm text-rose-500">{error}</p>
+                    <p className="px-3 py-4 text-center text-sm text-wt-danger">{error}</p>
                   ) : jobs.length === 0 ? (
                     <ComboboxEmpty>{REFERRAL_FORM_COPY.noMatch}</ComboboxEmpty>
                   ) : (
@@ -298,7 +298,7 @@ export function ReferralForm({
 
       {step === 3 && (
         <>
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-wt-border dark:bg-wt-surface-2">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 overflow-hidden rounded-md border border-wt-border p-4 text-sm">
             <span className="shrink-0 text-wt-text-muted">Position</span>
             <span className="min-w-0 break-words font-medium text-wt-text" title={selectedJob?.title}>
               {selectedJob?.title}
@@ -328,8 +328,8 @@ export function ReferralForm({
             <span className="shrink-0 text-wt-text-muted">Resume</span>
             <span className="min-w-0 font-medium text-wt-text">
               {resume ? (
-                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 dark:border-wt-border dark:bg-wt-surface-1">
-                  <FileText className="size-3.5 shrink-0 text-indigo-500" />
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-wt-border-md bg-white px-2 py-0.5 dark:border-wt-border dark:bg-wt-surface-1">
+                  <FileText className="size-3.5 shrink-0 text-wt-brand" />
                   <span className="truncate" title={resume.name}>{resume.name}</span>
                 </span>
               ) : (

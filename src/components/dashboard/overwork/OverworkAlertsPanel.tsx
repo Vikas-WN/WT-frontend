@@ -16,8 +16,8 @@ import { formatApiDateDisplay } from "@/utils/apiDate";
 
 function OpenAlert({ alert, highlighted, onAnswer }: { alert: OverworkAlert; highlighted: boolean; onAnswer: () => void }) {
   return (
-    <li className={cn("rounded-2xl border border-wt-border bg-wt-surface-1 p-4", highlighted && "ring-2 ring-wt-brand")}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+    <li className={cn("px-4 py-3", highlighted && "bg-wt-brand-soft")}>
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-wt-text">{alert.employee_name}</p>
           <p className="text-xs text-wt-text-muted">{alert.manager_name ? COPY.manager(alert.manager_name) : COPY.noManager}</p>
@@ -43,21 +43,21 @@ export function OverworkAlertsPanel() {
   if (alerts.length === 0) return null;
 
   return (
-    <section aria-labelledby="overwork-title" className="space-y-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <AlarmClock className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+    <section aria-labelledby="overwork-title" className="wt-list-workspace">
+      <div className="flex items-start gap-3 px-4 py-3">
+        <AlarmClock className="mt-0.5 size-5 shrink-0 text-wt-warning" aria-hidden />
         <div>
           <h2 id="overwork-title" className="text-base font-semibold text-wt-text">{COPY.title}</h2>
           {open[0] ? <p className="mt-0.5 text-sm text-wt-text-muted">{COPY.description(open[0].limit_hours, open[0].weeks.length)}</p> : null}
         </div>
       </div>
       {open.length ? (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="divide-y divide-wt-border border-t border-wt-border">
           {open.map((alert) => <OpenAlert key={alert.id} alert={alert} highlighted={alert.id === linked} onAnswer={() => setAnswering(alert)} />)}
         </ul>
       ) : null}
       {done.length ? (
-        <details open={done.some((alert) => alert.id === linked)}>
+        <details className="border-t border-wt-border px-4 py-2" open={done.some((alert) => alert.id === linked)}>
           <summary className="cursor-pointer text-sm font-medium text-wt-text-muted">{COPY.handled} ({done.length})</summary>
           <ul className="mt-2 divide-y divide-wt-border">
             {done.map((alert) => (

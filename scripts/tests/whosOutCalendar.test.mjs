@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildMonthCells, groupByKind, pickDefaultDay } from "../../src/utils/whosOutCalendar.ts";
+import { buildMonthCells, groupByKind, occurrencesByDay, pickDefaultDay } from "../../src/utils/whosOutCalendar.ts";
 
 test("October 2026 starts on a Thursday: three blanks, 31 days, padded to whole weeks", () => {
   const cells = buildMonthCells("2026-10-01", "2026-10-31");
@@ -40,4 +40,14 @@ test("a leave that starts or ends on a half day is half only on that edge day", 
   assert.equal(isHalfOnDay({ ...leave, half_day_first: false }, "2026-12-07"), false);
   assert.equal(isHalfOnDay({ from_date: "2026-12-07", to_date: "2026-12-07", is_half_day: true }, "2026-12-07"), true);
   assert.equal(isHalfOnDay({ from_date: "2026-12-07", to_date: "2026-12-07", is_half_day: false, half_day_first: true }, "2026-12-07"), false);
+});
+
+test("who is out per day: clipped to the month, weekends count, a mandatory holiday inside a leave doesn't, A to Z", () => {
+  const leave = { type: "LEAVE", from_date: "2026-11-27", to_date: "2026-12-07", is_half_day: false, half_day_last: true, excluded_dates: ["2026-12-04"] };
+  const wfh = { type: "WFH", from_date: "2026-12-07", to_date: "2026-12-07", is_half_day: false };
+  const byDay = occurrencesByDay([{ name: "Zed", email: "z@x", entries: [leave] }, { name: "Ann", email: "a@x", entries: [wfh] }], "2026-12-01", "2026-12-31");
+  assert.deepEqual([...byDay.keys()], ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-05", "2026-12-06", "2026-12-07"]);
+  assert.deepEqual(byDay.get("2026-12-07").map((o) => o.person.name), ["Ann", "Zed"]);
+  assert.equal(byDay.get("2026-12-07")[1].halfOnDay, true);
+  assert.equal(byDay.get("2026-12-06")[0].halfOnDay, false);
 });

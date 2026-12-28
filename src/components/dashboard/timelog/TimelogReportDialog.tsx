@@ -134,11 +134,11 @@ export function TimelogReportDialog({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/45 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed left-1/2 top-1/2 z-[201] flex max-h-[calc(100dvh-32px)] w-[min(640px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
-          <header className="flex items-start justify-between gap-4 border-b border-wt-border px-6 py-5">
+        <Dialog.Backdrop className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/40 dark:bg-black/60" />
+        <Dialog.Popup className="fixed left-1/2 top-1/2 z-[201] flex max-h-[calc(100dvh-32px)] w-[min(640px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
+          <header className="flex items-start justify-between gap-4 border-b border-wt-border px-5 py-3.5">
             <div>
-              <Dialog.Title className="font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight">{COPY.title}</Dialog.Title>
+              <Dialog.Title className="text-lg font-semibold">{COPY.title}</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-wt-text-muted">{COPY.description}</Dialog.Description>
             </div>
             <Dialog.Close className="grid size-8 shrink-0 place-items-center rounded-lg text-wt-text-muted hover:bg-wt-surface-2" aria-label="Close" disabled={busy}>
@@ -146,11 +146,11 @@ export function TimelogReportDialog({
             </Dialog.Close>
           </header>
 
-          <div className="space-y-5 overflow-y-auto px-6 py-5">
+          <div className="space-y-5 overflow-y-auto px-5 py-4">
             {loading ? (
               <SectionLoading className="py-10" label="Loading filters…" />
             ) : error || !options ? (
-              <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+              <div className="space-y-3 rounded-xl border border-wt-danger-line bg-wt-danger-soft px-4 py-3 text-sm text-wt-danger" role="alert">
                 <p>{error ?? COPY.loadFailed}</p>
                 <Button variant="outline" size="sm" onClick={reload}>{COPY.retry}</Button>
               </div>
@@ -211,10 +211,10 @@ export function TimelogReportDialog({
                       </label>
                     ))}
                   </div>
-                  {noStatus ? <p className="text-xs text-rose-600" role="alert">{COPY.statusNeedOne}</p> : null}
+                  {noStatus ? <p className="text-xs text-wt-danger" role="alert">{COPY.statusNeedOne}</p> : null}
                 </fieldset>
 
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-wt-border p-3 text-sm">
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
                   <Checkbox className="mt-0.5" checked={includeEntries} onCheckedChange={(c) => setIncludeEntries(c === true)} />
                   <span>
                     <span className="font-medium">{COPY.includeEntries}</span>
@@ -225,7 +225,7 @@ export function TimelogReportDialog({
             )}
           </div>
 
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-wt-border bg-wt-surface-2 px-6 py-4">
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-wt-border bg-wt-surface-2 px-5 py-3">
             <span className="text-xs text-wt-text-muted" aria-live="polite">{summary}</span>
             <div className="flex gap-2">
               <Button variant="outline" onClick={onClose} disabled={busy}>{COPY.cancel}</Button>

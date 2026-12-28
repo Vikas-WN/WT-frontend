@@ -101,7 +101,7 @@ export function FormBuilderDialog({ onClose }: { onClose: () => void }) {
           <Button type="button" variant="outline" disabled={questions.length >= FORM_MAX_QUESTIONS} onClick={() => setQuestions((list) => [...list, blankQuestion()])}>
             <Plus className="size-4" /> {FORM_COPY.addQuestion}
           </Button>
-          {problem && title ? <p className="text-sm text-amber-700 dark:text-amber-400">{problem}</p> : null}
+          {problem && title ? <p className="text-sm text-wt-warning">{problem}</p> : null}
         </section>
 
         {options.isLoading ? (
@@ -109,7 +109,7 @@ export function FormBuilderDialog({ onClose }: { onClose: () => void }) {
         ) : options.data ? (
           <AudiencePicker options={options.data} value={effective} onChange={setAudience} />
         ) : (
-          <p className="text-sm text-rose-600 dark:text-rose-400">{AUDIENCE_COPY.error}</p>
+          <p className="text-sm text-wt-danger">{AUDIENCE_COPY.error}</p>
         )}
       </div>
     </WtFormDialog>

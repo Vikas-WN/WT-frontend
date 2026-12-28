@@ -1,23 +1,21 @@
-"use client";
-
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { PageHero } from "@/components/dashboard/ui/PageHero";
+import { LearningPageShell } from "@/components/learning-development/LearningPageShell";
+import { Button } from "@/components/ui/button";
+import { TRAININGS_HREF } from "@/constants/learning";
+
+/** Old addresses: this part of learning now lives inside each training. */
 export function LearningHubRedirect({ feature }: { feature: string }) {
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-wt-border bg-wt-surface-1 p-8 text-center space-y-4">
-      <h1 className="text-xl font-semibold">{feature}</h1>
-      <p className="text-sm text-wt-text-muted">
-        Open a training from the library, then use the tabs inside that training to manage {feature.toLowerCase()}.
-      </p>
-      <Button
-        variant="brand"
-        size="sm"
-        nativeButton={false}
-        render={<Link href="/dashboard/learning-development/trainings" />}
-      >
-        Browse Trainings
-      </Button>
-    </div>
+    <LearningPageShell>
+      <PageHero title={feature} />
+      <EmptyState
+        title="Open a training first"
+        description={`Each training has its own ${feature.toLowerCase()}, in the tabs on its page.`}
+        action={<Button nativeButton={false} render={<Link href={TRAININGS_HREF} />}>Browse trainings</Button>}
+      />
+    </LearningPageShell>
   );
 }

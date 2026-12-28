@@ -1,0 +1,51 @@
+/** The organisation overview: figures first, then what needs someone, then where people's time goes. */
+export const OVERVIEW_QUERY_KEYS = {
+  figures: ["overview", "figures"],
+  endingSoon: ["overview", "allocations-ending"],
+} as const;
+
+/** Allocations ending within this many days count as "ending soon". */
+export const OVERVIEW_ENDING_DAYS = 14;
+
+export const OVERVIEW_COPY = {
+  title: "Overview",
+  description: "The organisation today, and what needs someone's attention.",
+  financeDescription: "The organisation in figures.",
+  deniedTitle: "Not available",
+  denied: "The overview is for HR, Admin and Finance.",
+  refresh: "Refresh",
+  summary: "The organisation in figures",
+  people: "People",
+  peopleHint: "In the directory",
+  ownScope: "That you can see",
+  office: "In the office",
+  remote: "Working from home",
+  leave: "On leave",
+  today: "Today",
+  utilization: "Utilization",
+  utilizationHint: "Billed time",
+  attrition: "Attrition",
+  timelogs: "Time log entries",
+  notifications: "Unread notifications",
+  failed: "The figures didn't load",
+  failedHint: "Check your connection and try again.",
+  retry: "Try again",
+  attention: "Needs attention",
+  attentionNone: "Nothing needs attention right now.",
+  attentionPartial: "Some checks didn't load.",
+  approvals: (n: number) => `${n} ${n === 1 ? "request is" : "requests are"} waiting for an answer`,
+  approvalsAction: "Review",
+  ending: (n: number, days: number) => `${n} ${n === 1 ? "allocation ends" : "allocations end"} in the next ${days} days`,
+  endingAction: "Open allocations",
+  bench: (n: number) => `${n} ${n === 1 ? "person is" : "people are"} on the bench`,
+  benchDetail: (days: number) => `Longest: ${days} ${days === 1 ? "day" : "days"}`,
+  benchAction: "Open bench",
+  flagged: (n: number) => `${n} background ${n === 1 ? "check is" : "checks are"} flagged`,
+  bgv: (n: number) => `${n} background ${n === 1 ? "check is" : "checks are"} not finished`,
+  bgvAction: "Open checks",
+  lop: (n: number, month: string) => `${n} ${n === 1 ? "person has" : "people have"} loss of pay in ${month}`,
+  lopDetail: (days: number) => `${days} ${days === 1 ? "day" : "days"} in total`,
+  lopAction: "Open report",
+  utilizationLink: "Open the utilization report",
+  contractLink: "Open the contract report",
+} as const;

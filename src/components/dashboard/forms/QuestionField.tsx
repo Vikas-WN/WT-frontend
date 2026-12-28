@@ -4,14 +4,14 @@ import { RequiredMark } from "@/components/ui/required-mark";
 import { Check } from "lucide-react";
 
 import { DatePickerField, InputField, TextAreaField } from "@/components/dashboard/ui/forms";
-import { FORM_COPY, RATING_LABELS } from "@/constants/forms";
+import { FORM_COPY as COPY, RATING_LABELS } from "@/constants/forms";
 import { cn } from "@/lib/utils";
 import type { AnswerValue, FormQuestion } from "@/types/form";
 
 const choiceButton = (on: boolean) =>
   cn(
-    "flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors",
-    on ? "border-[var(--wt-brand)] bg-wt-brand-soft text-wt-text" : "border-wt-border text-wt-text hover:bg-wt-surface-2"
+    "flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm transition-colors",
+    on ? "border-wt-brand bg-wt-brand-soft text-wt-text" : "border-wt-border text-wt-text hover:bg-wt-surface-2"
   );
 
 function Mark({ on, round }: { on: boolean; round: boolean }) {
@@ -21,7 +21,7 @@ function Mark({ on, round }: { on: boolean; round: boolean }) {
       className={cn(
         "flex size-4 shrink-0 items-center justify-center border",
         round ? "rounded-full" : "rounded",
-        on ? "border-[var(--wt-brand)] bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" : "border-wt-border-md"
+        on ? "border-wt-brand bg-wt-brand text-wt-brand-text" : "border-wt-border-md"
       )}
     >
       {on ? <Check className="size-3" /> : null}
@@ -65,7 +65,7 @@ export function QuestionField({
       );
     case "SINGLE_CHOICE":
       control = (
-        <div role="radiogroup" aria-label={label} className="space-y-2">
+        <div role="radiogroup" aria-label={label} className="space-y-1.5">
           {question.options.map((option) => (
             <button key={option} type="button" role="radio" aria-checked={value === option} onClick={() => onChange(option)} className={choiceButton(value === option)}>
               <Mark on={value === option} round />
@@ -78,7 +78,7 @@ export function QuestionField({
     case "MULTI_CHOICE": {
       const picked = Array.isArray(value) ? value : [];
       control = (
-        <div role="group" aria-label={label} className="space-y-2">
+        <div role="group" aria-label={label} className="space-y-1.5">
           {question.options.map((option) => {
             const on = picked.includes(option);
             return (
@@ -99,7 +99,7 @@ export function QuestionField({
             const n = index + 1;
             const on = value === n;
             return (
-              <button key={n} type="button" role="radio" aria-checked={on} onClick={() => onChange(n)} className={cn("flex flex-col items-center rounded-xl border px-1 py-2 text-xs transition-colors", on ? "border-[var(--wt-brand)] bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" : "border-wt-border text-wt-text-muted hover:bg-wt-surface-2")}>
+              <button key={n} type="button" role="radio" aria-checked={on} onClick={() => onChange(n)} className={cn("flex flex-col items-center rounded-md border px-1 py-1.5 text-xs transition-colors", on ? "border-wt-brand bg-wt-brand-soft text-wt-text" : "border-wt-border text-wt-text-muted hover:bg-wt-surface-2")}>
                 <span className="text-base font-semibold tabular-nums">{n}</span>
                 <span className="hidden sm:block">{name}</span>
               </button>
@@ -111,7 +111,7 @@ export function QuestionField({
     case "YES_NO":
       control = (
         <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
-          {([[true, "Yes"], [false, "No"]] as const).map(([answer, text]) => (
+          {([[true, COPY.yes], [false, COPY.no]] as const).map(([answer, text]) => (
             <button key={text} type="button" role="radio" aria-checked={value === answer} onClick={() => onChange(answer)} className={cn(choiceButton(value === answer), "justify-center")}>
               {text}
             </button>
@@ -136,7 +136,7 @@ function Wrapper({ children, error }: { children: React.ReactNode; error?: strin
   return (
     <div>
       {children}
-      {error ? <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{error}</p> : null}
+      {error ? <p role="alert" className="mt-1.5 text-xs text-wt-danger">{error}</p> : null}
     </div>
   );
 }

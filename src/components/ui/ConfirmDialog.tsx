@@ -2,9 +2,8 @@
 
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import type { ReactNode } from "react";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export type ConfirmDialogProps = {
   open: boolean;
@@ -26,17 +25,17 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Confir
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next && !loading) onCancel(); }}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop forceRender className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/45 backdrop-blur-sm" />
-        <AlertDialog.Popup className="wt-confirm-panel fixed left-1/2 top-1/2 z-[201] max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
-          <div className="p-6 sm:p-7">
-            <span className={cn("mb-5 grid size-11 place-items-center rounded-xl", danger ? "bg-rose-500/10 text-rose-600 dark:text-rose-300" : "bg-wt-brand-soft text-wt-brand")}>
-              {danger ? <AlertTriangle className="size-5" aria-hidden /> : <ArrowRight className="size-5" aria-hidden />}
-            </span>
-            <AlertDialog.Title className="font-[family-name:var(--font-brand)] text-xl font-semibold tracking-tight">{title}</AlertDialog.Title>
-            {description ? <AlertDialog.Description className="mt-3 text-sm leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{description}</AlertDialog.Description> : null}
+        <AlertDialog.Backdrop forceRender className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/40 dark:bg-black/60" />
+        <AlertDialog.Popup className="wt-confirm-panel fixed left-1/2 top-1/2 z-[201] max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-wt-border bg-wt-surface-1 text-wt-text shadow-[var(--wt-shadow-lg)] outline-none">
+          <div className="px-5 pb-5 pt-4">
+            <AlertDialog.Title className="flex items-start gap-2 text-lg font-semibold">
+              {danger ? <AlertTriangle className="mt-1 size-4 shrink-0 text-wt-danger" aria-hidden /> : null}
+              {title}
+            </AlertDialog.Title>
+            {description ? <AlertDialog.Description className="mt-1.5 text-sm text-wt-text-muted [overflow-wrap:anywhere]">{description}</AlertDialog.Description> : null}
             {children}
           </div>
-          <div className="flex flex-wrap justify-end gap-2 border-t border-wt-border bg-wt-surface-2 px-6 py-4 sm:px-7">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-wt-border bg-wt-surface-2 px-5 py-3">
             <Button variant="outline" disabled={loading} onClick={onCancel}>{cancelLabel}</Button>
             <Button variant={danger ? "destructive" : "brand"} disabled={loading} onClick={onConfirm}>{loading ? "Please wait…" : confirmLabel}</Button>
           </div>

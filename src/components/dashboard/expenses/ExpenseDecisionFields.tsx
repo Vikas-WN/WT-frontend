@@ -4,8 +4,10 @@ import { DatePickerField, InputField, TextAreaField } from "@/components/dashboa
 import { EXPENSE_DETAIL_COPY as COPY, EXPENSE_LIMITS } from "@/constants/expenses";
 import type { ExpenseDecisionState } from "@/hooks/expenses/useExpenseDecision";
 
+type DecisionFields = Omit<ExpenseDecisionState, "primary" | "secondary" | "working">;
+
 /** What sending back, paying or withdrawing needs before it can be saved. */
-export function ExpenseDecisionFields({ decision }: { decision: ExpenseDecisionState }) {
+export function ExpenseDecisionFields({ decision }: { decision: DecisionFields }) {
   switch (decision.step) {
     case "reject":
       return <TextAreaField label={COPY.reason} required value={decision.reason} placeholder={COPY.reasonPlaceholder} onChange={decision.setReason} rows={3} maxLength={EXPENSE_LIMITS.reason} />;

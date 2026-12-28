@@ -33,7 +33,7 @@ export function ShortcutMenu({ pages, commands, onPick }: Props) {
           >
             {groups.map((group) => (
               <Menu.Group key={group.label}>
-                <Menu.GroupLabel className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-wt-text-faint">{group.label}</Menu.GroupLabel>
+                <Menu.GroupLabel className="px-2.5 pb-1 pt-2 text-2xs font-semibold text-wt-text-faint">{group.label}</Menu.GroupLabel>
                 {group.options.map((option) => (
                   <Menu.Item
                     key={option.id}

@@ -2,8 +2,23 @@ import { formatDuration } from "@/utils/timelog/entryTimes";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Copy for Time logs → Add time logs: the week strip, the calendar, the day panel and the entry form. */
+/** Copy for the Time logs page: its header and views, the week strip, the calendar, the day panel and the entry form. */
 export const ADD_TIME_COPY = {
+  page: {
+    title: "Time logs",
+    description: "Log your hours for each day, then submit them to your manager.",
+    offboarded: "Time logs are not available after you have left the company.",
+    views: "Time log views",
+    calendar: "Calendar",
+    entries: "All entries",
+    noEntriesTitle: "No time logged yet",
+    noEntriesDescription: "Pick a day on the calendar and add what you worked on.",
+    openCalendar: "Open the calendar",
+    failedTitle: "Your entries could not be loaded",
+    failedDescription: "Check your connection and try again.",
+    retry: "Try again",
+    columns: { date: "Date", work: "Project and task", hours: "Hours", description: "Description", status: "Status" },
+  },
   week: {
     label: "Week at a glance",
     submitted: "submitted",
@@ -11,7 +26,16 @@ export const ADD_TIME_COPY = {
     drafts: (hours: number) => `${formatDuration(hours)} still in drafts`,
     complete: "Week complete",
     toGo: (hours: number) => `${formatDuration(hours)} to go`,
-    dayOff: "No time expected",
+    /** The line under a day's hours. */
+    note: {
+      fix: (count: number) => `${count} to fix`,
+      missing: (hours: number) => `${formatDuration(hours)} missing`,
+      toGo: (hours: number) => `${formatDuration(hours)} to go`,
+      drafts: (hours: number) => `${formatDuration(hours)} in drafts`,
+      done: "Complete",
+      off: "Day off",
+      upcoming: "",
+    },
     dayLabel: (date: string, hours: number) => `${date}, ${hours ? formatDuration(hours) : "nothing"} logged`,
   },
   calendar: {
@@ -21,7 +45,8 @@ export const ADD_TIME_COPY = {
     month: "Month",
     year: "Year",
     futureError: "You cannot add time logs for future dates",
-    legend: { approved: "Approved", pending: "Pending", draft: "Draft", holiday: "Holiday", leave: "Leave" },
+    legendLabel: "What the colours mean",
+    legend: { approved: "Approved", pending: "Waiting for approval", draft: "Draft", rejected: "Rejected", holiday: "Holiday", optional: "Optional holiday", leave: "Leave", wfh: "Work from home" },
   },
   day: {
     add: "Add time",
@@ -44,7 +69,7 @@ export const ADD_TIME_COPY = {
     submitted: "All entries submitted",
     toFix: (n: number) => `${plural(n, "rejected entry", "rejected entries")} to fix`,
     edit: "Edit",
-    fix: "Fix & resubmit",
+    fix: "Fix and resubmit",
     correct: "Correct",
     correctHint: "Change this approved entry. HR or an Admin approves the change.",
     withHr: "With HR",

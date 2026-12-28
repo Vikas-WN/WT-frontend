@@ -35,7 +35,7 @@ type Row = {
 
 const CELL_INPUT = cn(
   BRAND_FOCUS_RING_CLASS,
-  "w-full rounded-lg border border-wt-border bg-wt-surface-1 px-2 py-1.5 text-sm text-wt-text placeholder:text-wt-text-faint dark:border-wt-border-md dark:bg-wt-surface-2"
+  "w-full rounded-lg border border-wt-border bg-wt-surface-1 px-2 py-1.5 text-sm text-wt-text placeholder:text-wt-text-faint"
 );
 
 function toRow(k: KpiDefinitionItem): Row {
@@ -182,11 +182,11 @@ export function KpiSetEditorDialog({
   return (
     <WtFormDialog
       open={open}
-      title="Edit KPI Set"
+      title="Edit KPI set"
       description={title}
       onClose={close}
       onSubmit={() => void save()}
-      submitLabel="Save Changes"
+      submitLabel="Save changes"
       loading={saving}
       maxWidthClass="max-w-5xl"
     >
@@ -210,7 +210,7 @@ export function KpiSetEditorDialog({
             <span
               className={cn(
                 "flex items-center gap-1 text-xs font-semibold",
-                total === 100 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"
+                total === 100 ? "text-wt-success" : "text-wt-warning"
               )}
             >
               {total === 100 ? <Check className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
@@ -218,13 +218,13 @@ export function KpiSetEditorDialog({
               {total === 100 ? "" : " (should be 100%)"}
             </span>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-1 grid gap-x-8 sm:grid-cols-2">
             {parameters.map((p) => {
               const isRenaming = renaming?.from.toLowerCase() === p.name.toLowerCase();
               return (
                 <div
                   key={p.name.toLowerCase() || "_none"}
-                  className="flex items-center gap-2 rounded-lg border border-wt-border bg-wt-surface-2/40 px-2.5 py-1.5 text-xs"
+                  className="flex min-h-8 items-center gap-2 border-b border-wt-border text-sm"
                 >
                   {isRenaming ? (
                     <input
@@ -243,13 +243,13 @@ export function KpiSetEditorDialog({
                       }}
                       onBlur={applyRename}
                       aria-label={`Rename parameter ${p.name || "(none)"}`}
-                      className="w-44 rounded border border-wt-border bg-wt-surface-1 px-1.5 py-0.5 text-xs text-wt-text focus:outline-none focus:ring-2 focus:ring-wt-brand/40"
+                      className="min-w-0 flex-1 rounded border border-wt-border bg-wt-surface-1 px-1.5 py-0.5 text-xs text-wt-text focus:outline-none focus:ring-2 focus:ring-wt-brand/40"
                     />
                   ) : (
-                    <span className="font-medium text-wt-text">{p.name || "No parameter"}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-wt-text">{p.name || "No parameter"}</span>
                   )}
-                  <span className="font-mono text-wt-text-muted">{formatWeight(p.weight)}</span>
-                  <span className="text-wt-text-faint">
+                  <span className="order-last tabular-nums text-wt-text">{formatWeight(p.weight)}</span>
+                  <span className="text-xs text-wt-text-muted">
                     {p.count} KPI{p.count === 1 ? "" : "s"}
                   </span>
                   {!isRenaming ? (
@@ -257,7 +257,7 @@ export function KpiSetEditorDialog({
                       type="button"
                       onClick={() => setRenaming({ from: p.name, to: p.name })}
                       aria-label={`Rename parameter ${p.name || "(none)"}`}
-                      className="rounded p-0.5 text-wt-text-faint hover:text-wt-text"
+                      className="flex size-6 cursor-pointer items-center justify-center rounded-md text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text"
                     >
                       <Pencil className="size-3" />
                     </button>
@@ -327,7 +327,7 @@ export function KpiSetEditorDialog({
                         value={r.weightage}
                         onChange={(e) => patch(r.id, { weightage: e.target.value })}
                         aria-label={`Weight for ${r.kpiName}`}
-                        className={cn(CELL_INPUT, "font-mono")}
+                        className={cn(CELL_INPUT, "tabular-nums")}
                       />
                     </TableCell>
                     <TableCell className="py-1.5 text-center">
@@ -349,7 +349,7 @@ export function KpiSetEditorDialog({
         </p>
 
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="text-sm text-wt-danger" role="alert">
             {error}
           </p>
         ) : null}

@@ -32,7 +32,7 @@ function ToastGlyph({
   return (
     <span
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full border",
+        "flex size-5 shrink-0 items-center justify-center",
         className
       )}
     >
@@ -58,22 +58,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
       swipeDirections={["right"]}
       icons={{
         success: (
-          <ToastGlyph className="border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <ToastGlyph className="border-wt-success-line bg-wt-success-soft text-wt-success">
             <Check className="size-4" strokeWidth={2.25} aria-hidden />
           </ToastGlyph>
         ),
         info: (
-          <ToastGlyph className="border-[color-mix(in_srgb,var(--wt-brand)_28%,transparent)] bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
+          <ToastGlyph className="border-[color-mix(in_srgb,var(--wt-brand)_28%,transparent)] bg-wt-brand-soft text-wt-brand">
             <Info className="size-4" strokeWidth={2.25} aria-hidden />
           </ToastGlyph>
         ),
         warning: (
-          <ToastGlyph className="border-amber-200/80 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
+          <ToastGlyph className="border-wt-warning-line bg-wt-warning-soft text-wt-warning">
             <TriangleAlert className="size-4" strokeWidth={2.25} aria-hidden />
           </ToastGlyph>
         ),
         error: (
-          <ToastGlyph className="border-rose-200/80 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+          <ToastGlyph className="border-wt-danger-line bg-wt-danger-soft text-wt-danger">
             <XCircle className="size-4" strokeWidth={2.25} aria-hidden />
           </ToastGlyph>
         ),

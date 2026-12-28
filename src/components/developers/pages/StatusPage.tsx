@@ -26,8 +26,8 @@ export function StatusPage() {
         <ul aria-live="polite" className="divide-y divide-wt-border rounded-xl border border-wt-border bg-wt-surface-1">
           {SERVICES.map((service) => <ServiceStatusRow key={service} {...COPY.services[service]} state={health?.[service]} />)}
         </ul>
-        {health?.api === "unknown" ? <p className="text-[13px] text-wt-text-muted">{COPY.unknownNote}</p> : null}
-        {checkedAt ? <p className="text-[13px] text-wt-text-faint">{COPY.checkedAt(checkedAt)}</p> : null}
+        {health?.api === "unknown" ? <p className="text-sm text-wt-text-muted">{COPY.unknownNote}</p> : null}
+        {checkedAt ? <p className="text-sm text-wt-text-muted">{COPY.checkedAt(checkedAt)}</p> : null}
       </div>
       <PortalSection title={COPY.ownChecks}><Paragraphs texts={[COPY.ownChecksText]} /></PortalSection>
     </PortalPage>

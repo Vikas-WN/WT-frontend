@@ -20,7 +20,7 @@ type FormActionBarProps = {
 };
 
 const actionButtonClass =
-  "min-h-10 min-w-[8.5rem] px-5 py-2.5 w-full sm:w-auto";
+  "w-full sm:w-auto";
 
 export function FormActionBar({
   onCancel,
@@ -40,20 +40,20 @@ export function FormActionBar({
   return (
     <div
       className={cn(
-        "rounded-xl border border-wt-border bg-wt-surface-1 px-5 py-4 md:px-6",
+        "border-t border-wt-border bg-wt-surface-1 px-4 py-3",
         sticky
-          ? "sticky bottom-4 z-10 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-sm supports-[backdrop-filter]:bg-wt-surface-1/95"
-          : "shadow-sm",
+          ? "sticky bottom-0 z-10"
+          : null,
         className
       )}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           {children}
           <RequiredHint />
           {hint ? <p className="text-sm text-wt-text-muted">{hint}</p> : null}
         </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"

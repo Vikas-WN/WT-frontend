@@ -130,3 +130,39 @@ export function noSlotReason(day: Date, now: Date, minutes = 30): "after-hours" 
   const limit = startOfDay(day).getTime() + DEFAULT_END_HOUR * HOUR_MS;
   return sameDay(day, now) && now.getTime() + minutes * 60_000 > limit ? "after-hours" : "fully-booked";
 }
+
+export type FreeSlot<Room> = { room: Room; slot: Date };
+
+/** Where a booking sits on a day's line, in percent, cut off at the line's ends. Null when it lies outside. */
+export function timelineSpan(item: DayBooking, lineStart: number, lineMs: number): { left: number; width: number } | null {
+  const from = Math.max(item.start.getTime(), lineStart);
+  const to = Math.min(item.end.getTime(), lineStart + lineMs);
+  if (to <= from) return null;
+  return { left: ((from - lineStart) / lineMs) * 100, width: ((to - from) / lineMs) * 100 };
+}
+
+/**
+ * When a slot on the timeline can still be booked from: its own start, or the next quarter hour in a slot that has
+ * begun, because the backend refuses a start in the past. Null once the slot is over.
+ */
+export function bookableStart(slotStart: number, slotMs: number, now: Date): Date | null {
+  const step = SLOT_STEP_MIN * 60_000;
+  const start = Math.max(slotStart, Math.ceil(now.getTime() / step) * step);
+  return start < slotStart + slotMs ? new Date(start) : null;
+}
+
+/** The first time still to come at which any room is free. Rooms earlier in the list win a tie. Null for a past day. */
+export function earliestFreeSlot<Room extends { id: number }>(
+  rooms: readonly Room[],
+  byRoom: ReadonlyMap<number, DayBooking[]>,
+  day: Date,
+  now: Date,
+): FreeSlot<Room> | null {
+  if (startOfDay(day).getTime() < startOfDay(now).getTime()) return null;
+  let best: FreeSlot<Room> | null = null;
+  for (const room of rooms) {
+    const slot = nextFreeSlot(byRoom.get(room.id) ?? [], day, now);
+    if (slot && (!best || slot.getTime() < best.slot.getTime())) best = { room, slot };
+  }
+  return best;
+}

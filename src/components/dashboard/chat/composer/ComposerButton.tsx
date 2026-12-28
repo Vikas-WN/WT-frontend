@@ -28,8 +28,8 @@ export function ComposerButton({ icon: Icon, label, keys = "", active, className
         onMouseDown={(e) => e.preventDefault()}
         {...rest}
         className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)] disabled:opacity-40",
-          active ? "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]" : "text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text",
+          "grid size-8 shrink-0 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-wt-brand disabled:opacity-40",
+          active ? "bg-wt-brand-soft text-wt-brand" : "text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text",
           className
         )}
       >

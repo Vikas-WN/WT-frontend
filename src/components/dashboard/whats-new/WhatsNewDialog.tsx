@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModalPortal } from "@/components/dashboard/ui/ModalPortal";
 import { MODAL_OVERLAY_CLASS } from "@/components/dashboard/ui/uiLayout";
@@ -39,21 +38,18 @@ export function WhatsNewDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="whats-new-title"
-          className="flex max-h-[min(40rem,88vh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 shadow-2xl"
+          className="flex max-h-[min(34rem,85dvh)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-lg"
         >
-          <div className="flex items-center gap-3 border-b border-wt-border px-6 py-5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]">
-              <Sparkles className="size-5" aria-hidden />
-            </span>
+          <div className="flex items-center gap-3 border-b border-wt-border px-5 py-3.5">
             <div className="min-w-0">
-              <h2 id="whats-new-title" className="text-lg font-semibold text-wt-text">
+              <h2 id="whats-new-title" className="text-base font-semibold text-wt-text">
                 {WHATS_NEW_COPY.title}
               </h2>
-              {isPreview ? <p className="text-xs text-amber-700 dark:text-amber-400">{WHATS_NEW_COPY.previewNotice}</p> : null}
+              {isPreview ? <p className="text-xs text-wt-warning">{WHATS_NEW_COPY.previewNotice}</p> : null}
             </div>
           </div>
 
-          <div className="space-y-6 overflow-y-auto px-6 py-5">
+          <div className="space-y-5 overflow-y-auto px-5 py-4" tabIndex={0} role="group" aria-labelledby="whats-new-title">
             {releases.map((release) => (
               <section key={release.id} aria-label={release.title}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -62,14 +58,12 @@ export function WhatsNewDialog({
                     <span className="text-xs text-wt-text-muted">{formatReleaseDate(release.releasedOn)}</span>
                   ) : null}
                 </div>
-                <ul className="mt-3 space-y-3.5">
+                <ul className="mt-2 divide-y divide-wt-border">
                   {release.highlights.map((highlight) => (
-                    <li key={highlight.title} className="flex gap-3">
-                      <span className="mt-1 size-1.5 shrink-0 rounded-full bg-[var(--wt-brand)]" aria-hidden />
+                    <li key={highlight.title} className="py-2.5">
                       <div className="min-w-0">
-                        <p className="text-[11px] font-semibold tracking-wider text-wt-text-muted uppercase">{highlight.area}</p>
-                        <p className="text-sm font-medium text-wt-text">{highlight.title}</p>
-                        <p className="mt-0.5 text-sm leading-relaxed text-wt-text-muted">{highlight.description}</p>
+                        <p className="text-sm font-medium text-wt-text">{highlight.title} <span className="text-xs font-normal text-wt-text-muted">· {highlight.area}</span></p>
+                        <p className="mt-0.5 text-sm text-wt-text-muted">{highlight.description}</p>
                       </div>
                     </li>
                   ))}
@@ -78,9 +72,9 @@ export function WhatsNewDialog({
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-4 border-t border-wt-border px-6 py-4">
+          <div className="flex items-center justify-between gap-4 border-t border-wt-border px-5 py-3">
             <p className="text-xs text-wt-text-muted">{WHATS_NEW_COPY.footnote}</p>
-            <Button ref={primary} type="button" variant="brand" className="min-w-[7rem] shrink-0" onClick={onClose}>
+            <Button ref={primary} type="button" variant="brand" className="shrink-0" onClick={onClose}>
               {WHATS_NEW_COPY.dismiss}
             </Button>
           </div>

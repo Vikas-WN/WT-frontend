@@ -16,12 +16,13 @@ import { hrmsService } from "@/services/hrms.service";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 import { normalizeMyTrainingMarks } from "@/utils/learning/trainingScores";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
-import {
-  PROFILE_TABLE_BODY_CELL,
-  PROFILE_TABLE_CLASS,
-  PROFILE_TABLE_HEAD_CELL,
-  PROFILE_TABLE_SCROLL,
-} from "@/components/dashboard/profile/profileTableStyles";
+import { PROFILE_TABLE_CLASS } from "@/components/dashboard/profile/profileTableStyles";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { TrainingStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
+import { Button } from "@/components/ui/button";
+import { RECORD_COPY as COPY } from "@/constants/employeeRecord";
+
+const LOAD_FAILED = "We couldn't load your trainings";
 
 function displayValue(value: unknown): string {
   const text = String(value ?? "").trim();
@@ -116,50 +117,39 @@ export function ProfileEmployeeTrainingsSection({ enabled = true }: { enabled?: 
     [openTrainingsQ.data]
   );
 
-  const loading = openTrainingsQ.isLoading;
+  if (openTrainingsQ.isLoading) return <div className="wt-list-workspace"><TableRowsSkeleton rows={3} columns={4} /></div>;
+  if (openTrainingsQ.isError) {
+    return <EmptyState title={LOAD_FAILED} description={COPY.loadFailedHint} action={<Button variant="outline" onClick={() => void openTrainingsQ.refetch()}>{COPY.retry}</Button>} />;
+  }
+  if (!rows.length) return <EmptyState title={COPY.noTrainings} description={COPY.noTrainingsHint} />;
 
   return (
-    <div className="mt-8 border-t border-wt-border pt-6">
-      <h4 className="mb-3 text-sm font-semibold text-wt-text">Training Details</h4>
-        {loading ? (
-          <TableRowsSkeleton rows={3} columns={4} />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-wt-text-muted">No trainings found.</p>
-        ) : (
-          <div className={PROFILE_TABLE_SCROLL}>
-            <WtTable className={PROFILE_TABLE_CLASS}>
-              <TableHeader className="bg-wt-surface-1 [&_tr]:border-b">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className={PROFILE_TABLE_HEAD_CELL}>Training Name</TableHead>
-                  <TableHead className={PROFILE_TABLE_HEAD_CELL}>Assessment Score</TableHead>
-                  <TableHead className={PROFILE_TABLE_HEAD_CELL}>Completion Date</TableHead>
-                  <TableHead className={PROFILE_TABLE_HEAD_CELL}>Status</TableHead>
+    <div className="wt-list-workspace">
+      <div role="region" aria-label={COPY.trainings} tabIndex={0} className="overflow-x-auto">
+        <WtTable className={PROFILE_TABLE_CLASS}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Training</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Completed on</TableHead>
+              <TableHead className="text-right">Assessment score</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, index) => {
+              const status = readTrainingStatus(row);
+              return (
+                <TableRow key={trainingRowKey(row, index)}>
+                  <TableCell className="font-medium">{readTrainingName(row)}</TableCell>
+                  <TableCell>{status === "—" ? "—" : <TrainingStatusBadge status={status} />}</TableCell>
+                  <TableCell className="tabular-nums">{readCompletionDate(row)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{readAssessmentScore(String(row.id ?? "").trim(), marksByTrainingId)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row, index) => {
-                  const trainingId = String(row.id ?? "").trim();
-                  return (
-                    <TableRow key={trainingRowKey(row, index)}>
-                      <TableCell className={`${PROFILE_TABLE_BODY_CELL} whitespace-nowrap`}>
-                        {readTrainingName(row)}
-                      </TableCell>
-                      <TableCell className={`${PROFILE_TABLE_BODY_CELL} whitespace-nowrap`}>
-                        {readAssessmentScore(trainingId, marksByTrainingId)}
-                      </TableCell>
-                      <TableCell className={`${PROFILE_TABLE_BODY_CELL} whitespace-nowrap`}>
-                        {readCompletionDate(row)}
-                      </TableCell>
-                      <TableCell className={`${PROFILE_TABLE_BODY_CELL} whitespace-nowrap`}>
-                        {readTrainingStatus(row)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </WtTable>
-          </div>
-        )}
+              );
+            })}
+          </TableBody>
+        </WtTable>
+      </div>
     </div>
   );
 }

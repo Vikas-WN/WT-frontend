@@ -15,11 +15,11 @@ interface CelebrationMessagesProps {
 /** What the other managers wrote. All of it goes out in one post. */
 export function CelebrationMessages({ messages, waitingFor, editing, onEdit }: CelebrationMessagesProps) {
   return (
-    <div className="space-y-2">
+    <div className="divide-y divide-wt-border">
       {messages.map((one) => {
         const open = editing?.author_id === one.author_id;
         return (
-          <div key={one.author_id} className="flex items-start gap-3 rounded-xl border border-wt-border bg-wt-surface-2 p-3 text-sm">
+          <div key={one.author_id} className="flex items-start gap-3 py-2 text-sm">
             <div className="min-w-0 flex-1">
               <p className="font-medium text-wt-text">{one.name}</p>
               <p className="mt-0.5 whitespace-pre-line text-wt-text-muted">{one.words}</p>
@@ -28,7 +28,7 @@ export function CelebrationMessages({ messages, waitingFor, editing, onEdit }: C
           </div>
         );
       })}
-      {waitingFor.length > 0 ? <p className="text-xs text-wt-text-muted">{CELEBRATION_COPY.waitingFor(waitingFor)}</p> : null}
+      {waitingFor.length > 0 ? <p className="py-2 text-xs text-wt-text-muted">{CELEBRATION_COPY.waitingFor(waitingFor)}</p> : null}
     </div>
   );
 }
