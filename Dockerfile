@@ -58,9 +58,12 @@ ENV NEXT_PUBLIC_APP_RELEASE=$NEXT_PUBLIC_APP_RELEASE
 # needs (~37MB here vs. 700MB+ for the full node_modules this stage used to
 # copy) — this is what was making every UAT push/pull slow. No pnpm needed
 # at runtime either; server.js is a plain Node entrypoint.
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/public ./public
+COPY --chown=node:node --from=builder /app/.next/standalone ./
+COPY --chown=node:node --from=builder /app/.next/static ./.next/static
+COPY --chown=node:node --from=builder /app/public ./public
+
+# Not as root: a hole in the website then can't take over the container.
+USER node
 
 EXPOSE 3000
 

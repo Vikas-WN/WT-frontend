@@ -1,0 +1,188 @@
+# What has to be true before a change is merged. The guide: docs/operations/pull-requests.md in the backend repository
+# Every job runs at the same time. "All checks passed" is the only one the branch rules ask for.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, uat, prod, main]
+  push:
+    branches: [develop, uat, prod] # what was merged works too, and the next pull request finds a warm cache
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash # stops at the first failure, also inside a pipe
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+
+jobs:
+  # ---- Quality ----
+  quality:
+    name: Quality / Types and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &setup
+        uses: $/.github/actions/setup
+      - name: Types
+        run: |
+          pnpm exec next typegen # writes next-env.d.ts, which isn't in git
+          pnpm exec tsc --noEmit
+      - name: Lint
+        if: always()
+        run: pnpm exec eslint src --quiet
+
+  # ---- Test ----
+  tests:
+    name: Test / Unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *setup
+      - name: Run every test
+        run: pnpm test:unit | tee "$RUNNER_TEMP/tests.txt"
+      - name: Show the result
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/tests.txt" ] || exit 0
+          { echo "### Tests"; echo '```text'; grep -E '^(ℹ|✖)' "$RUNNER_TEMP/tests.txt" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    name: Test / Browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *setup
+      - name: The "What's new" dialog in Chrome
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          NEXT_BUILD_DIR: .next-preview
+        run: pnpm test:e2e:whats-new
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: scripts/e2e/out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---- Security ----
+  security:
+    name: Security
+    uses: $/.github/workflows/security.yml
+    permissions:
+      contents: read
+    with:
+      base: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+
+  # ---- Build ----
+  image:
+    name: Build / Container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      IMAGE: webtrak-frontend:ci
+    steps:
+      - *checkout
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build it like the server does
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: It has no administrator rights and no private files
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE" -c '
+            [ "$(id -u)" != 0 ] || { echo "It runs as root"; exit 1; }
+            for file in .env .env.local .git; do [ ! -e "$file" ] || { echo "$file is inside"; exit 1; }; done'
+      - name: It starts and shows the sign-in page
+        run: |
+          docker run -d --name app -p 127.0.0.1:3000:3000 -e API_BASE_URL=http://backend.invalid "$IMAGE"
+          for _ in $(seq 30); do
+            if curl -fsS -o /dev/null http://localhost:3000/login; then exit 0; fi
+            sleep 1
+          done
+          docker logs --tail 60 app
+          exit 1
+      - uses: $/.github/actions/scan-image
+        if: always()
+        with:
+          image: ${{ env.IMAGE }}
+
+  # ---- Result ----
+  review:
+    name: Review comment
+    if: always() && github.event_name == 'pull_request' && !cancelled()
+    needs: [quality, tests, browser, security, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # to write its comment
+    steps:
+      - *checkout
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # The review runs from the target branch, so a pull request can't change its own reviewer.
+      - name: Take the reviewer from the target branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/reviewer"
+          from=HEAD
+          if git cat-file -e "$BASE:ci/pr_review.py" 2>/dev/null; then from="$BASE"; fi
+          git show "$from:ci/pr_review.py" > "$RUNNER_TEMP/reviewer/pr_review.py"
+          git show "$from:ci/review.json" > "$RUNNER_TEMP/reviewer/review.json"
+      - name: Write the comment
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
+          AI_REVIEW: ${{ vars.AI_REVIEW }}
+          REVIEW_OPENAI_API_KEY: ${{ secrets.REVIEW_OPENAI_API_KEY }}
+        run: python "$RUNNER_TEMP/reviewer/pr_review.py" --post
+
+  passed:
+    name: All checks passed
+    if: always()
+    needs: [quality, tests, browser, security, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every check has to be green
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            jq -r 'to_entries[] | "| \(.key) | \(if .value.result == "success" then "✅" else "❌ " + .value.result end) |"' <<< "$CHECKS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -e 'all(.[]; .result == "success")' <<< "$CHECKS" > /dev/null
