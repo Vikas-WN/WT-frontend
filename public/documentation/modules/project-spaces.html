@@ -2613,6 +2613,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#logo-and-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logo and symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#github-pre-merge-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GitHub pre-merge check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notifications" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4373,6 +4395,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#logo-and-symbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logo and symbols
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#github-pre-merge-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GitHub pre-merge check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#notifications" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4460,7 +4504,7 @@
 </tbody>
 </table>
 <p>Taking a project out again hides its space. Nothing is deleted.</p>
-<p>Files on tickets need the same object storage as every other upload. When it is on for everyone, add a "What's new" note in the website.</p>
+<p>Files on tickets need the same object storage as every other upload. In development only, without a bucket, they are kept in the ignored <code>.ticket-files/</code> folder. When it is on for everyone, add a "What's new" note in the website.</p>
 <h2 id="who-may-do-what">Who may do what<a class="headerlink" href="#who-may-do-what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4473,7 +4517,7 @@
 <tbody>
 <tr>
 <td>Administrator</td>
-<td>The project's managers, and people an administrator names</td>
+<td>WebTrak global administrators, the project's managers and people an administrator names</td>
 <td>Everything below, and the settings: people, statuses, work types, boards</td>
 </tr>
 <tr>
@@ -4488,13 +4532,14 @@
 </tr>
 <tr>
 <td>Everyone else</td>
-<td>HR and WebTrak administrators too, unless they are on the project</td>
+<td>Includes HR without project access</td>
 <td>Nothing. WebTrak answers "not found", whether the space exists or not</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>A manager of the project creates the space. A project has one.</li>
+<li>A project manager or WebTrak global administrator can create one space per eligible project.</li>
+<li>When Spaces is enabled, WebTrak global administrators see Spaces under Projects even with no allocations. They can manage all enabled spaces, including tickets and files. This does not add them to project teams or make them assignees. The project allowlist still applies.</li>
 <li>The team follows the allocation by itself. The strongest role someone has counts.</li>
 <li>The last administrator can't leave.</li>
 <li>The backend asks for the role again on every call, also when a file is opened.</li>
@@ -4513,30 +4558,57 @@
 <h2 id="boards">Boards<a class="headerlink" href="#boards" title="Permanent link">&para;</a></h2>
 <p>A space starts with "Team board", a column for each status. It can have up to 20 boards, each with its own columns, a filter, rows by person, priority or epic, and a limit for a column. A limit is a warning: the number turns amber, the move still works.</p>
 <p>Drag a card, or open its menu to move it with the keyboard or on a phone.</p>
+<h2 id="logo-and-symbols">Logo and symbols<a class="headerlink" href="#logo-and-symbols" title="Permanent link">&para;</a></h2>
+<p>In <strong>Settings</strong>, administrators can upload or remove a private space logo. Use a still PNG, JPEG or WebP up to 2 MB and 4096 pixels per side. WebTrak normalizes it to a PNG thumbnail and checks current access on every read. The logo uses the same private object storage as ticket attachments. In development only, an unset bucket stores logos under the ignored <code>.space-logos/</code> directory.</p>
+<p>Choose icons for P1 through P4 and for individual workflow statuses. Open an icon button and search by name; "Use automatic icon" restores the default. Symbols do not change urgency, completion rules or allowed moves.</p>
+<h2 id="github-pre-merge-check">GitHub pre-merge check<a class="headerlink" href="#github-pre-merge-check" title="Permanent link">&para;</a></h2>
+<p>For a connected repository, mention a ticket such as <code>ORBIT-42</code> in the pull request description. The check on PRs into <code>develop</code> requires 1–20 distinct references for the configured key and validates every one against the enabled space. Hidden HTML comments do not count. The check verifies existence, regardless of status. The existing Jira check runs independently.</p>
+<ol>
+<li>Deploy the backend and enable the project in <code>SPACES_FOR</code>. Set <code>SPACES_GITHUB_BINDINGS</code> using the secret manager as a JSON map. Use a lowercase GitHub owner/repository as each key. Its value has <code>space</code> (uppercase Space key) and <code>token</code> (a distinct random secret of at least 32 characters). Restart the backend.</li>
+<li>Install <code>.github/workflows/spaces.yml</code> in the repository. Store that repository’s matching token as the Actions secret <code>SPACES_CHECK_TOKEN</code>. Set Actions variables <code>SPACES_KEY</code> and <code>SPACES_CHECK_URL</code>. The latter must be the HTTPS backend URL ending in <code>/api/v1/integrations/github/spaces/check</code>.</li>
+<li>Set the Actions variable <code>SPACES_CHECK_ENABLED</code> to <code>true</code>. Test a missing, unknown and valid reference before requiring <strong>Spaces pre-merge check</strong> in branch rules. Fork PRs without a secret cannot pass. Never expose a secret to fork code.</li>
+<li>The workflow sends the repository and ticket IDs only. The API returns a boolean. Rotate a binding by replacing both copies of the token. Update the key on both sides if a space is renamed.</li>
+</ol>
 <h2 id="notifications">Notifications<a class="headerlink" href="#notifications" title="Permanent link">&para;</a></h2>
-<p>In WebTrak only, not by email.</p>
+<p>WebTrak tells as few people as possible. A project manager doesn't hear about every ticket: they watch the ones they want to follow.</p>
 <table>
 <thead>
 <tr>
-<th>Type</th>
+<th>What happens</th>
 <th>Who hears</th>
+<th>Where</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>TICKET_ASSIGNED</code></td>
-<td>The person who got the ticket</td>
+<td>A ticket is given to you (<code>TICKET_ASSIGNED</code>)</td>
+<td>You</td>
+<td>WebTrak, and one message outside it</td>
 </tr>
 <tr>
-<td><code>TICKET_MENTION</code></td>
-<td>A person mentioned with @</td>
+<td>Someone mentions you with @ (<code>TICKET_MENTION</code>)</td>
+<td>You</td>
+<td>WebTrak, and one message outside it</td>
 </tr>
 <tr>
-<td><code>TICKET_UPDATED</code></td>
-<td>Who watches the ticket, when its status changes or someone comments</td>
+<td>A new status or a new comment (<code>TICKET_UPDATED</code>)</td>
+<td>People who watch the ticket</td>
+<td>WebTrak only</td>
+</tr>
+<tr>
+<td>Your ticket goes to someone else (<code>TICKET_UPDATED</code>)</td>
+<td>You</td>
+<td>WebTrak only</td>
+</tr>
+<tr>
+<td>Anything else: fields, files, edited or removed comments</td>
+<td>Nobody. It is in the ticket's history</td>
+<td></td>
 </tr>
 </tbody>
 </table>
+<p>News about a ticket stays one line in your inbox until you read it: the newest replaces the one before. If you are mentioned or given the same ticket again within 15 minutes, the unread line is updated and no second message goes out.</p>
+<p>Messages outside WebTrak are off until <code>SPACES_EXTERNAL_NOTIFICATIONS=true</code>. A person gets one: in Google Chat if they linked it, otherwise by email, if their preferences allow it. It has a link to the ticket and never the words of a comment. It needs <code>WEBTRAK_PUBLIC_URL</code> and SMTP or the Google Chat app.</p>
 <p>Each person hears once about a change, and never about their own. You watch a ticket when you create it, get it or comment on it; "Stop watching" ends that.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <table>

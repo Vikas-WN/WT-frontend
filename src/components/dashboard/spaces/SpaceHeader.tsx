@@ -1,5 +1,6 @@
 "use client";
 
+import { SpaceLogo } from "./SpaceLogo";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 
@@ -18,7 +19,7 @@ export function SpaceHeader({ space, page }: { space: Space; page: SpacePage }) 
           <p className="text-sm text-wt-text-muted">
             <Link href={DASHBOARD_ROUTES.spaces} className="hover:text-wt-text hover:underline">{SPACES_COPY.title}</Link> / {space.project_name}
           </p>
-          <h1 className="truncate text-2xl font-semibold text-wt-text">{space.name}</h1>
+          <div className="my-2 flex items-center gap-3"><SpaceLogo space={space} /><h1 className="truncate text-2xl font-semibold text-wt-text">{space.name}</h1></div>
           {space.description ? <p className="max-w-3xl text-sm text-wt-text-muted">{space.description}</p> : null}
         </div>
         {page.canWrite ? <Button variant="brand" onClick={() => page.start()}><Plus aria-hidden /> {COPY.newTicket}</Button> : <p className="text-sm text-wt-text-muted">{COPY.readOnly}</p>}

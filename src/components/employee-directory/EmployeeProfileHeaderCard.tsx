@@ -77,6 +77,7 @@ export function EmployeeProfileHeaderCard({
   email,
   phone,
   resumeShareHref,
+  avatarAction,
   headerAction,
   editModeLabel,
 }: {
@@ -88,6 +89,7 @@ export function EmployeeProfileHeaderCard({
   email: string;
   phone: string;
   resumeShareHref?: string | null;
+  avatarAction?: ReactNode;
   headerAction?: ReactNode;
   editModeLabel?: string | null;
 }) {
@@ -151,7 +153,8 @@ export function EmployeeProfileHeaderCard({
       <CardContent className="px-4 py-0 sm:px-6">
         <div className="flex items-start gap-3 sm:gap-5">
           <div className="relative -mt-4 shrink-0 rounded-full bg-wt-surface-1 p-1 sm:-mt-10 sm:p-1.5">
-            <ProfileHeaderAvatar profile={profile} displayName={displayName} isBirthday={isBirthday} />
+            <ProfileHeaderAvatar key={resolveProfilePhotoSrc(profile)} profile={profile} displayName={displayName} isBirthday={isBirthday} />
+            {avatarAction}
           </div>
           <div className="min-w-0 flex-1 pt-3 sm:pt-4">
             <div className="flex flex-wrap items-start justify-between gap-3">

@@ -43,7 +43,7 @@ export function BoardCard({ space, board, card, index, count, canWrite, lifted, 
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-wt-text-muted">
         <WorkTypeIcon type={space.work_types.find((type) => type.id === card.work_type_id)} />
         <span className={cn("tabular-nums", done && "line-through")}>{name}</span>
-        <PriorityMark priority={card.priority} />
+        <PriorityMark symbol={space.priority_icons?.[card.priority]} priority={card.priority} />
         {card.due_date ? (
           <span title={late ? COPY.overdue : COPY.due(card.due_date)} className={cn("inline-flex items-center gap-1 tabular-nums", late && "font-medium text-wt-danger")}>
             <CalendarClock aria-label={late ? COPY.overdue : COPY.due("")} className="size-3.5" />{card.due_date.slice(0, 5)}

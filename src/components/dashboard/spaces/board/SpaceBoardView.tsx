@@ -1,5 +1,6 @@
 "use client";
 
+import { statusSymbol } from "../TicketMarks";
 import { BoardColumnHead } from "@/components/dashboard/spaces/board/BoardColumnHead";
 import { BoardLane } from "@/components/dashboard/spaces/board/BoardLane";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -32,7 +33,7 @@ export function SpaceBoardView({ space, board, page }: { space: Space; board: Sp
         <div className="min-w-max">
           <div className="sticky top-0 z-10 flex gap-2 border-b border-wt-border bg-wt-surface-1 p-2">
             {board.columns.map((column) => (
-              <BoardColumnHead key={column.id} column={column} shown={cardsIn(column, cards.data.cards).length} total={totalIn(column, cards.data.totals)} onAdd={page.canWrite && column.statuses.length > 0 ? () => page.start({ status: column.statuses[0] }) : undefined} />
+              <BoardColumnHead symbol={statusSymbol(space.statuses.find((status) => status.id === column.statuses[0]))} key={column.id} column={column} shown={cardsIn(column, cards.data.cards).length} total={totalIn(column, cards.data.totals)} onAdd={page.canWrite && column.statuses.length > 0 ? () => page.start({ status: column.statuses[0] }) : undefined} />
             ))}
           </div>
           {(lanes.length > 0 ? lanes : [{ id: "all", label: "", cards: [] }]).map((lane) => (

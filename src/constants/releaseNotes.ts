@@ -34,6 +34,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-02",
+    releasedOn: "2026-12-29",
+    title: "Change your picture in one click",
+    highlights: [
+      {
+        area: "Profile",
+        title: "A pencil on your picture",
+        description: "Open your profile and select the pencil on your picture or initials. Choose a photo, crop it and save. Nothing else on your profile changes.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-01",
     releasedOn: "2026-12-29",
     title: "Allocate people ahead of time",

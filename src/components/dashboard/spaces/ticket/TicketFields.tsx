@@ -33,7 +33,7 @@ export function TicketFields({ space, ticket, canWrite, change }: { space: Space
     return (
       <aside className="space-y-3 text-sm text-wt-text">
         <StatusMark status={space.statuses.find((status) => status.id === ticket.status_id)} />
-        <PriorityMark priority={ticket.priority} long />
+        <PriorityMark symbol={space.priority_icons?.[ticket.priority]} priority={ticket.priority} long />
         {ticket.assignee ? <WithFace name={ticket.assignee.name} who={personKey({ email: ticket.assignee.email, userId: ticket.assignee.user_id })} size="xs">{ticket.assignee.name}</WithFace> : <p>{COPY.nobody}</p>}
         {ticket.parent ? <p>{COPY.partOf}: {ticket.parent.title}</p> : null}
         {ticket.due_date ? <p>{COPY.due}: {formatApiDateDisplay(ticket.due_date)}</p> : null}

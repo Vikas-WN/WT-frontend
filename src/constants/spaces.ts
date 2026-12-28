@@ -61,13 +61,13 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export const SPACES_COPY = {
   title: "Spaces",
-  description: "Boards and tickets for the projects you work on. Only a project's team can see its space.",
+  description: "Project teams and WebTrak administrators can access these boards and tickets.",
   create: "Create space",
   loadFailed: "Spaces couldn't be loaded",
   retry: "Try again",
   empty: "You're not in a space yet",
-  emptyHint: "A manager of your project can create its space. Everyone allocated to the project is in it from then on.",
-  emptyManager: "None of your projects has a space yet",
+  emptyHint: "A project manager or WebTrak administrator can create a space. Everyone allocated to the project is in it from then on.",
+  emptyManager: "No spaces yet",
   emptyManagerHint: "Create one, and everyone allocated to the project is in it at once.",
   off: "Spaces are not switched on for your projects",
   offHint: "They are being tried with a few projects first.",

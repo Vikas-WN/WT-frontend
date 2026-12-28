@@ -114,6 +114,15 @@ export function useMyProfileEditor({ profile, runAction, reload }: {
         await reload();
       });
     },
+    savePhoto: (file: File) => {
+      void runAction(MY_PROFILE_COPY.action, async () => {
+        const body = new FormData();
+        body.append("body", "{}");
+        body.append("profilePic", file);
+        await hrmsService.updateMyProfile(body);
+        await reload();
+      });
+    },
     setPhoto,
     setFile: (key: keyof SelfProfileFiles, file: File | null) => setFiles((prev) => ({ ...prev, [key]: file })),
     stored,

@@ -1,3 +1,4 @@
+import { SpaceIcon } from "./SpaceIcon";
 import { ChevronDown, ChevronsUp, ChevronUp, Equal, type LucideIcon } from "lucide-react";
 
 import { filledBadgeClass } from "@/components/dashboard/ui/badgeTones";
@@ -15,17 +16,22 @@ const PRIORITY: Record<TicketPriority, { icon: LucideIcon; className: string }> 
 const TONE: Record<StatusCategory, Parameters<typeof filledBadgeClass>[0]> = { TODO: "neutral", DOING: "info", DONE: "success" };
 
 /** The arrow says how urgent; the short name stands beside it, so colour is never the only sign. */
-export function PriorityMark({ priority, long = false }: { priority: TicketPriority; long?: boolean }) {
+export function PriorityMark({ priority, symbol, long = false }: { symbol?: string; priority: TicketPriority; long?: boolean }) {
   const { icon: Icon, className } = PRIORITY[priority];
   return (
-    <span title={PRIORITY_LABEL[priority]} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-wt-text-muted">
-      <Icon aria-hidden className={cn("size-4", className)} />
+    <span title={PRIORITY_LABEL[priority]} className="inline-flex shrink-0 items-center gap-1 font-medium text-wt-text" style={{ fontSize: long ? "0.875rem" : "0.75rem" }}>
+      {symbol ? <SpaceIcon value={symbol} /> : <Icon aria-hidden className={cn("size-4", className)} />}
       {long ? PRIORITY_LABEL[priority] : priority}
     </span>
   );
 }
 
+export function statusSymbol(status?: SpaceStatus) {
+  if (!status) return "";
+  return status.symbol || ({ open: "⚪", "in progress": "🔵", done: "✅", verify: "🔍", qa: "🧪", closed: "🏁" } as Record<string, string>)[status.name.toLowerCase()] || ({ TODO: "⚪", DOING: "🔵", DONE: "🟢" })[status.category];
+}
+
 export function StatusMark({ status }: { status: SpaceStatus | undefined }) {
   if (!status) return null;
-  return <Badge variant="secondary" className={filledBadgeClass(TONE[status.category])}>{status.name}</Badge>;
+  return <Badge variant="secondary" className={filledBadgeClass(TONE[status.category])}><SpaceIcon value={statusSymbol(status)} /> {status.name}</Badge>;
 }

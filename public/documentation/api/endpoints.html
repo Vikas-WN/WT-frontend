@@ -5548,7 +5548,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>513 operations</strong> in <strong>59 areas</strong>.</p>
+<p><strong>517 operations</strong> in <strong>59 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5763,7 +5763,7 @@
 </tr>
 <tr>
 <td><a href="#spaces">spaces</a></td>
-<td>26</td>
+<td>30</td>
 </tr>
 <tr>
 <td><a href="#staffing-requests">staffing-requests</a></td>
@@ -9068,6 +9068,12 @@
 </thead>
 <tbody>
 <tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/integrations/github/spaces/check</code></td>
+<td>check space references</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/spaces</code></td>
 <td>The spaces I am in</td>
@@ -9125,6 +9131,24 @@
 <td><code>DELETE</code></td>
 <td><code>/api/v1/spaces/{key}/filters/{filter_id}</code></td>
 <td>Remove a saved filter</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/logo</code></td>
+<td>space logo</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/logo</code></td>
+<td>replace space logo</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/logo</code></td>
+<td>remove space logo</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
