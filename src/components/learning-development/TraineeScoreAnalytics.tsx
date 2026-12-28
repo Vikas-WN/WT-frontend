@@ -14,15 +14,15 @@ import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 
 import { useMemo } from "react";
 import type { TraineeTableRow } from "@/utils/learning/participants";
+import type { ScoreDraft } from "@/utils/learning/scoreSheet";
 import {
   computeWeightedOverallScore,
   findParticipantScoreForTrainee,
   type ParticipantTrainingScore,
 } from "@/utils/learning/trainingScores";
 
-type ScoreDraft = { scorePct: string; markCompleted: boolean };
-
 function parseScorePct(value: string): number | null {
+  if (!value.trim()) return null; // An empty box is no mark, not 0.
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
   return Math.min(100, Math.max(0, n));

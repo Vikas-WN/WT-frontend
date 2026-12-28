@@ -5,19 +5,18 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useDashboardAction } from "@/components/dashboard/shared/useDashboardAction";
 import { useTrainingAssessments, useTrainingParticipants, useTrainingScores } from "@/hooks/learning/useLearningTrainings";
+import { SCORE_SHEET_COPY } from "@/constants/learning";
 import { hrmsService } from "@/services/hrms.service";
 import { traineeTableRowsFromParticipants } from "@/utils/learning/participants";
 import { resolveLearningTrainerUserId } from "@/utils/learning/resolveTrainerUserId";
+import { changedScores, savedDraft, scoreSheetRows, type ScoreDraft, type ScoreDrafts } from "@/utils/learning/scoreSheet";
 import { findParticipantScoreForTrainee } from "@/utils/learning/trainingScores";
-
-export type ScoreDraft = { scorePct: string; markCompleted: boolean };
-export const EMPTY_SCORE: ScoreDraft = { scorePct: "0", markCompleted: true };
 
 /** HR's score sheet for one training: the chosen assessment, a draft per trainee, saving and publishing. */
 export function useTrainingScoreSheet(trainingId: string) {
-  // The chosen assessment, and the scores typed so far.
+  // The chosen assessment, and the scores typed so far for each assessment.
   const [assessmentId, setAssessmentId] = useState("");
-  const [scoresByUser, setScoresByUser] = useState<Record<string, ScoreDraft>>({});
+  const [drafts, setDrafts] = useState<ScoreDrafts>({});
 
   const assessmentsQ = useTrainingAssessments(trainingId, Boolean(trainingId));
   const traineesQ = useTrainingParticipants(trainingId, Boolean(trainingId));
@@ -64,56 +63,31 @@ export function useTrainingScoreSheet(trainingId: string) {
     }
   }, [assessments, assessmentId]);
 
-  useEffect(() => {
-    setScoresByUser((prev) => {
-      const next: Record<string, ScoreDraft> = {};
-      for (const row of traineeRows) {
-        next[row.userId] = prev[row.userId] ?? EMPTY_SCORE;
-      }
-      return next;
-    });
-  }, [traineeRows]);
-
-  useEffect(() => {
-    const assessId = assessmentId.trim();
-    if (!assessId || !savedScores.length) return;
-    setScoresByUser((prev) => {
-      const next = { ...prev };
-      for (const row of traineeRows) {
-        const participant = findParticipantScoreForTrainee(
-          savedScores,
-          row.userId,
-          row.email
-        );
-        const score = participant?.scoresJson[assessId];
-        if (score == null || !Number.isFinite(score)) continue;
-        next[row.userId] = {
-          scorePct: String(score),
-          markCompleted: participant?.isCompleted ?? prev[row.userId]?.markCompleted ?? false,
-        };
-      }
-      return next;
-    });
-  }, [savedScores, assessmentId, traineeRows]);
+  const assessmentIds = useMemo(() => assessments.map((a) => String(a.id ?? "").trim()).filter(Boolean), [assessments]);
+  const savedOf = (trainee: { userId: string; email?: string }) => findParticipantScoreForTrainee(savedScores, trainee.userId, trainee.email);
+  const scoresByUser = scoreSheetRows(traineeRows, drafts[assessmentId], savedOf, assessmentId, assessmentIds);
+  const setScore = (userId: string, draft: ScoreDraft) =>
+    setDrafts((prev) => ({ ...prev, [assessmentId]: { ...prev[assessmentId], [userId]: draft } }));
 
   const saveScores = () =>
     void runAction("Save scores", async () => {
       if (!trainingId) throw new Error("Select a training.");
       if (!traineeRows.length) throw new Error("No trainees enrolled for this training.");
-      const assessId = assessmentId.trim() || String(assessments[0]?.id ?? "1").trim() || "1";
-      if (!assessId) throw new Error("Select an assessment.");
-      for (const row of traineeRows) {
-        const draft = scoresByUser[row.userId] ?? EMPTY_SCORE;
-        const pct = Number(draft.scorePct);
-        const userId = await resolveLearningTrainerUserId(row.userId);
+      if (!assessmentId) throw new Error("Select an assessment.");
+      const { changed, missing } = changedScores(traineeRows, drafts[assessmentId], (row) => savedDraft(savedOf(row), assessmentId, assessmentIds));
+      if (missing.length) throw new Error(SCORE_SHEET_COPY.missing(missing));
+      if (!changed.length) throw new Error(SCORE_SHEET_COPY.unchanged);
+      for (const { trainee, score, markCompleted } of changed) {
         await hrmsService.submitTrainingScores(trainingId, {
-          user_id: userId,
-          scores_json: { [assessId]: Number.isFinite(pct) ? pct : 0 },
-          mark_completed: draft.markCompleted,
+          user_id: await resolveLearningTrainerUserId(trainee.userId),
+          scores_json: { [assessmentId]: score },
+          mark_completed: markCompleted,
         });
       }
       await qc.invalidateQueries({ queryKey: ["learning"] });
       await qc.invalidateQueries({ queryKey: ["learning", "scores", trainingId] });
+      // What was typed is saved now, so the sheet shows the server's marks again.
+      setDrafts((prev) => ({ ...prev, [assessmentId]: {} }));
     });
 
   const publishScores = () =>
@@ -129,7 +103,7 @@ export function useTrainingScoreSheet(trainingId: string) {
     });
 
   return {
-    assessmentId, setAssessmentId, scoresByUser, setScoresByUser, assessmentsQ, traineesQ, savedScoresQ,
+    assessmentId, setAssessmentId, scoresByUser, setScore, assessmentsQ, traineesQ, savedScoresQ,
     traineeRows, assessments, savedScores, marksAlreadyPublished, actionLoading, saveScores, publishScores,
   };
 }
