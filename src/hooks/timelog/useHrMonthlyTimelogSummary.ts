@@ -10,6 +10,7 @@ import {
   weekStartsInMonth,
   type MonthRef,
 } from "@/utils/timelog/monthWeeks";
+import { withIsoDateKeys } from "@/utils/timelog/weekDates";
 import type {
   HrTimelogEmployee,
   HrMonthlyTimelogRow,
@@ -56,7 +57,7 @@ export function useHrMonthlyTimelogSummary(
       const rows: HrMonthlyTimelogRow[] = employees.map((emp) => ({
         email: emp.email,
         label: emp.label,
-        hoursByWeek: totals[emp.email] ?? Object.fromEntries(weekStarts.map((w) => [w, 0])),
+        hoursByWeek: withIsoDateKeys(totals[emp.email]) ?? Object.fromEntries(weekStarts.map((w) => [w, 0])),
       }));
 
       return { rows, weekStarts };

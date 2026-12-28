@@ -42,6 +42,8 @@ export function SearchableSelectCombobox({
   inputMode,
   /** When false, emptying the input only resets the filter — selection stays. */
   clearSelectionOnEmptyInput = true,
+  /** Set to false while the selection is the neutral one ("All types"), where there is nothing to clear. */
+  showClear = true,
   /** Prefer end alignment for right-edge fields so the panel stays on-screen. */
   align = "start",
 }: {
@@ -63,6 +65,7 @@ export function SearchableSelectCombobox({
   sanitizeInput?: (next: string) => string;
   inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
   clearSelectionOnEmptyInput?: boolean;
+  showClear?: boolean;
   align?: "start" | "center" | "end";
 }) {
   // Empty-value entries are legacy placeholder rows (e.g. { value: "", label: "Select…" }).
@@ -199,7 +202,7 @@ export function SearchableSelectCombobox({
         inputMode={inputMode}
         onKeyDown={handleInputKeyDown}
         showTrigger={showChevron}
-        showClear={clearSelectionOnEmptyInput && Boolean(selected) && !isDisabled}
+        showClear={showClear && clearSelectionOnEmptyInput && Boolean(selected) && !isDisabled}
         className={cn("w-full", inputClassName)}
       />
           <ComboboxContent

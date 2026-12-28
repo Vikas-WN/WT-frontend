@@ -1,37 +1,27 @@
-import { UTILIZATION_COPY as COPY, UTILIZATION_LEVEL_STYLE as STYLE } from "@/constants/utilizationHeatmap";
+import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
+import { UTILIZATION_BANDS as BANDS, UTILIZATION_COPY as COPY, UTILIZATION_LEVEL_STYLE as STYLE } from "@/constants/utilizationHeatmap";
 import { cn } from "@/lib/utils";
+import type { Thresholds } from "@/utils/utilizationDisplay";
 
-interface Counts {
-  over: number;
-  full: number;
-  partial: number;
-  bench: number;
-}
+type Band = (typeof BANDS)[number];
 
-const TILES = [
-  { key: "over", label: COPY.summaryOver, hint: COPY.summaryOverHint, accent: "border-rose-500/40" },
-  { key: "full", label: COPY.summaryFull, hint: COPY.summaryFullHint, accent: "border-emerald-500/40" },
-  { key: "partial", label: COPY.summaryPartial, hint: COPY.summaryPartialHint, accent: "border-amber-400/50" },
-  { key: "bench", label: COPY.summaryBench, hint: COPY.summaryBenchHint, accent: "border-slate-400/40" },
-] as const;
+const rangeOf = (band: Band, { over_above, full_from, partial_from }: Thresholds): string =>
+  ({ over: COPY.above(over_above), full: COPY.between(full_from, over_above), partial: COPY.between(partial_from, full_from), bench: COPY.below(partial_from) })[band];
 
-/** Four headline counts for the focus week, each in the colour it has on the grid. */
-export function UtilizationSummary({ counts, weekLabel }: { counts: Counts; weekLabel: string }) {
+/** How many people are in each band in the focus week. Its swatches, words and ranges are the legend of the grid below. */
+export function UtilizationSummary({ counts, weekLabel, thresholds }: { counts: Record<Band, number>; weekLabel: string; thresholds: Thresholds }) {
   return (
-    <section aria-label={COPY.focusWeek(weekLabel)}>
-      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-wt-text-muted">{COPY.focusWeek(weekLabel)}</p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {TILES.map((t) => (
-          <div key={t.key} className={cn("rounded-2xl border bg-wt-surface-1 p-3.5 shadow-[var(--wt-shadow-sm)]", t.accent)}>
-            <p className="flex items-center gap-2 text-xs font-medium text-wt-text-muted">
-              <span className={cn("size-2.5 rounded-full", STYLE[t.key].dot)} aria-hidden />
-              {t.label}
-            </p>
-            <p className="mt-1.5 text-3xl font-semibold tabular-nums text-wt-text">{counts[t.key]}</p>
-            <p className="text-xs text-wt-text-faint">{t.hint}</p>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div>
+      <p className="mb-1.5 text-sm text-wt-text-muted">{COPY.figuresFor(weekLabel)}</p>
+      <SummaryStrip
+        label={COPY.figuresFor(weekLabel)}
+        items={BANDS.map((band) => ({
+          id: band,
+          label: STYLE[band].label,
+          value: counts[band],
+          hint: <span className="inline-flex items-center gap-1.5"><span className={cn("size-3 rounded-xs outline outline-1 outline-wt-border-md", STYLE[band].cell)} aria-hidden />{rangeOf(band, thresholds)}</span>,
+        }))}
+      />
+    </div>
   );
 }

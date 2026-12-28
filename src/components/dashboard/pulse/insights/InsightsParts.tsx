@@ -7,6 +7,9 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { LEVEL_TONE } from "@/components/dashboard/pulse/employee/ratingTone";
 import { PULSE_RATING_LEVELS, pulseRatingLabel, pulseRatingShort } from "@/constants/pulseRatings";
 import { DepartmentFold } from "@/components/dashboard/pulse/insights/DepartmentBreakdown";
+import { choiceClass } from "@/components/dashboard/pulse/shared/choiceStyle";
+import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
+import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { DEPARTMENT_COPY } from "@/constants/insightsDepartmentCopy";
 import { cn } from "@/lib/utils";
 import type { InsightsCalibration, InsightsCycleReport } from "@/types/kpi";
@@ -26,11 +29,12 @@ import {
   type GapTone,
 } from "@/utils/pulse/insightsReading";
 
-export const INSIGHTS_CARD = "rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6";
+/** One part of the insights: divided from the one above by a hairline, not boxed. */
+export const INSIGHTS_CARD = "min-w-0 border-t border-wt-border pt-4";
 
 const pos = (score: number) => `${((Math.min(5, Math.max(1, score)) - 1) / 4) * 100}%`;
 
-/** A rating level as a coloured pill with its name ("Meets Expectations"), and the exact average beside it if given. */
+/** A rating level by its name ("Meets Expectations") with its colour as a dot, and the exact average beside it if given. */
 export function LevelPill({
   score,
   short = false,
@@ -45,28 +49,28 @@ export function LevelPill({
   className?: string;
 }) {
   const level = levelOf(score);
-  if (level == null || score == null) return <span className="text-wt-text-faint">—</span>;
+  if (level == null || score == null) return <span className="text-wt-text-muted">—</span>;
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold",
-          size === "md" ? "px-2.5 py-1 text-sm" : size === "xs" ? "px-1.5 py-0 text-[10px]" : "px-2 py-0.5 text-xs",
-          LEVEL_TONE[level].selected
-        )}
-      >
-        <span className={cn("size-1.5 rounded-full", LEVEL_TONE[level].bar)} aria-hidden />
-        {short ? pulseRatingShort(level) : pulseRatingLabel(level)}
-      </span>
-      {exact ? <span className="text-xs tabular-nums text-wt-text-faint">{score.toFixed(2)}</span> : null}
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-wt-text", size === "md" ? "text-base" : size === "xs" ? "text-xs" : "text-sm", className)}>
+      <span className={cn("size-2 shrink-0 rounded-full", LEVEL_TONE[level].bar)} aria-hidden />
+      {short ? pulseRatingShort(level) : pulseRatingLabel(level)}
+      {exact ? <span className="font-normal tabular-nums text-wt-text-muted">{score.toFixed(2)}</span> : null}
     </span>
   );
 }
 
+const GAP_BADGE = { "in-line": "success", kinder: "warning", stricter: "info", unjudged: "neutral" } as const satisfies Record<GapTone, string>;
+
+/** How a manager rates against their people's own ratings, in a word. */
+export function GapVerdict({ gap }: { gap: number | null }) {
+  const verdict = gapVerdict(gap);
+  return <WtStatusBadge tone={GAP_BADGE[verdict.tone]}>{verdict.label}</WtStatusBadge>;
+}
+
 const SERIES = [
-  { key: "employee_average", label: "Self rating", dot: "bg-teal-500 ring-teal-500/30" },
-  { key: "manager_average", label: "Manager rating", dot: "bg-amber-500 ring-amber-500/30" },
-  { key: "final_average", label: "Final score", dot: "bg-[var(--wt-brand)] ring-[var(--wt-brand)]/30" },
+  { key: "employee_average", label: "Self rating", dot: "bg-wt-success-solid" },
+  { key: "manager_average", label: "Manager rating", dot: "bg-wt-warning-solid" },
+  { key: "final_average", label: "Final score", dot: "bg-wt-brand" },
 ] as const;
 
 /** Self rating, manager rating and final score on one shared 1–5 scale, so the distance between them is visible. */
@@ -75,9 +79,9 @@ export function ScaleComparison({ report }: { report: InsightsCycleReport }) {
   const sentence = gapSentence(gap);
   return (
     <div className={INSIGHTS_CARD}>
-      <h3 className="text-base font-semibold text-wt-text">Self, manager and final</h3>
-      <p className="mt-0.5 text-xs text-wt-text-muted">Everyone&apos;s averages for {report.cycle_label}, on the rating scale.</p>
-      <div className="mt-5 space-y-3">
+      <h2 className="text-base font-semibold text-wt-text">Self, manager and final</h2>
+      <p className="mt-0.5 text-sm text-wt-text-muted">Everyone&apos;s averages for {report.cycle_label}, on the rating scale.</p>
+      <div className="mt-4 space-y-2">
         {SERIES.map((s) => {
           const value = report[s.key];
           return (
@@ -91,7 +95,7 @@ export function ScaleComparison({ report }: { report: InsightsCycleReport }) {
                 </div>
                 {value != null ? (
                   <span
-                    className={cn("absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 transition-[left] duration-700", s.dot)}
+                    className={cn("absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-wt-surface-1", s.dot)}
                     style={{ left: pos(value) }}
                     title={`${s.label}: ${pulseRatingLabel(levelOf(value))} (${value.toFixed(2)})`}
                   />
@@ -102,18 +106,18 @@ export function ScaleComparison({ report }: { report: InsightsCycleReport }) {
         })}
         <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
           <span />
-          <div className="flex justify-between text-[10px] font-medium uppercase tracking-wide text-wt-text-faint">
+          <div className="flex justify-between text-xs text-wt-text-muted">
             {PULSE_RATING_LEVELS.map((l) => (
               <span key={l.value}>{l.short}</span>
             ))}
           </div>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-wt-border pt-4">
+      <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {SERIES.map((s) => (
           <div key={s.key} className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-[11px] text-wt-text-faint">
-              <span className={cn("size-2 rounded-full", s.dot.split(" ")[0])} aria-hidden />
+            <dt className="flex items-center gap-1.5 text-xs text-wt-text-muted">
+              <span className={cn("size-2 rounded-full", s.dot)} aria-hidden />
               {s.label}
             </dt>
             <dd className="mt-1">
@@ -122,22 +126,16 @@ export function ScaleComparison({ report }: { report: InsightsCycleReport }) {
           </div>
         ))}
       </dl>
-      {sentence ? <p className="mt-4 rounded-xl bg-wt-surface-2/70 px-3.5 py-2.5 text-xs text-wt-text-muted">{sentence}</p> : null}
+      {sentence ? <p className="mt-3 text-sm text-wt-text-muted">{sentence}</p> : null}
     </div>
   );
 }
 
-const TONE: Record<GapTone, string> = {
-  "in-line": "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  kinder: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  stricter: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  unjudged: "border-wt-border bg-wt-surface-2 text-wt-text-faint",
-};
 const BAR: Record<GapTone, string> = {
-  "in-line": "bg-emerald-500",
-  kinder: "bg-amber-500",
-  stricter: "bg-sky-500",
-  unjudged: "bg-wt-text-faint/40",
+  "in-line": "bg-wt-success-solid",
+  kinder: "bg-wt-warning-solid",
+  stricter: "bg-wt-info-solid",
+  unjudged: "bg-wt-border-md",
 };
 const GAP_SCALE = 1.5; // a gap this large fills half the bar
 
@@ -151,15 +149,15 @@ export function Calibration({ report }: { report: InsightsCycleReport }) {
   return (
     <div className={INSIGHTS_CARD}>
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-base font-semibold text-wt-text">Manager calibration</h3>
-        {flagged ? <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{plural(flagged, "manager")} to look at</span> : null}
+        <h2 className="text-base font-semibold text-wt-text">Manager calibration</h2>
+        {flagged ? <span className="text-sm text-wt-warning">{plural(flagged, "manager")} to look at</span> : null}
       </div>
-      <p className="mt-0.5 text-xs text-wt-text-muted">How each manager rates compared with their people&apos;s own ratings, {report.cycle_label}.</p>
-      <div className="mt-4 flex justify-between text-[10px] font-medium uppercase tracking-wide text-wt-text-faint">
+      <p className="mt-0.5 text-sm text-wt-text-muted">How each manager rates compared with their people&apos;s own ratings, {report.cycle_label}.</p>
+      <div className="mt-4 flex justify-between text-xs text-wt-text-muted">
         <span>← Stricter</span>
         <span>Kinder →</span>
       </div>
-      <ul className="mt-1.5 space-y-3.5">
+      <ul className="mt-1 space-y-3">
         {sorted.map((c) => {
           const verdict = gapVerdict(c.gap);
           const width = `${(Math.min(GAP_SCALE, Math.abs(c.gap)) / GAP_SCALE) * 50}%`;
@@ -168,14 +166,14 @@ export function Calibration({ report }: { report: InsightsCycleReport }) {
               <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate text-wt-text">{c.name.split("|")[0].trim()}</span>
-                  <span className="block text-xs text-wt-text-faint">{plural(c.reviews, "review")}</span>
+                  <span className="block text-xs text-wt-text-muted">{plural(c.reviews, "review")}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs tabular-nums text-wt-text-faint">
+                  <span className="text-xs tabular-nums text-wt-text-muted">
                     {c.gap > 0 ? "+" : c.gap < 0 ? "−" : ""}
                     {Math.abs(c.gap).toFixed(2)}
                   </span>
-                  <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", TONE[verdict.tone])}>{verdict.label}</span>
+                  <GapVerdict gap={c.gap} />
                 </span>
               </div>
               <div className="relative h-1.5 rounded-full bg-wt-surface-3">
@@ -201,9 +199,9 @@ export function Departments({ report, previous }: { report: InsightsCycleReport;
   const bandOrder = (report.bands ?? []).map((b) => b.band);
   return (
     <div className={INSIGHTS_CARD}>
-      <h3 className="text-base font-semibold text-wt-text">{DEPARTMENT_COPY.title}</h3>
-      <p className="mt-0.5 text-xs text-wt-text-muted">{isMonthReport(report) ? DEPARTMENT_COPY.hintMonth(report.cycle_label) : DEPARTMENT_COPY.hintCycle}</p>
-      <ul className="mt-4 space-y-2">
+      <h2 className="text-base font-semibold text-wt-text">{DEPARTMENT_COPY.title}</h2>
+      <p className="mt-0.5 text-sm text-wt-text-muted">{isMonthReport(report) ? DEPARTMENT_COPY.hintMonth(report.cycle_label) : DEPARTMENT_COPY.hintCycle}</p>
+      <ul className="mt-3 divide-y divide-wt-border overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 px-3">
         {report.departments.map((d) => {
           const level = levelOf(d.average);
           return (
@@ -214,9 +212,9 @@ export function Departments({ report, previous }: { report: InsightsCycleReport;
                 bandOrder={bandOrder}
                 header={
                   <>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-wt-text">
-                        {d.department} <span className="text-xs text-wt-text-faint">· {plural(d.employees, "person", "people")}</span>
+                        <span className="font-medium">{d.department}</span> <span className="text-xs text-wt-text-muted">{plural(d.employees, "person", "people")}</span>
                       </span>
                       <span className="mt-1.5 block h-1.5 rounded-full bg-wt-surface-3">
                         {d.average != null && level ? (
@@ -253,29 +251,19 @@ function ChangeNote({
   compact?: boolean;
   since?: "cycle" | "month";
 }) {
-  if (!value) return compact ? null : <span className="text-xs text-wt-text-faint">No earlier {since} to compare</span>;
+  if (!value) return compact ? null : <span className="text-xs text-wt-text-muted">No earlier {since} to compare</span>;
   const Icon = TREND_ICON[value.trend];
   const tone =
     value.trend === "flat"
-      ? "text-wt-text-faint"
+      ? "text-wt-text-muted"
       : value.trend === goodWhen
-        ? "text-emerald-700 dark:text-emerald-400"
-        : "text-rose-700 dark:text-rose-400";
+        ? "text-wt-success"
+        : "text-wt-danger";
   return (
     <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium", tone)} title={value.text}>
       <Icon className="size-3.5" aria-hidden />
       {compact ? value.text.split(" ")[0] : value.text}
     </span>
-  );
-}
-
-function GlanceTile({ label, children, foot }: { label: string; children: ReactNode; foot: ReactNode }) {
-  return (
-    <div className="flex flex-col rounded-2xl border border-wt-border bg-wt-surface-1 p-4">
-      <p className="text-xs font-medium text-wt-text-muted">{label}</p>
-      <div className="mt-2 flex min-h-9 items-center">{children}</div>
-      <div className="mt-1.5">{foot}</div>
-    </div>
   );
 }
 
@@ -288,42 +276,22 @@ export function CycleAtAGlance({ report, previous }: { report: InsightsCycleRepo
   const month = isMonthReport(report);
   const since = month ? "month" : "cycle";
   return (
-    <section aria-label={`${report.cycle_label} at a glance`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <GlanceTile label="Typical result" foot={<ChangeNote value={change(now.median, before?.median, 2, since)} goodWhen="up" since={since} />}>
-        <LevelPill score={now.median} exact size="md" />
-      </GlanceTile>
-      {month ? (
-        <GlanceTile label="Approved results" foot={<ChangeNote value={change(now.withResult, before?.withResult, 0, since)} goodWhen="up" since={since} />}>
-          <p className="text-2xl font-bold tabular-nums text-wt-text">
-            {now.withResult}
-            <span className="ml-1.5 text-sm font-medium text-wt-text-faint">of {report.employees_total} submitted</span>
-          </p>
-        </GlanceTile>
-      ) : (
-        <GlanceTile label="Promotion-ready" foot={<ChangeNote value={change(now.promotionReady, before?.promotionReady, 0, since)} goodWhen="up" since={since} />}>
-          <p className="text-2xl font-bold tabular-nums text-wt-text">
-            {now.promotionReady}
-            <span className="ml-1.5 text-sm font-medium text-wt-text-faint">
-              of {now.withResult} · {share(now.promotionReady, now.withResult)}
-            </span>
-          </p>
-        </GlanceTile>
-      )}
-      <GlanceTile label="Needs attention" foot={<ChangeNote value={change(now.needsAttention, before?.needsAttention, 0, since)} goodWhen="down" since={since} />}>
-        <p className="text-2xl font-bold tabular-nums text-wt-text">
-          {now.needsAttention}
-          <span className="ml-1.5 text-sm font-medium text-wt-text-faint">below Meets</span>
-        </p>
-      </GlanceTile>
-      <GlanceTile
-        label="How managers rate"
-        foot={<span className="text-xs text-wt-text-faint">{now.gap == null ? "No manager ratings yet" : "Against people's own ratings"}</span>}
-      >
-        <p className="text-base font-semibold text-wt-text">
-          {now.gap == null ? "—" : verdict.label === "In line" ? "In line with self ratings" : `${verdict.label} than self ratings`}
-        </p>
-      </GlanceTile>
-    </section>
+    <SummaryStrip
+      label={`${report.cycle_label} at a glance`}
+      items={[
+        { id: "typical", label: "Typical result", value: <LevelPill score={now.median} short exact size="md" />, hint: <ChangeNote value={change(now.median, before?.median, 2, since)} goodWhen="up" since={since} /> },
+        month
+          ? { id: "approved", label: "Approved results", value: `${now.withResult} of ${report.employees_total}`, hint: <ChangeNote value={change(now.withResult, before?.withResult, 0, since)} goodWhen="up" since={since} /> }
+          : { id: "ready", label: `Promotion-ready (${share(now.promotionReady, now.withResult)})`, value: `${now.promotionReady} of ${now.withResult}`, hint: <ChangeNote value={change(now.promotionReady, before?.promotionReady, 0, since)} goodWhen="up" since={since} /> },
+        { id: "attention", label: "Below Meets Expectations", value: now.needsAttention, hint: <ChangeNote value={change(now.needsAttention, before?.needsAttention, 0, since)} goodWhen="down" since={since} /> },
+        {
+          id: "managers",
+          label: "How managers rate",
+          value: <span className="text-base">{now.gap == null ? "—" : verdict.label}</span>,
+          hint: now.gap == null ? "No manager ratings yet" : "Against people's own ratings",
+        },
+      ]}
+    />
   );
 }
 
@@ -332,7 +300,7 @@ const SHOW = 8;
 
 function PersonRow({ person, detail }: { person: PersonResult; detail?: ReactNode }) {
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex items-center gap-3 py-2">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-wt-text">{person.name.split("|")[0].trim()}</span>
         <span className="block truncate text-xs text-wt-text-muted">{detail ?? person.department ?? "—"}</span>
@@ -357,27 +325,16 @@ export function PeopleToAct({ report }: { report: InsightsCycleReport }) {
   const tab = shownTabs.find((t) => t.id === active) ?? shownTabs[0];
   return (
     <div>
-      <div className="flex flex-wrap gap-1 rounded-xl border border-wt-border bg-wt-surface-2 p-1" role="tablist" aria-label="People to act on">
+      <div className="-ml-1 flex flex-wrap gap-1" role="group" aria-label="People to act on">
         {shownTabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={t.id === tab.id}
-            onClick={() => setActive(t.id)}
-            className={cn(
-              "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
-              t.id === tab.id ? "bg-wt-surface-1 text-wt-text shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-wt-text-muted hover:text-wt-text"
-            )}
-          >
-            {t.label}
-            <span className={cn("rounded-full px-1.5 tabular-nums", t.id === tab.id ? "bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]" : "text-wt-text-faint")}>{t.people.length}</span>
+          <button key={t.id} type="button" aria-pressed={t.id === tab.id} onClick={() => setActive(t.id)} className={choiceClass(t.id === tab.id)}>
+            {t.label} <span className="font-normal tabular-nums">{t.people.length}</span>
           </button>
         ))}
       </div>
-      <p className="mt-3 text-xs text-wt-text-muted">{tab.hint}</p>
+      <p className="mt-2 text-sm text-wt-text-muted">{tab.hint}</p>
       {tab.people.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-dashed border-wt-border px-4 py-6 text-center text-sm text-wt-text-muted">{tab.empty}</p>
+        <p className="mt-2 border-t border-wt-border py-2.5 text-sm text-wt-text-muted">{tab.empty}</p>
       ) : (
         <ul className="mt-1 divide-y divide-wt-border">
           {tab.people.slice(0, SHOW).map((p) => (
@@ -387,8 +344,8 @@ export function PeopleToAct({ report }: { report: InsightsCycleReport }) {
               detail={
                 tab.id === "disagreements" ? (
                   <>
-                    Self {pulseRatingShort(levelOf(p.employee_average))} · Manager {pulseRatingShort(levelOf(p.manager_average))}
-                    {p.department ? ` · ${p.department}` : ""}
+                    Self {pulseRatingShort(levelOf(p.employee_average))}, manager {pulseRatingShort(levelOf(p.manager_average))}
+                    {p.department ? `, ${p.department}` : ""}
                   </>
                 ) : undefined
               }
@@ -396,7 +353,7 @@ export function PeopleToAct({ report }: { report: InsightsCycleReport }) {
           ))}
         </ul>
       )}
-      {tab.people.length > SHOW ? <p className="mt-2 text-xs text-wt-text-faint">+{tab.people.length - SHOW} more in the results table below</p> : null}
+      {tab.people.length > SHOW ? <p className="mt-2 text-xs text-wt-text-muted">+{tab.people.length - SHOW} more in the results table below</p> : null}
     </div>
   );
 }

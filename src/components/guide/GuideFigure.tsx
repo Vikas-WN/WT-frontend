@@ -27,30 +27,19 @@ export function GuideFigureFrame({
   return (
     <figure
       className={cn(
-        "guide-figure relative overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-sm",
+        "guide-figure relative overflow-hidden rounded-lg border border-wt-border bg-wt-surface-1",
         className
       )}
     >
-      <div className="flex items-center gap-2 border-b border-wt-border bg-wt-surface-2/80 px-3 py-2">
-        <div className="flex gap-1">
-          <span className="size-2 rounded-full bg-rose-400/80" />
-          <span className="size-2 rounded-full bg-amber-400/80" />
-          <span className="size-2 rounded-full bg-emerald-400/80" />
-        </div>
-        <div className="min-w-0 flex-1 truncate text-center text-[10px] font-medium text-wt-text-muted">
-          WebTrak — {title}
-        </div>
-      </div>
-      {subtitle ? (
-        <figcaption className="border-b border-wt-border px-4 py-2 text-xs text-wt-text-muted">
-          {subtitle}
-        </figcaption>
-      ) : null}
+      <figcaption className="border-b border-wt-border px-4 py-2 text-xs text-wt-text-muted">
+        <span className="font-medium text-wt-text">{title}</span>
+        {subtitle ? `: ${subtitle}` : null}
+      </figcaption>
       <div className="relative p-4">{children}</div>
       {callouts.map((callout) => (
         <div
           key={callout.label}
-          className="pointer-events-none absolute z-10 max-w-[8.5rem] rounded-md border border-[var(--wt-brand)] bg-white/95 px-2 py-1 text-[10px] font-medium text-[var(--wt-brand)] shadow-sm dark:bg-wt-surface-1"
+          className="pointer-events-none absolute z-10 rounded-md border border-wt-brand bg-wt-surface-1 px-2 py-1 text-xs font-medium text-wt-brand"
           style={{ top: callout.top, left: callout.left }}
         >
           {callout.label}
@@ -63,7 +52,7 @@ export function GuideFigureFrame({
 function MockSidebar({ active }: { active?: string }) {
   const items = ["Directory", "Offboarding", "Leave Requests", "Help & Guide"];
   return (
-    <div className="w-36 shrink-0 rounded-lg border border-wt-border bg-wt-surface-2 p-2 text-[10px]">
+    <div className="w-36 shrink-0 rounded-lg border border-wt-border bg-wt-surface-2 p-2 text-xs">
       <p className="mb-2 font-semibold text-wt-text">Sidebar</p>
       {items.map((item) => (
         <div
@@ -71,7 +60,7 @@ function MockSidebar({ active }: { active?: string }) {
           className={cn(
             "rounded px-2 py-1",
             active === item
-              ? "bg-[var(--wt-brand-soft)] font-medium text-[var(--wt-brand)]"
+              ? "bg-wt-brand-soft font-medium text-wt-brand"
               : "text-wt-text-muted"
           )}
         >
@@ -85,8 +74,8 @@ function MockSidebar({ active }: { active?: string }) {
 function MockField({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-[9px] font-medium uppercase tracking-wide text-wt-text-muted">{label}</p>
-      <div className="rounded-md border border-wt-border bg-white px-2 py-1.5 text-[11px] text-wt-text dark:bg-wt-surface-2">
+      <p className="text-xs font-medium text-wt-text-muted">{label}</p>
+      <div className="rounded-md border border-wt-border bg-wt-surface-1 px-2 py-1.5 text-xs text-wt-text">
         {value}
       </div>
     </div>
@@ -110,11 +99,11 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex justify-between rounded-lg border border-wt-border bg-wt-page-bg px-3 py-2">
                 <span className="text-xs font-semibold">Help & Guide</span>
-                <span className="rounded-full bg-[var(--wt-brand-soft)] px-2 py-0.5 text-[10px] text-[var(--wt-brand)]">
+                <span className="rounded-sm bg-wt-brand-soft px-2 py-0.5 text-xs text-wt-brand">
                   3 new
                 </span>
               </div>
-              <div className="h-24 rounded-lg border border-dashed border-wt-border bg-wt-surface-2/50" />
+              <div className="h-24 rounded-lg border border-dashed border-wt-border bg-wt-surface-2" />
             </div>
           </div>
         </GuideFigureFrame>
@@ -139,21 +128,21 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
         >
           <div className="space-y-2">
             <div className="flex flex-wrap gap-2">
-              <div className="h-7 w-24 rounded-md border border-wt-border bg-white text-[10px] leading-7 text-center text-wt-text-muted">
+              <div className="h-7 w-24 rounded-md border border-wt-border bg-wt-surface-1 text-xs leading-7 text-center text-wt-text-muted">
                 User type
               </div>
-              <div className="h-7 w-28 rounded-md border border-wt-border bg-white text-[10px] leading-7 text-center text-wt-text-muted">
+              <div className="h-7 w-28 rounded-md border border-wt-border bg-wt-surface-1 text-xs leading-7 text-center text-wt-text-muted">
                 Primary skill
               </div>
             </div>
             <div className="rounded-lg border border-wt-border">
-              <div className="grid grid-cols-3 gap-2 border-b border-wt-border bg-wt-surface-2 px-2 py-1 text-[9px] font-semibold uppercase text-wt-text-muted">
+              <div className="grid grid-cols-3 gap-2 border-b border-wt-border bg-wt-surface-2 px-2 py-1 text-xs font-semibold text-wt-text-muted">
                 <span>Name</span>
                 <span>Type</span>
                 <span>Status</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 px-2 py-2 text-[11px]">
-                <span className="font-medium text-[var(--wt-brand)]">Jordan Lee</span>
+              <div className="grid grid-cols-3 gap-2 px-2 py-2 text-xs">
+                <span className="font-medium text-wt-brand">Jordan Lee</span>
                 <span>Consultant</span>
                 <span>Active</span>
               </div>
@@ -193,21 +182,21 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
         <GuideFigureFrame title="Team Leave Requests" subtitle="Manager inbox">
           <div className="space-y-2">
             <div className="flex gap-2">
-              <div className="rounded-full bg-[var(--wt-brand-soft)] px-2 py-0.5 text-[10px] text-[var(--wt-brand)]">
+              <div className="rounded-sm bg-wt-brand-soft px-2 py-0.5 text-xs text-wt-brand">
                 Optional
               </div>
-              <div className="rounded-full bg-wt-surface-2 px-2 py-0.5 text-[10px] text-wt-text-muted">
+              <div className="rounded-sm bg-wt-surface-2 px-2 py-0.5 text-xs text-wt-text-muted">
                 Comp Off Credit
               </div>
             </div>
-            <div className="rounded-lg border border-wt-border p-2 text-[11px]">
+            <div className="rounded-lg border border-wt-border p-2 text-xs">
               <p className="font-medium">Priya Sharma — Optional leave</p>
               <p className="text-wt-text-muted">12–13 Aug · Pending your approval</p>
               <div className="mt-2 flex gap-2">
-                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-800">
+                <span className="rounded bg-wt-success-soft px-2 py-0.5 text-xs text-wt-success">
                   Approve
                 </span>
-                <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] text-rose-800">
+                <span className="rounded bg-wt-danger-soft px-2 py-0.5 text-xs text-wt-danger">
                   Reject
                 </span>
               </div>
@@ -230,7 +219,7 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
     case "timelog":
       return (
         <GuideFigureFrame title="Time Logs" subtitle="Weekly grid">
-          <div className="rounded-lg border border-wt-border text-[10px]">
+          <div className="rounded-lg border border-wt-border text-xs">
             <div className="grid grid-cols-4 border-b border-wt-border bg-wt-surface-2 px-2 py-1 font-semibold">
               <span>Project</span>
               <span>Mon</span>
@@ -272,14 +261,14 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
     case "exit-survey":
       return (
         <GuideFigureFrame title="Exit Survey" subtitle="Follow-up list">
-          <div className="space-y-2 text-[11px]">
+          <div className="space-y-2 text-xs">
             <div className="flex justify-between rounded-lg border border-wt-border p-2">
               <span>Chris Wong</span>
-              <span className="text-amber-700">Pending</span>
+              <span className="text-wt-warning">Pending</span>
             </div>
             <div className="flex justify-between rounded-lg border border-wt-border p-2">
               <span>Dana Kim</span>
-              <span className="text-emerald-700">Submitted</span>
+              <span className="text-wt-success">Submitted</span>
             </div>
           </div>
         </GuideFigureFrame>
@@ -291,9 +280,9 @@ export function GuideFigureById({ figureId }: { figureId: string }) {
             {["Headcount", "Attrition %", "Bench"].map((label) => (
               <div
                 key={label}
-                className="rounded-lg border border-wt-border bg-wt-surface-2/60 p-2 text-center"
+                className="rounded-lg border border-wt-border bg-wt-surface-2 p-2 text-center"
               >
-                <p className="text-[9px] uppercase text-wt-text-muted">{label}</p>
+                <p className="text-xs text-wt-text-muted">{label}</p>
                 <p className="text-lg font-semibold tabular-nums text-wt-text">—</p>
               </div>
             ))}

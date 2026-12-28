@@ -25,7 +25,7 @@ export function SubmitStep({
   return (
     <div className="grid grid-cols-1 gap-4">
       {ctx.reviewerOptions !== null ? (
-        <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6">
+        <div className="max-w-lg">
           <p className="mb-1.5 text-sm font-medium text-wt-text">
             {PULSE_COPY.reviewerFieldLabel} <RequiredMark />
           </p>
@@ -45,12 +45,12 @@ export function SubmitStep({
         </div>
       ) : null}
 
-      {/* From xl up the journey panel beside the form already carries this list. */}
-      {progress.canSubmit ? null : <SubmissionChecklist groups={progress.checklist} onSelect={onJump} className="xl:hidden" />}
+      {/* From laptop width up the journey panel beside the form already carries this list. */}
+      {progress.canSubmit ? null : <SubmissionChecklist groups={progress.checklist} onSelect={onJump} className="laptop:hidden" />}
 
       <ReadThrough api={api} ctx={ctx} onEdit={onEdit} />
 
-      <p className="px-1 text-xs text-wt-text-faint">
+      <p className="text-sm text-wt-text-muted">
         Changes autosave. Once submitted the review is locked, unless it&apos;s sent back to you for changes. Your result is shared when the six-month cycle ends.
       </p>
     </div>

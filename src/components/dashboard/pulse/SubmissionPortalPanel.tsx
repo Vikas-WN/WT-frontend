@@ -14,9 +14,10 @@ import {
   windowState,
 } from "@/components/dashboard/pulse/portal/portalModel";
 import { MonthSwitcher } from "@/components/dashboard/pulse/shared/MonthSwitcher";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
+import { SectionHeading } from "@/components/dashboard/pulse/shared/SectionHeading";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useChangeCycle, useSubmissionCycles } from "@/hooks/pulse/usePulse";
-import { cn } from "@/lib/utils";
 import { formatApiDateTime } from "@/utils/apiDate";
 import { currentMonthKey, formatMonthLabel } from "@/utils/pulseMonth";
 import { WINDOW_SCOPE_LABELS } from "@/constants/pulse";
@@ -77,42 +78,33 @@ export function SubmissionPortalPanel() {
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <MonthSwitcher value={month} onChange={setMonth} marks={monthsWithWindows(rows)} />
-        <div className="flex flex-wrap gap-2">
-          {audiences.map((a) => (
-            <span key={a.label} className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold", a.open ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "border-wt-border bg-wt-surface-2 text-wt-text-muted")}>
-              <span className={cn("size-2 rounded-full", a.open ? "bg-emerald-500" : "bg-wt-text-faint")} />
-              {a.label}: {a.open ? "yes" : "no"}
-            </span>
-          ))}
-        </div>
-      </div>
-      <p className="text-xs text-wt-text-muted">
-        Windows belong to a review month — {formatMonthLabel(month)} here. Employees and managers fill in, and managers review,
-        only the months whose window is open for them.
-      </p>
-
-      {cycles.isLoading ? (
-        <SectionLoading label="" />
-      ) : (
-        <ul className="divide-y divide-wt-border overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1">
-          {SHARED_SCOPES.map((scope) => (
-            <SharedWindowCard
-              key={`${month}-${scope}-${rowOf(scope)?.updated_at ?? "new"}`}
-              scope={scope}
-              row={rowOf(scope)}
-              state={stateOf(scope)}
-              busy={busyScope === scope}
-              onToggle={() => toggle(scope)}
-              onSchedule={(start, end) => schedule(scope, start, end)}
-            />
-          ))}
-        </ul>
-      )}
-
-      <IndividualWindows rows={rows} month={month} nowMs={nowMs} />
+    <div className="space-y-4">
+      <SectionHeading
+        title="Review windows"
+        description={`Windows belong to a review month, ${formatMonthLabel(month)} here. People fill in and review only the months whose window is open for them.`}
+        actions={<MonthSwitcher value={month} onChange={setMonth} marks={monthsWithWindows(rows)} />}
+      />
+      {cycles.isLoading ? <TableRowsSkeleton rows={3} columns={3} /> : null}
+      {cycles.isError && !cycles.data ? <LoadFailed what="the review windows" onRetry={() => void cycles.refetch()} /> : null}
+      {cycles.data ? (
+        <>
+          <p className="text-sm text-wt-text">{audiences.map((a) => `${a.label}: ${a.open ? "yes" : "no"}`).join(" · ")}</p>
+          <ul className="divide-y divide-wt-border overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1">
+            {SHARED_SCOPES.map((scope) => (
+              <SharedWindowCard
+                key={`${month}-${scope}-${rowOf(scope)?.updated_at ?? "new"}`}
+                scope={scope}
+                row={rowOf(scope)}
+                state={stateOf(scope)}
+                busy={busyScope === scope}
+                onToggle={() => toggle(scope)}
+                onSchedule={(start, end) => schedule(scope, start, end)}
+              />
+            ))}
+          </ul>
+          <IndividualWindows rows={rows} month={month} nowMs={nowMs} />
+        </>
+      ) : null}
     </div>
   );
 }

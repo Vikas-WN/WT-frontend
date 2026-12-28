@@ -57,7 +57,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-wt-surface-2 has-aria-expanded:bg-wt-surface-2 data-[state=selected]:bg-wt-surface-3",
+        "transition-colors hover:bg-wt-surface-2 has-aria-expanded:bg-wt-surface-2 data-[state=selected]:bg-wt-brand-soft",
         className,
       )}
       {...props}
@@ -70,7 +70,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-12 border-b bg-wt-surface-2 px-4 py-3 text-left align-middle text-[0.8125rem] font-medium whitespace-nowrap text-wt-text [&:has([role=checkbox])]:pr-0",
+        "h-[var(--wt-row-head)] border-b border-wt-border bg-wt-surface-2 px-[var(--wt-cell-x)] py-1.5 text-left align-middle text-xs font-medium whitespace-nowrap text-wt-text-muted first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -83,7 +83,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "max-w-[14rem] overflow-hidden border-b px-4 py-3.5 align-middle text-sm text-ellipsis whitespace-nowrap text-wt-text [&:has([role=checkbox])]:pr-0",
+        "h-[var(--wt-row)] max-w-[16rem] overflow-hidden border-b border-wt-border px-[var(--wt-cell-x)] py-1.5 align-middle text-sm text-ellipsis whitespace-nowrap text-wt-text first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}

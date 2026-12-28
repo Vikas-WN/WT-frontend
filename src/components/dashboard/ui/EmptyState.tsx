@@ -19,7 +19,7 @@ export function EmptyState({ title, description, icon, className, action, varian
       <div
         role="status"
         className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-wt-border px-4 py-3 text-sm",
+          "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-wt-surface-2 px-3 py-2.5 text-sm",
           className
         )}
       >
@@ -35,31 +35,15 @@ export function EmptyState({ title, description, icon, className, action, varian
   return (
     <div
       className={cn(
-        "wt-empty-panel relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 px-6 py-10 text-center dark:border-wt-border-md dark:bg-wt-surface-2",
+        "wt-empty-panel flex flex-col items-center justify-center px-6 py-10 text-center",
         className
       )}
       role="status"
     >
-      <div className="wt-empty-glow pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--wt-brand)_6%,transparent),transparent_70%)]" />
-      <div className="relative">
-        {icon ? (
-          <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--wt-brand)_12%,var(--wt-surface-3))] text-[var(--wt-brand)]">
-            {icon}
-          </div>
-        ) : (
-          <div
-            className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-wt-surface-3 text-wt-text-faint"
-            aria-hidden
-          >
-            <span className="text-lg font-medium opacity-50">—</span>
-          </div>
-        )}
-        <p className="font-[family-name:var(--font-brand)] text-base font-semibold tracking-tight text-wt-text">{title}</p>
-        {description ? (
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-wt-text-muted">{description}</p>
-        ) : null}
-        {action ? <div className="mt-5">{action}</div> : null}
-      </div>
+      {icon ? <div className="mb-3 text-wt-text-faint [&_svg]:size-6" aria-hidden>{icon}</div> : null}
+      <p className="text-base font-semibold text-wt-text">{title}</p>
+      {description ? <p className="mt-1 max-w-md text-sm text-wt-text-muted">{description}</p> : null}
+      {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   );
 }

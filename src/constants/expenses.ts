@@ -1,5 +1,6 @@
 import type { BADGE_TONE } from "@/components/dashboard/ui/badgeTones";
-import type { ExpenseDecision, ExpenseEventAction, ExpenseListParams, ExpenseScope, ExpenseStatus } from "@/types/expense";
+import { formatApiDateDisplay } from "@/utils/apiDate";
+import type { ExpenseClaimSummary, ExpenseDecision, ExpenseEventAction, ExpenseListParams, ExpenseScope, ExpenseStatus } from "@/types/expense";
 
 export const EXPENSES_PATH = "/dashboard/expenses";
 export const EXPENSE_PAGE_SIZE = 20;
@@ -48,6 +49,29 @@ export const EXPENSE_DEFAULT_STATUS: Record<ExpenseScope, string> = {
   finance: "PENDING_FINANCE",
 };
 
+/** What an approver's inbox is waiting for; your own claims wait for someone else. */
+export const EXPENSE_WAITING_STATUS: Record<ExpenseScope, ExpenseStatus | null> = {
+  mine: null,
+  team: "PENDING_MANAGER",
+  finance: "PENDING_FINANCE",
+};
+
+/** What happens next with a claim of your own, in a few words. */
+export function expenseNextStep(claim: ExpenseClaimSummary): string {
+  switch (claim.status) {
+    case "PENDING_MANAGER":
+      return `${claim.manager_name} approves it`;
+    case "PENDING_FINANCE":
+      return "Finance pays it";
+    case "REJECTED":
+      return "Change it and send it again";
+    case "PAID":
+      return claim.paid_on ? `Paid on ${formatApiDateDisplay(claim.paid_on)}` : "Nothing, it is paid";
+    default:
+      return "Nothing, you withdrew it";
+  }
+}
+
 export const EXPENSE_EMPTY: Record<ExpenseScope, { title: string; description: string }> = {
   mine: { title: "No claims here", description: "Paid for something for work? Start a claim and attach the receipt." },
   team: { title: "Nothing waiting for you", description: "Claims from your team appear here as soon as they are sent." },
@@ -62,6 +86,16 @@ export const EXPENSE_EVENT_LABEL: Record<ExpenseEventAction, string> = {
   REJECTED: "Sent back",
   PAID: "Paid",
   WITHDRAWN: "Withdrawn",
+};
+
+export const EXPENSE_EVENT_TONE: Record<ExpenseEventAction, "default" | "success" | "danger" | "info"> = {
+  SUBMITTED: "info",
+  CHANGED: "default",
+  RESUBMITTED: "info",
+  APPROVED: "success",
+  REJECTED: "danger",
+  PAID: "success",
+  WITHDRAWN: "default",
 };
 
 export const EXPENSE_DONE: Record<ExpenseDecision["action"], string> = {
@@ -82,7 +116,14 @@ export const EXPENSE_COPY = {
   loadFailed: "We couldn't load the claims.",
   retry: "Try again",
   export: "Export",
-  columns: { claim: "Claim", person: "From", manager: "Manager", sent: "Sent", total: "Amount", status: "Status" },
+  columns: { claim: "Claim", person: "From", manager: "Manager", sent: "Sent", total: "Amount", status: "Status", next: "Next step", receipts: "Receipts", decide: "Decide" },
+  review: "Review",
+  reviewClaim: (title: string) => `Review ${title}`,
+  sentOn: (date: string) => `Sent ${date}`,
+  count: (n: number) => (n === 1 ? "1 claim" : `${n} claims`),
+  noMatches: "No claims match",
+  noMatchesHint: "Try another word or status.",
+  clearFilters: "Clear filters",
   itemCount: (n: number) => (n === 1 ? "1 receipt" : `${n} receipts`),
 } as const;
 
@@ -127,6 +168,7 @@ export const EXPENSE_FORM_COPY = {
 
 export const EXPENSE_DETAIL_COPY = {
   loading: "Loading claim…",
+  claim: "Expense claim",
   close: "Close",
   back: "Back",
   working: "Please wait…",

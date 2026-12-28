@@ -1,7 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
+import { SidePanel } from "@/components/dashboard/ui/SidePanel";
+import { HR_TIME_SUMMARY_COPY as COPY } from "@/constants/projectTimelogs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SelectField } from "@/components/dashboard/ui/forms";
 import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
@@ -106,78 +109,23 @@ export function HrEmployeeTimelogWeekModal({
     void loadWeek();
   }, [open, loadWeek]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 dark:bg-black/60"
-      role="presentation"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hr-timelog-week-title"
-        className="flex max-h-[min(92vh,900px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-wt-border px-5 py-4 md:px-6">
-          <div>
-            <h2 id="hr-timelog-week-title" className="text-lg font-semibold">
-              {employeeLabel}
-            </h2>
-            <p className="mt-1 text-xs text-wt-text-muted">Approved time log details (read-only)</p>
-          </div>
-          <Button variant="outline" size="sm" type="button" onClick={onClose}>
-            Close
-          </Button>
+    <SidePanel open={open} onClose={onClose} width="xl" title={employeeLabel} description={COPY.detailHint}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <SelectField label={COPY.week} className="min-w-[min(100%,320px)]" value={weekStart} onChange={onWeekStartChange} options={weekOptions} />
+          <RefreshIconButton onClick={() => void loadWeek()} loading={loading} />
         </div>
-
-        <div className="space-y-4 overflow-y-auto px-5 py-4 md:px-6">
-          <div className="flex flex-wrap items-end gap-3">
-            <SelectField
-              label="Week"
-              className="min-w-[min(100%,320px)]"
-              value={weekStart}
-              onChange={onWeekStartChange}
-              options={weekOptions}
-            />
-            <RefreshIconButton onClick={() => void loadWeek()} loading={loading} />
-          </div>
-
-          {error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              {error}
-            </div>
-          ) : null}
-
-          {loading ? (
-            <SectionLoading className="py-10" label="Loading time log details…" />
-          ) : !gridRows.length ? (
-            <p className="py-10 text-center text-sm text-wt-text-muted">
-              No approved time log entries for this week.
-            </p>
-          ) : (
-            <WeeklyTimelogGrid
-              rows={gridRows}
-              dayDates={dayDates}
-              dayKeys={dayKeys}
-              projectOptions={projectOptions}
-              readOnly
-              onRowsChange={() => {}}
-            />
-          )}
-        </div>
+        {loading ? (
+          <div role="status" aria-label={COPY.detailLoading}><TableRowsSkeleton rows={4} columns={6} /></div>
+        ) : error ? (
+          <EmptyState title={COPY.detailFailed} action={<Button variant="outline" onClick={() => void loadWeek()}>{COPY.retry}</Button>} />
+        ) : !gridRows.length ? (
+          <EmptyState title={COPY.detailEmpty} />
+        ) : (
+          <WeeklyTimelogGrid rows={gridRows} dayDates={dayDates} dayKeys={dayKeys} projectOptions={projectOptions} readOnly onRowsChange={() => {}} />
+        )}
       </div>
-    </div>
+    </SidePanel>
   );
 }

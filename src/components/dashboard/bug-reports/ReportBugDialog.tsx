@@ -21,6 +21,7 @@ const MIN_DETAILS = 10;
 
 export function ReportBugDialog({ onClose }: { onClose: () => void }) {
   const { user, allRoles, activePersona } = useAuth();
+  // What is typed and attached, until the report is sent.
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState<BugSeverity>("MEDIUM");
@@ -102,7 +103,7 @@ export function ReportBugDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-5" onPaste={onPaste}>
         {afterSending ? (
-          <p className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${partial ? "bg-amber-500/12 text-amber-800 dark:text-amber-300" : "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"}`} role="status">
+          <p className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${partial ? "bg-wt-warning-soft text-wt-warning" : "bg-wt-success-soft text-wt-success"}`} role="status">
             {partial ? <AlertCircle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}
             {partial ? BUG_SUBMIT_COPY.sentNote : BUG_SUBMIT_COPY.sentTitle}
           </p>

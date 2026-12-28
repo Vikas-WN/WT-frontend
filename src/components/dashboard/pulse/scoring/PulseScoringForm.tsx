@@ -46,29 +46,29 @@ function ScoringEditor({ saved }: { saved: PulseScoreSettings }) {
   const onSave = () => (payload ? save.mutate(payload) : notifyError("Fill in every field with a number."));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <section className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Overall weightage</h3>
+        <h3 className="text-sm font-semibold text-wt-text">Overall weights</h3>
         <WeightSplit kpi={form.kpi_weight_percent} values={form.values_weight_percent} onChange={setWeight} error={weightsOk ? undefined : "KPIs and values must add up to 100%."} />
-        <p className="text-xs text-wt-text-muted">Each KPI&apos;s own weight is set under Setup → KPI definitions.</p>
+        <p className="text-xs text-wt-text-muted">Each KPI&apos;s own weight is set under Setup, KPI definitions.</p>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 border-t border-wt-border pt-4 lg:grid-cols-2">
         <BonusFields title="Certification bonus" kind="certification" form={form} onChange={set} />
         <BonusFields title="Recognition bonus" kind="recognition" form={form} onChange={set} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-t border-wt-border pt-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <InputField label="Promotion-eligible at score" type="number" value={form.promotion_min_score} onChange={(v) => set("promotion_min_score", v)} />
         {payload ? (
-          <div className="space-y-1.5 rounded-xl border border-wt-border bg-wt-surface-2/50 p-3 text-xs text-wt-text-muted">
+          <div className="space-y-1 text-xs text-wt-text-muted">
             <p>
               Highest reachable score:{" "}
               <span className="font-semibold text-wt-text">{maxScore(payload).toFixed(2)}</span>
-              <span className="text-wt-text-faint"> — scores never go above {SCORE_CEILING}, bonuses included</span>
+              <span className="text-wt-text-muted">, scores never go above {SCORE_CEILING}, bonuses included</span>
             </p>
             {uncappedMaxScore(payload) > SCORE_CEILING ? (
-              <p className="text-wt-text-faint">
+              <p className="text-wt-text-muted">
                 These bonus rates would reach {uncappedMaxScore(payload).toFixed(2)} without that limit; anything over {SCORE_CEILING} is held at {SCORE_CEILING}.
               </p>
             ) : null}
@@ -85,9 +85,9 @@ function ScoringEditor({ saved }: { saved: PulseScoreSettings }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-wt-border pt-4">
-        <p className="text-xs text-wt-text-faint">
+        <p className="text-xs text-wt-text-muted">
           {saved.is_default ? "Using the default settings (90% KPIs / 10% values)." : `Last changed by ${actorName(saved.updated_by_name, saved.updated_by, "—")}${saved.updated_at ? ` on ${saved.updated_at}` : ""}.`}
-          {" "}Applies to scores computed from now on — approved scores aren&apos;t recalculated.
+          {" "}Applies to scores computed from now on; approved scores aren&apos;t recalculated.
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" disabled={save.isPending || saved.is_default} onClick={() => save.mutate("reset")}>

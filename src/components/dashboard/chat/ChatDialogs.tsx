@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 export function NewMessageDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (conversationId: number) => void }) {
   const { openDm } = useChatMembership();
   return (
-    <WtFormDialog open title={COPY.newMessage} onClose={onClose} cancelLabel="Close" maxWidthClass="max-w-md">
+    <WtFormDialog open title={COPY.newMessage} onClose={onClose} cancelLabel={COPY.close} maxWidthClass="max-w-md">
       <PersonPicker
         onPick={(person) =>
           openDm.mutate(person.user_id, {
@@ -78,7 +78,7 @@ export function NewChannelDialog({ onClose, onOpen }: { onClose: () => void; onO
           </label>
           <Input id="channel-topic" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={200} />
         </div>
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-wt-surface-2 px-3 py-2.5">
+        <label className="flex cursor-pointer items-start gap-2.5 py-1">
           <Checkbox checked={isPrivate} onCheckedChange={(next) => setIsPrivate(next === true)} className="mt-0.5" />
           <span>
             <span className="block text-sm font-medium text-wt-text">{COPY.makePrivate}</span>
@@ -90,9 +90,9 @@ export function NewChannelDialog({ onClose, onOpen }: { onClose: () => void; onO
           {members.length > 0 ? (
             <ul className="mb-2 flex flex-wrap gap-1.5">
               {members.map((m) => (
-                <li key={m.user_id} className="flex items-center gap-1 rounded-full bg-[var(--wt-brand-soft)] py-1 pl-2.5 pr-1 text-xs font-medium text-[var(--wt-brand)]">
+                <li key={m.user_id} className="flex items-center gap-1 rounded-md bg-wt-surface-2 py-0.5 pl-2 pr-0.5 text-xs font-medium text-wt-text">
                   {m.name}
-                  <button type="button" onClick={() => setMembers((l) => l.filter((x) => x.user_id !== m.user_id))} aria-label={`Remove ${m.name}`} className="grid size-5 place-items-center rounded-full hover:bg-[var(--wt-brand)]/15">
+                  <button type="button" onClick={() => setMembers((l) => l.filter((x) => x.user_id !== m.user_id))} aria-label={COPY.remove(m.name)} className="grid size-6 place-items-center rounded hover:bg-wt-surface-3">
                     <X className="size-3" aria-hidden />
                   </button>
                 </li>
@@ -110,15 +110,15 @@ export function BrowseChannelsDialog({ onClose, onOpen }: { onClose: () => void;
   const channels = useBrowseChannels(true);
   const { join } = useChatMembership();
   return (
-    <WtFormDialog open title={COPY.browse} onClose={onClose} cancelLabel="Close" maxWidthClass="max-w-lg">
+    <WtFormDialog open title={COPY.browse} onClose={onClose} cancelLabel={COPY.close} maxWidthClass="max-w-lg">
       {channels.isLoading ? (
         <p className="text-sm text-wt-text-muted">{COPY.loading}</p>
       ) : (channels.data ?? []).length === 0 ? (
         <p className="text-sm text-wt-text-muted">{COPY.noChannels}</p>
       ) : (
-        <ul className="space-y-1">
+        <ul className="divide-y divide-wt-border">
           {(channels.data ?? []).map((c) => (
-            <li key={c.id} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-wt-surface-2">
+            <li key={c.id} className="flex items-center gap-3 py-2">
               <Hash className="size-4 shrink-0 text-wt-text-muted" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-wt-text">{c.name}</span>
@@ -129,7 +129,7 @@ export function BrowseChannelsDialog({ onClose, onOpen }: { onClose: () => void;
               </span>
               <Button
                 size="sm"
-                variant={c.joined ? "outline" : "brand"}
+                variant={c.joined ? "ghost" : "outline"}
                 disabled={join.isPending}
                 onClick={() => {
                   if (c.joined) {
@@ -183,7 +183,7 @@ export function ReportMessageDialog({ messageId, onClose }: { messageId: number;
         rows={4}
         autoFocus
         placeholder={COPY.reportPlaceholder}
-        className="w-full resize-y rounded-xl border border-wt-border bg-wt-surface-1 px-3 py-2 text-sm text-wt-text outline-none focus:border-[var(--wt-brand)]"
+        className="w-full resize-y rounded-md border border-wt-border bg-wt-surface-1 px-3 py-2 text-sm text-wt-text"
       />
     </WtFormDialog>
   );

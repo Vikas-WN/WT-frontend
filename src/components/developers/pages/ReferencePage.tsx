@@ -16,7 +16,7 @@ export function ReferencePage() {
     <PortalPage page={PORTAL_PAGES.reference}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput id="endpoint-filter" value={query} onChange={setQuery} placeholder={COPY.filterPlaceholder} aria-label={COPY.filterLabel} className="sm:max-w-md" />
-        <p role="status" className="text-[13px] text-wt-text-muted">{COPY.count(shown, total)}</p>
+        <p role="status" className="text-sm text-wt-text-muted">{COPY.count(shown, total)}</p>
       </div>
       {shown === 0 ? <p className="text-sm text-wt-text-muted">{COPY.empty(query.trim())}</p> : null}
       {groups.map(({ group, endpoints }) => (

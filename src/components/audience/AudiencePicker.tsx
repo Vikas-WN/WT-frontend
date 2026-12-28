@@ -48,7 +48,7 @@ export function AudiencePicker({
     <div className="space-y-4">
       <div>
         <p className="mb-2 text-sm font-medium text-wt-text">{AUDIENCE_COPY.sendTo}</p>
-        <div role="radiogroup" aria-label={AUDIENCE_COPY.sendTo} className="grid gap-2 sm:grid-cols-2">
+        <div role="radiogroup" aria-label={AUDIENCE_COPY.sendTo} className="flex flex-wrap gap-1.5">
           {options.scopes.map((scope) => {
             const on = value.scope === scope;
             return (
@@ -59,16 +59,16 @@ export function AudiencePicker({
                 aria-checked={on}
                 onClick={() => setScope(scope)}
                 className={cn(
-                  "rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                  on ? "border-[var(--wt-brand)] bg-wt-brand-soft" : "border-wt-border hover:bg-wt-surface-2"
+                  "min-h-8 rounded-md border px-3 text-sm transition-colors pointer-coarse:min-h-10",
+                  on ? "border-wt-brand bg-wt-brand-soft font-medium text-wt-text" : "border-wt-border text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
                 )}
               >
-                <span className="block text-sm font-semibold text-wt-text">{AUDIENCE_SCOPE_COPY[scope].label}</span>
-                <span className="block text-xs text-wt-text-muted">{AUDIENCE_SCOPE_COPY[scope].description}</span>
+                {AUDIENCE_SCOPE_COPY[scope].label}
               </button>
             );
           })}
         </div>
+        <p className="mt-1.5 text-xs text-wt-text-muted">{AUDIENCE_SCOPE_COPY[value.scope].description}</p>
       </div>
 
       {value.scope === "DEPARTMENT" ? (
@@ -98,7 +98,6 @@ export function AudiencePicker({
           error={incomplete ? AUDIENCE_COPY.chooseOne : undefined}
         />
       ) : null}
-      {value.scope === "TEAM" ? <p className="text-sm text-wt-text-muted">{AUDIENCE_COPY.teamHint}</p> : null}
     </div>
   );
 }

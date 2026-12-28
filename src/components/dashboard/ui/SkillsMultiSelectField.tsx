@@ -154,10 +154,11 @@ export function SkillsMultiSelectField({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={`${label}: ${triggerLabel}`}
           aria-required={required || undefined}
           disabled={disabled || loading || !options.length}
           onClick={() => setOpen((current) => !current)}
-          className="h-10 w-full justify-between px-3 text-sm font-normal text-muted-foreground"
+          className="h-[var(--wt-control)] w-full justify-between px-3 text-sm font-normal text-muted-foreground"
         >
           <span className={value.length ? "text-foreground" : ""}>{triggerLabel}</span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />

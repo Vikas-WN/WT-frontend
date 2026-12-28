@@ -1,7 +1,5 @@
 "use client";
 
-import { Quote } from "lucide-react";
-
 import { RatingSection, type RatingLine } from "@/components/dashboard/pulse/employee/RatingSection";
 import { StagePipeline } from "@/components/dashboard/pulse/shared/StagePipeline";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
@@ -11,28 +9,27 @@ import { actorName } from "@/utils/pulse/actorName";
 import { groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
 import type { MonthlySubmissionItem } from "@/types/kpi";
 
-/** Read-only view of one month's review: progress, scores, and the ratings
- *  side by side (yours | your manager's). Used once the review has left the
- *  employee, and for months whose window has closed. */
 /** Under a parameter's ratings: the employee's overall comment on it and, once shown, the manager's. */
 function ParameterOverall({ mine, manager }: { mine: string; manager: string | null }) {
   if (!mine.trim() && !manager?.trim()) return null;
   return (
-    <div className="grid gap-3 border-t border-wt-border bg-wt-surface-2/40 px-4 py-3 text-sm sm:grid-cols-2">
+    <div className="grid gap-3 border-t border-wt-border px-4 py-3 text-sm sm:grid-cols-2">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">{COPY.myOverallComment}</p>
-        <p className="mt-1 whitespace-pre-wrap leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{mine.trim() || "—"}</p>
+        <p className="text-xs font-medium text-wt-text-muted">{COPY.myOverallComment}</p>
+        <p className="mt-0.5 whitespace-pre-wrap text-wt-text [overflow-wrap:anywhere]">{mine.trim() || "—"}</p>
       </div>
       {manager !== null ? (
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--wt-brand)]">{COPY.managerOverallComment}</p>
-          <p className="mt-1 whitespace-pre-wrap leading-relaxed text-wt-text-muted [overflow-wrap:anywhere]">{manager.trim() || "—"}</p>
+          <p className="text-xs font-medium text-wt-text-muted">{COPY.managerOverallComment}</p>
+          <p className="mt-0.5 whitespace-pre-wrap text-wt-text [overflow-wrap:anywhere]">{manager.trim() || "—"}</p>
         </div>
       ) : null}
     </div>
   );
 }
 
+/** Read-only view of one month's review: progress and the ratings side by side (yours, your manager's). Used once the
+ *  review has left the employee, and for months whose window has closed. */
 export function SubmissionSummary({ submission }: { submission: MonthlySubmissionItem }) {
   const meta = statusMeta(submission.review_status);
   const approved = submission.review_status === "APPROVED";
@@ -69,34 +66,23 @@ export function SubmissionSummary({ submission }: { submission: MonthlySubmissio
 
   return (
     <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_120%_at_0%_0%,color-mix(in_srgb,var(--wt-brand)_8%,transparent),transparent_60%)]"
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-5">
-          <div className="min-w-0 space-y-2">
-            <StatusPill status={submission.review_status} />
-            <p className="text-sm text-wt-text-muted">
-              {approved ? "This review is final." : meta.waitingOn === "Employee" ? "Waiting on you." : `Waiting on: ${meta.waitingOn.toLowerCase()}.`}
-            </p>
-            <StagePipeline row={submission} showLabels className="pt-1" />
-          </div>
-          {/* No monthly score here: employees only see a six-month result, once its cycle ends (My KPI Summary). */}
-        </div>
-      </section>
+      {/* No monthly score here: employees only see a six-month result, once its cycle ends (My KPI summary). */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-wt-text-muted">
+          <StatusPill status={submission.review_status} />
+          {approved ? "This review is final." : meta.waitingOn === "Employee" ? "Waiting on you." : `Waiting on: ${meta.waitingOn.toLowerCase()}.`}
+        </p>
+        <StagePipeline row={submission} showLabels />
+      </div>
 
       {overallComment ? (
-        <figure className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5">
-          <Quote className="size-5 text-[var(--wt-brand)]/60" aria-hidden />
-          <blockquote className="mt-2 text-sm leading-relaxed text-wt-text">{overallComment}</blockquote>
-          <figcaption className="mt-2 text-xs font-medium text-wt-text-muted">
-            {COPY.managerComment}{author?.reviewed_by ? ` · ${actorName(author.reviewed_by_name, author.reviewed_by)}` : ""}
-          </figcaption>
+        <figure className="border-l-2 border-wt-border-md pl-4">
+          <blockquote className="max-w-[84ch] whitespace-pre-wrap text-sm text-wt-text">{overallComment}</blockquote>
+          <figcaption className="mt-1 text-xs text-wt-text-muted">{COPY.managerComment}{author?.reviewed_by ? `, ${actorName(author.reviewed_by_name, author.reviewed_by)}` : ""}</figcaption>
         </figure>
       ) : null}
 
-      <section className="rounded-2xl border border-wt-border bg-wt-surface-1">
+      <section aria-label="Ratings" className="overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1">
         {kpiGroups.map((group) => (
           <div key={group.key}>
             <RatingSection title={group.title} lines={group.lines} showManager={showManager} />

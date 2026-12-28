@@ -1,5 +1,8 @@
 "use client";
 
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { X } from "lucide-react";
+
 import {
   Combobox,
   ComboboxChip,
@@ -59,20 +62,21 @@ export function PulseSearchMultiSelect({
       itemToStringLabel={(v: string) => byValue.get(v)?.label ?? v}
       disabled={disabled}
     >
-      <ComboboxChips ref={anchor} className="min-h-11 rounded-xl border-wt-border bg-wt-surface-2/50 px-2 py-1.5">
+      <ComboboxChips ref={anchor} className="min-h-[var(--wt-control)] rounded-lg border-wt-border-md bg-wt-surface-1 px-1.5 py-1">
         <ComboboxValue>
           {(picked: string[]) =>
             picked.map((v) => (
-              <ComboboxChip key={v} className="h-auto min-h-7 max-w-full rounded-lg bg-[var(--wt-brand-soft)] px-2 py-1 text-xs text-wt-text">
+              <ComboboxChip key={v} showRemove={false} className="h-auto min-h-6 max-w-full rounded-md bg-wt-brand-soft px-2 py-0.5 text-xs text-wt-text">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{byValue.get(v)?.label ?? v}</span>
+                <ComboboxPrimitive.ChipRemove aria-label={`Remove ${byValue.get(v)?.label ?? v}`} className="-mr-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-wt-text-muted hover:text-wt-text"><X className="size-3.5" aria-hidden /></ComboboxPrimitive.ChipRemove>
               </ComboboxChip>
             ))
           }
         </ComboboxValue>
         <ComboboxChipsInput
-          placeholder={full ? `Up to ${max} — remove one to change` : selected.length ? "Add another…" : placeholder}
+          placeholder={full ? `Up to ${max}, remove one to change` : selected.length ? "Add another…" : placeholder}
           aria-label={label}
-          className="h-7 min-w-32 flex-1 bg-transparent px-1 text-sm text-wt-text placeholder:text-wt-text-faint"
+          className="h-6 min-w-32 flex-1 bg-transparent px-1 text-sm text-wt-text placeholder:text-wt-text-muted"
         />
         <ComboboxTrigger aria-label={`Show all: ${label}`} className="ml-auto rounded-md p-1 text-wt-text-muted hover:bg-wt-surface-3 hover:text-wt-text" />
       </ComboboxChips>
@@ -86,7 +90,7 @@ export function PulseSearchMultiSelect({
               <ComboboxItem key={v} value={v} disabled={blocked}>
                 <span className="min-w-0">
                   <span className="block [overflow-wrap:anywhere]">{option?.label ?? v}</span>
-                  {option?.hint ? <span className="block text-xs text-wt-text-faint">{option.hint}</span> : null}
+                  {option?.hint ? <span className="block text-xs text-wt-text-muted">{option.hint}</span> : null}
                 </span>
               </ComboboxItem>
             );

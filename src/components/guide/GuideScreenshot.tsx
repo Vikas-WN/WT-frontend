@@ -27,19 +27,19 @@ export function GuideScreenshot({ shot }: { shot: GuideShot }) {
         type="button"
         onClick={() => dialog.current?.showModal()}
         aria-label={`${COPY.enlarge}: ${shot.caption}`}
-        className="group relative block w-full overflow-hidden rounded-xl border border-wt-border bg-wt-surface-2 shadow-[var(--wt-shadow-sm)] transition hover:border-[var(--wt-brand)]/50 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/60"
+        className="relative block w-full overflow-hidden rounded-lg border border-wt-border bg-wt-surface-2 hover:border-wt-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand"
       >
         <ThemedShot shot={shot} />
-        <span aria-hidden className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-lg bg-black/60 text-white opacity-80 transition-opacity group-hover:opacity-100">
+        <span aria-hidden className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-md border border-wt-border bg-wt-surface-1 text-wt-text">
           <Maximize2 className="size-4" />
         </span>
       </button>
-      <figcaption className="mt-2 text-xs leading-relaxed text-wt-text-muted">{shot.caption}</figcaption>
+      <figcaption className="mt-2 text-xs text-wt-text-muted">{shot.caption}</figcaption>
       <dialog
         ref={dialog}
         aria-label={shot.caption}
         onClick={() => dialog.current?.close()}
-        className="m-auto w-[min(96vw,100rem)] max-w-none overflow-auto rounded-xl border border-wt-border bg-wt-surface-1 p-0 shadow-2xl backdrop:bg-black/75"
+        className="m-auto w-[min(96vw,100rem)] max-w-none overflow-auto rounded-xl border border-wt-border bg-wt-surface-1 p-0 backdrop:bg-black/75"
       >
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <p className="min-w-0 text-sm font-medium text-wt-text">{shot.caption}</p>

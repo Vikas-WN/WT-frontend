@@ -1,6 +1,6 @@
 @layer components {
   .form-hint {
-    color: var(--wt-text-faint);
+    color: var(--wt-text-muted);
     font-size: 0.75rem;
     line-height: 1rem;
     text-align: center;

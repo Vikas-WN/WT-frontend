@@ -54,7 +54,7 @@ export function SuggestionMenu({ editor, store, focused }: { editor: Editor; sto
             onMouseDown={(e) => e.preventDefault()}
             onMouseMove={() => i !== shown.active && store.setActive(i)}
             onClick={() => shown.pick(option)}
-            className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-wt-text", i === shown.active && "bg-[var(--wt-brand-soft)]")}
+            className={cn("flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-wt-text", i === shown.active && "bg-wt-brand-soft")}
           >
             {option.person ? <ChatAvatar size="sm" name={option.person.name} userId={option.person.user_id} hasPhoto={option.person.has_photo} /> : null}
             <span className="min-w-0 flex-1 truncate font-medium">{option.label}</span>

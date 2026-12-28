@@ -1,149 +1,84 @@
 "use client";
 
-import { REASON_COPY, REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
+import { useState } from "react";
 import { ApiError } from "@/api/error";
+import { DateField } from "@/components/dashboard/leave/DateField";
+import { SidePanel } from "@/components/dashboard/ui/SidePanel";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
-import { TextAreaField } from "@/components/dashboard/ui/forms";
-import { WFH_EXCEPTION_COPY } from "@/constants/wfhRequest";
+import { RequiredMark } from "@/components/ui/required-mark";
+import { Textarea } from "@/components/ui/textarea";
+import { REASON_COPY, REQUEST_REASON_MAX_LENGTH } from "@/constants/requestReason";
+import { WFH_EXCEPTION_COPY as COPY } from "@/constants/wfhRequest";
 import { showErrorToast } from "@/lib/toast";
 import { compareApiDates, normalizeToApiDate, parseApiDate } from "@/utils/apiDate";
-import { useEffect, useState } from "react";
 
-type WfhExceptionModalProps = {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: (payload: { request_from_date: string; request_to_date: string; comments: string }) => Promise<void>;
-};
+type ExceptionPayload = { request_from_date: string; request_to_date: string; comments: string };
+type WfhExceptionModalProps = { open: boolean; onClose: () => void; onSubmit: (payload: ExceptionPayload) => Promise<void> };
 
-export function WfhExceptionModal({ open, onClose, onSubmit }: WfhExceptionModalProps) {
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+function problemWith(from: string, to: string, reason: string): string | null {
+  if (!from || !parseApiDate(from)) return "Please provide a valid Start Date (dd/mm/yyyy).";
+  if (!to || !parseApiDate(to)) return "Please provide a valid End Date (dd/mm/yyyy).";
+  if (compareApiDates(from, to) > 0) return "Start Date cannot be after the End Date.";
+  if (!reason) return "Reason is required.";
+  return reason.length > REQUEST_REASON_MAX_LENGTH ? REASON_COPY.toast(REQUEST_REASON_MAX_LENGTH) : null;
+}
+
+/** Asks HR for more than the one day a week. It starts empty every time it is opened. */
+export function WfhExceptionModal(props: WfhExceptionModalProps) {
+  return props.open ? <ExceptionForm {...props} /> : null;
+}
+
+function ExceptionForm({ onClose, onSubmit }: WfhExceptionModalProps) {
+  // Form state, and whether it is being sent.
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const complete = Boolean(from.trim() && to.trim() && reason.trim());
 
-  useEffect(() => {
-    if (!open) {
-      setSaving(false);
+  const send = async () => {
+    const start = normalizeToApiDate(from.trim());
+    const end = normalizeToApiDate(to.trim());
+    const problem = problemWith(start, end, reason.trim());
+    if (problem) {
+      showErrorToast(problem);
       return;
     }
-    setFromDate("");
-    setToDate("");
-    setReason("");
-    setSaving(false);
-  }, [open]);
-
-  if (!open) return null;
-
-  const handleSubmit = async () => {
-    const startDate = normalizeToApiDate(fromDate.trim());
-    const endDate = normalizeToApiDate(toDate.trim());
-
-    if (!startDate || !parseApiDate(startDate)) {
-      showErrorToast("Please provide a valid Start Date (dd/mm/yyyy).");
-      return;
-    }
-    if (!endDate || !parseApiDate(endDate)) {
-      showErrorToast("Please provide a valid End Date (dd/mm/yyyy).");
-      return;
-    }
-    if (compareApiDates(startDate, endDate) > 0) {
-      showErrorToast("Start Date cannot be after the End Date.");
-      return;
-    }
-    if (!reason.trim()) {
-      showErrorToast("Reason is required.");
-      return;
-    }
-    if (reason.trim().length > REQUEST_REASON_MAX_LENGTH) {
-      showErrorToast(REASON_COPY.toast(REQUEST_REASON_MAX_LENGTH));
-      return;
-    }
-
     setSaving(true);
     try {
-      await onSubmit({
-        request_from_date: startDate,
-        request_to_date: endDate,
-        comments: reason.trim(),
-      });
+      await onSubmit({ request_from_date: start, request_to_date: end, comments: reason.trim() });
       onClose();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : "Failed to submit request.";
-      showErrorToast(message || "Failed to submit Custom Work From Home request.");
+      const message = error instanceof ApiError || error instanceof Error ? error.message : "";
+      showErrorToast(message || COPY.failed);
     } finally {
       setSaving(false);
     }
   };
 
-  const canSubmit = Boolean(fromDate.trim() && toDate.trim() && reason.trim()) && !saving;
-
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 dark:bg-black/60"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
+    <SidePanel
+      open
+      onClose={() => { if (!saving) onClose(); }}
+      title={COPY.title}
+      description={COPY.intro}
+      footer={
+        <>
+          <Button type="button" variant="brand" onClick={() => void send()} disabled={!complete || saving}>{saving ? COPY.submitting : COPY.submit}</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>{COPY.cancel}</Button>
+        </>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="wfh-exception-title"
-        className="w-full max-w-lg rounded-2xl border border-wt-border bg-wt-surface-1 p-6 shadow-xl space-y-5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="wfh-exception-title" className="text-base font-semibold text-foreground">
-          Request Additional Work From Home
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {WFH_EXCEPTION_COPY.intro}
-        </p>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <DatePicker
-            label="Start Date"
-            required
-            value={fromDate}
-            onChange={setFromDate}
-            disabled={saving}
-            positionerClassName="z-[300]"
-          />
-          <DatePicker
-            label="End Date"
-            required
-            value={toDate}
-            onChange={setToDate}
-            disabled={saving}
-            positionerClassName="z-[300]"
-          />
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateField label={COPY.from} required value={from} onChange={setFrom} disabled={saving} positionerClassName="z-[300]" />
+          <DateField label={COPY.to} required value={to} onChange={setTo} disabled={saving} positionerClassName="z-[300]" />
         </div>
-        <TextAreaField
-          label="Reason"
-          value={reason}
-          onChange={setReason}
-          placeholder="Explain why you need additional WFH days..."
-          required
-          maxLength={REQUEST_REASON_MAX_LENGTH}
-        />
-        <div className="flex justify-end gap-3 pt-2 border-t border-border/40">
-          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="brand"
-            onClick={() => void handleSubmit()}
-            disabled={!canSubmit}
-          >
-            {saving ? "Submitting..." : "Submit"}
-          </Button>
+        <div className="space-y-1.5">
+          <label htmlFor="wfh-exception-reason" className="block text-sm font-medium text-wt-text">{COPY.reason} <RequiredMark /></label>
+          <Textarea id="wfh-exception-reason" rows={4} required maxLength={REQUEST_REASON_MAX_LENGTH} value={reason} placeholder={COPY.reasonPlaceholder} disabled={saving} onChange={(event) => setReason(event.target.value)} />
         </div>
       </div>
-    </div>
+    </SidePanel>
   );
 }

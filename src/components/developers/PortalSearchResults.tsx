@@ -32,7 +32,7 @@ export function PortalSearchResults({ id, query, results, active, optionId, onCh
               <span className="block truncate text-sm font-medium text-wt-text">{entry.title}</span>
               <span className="block truncate text-xs text-wt-text-muted">{entry.detail}</span>
             </span>
-            <span className="shrink-0 text-xs text-wt-text-faint">{SEARCH_KIND_LABEL[entry.kind]}</span>
+            <span className="shrink-0 text-xs text-wt-text-muted">{SEARCH_KIND_LABEL[entry.kind]}</span>
           </li>
         ))}
       </ul>

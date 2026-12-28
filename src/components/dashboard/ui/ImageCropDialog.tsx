@@ -108,7 +108,7 @@ export function ImageCropDialog({
             tabIndex={0}
             role="application"
             aria-label={IMAGE_CROP_COPY.hint}
-            className="relative mx-auto touch-none select-none overflow-hidden rounded-xl bg-black outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)] cursor-grab active:cursor-grabbing"
+            className="relative mx-auto touch-none select-none overflow-hidden rounded-xl bg-black outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-wt-brand cursor-grab active:cursor-grabbing"
             style={{ width: VIEW, height: VIEW }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -148,11 +148,11 @@ export function ImageCropDialog({
               step={0.01}
               value={zoom}
               onChange={(event) => setZoom(Number(event.target.value))}
-              className="h-2 flex-1 accent-[var(--wt-brand)]"
+              className="h-2 flex-1 accent-wt-brand"
               aria-label={IMAGE_CROP_COPY.zoom}
             />
           </label>
-          {failed ? <p className="mt-3 text-center text-sm text-rose-600">{IMAGE_CROP_COPY.loadError}</p> : null}
+          {failed ? <p className="mt-3 text-center text-sm text-wt-danger">{IMAGE_CROP_COPY.loadError}</p> : null}
         </div>
         <div className={MODAL_FOOTER_CLASS}>
           <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>

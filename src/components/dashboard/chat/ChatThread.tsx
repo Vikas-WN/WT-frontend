@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 
 import { ChatThreadHeader } from "@/components/dashboard/chat/ChatThreadHeader";
+import { ThreadSkeleton } from "@/components/dashboard/chat/ChatSkeletons";
 import { MessageBubble } from "@/components/dashboard/chat/MessageBubble";
 import { Button } from "@/components/ui/button";
 import { CHAT_COPY as COPY, CHAT_LIMITS, CHAT_QUERY_KEYS } from "@/constants/chat";
@@ -17,7 +18,7 @@ import { buildThreadRows, lastRealId } from "@/utils/chatMessages";
 /** The text editor is a large library: it loads after the messages, and only here. */
 const ChatComposer = dynamic(() => import("@/components/dashboard/chat/ChatComposer").then((m) => m.ChatComposer), {
   ssr: false,
-  loading: () => <div className="h-[8.5rem] border-t border-wt-border bg-wt-surface-1" aria-hidden />,
+  loading: () => <div className="h-24 border-t border-wt-border bg-wt-surface-1" aria-hidden />,
 });
 
 interface Props {
@@ -95,7 +96,7 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
       const reactions = (await chatService.react(id, emoji)).data?.reactions;
       if (reactions) thread.patchMessage(id, { reactions });
     } catch {
-      notifyError("Couldn't add that reaction.");
+      notifyError(COPY.reactError);
     }
   }
 
@@ -110,7 +111,7 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
       await chatService.remove(id);
       thread.patchMessage(id, { deleted: true, body: "" });
     } catch {
-      notifyError("Couldn't delete that message.");
+      notifyError(COPY.deleteError);
     }
   }
 
@@ -135,7 +136,7 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
           </div>
         ) : null}
         {thread.isLoading ? (
-          <p className="px-4 py-6 text-sm text-wt-text-muted">{COPY.loading}</p>
+          <ThreadSkeleton />
         ) : thread.isError ? (
           <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
             <p className="text-sm text-wt-text-muted">{COPY.loadError}</p>
@@ -148,16 +149,16 @@ export function ChatThread({ conversation, myName, onBack, onLeave, onReport }: 
         ) : (
           rows.map((row) =>
             row.kind === "day" ? (
-              <div key={row.key} className="my-3 flex items-center gap-3 px-4">
+              <div key={row.key} className="mt-4 mb-1 flex items-center gap-3 px-4">
                 <span className="h-px flex-1 bg-wt-border" />
-                <span className="rounded-full border border-wt-border bg-wt-surface-1 px-2.5 py-0.5 text-[11px] font-medium text-wt-text-muted">{row.label}</span>
+                <span className="text-xs font-medium text-wt-text-muted">{row.label}</span>
                 <span className="h-px flex-1 bg-wt-border" />
               </div>
             ) : row.kind === "unread" ? (
               <div key={row.key} ref={dividerRef} className="my-2 flex items-center gap-3 px-4">
-                <span className="h-px flex-1 bg-rose-400/60" />
-                <span className="text-[11px] font-semibold text-rose-600">{COPY.newMessagesDivider}</span>
-                <span className="h-px flex-1 bg-rose-400/60" />
+                <span className="h-px flex-1 bg-wt-danger-solid" />
+                <span className="text-xs font-medium text-wt-danger">{COPY.newMessagesDivider}</span>
+                <span className="h-px flex-1 bg-wt-danger-solid" />
               </div>
             ) : (
               <MessageBubble

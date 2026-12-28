@@ -6,11 +6,13 @@ export const WK_BUSINESS_SYNC_STATUS_POLL_MS = 60_000;
 
 export const WK_BUSINESS_SYNC_COPY = {
   synced: (when: string, clients: number, projects: number) =>
-    `In sync with WK Business — last checked ${when} · ${clients} clients, ${projects} projects. Checked every minute.`,
-  failed: (when: string) => `Last WK Business sync failed at ${when}. You're seeing the data WebTrak already had.`,
+    `Synced with WK Business ${when}: ${clients} clients, ${projects} projects.`,
+  failed: (when: string) => `The last WK Business sync failed (${when}). This list may be out of date.`,
   never: "Not synced with WK Business yet. WebTrak checks it every minute.",
-  notConfigured: "WK Business sync is switched off on this server, so clients and projects may be out of date.",
+  notConfigured: "WK Business sync is off, so this list may be out of date.",
   missingSettings: (names: string) => `Set on the server and restart the backend: ${names}.`,
+  details: "Details",
+  hideDetails: "Hide details",
   syncNow: "Sync now",
   syncing: "Syncing…",
   done: (clients: number, projects: number) => `Synced ${clients} clients and ${projects} projects from WK Business.`,

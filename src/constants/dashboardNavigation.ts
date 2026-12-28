@@ -293,7 +293,7 @@ export const dashboardNavigation: NavItem[] = [
     ],
   },
   { kind: "link", id: "resumes", label: "Resumes", roles: ["ROLE_AM"], icon: "fileText" },
-  // Background Verification stays removed from the sidebar per the user's
+  // Background verification stays removed from the sidebar per the user's
   // earlier request (still reachable by direct URL — background-verification
   // /page.tsx shows a Coming Soon panel). Learning & Development was restored
   // 2026-09-11: it already has a full backend + frontend (trainings, sessions,
@@ -321,7 +321,7 @@ export const dashboardNavigation: NavItem[] = [
       { id: "reports-section-4", label: "Skill & Capacity Report" },
       { id: "reports-section-6", label: "Compliance & Risk Support Report" },
       { id: "reports-section-7", label: "BGV Report Dashboard" },
-      { id: "reports-heatmap", label: "Utilisation Heatmap" },
+      { id: "reports-heatmap", label: "Utilization Heatmap" },
       { id: "reports-lop", label: "LOP Report" },
       { id: "reports-leave-year", label: "Yearly Leave Report", roles: ["ROLE_HR", "ROLE_ADMIN"] },
     ],

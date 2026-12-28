@@ -28,7 +28,7 @@ export function SearchInput({
 }: SearchInputProps) {
   return (
     <div className={cn("relative w-full", className)}>
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-wt-text-faint" aria-hidden />
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-wt-text-faint" aria-hidden />
     <Input
       id={id}
       type="search"
@@ -36,7 +36,7 @@ export function SearchInput({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       aria-label={ariaLabel}
-      className="h-11 w-full rounded-xl bg-wt-surface-1 pl-10"
+      className="pl-8"
     />
     </div>
   );

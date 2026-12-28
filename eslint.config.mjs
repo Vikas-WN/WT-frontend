@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Only where the React plugin is loaded: without this, ESLint stops with an error at the plain Node files in desktop/.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
       // The app loads data in effects and sets a loading flag first ("load on mount"). The React Compiler lint flags
       // every such effect (~80 across the app). They are not runtime bugs, and rewriting each into a query or an event
@@ -24,6 +26,11 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    // The desktop app is a CommonJS package that Electron loads itself, so `require` is how files import there.
+    files: ["**/*.cjs", "desktop/src/**/*.js"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -31,6 +38,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // A second build folder (NEXT_BUILD_DIR) for checking a build beside a running dev server.
+    ".next-preview/**",
+    // Generated from the backend's docs; the bundled scripts are not ours to fix.
+    "public/documentation/**",
   ]),
 ]);
 

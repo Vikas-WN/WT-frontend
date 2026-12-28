@@ -9,14 +9,12 @@ export const UTILIZATION_WEEKS_BEFORE_NOW = 2;
 export type UtilizationMetric = "planned" | "actual";
 
 export const UTILIZATION_COPY = {
-  title: "Utilisation heatmap",
-  description: "Who is over- or under-used, week by week — planned from allocations, or actual from logged hours.",
+  title: "Utilization heatmap",
+  description: "Who is over- or under-used, week by week. Planned comes from allocations, actual from logged hours.",
   planned: "Planned",
-  plannedHint: "From allocations",
   actual: "Actual",
-  actualHint: "From logged hours",
   allDepartments: "All departments",
-  searchPlaceholder: "Search a person…",
+  searchPlaceholder: "Search people",
   thisWeek: "This week",
   earlier: "Earlier",
   later: "Later",
@@ -24,8 +22,7 @@ export const UTILIZATION_COPY = {
   person: "Person",
   average: "Average",
   teamRow: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
-  noData: "Nobody matches these filters.",
-  loadError: "Couldn't load utilisation. Try again.",
+  noData: "Nobody to show",
   retry: "Try again",
   onLeaveAllWeek: "on leave",
   detailPlanned: "Planned",
@@ -33,24 +30,26 @@ export const UTILIZATION_COPY = {
   detailLeave: "Approved leave",
   detailHours: (h: number) => `${h} h`,
   detailDays: (d: number) => `${d} ${d === 1 ? "day" : "days"}`,
-  summaryOver: "Over-allocated",
-  summaryOverHint: "above 100% planned",
-  summaryFull: "Fully used",
-  summaryFullHint: "80–100%",
-  summaryPartial: "Partly used",
-  summaryPartialHint: "40–80%",
-  summaryBench: "Under-used",
-  summaryBenchHint: "below 40%",
   focusWeek: (label: string) => `Week of ${label}`,
-  legendTitle: "Planned load",
-  cellOpen: "Show details for this week",
+  department: "Department",
+  range: "Range",
+  measure: "Measure",
+  grid: "Utilization by person and week",
+  figuresFor: (week: string) => `Planned time in the week of ${week}`,
+  above: (percent: number) => `Above ${percent}%`,
+  between: (from: number, to: number) => `${from} to ${to}%`,
+  below: (percent: number) => `Below ${percent}%`,
+  noDataHint: "Try another department or name.",
+  clearFilters: "Clear filters",
 } as const;
 
-/** One look per band, used by the cells, the summary tiles and the legend so they always agree. */
-export const UTILIZATION_LEVEL_STYLE: Record<UtilizationLevel, { cell: string; dot: string; label: string }> = {
-  over: { cell: "bg-rose-500 text-white", dot: "bg-rose-500", label: "Over" },
-  full: { cell: "bg-emerald-500/85 text-white", dot: "bg-emerald-500", label: "Full" },
-  partial: { cell: "bg-amber-400/80 text-amber-950", dot: "bg-amber-400", label: "Partial" },
-  bench: { cell: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200", dot: "bg-slate-400", label: "Light" },
-  none: { cell: "bg-wt-surface-2 text-wt-text-faint", dot: "bg-wt-surface-3", label: "—" },
+/** One look and one word per band, used by the figures, the cells and the details. Blue and amber stay apart for people who can't tell red from green, and every cell also shows its percentage. */
+export const UTILIZATION_LEVEL_STYLE: Record<UtilizationLevel, { cell: string; label: string }> = {
+  over: { cell: "bg-wt-warning-line text-wt-text", label: "Over-allocated" },
+  full: { cell: "bg-chart-1/35 text-wt-text", label: "Fully used" },
+  partial: { cell: "bg-chart-1/15 text-wt-text", label: "Partly used" },
+  bench: { cell: "bg-wt-surface-3 text-wt-text", label: "Under-used" },
+  none: { cell: "bg-transparent text-wt-text-muted", label: "On leave" },
 };
+
+export const UTILIZATION_BANDS = ["over", "full", "partial", "bench"] as const;

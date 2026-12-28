@@ -1,25 +1,50 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { TrainingCard } from "@/components/learning-development/TrainingCard";
+import { useMemo, useState, type ReactNode } from "react";
+import { TrainingsTable } from "@/components/learning-development/TrainingsTable";
+import { LEARNING_COPY as COPY } from "@/constants/learning";
 import { useMyTrainingsList, useOpenTrainingsList } from "@/hooks/learning/useLearningTrainings";
 import { hrmsService } from "@/services/hrms.service";
 import { notifyError } from "@/lib/notify";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 
-function enrollmentLabel(row: Record<string, unknown>): string {
-  if (String(row.enrollment_status ?? "").toUpperCase() === "COMPLETED") return "Completed";
-  const progress = Number(row.progress_percent ?? 0);
-  return progress > 0 ? `In progress · ${Math.round(progress)}%` : "Enrolled";
+/** How far they are: "Completed", a bar with the share done, or simply "Enrolled". */
+function Progress({ row, name }: { row: Record<string, unknown>; name: string }) {
+  if (String(row.enrollment_status ?? "").toUpperCase() === "COMPLETED") return <span className="font-medium text-wt-success">Completed</span>;
+  const progress = Math.round(Number(row.progress_percent ?? 0));
+  if (!(progress > 0)) return <span className="text-wt-text-muted">{COPY.enrolled}</span>;
+  return (
+    <span className="inline-flex items-center gap-2 tabular-nums text-wt-text">
+      <span role="progressbar" aria-label={`${name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-1.5 w-20 overflow-hidden rounded-full bg-wt-surface-3">
+        <span className="block h-full rounded-full bg-wt-brand" style={{ width: `${Math.min(100, progress)}%` }} />
+      </span>
+      {progress}%
+    </span>
+  );
 }
 
-function trainingDetailHref(trainingId: string) {
-  return `/dashboard/learning-development/trainings/${encodeURIComponent(trainingId)}`;
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div>
+        <h2 className="text-base font-semibold text-wt-text">{title}</h2>
+        <p className="mt-0.5 max-w-[84ch] text-sm text-wt-text-muted">{description}</p>
+      </div>
+      <div className="wt-list-workspace">{children}</div>
+    </section>
+  );
 }
 
+function Failed({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return <EmptyState title={title} description="Try again in a moment." action={<Button type="button" variant="outline" onClick={onRetry}>{COPY.retry}</Button>} />;
+}
+
+
+/** My trainings first, then the open ones anyone can join. */
 export function EmployeeLearningCatalog() {
   const qc = useQueryClient();
   const openQ = useOpenTrainingsList();
@@ -27,12 +52,12 @@ export function EmployeeLearningCatalog() {
   // UI state: which training's Enroll button is mid-request.
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
   // Business rule: during the notice period an employee keeps their assigned
-  // trainings but can't enrol in new ones (the backend enforces it too).
+  // trainings but can't enroll in new ones (the backend enforces it too).
   const { isServingNotice } = useDashboardAccess();
 
   const myTrainings = useMemo(() => mineQ.data ?? [], [mineQ.data]);
   const enrolledIds = useMemo(() => new Set(myTrainings.map((row) => String(row.id ?? "").trim())), [myTrainings]);
-  const openTrainings = openQ.data ?? [];
+  const openTrainings = useMemo(() => openQ.data ?? [], [openQ.data]);
 
   const enrollMut = useMutation({
     mutationFn: (trainingId: string) => hrmsService.selfEnrollTraining(trainingId),
@@ -61,93 +86,49 @@ export function EmployeeLearningCatalog() {
     [openTrainings]
   );
 
-  const myList = (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">My Trainings</h2>
-        <p className="text-sm text-wt-text-muted mt-1">
-          Trainings you are enrolled in, including the ones HR assigned to you.
-        </p>
-      </div>
-      {mineQ.isLoading ? (
-        <Skeleton className="h-32 w-full rounded-2xl" aria-hidden />
-      ) : mineQ.isError ? (
-        <p className="text-sm text-wt-text-muted">We couldn&apos;t load your trainings. Please refresh to try again.</p>
-      ) : myTrainings.length === 0 ? (
-        <p className="text-sm text-wt-text-muted">You aren&apos;t enrolled in any training yet. Enroll in one below.</p>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {myTrainings.map((row) => {
-            const id = String(row.id ?? "").trim();
-            return (
-              <div key={id || String(row.name)} className="relative flex flex-col">
-                <TrainingCard row={row} href={trainingDetailHref(id)} />
-                <p className="mt-2 px-1 text-right text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  {enrollmentLabel(row)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  );
-
   return (
-    <div className="space-y-8">
-    {myList}
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">Open Trainings</h2>
-        <p className="text-sm text-wt-text-muted mt-1">
-          Optional and hybrid trainings with status Scheduled. Everyone can browse and self-enroll.
-          Mandatory trainings are only visible after HR assigns you.
-        </p>
-      </div>
-      {openQ.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden>
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 space-y-3">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-8 w-24" />
-            </div>
-          ))}
-        </div>
-      ) : isServingNotice ? (
-        <p className="text-sm text-wt-text-muted">
-          You&apos;re serving your notice period, so you can&apos;t enrol in new trainings. Trainings already
-          assigned to you are unaffected.
-        </p>
-      ) : sortedOpen.length === 0 ? (
-        <p className="text-sm text-wt-text-muted">
-          No open trainings right now. HR must set type Optional or Hybrid and status Scheduled.
-        </p>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {sortedOpen.map((row) => {
-            const id = String(row.id ?? "").trim();
-            const enrolled = enrolledIds.has(id);
-            return (
-              <div key={id || String(row.name)} className="relative flex flex-col">
-                <TrainingCard row={row} href={trainingDetailHref(id)} />
-                <div className="mt-2 flex justify-end px-1">
-                  {enrolled ? (
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Enrolled</span>
-                  ) : (
-                    <Button variant="brand" size="xs" type="button" className="px-3 py-1.5 text-xs" disabled={enrollMut.isPending && enrollingId === id} onClick={() => enroll(id)}
-                    >
-                      {enrollMut.isPending && enrollingId === id ? "Enrolling…" : "Enroll"}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+    <div className="space-y-6">
+      <Section title={COPY.mine} description={COPY.mineHint}>
+        {mineQ.isLoading ? (
+          <TableRowsSkeleton rows={3} columns={5} />
+        ) : mineQ.isError ? (
+          <Failed title={COPY.mineFailed} onRetry={() => void mineQ.refetch()} />
+        ) : myTrainings.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-wt-text-muted">{COPY.mineEmpty}</p>
+        ) : (
+          <TrainingsTable label={COPY.mine} rows={myTrainings} last={{ heading: "Progress", render: (row, _id, name) => <Progress row={row} name={name} /> }} />
+        )}
+      </Section>
+
+      <Section title={COPY.open} description={COPY.openHint}>
+        {openQ.isLoading ? (
+          <TableRowsSkeleton rows={5} columns={5} />
+        ) : isServingNotice ? (
+          <p className="px-4 py-3 text-sm text-wt-text-muted">{COPY.onNotice}</p>
+        ) : openQ.isError ? (
+          <Failed title={COPY.loadFailed} onRetry={() => void openQ.refetch()} />
+        ) : sortedOpen.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-wt-text-muted">{COPY.openEmpty}</p>
+        ) : (
+          <TrainingsTable
+            label={COPY.open}
+            rows={sortedOpen}
+            showStatus={false}
+            last={{
+              heading: COPY.enroll,
+              hideHeading: true,
+              render: (_row, id, name) => {
+                const busy = enrollMut.isPending && enrollingId === id;
+                return enrolledIds.has(id) ? (
+                  <span className="text-wt-text-muted">{COPY.enrolled}</span>
+                ) : (
+                  <Button variant="outline" size="sm" type="button" disabled={busy} aria-label={`${COPY.enroll} in ${name}`} onClick={() => enroll(id)}>{busy ? COPY.enrolling : COPY.enroll}</Button>
+                );
+              },
+            }}
+          />
+        )}
+      </Section>
     </div>
   );
 }

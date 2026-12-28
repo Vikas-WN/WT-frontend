@@ -24,8 +24,6 @@ import {
 } from "@/utils/userRequest";
 
 export interface WfhRequestActionsParams {
-  /** Runs before the request is sent, while the form is still filled in. */
-  onSubmit: () => void;
   /** Runs once the server has accepted it. */
   onSubmitted: (updatedId: string) => void;
   form: LeaveRequestFormState;
@@ -34,8 +32,6 @@ export interface WfhRequestActionsParams {
   setEditingRequestId: (id: string) => void;
   managerEmails: string[];
   setManagerEmails: (emails: string[]) => void;
-  setAdditionalRecipientEmails: (emails: string[]) => void;
-  setViewTab: (tab: "request" | "view") => void;
   requiresClientApproval: boolean;
   routesToHr: boolean;
   /** The Leave page's shared busy/toast wrapper. */
@@ -55,12 +51,10 @@ export interface WfhRequestActions {
 }
 
 /**
- * The WFH tab's write paths, lifted out of the Leave page unchanged. Form and
- * selection state stay owned by the page (they survive switching sub-tabs).
+ * The write paths of the work from home page. Form and selection state stay owned by the page.
  */
 export function useWfhRequestActions(params: WfhRequestActionsParams): WfhRequestActions {
   const {
-    onSubmit,
     onSubmitted,
     form,
     setForm,
@@ -68,8 +62,6 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
     setEditingRequestId,
     managerEmails,
     setManagerEmails,
-    setAdditionalRecipientEmails,
-    setViewTab,
     requiresClientApproval,
     routesToHr,
     runAction,
@@ -79,7 +71,6 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
   } = params;
 
   const submit = useCallback(() => {
-    onSubmit();
     void runAction(userRequestActionLabel("WFH", editingRequestId ? "update" : "submit"), async () => {
       const fromDate = normalizeToApiDate(form.request_from_date.trim());
       const toDate = fromDate;
@@ -116,7 +107,6 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
       }
       setForm(createDefaultLeaveRequestForm());
       setManagerEmails([]);
-      setAdditionalRecipientEmails([]);
       setEditingRequestId("");
       onSubmitted(editingRequestId);
       try {
@@ -127,7 +117,6 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
       invalidateBalance();
     });
   }, [
-    onSubmit,
     onSubmitted,
     runAction,
     editingRequestId,
@@ -137,7 +126,6 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
     managerEmails,
     setForm,
     setManagerEmails,
-    setAdditionalRecipientEmails,
     setEditingRequestId,
     reloadRequests,
     invalidateBalance,
@@ -172,10 +160,9 @@ export function useWfhRequestActions(params: WfhRequestActionsParams): WfhReques
         });
         setManagerEmails(pickManagerEmailList(row, "primary"));
         setEditingRequestId(requestId);
-        setViewTab("request");
       });
     },
-    [setForm, setManagerEmails, setEditingRequestId, setViewTab]
+    [setForm, setManagerEmails, setEditingRequestId]
   );
 
   const revokeRow = useCallback(

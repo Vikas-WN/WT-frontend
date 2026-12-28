@@ -1,7 +1,7 @@
 "use client"
 
 import { RequiredMark } from "@/components/ui/required-mark";
-import { useState, useCallback } from "react"
+import { useCallback, useId, useState } from "react"
 import { CalendarIcon } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -56,6 +56,8 @@ export function DatePicker({
   id?: string
 }) {
   const [open, setOpen] = useState(false)
+  // The label names the button, so the chosen date is read out as its description.
+  const valueId = useId()
 
   const parsedMin = min ? parseApiDate(min) : undefined
   const parsedMax = max ? parseApiDate(max) : undefined
@@ -95,6 +97,7 @@ export function DatePicker({
         <PopoverTrigger
           disabled={disabled}
           id={id}
+          aria-describedby={valueId}
           onKeyDown={(event) => {
             // Tabbing off the trigger while the calendar is open must move focus
             // to the next field, not into the popup's own Previous/Next-month
@@ -136,7 +139,7 @@ export function DatePicker({
         >
           <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
 
-          <span className="flex-1 text-left truncate">
+          <span id={valueId} className="flex-1 text-left truncate">
             {displayText || inputValue || "Select date"}
           </span>
         </PopoverTrigger>

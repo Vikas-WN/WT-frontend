@@ -30,6 +30,13 @@ export function toIsoDateKey(value: string): string {
   return parsed ? formatApiDate(parsed) : value.trim();
 }
 
+/** The API keys its maps by dd/mm/yyyy; the screens look days up by yyyy-mm-dd. */
+export function withIsoDateKeys<T>(byDate: Record<string, T>): Record<string, T>;
+export function withIsoDateKeys<T>(byDate: Record<string, T> | undefined): Record<string, T> | undefined;
+export function withIsoDateKeys<T>(byDate: Record<string, T> | undefined) {
+  return byDate && Object.fromEntries(Object.entries(byDate).map(([day, value]) => [toIsoDateKey(day), value]));
+}
+
 /** Monday of the week containing `value`. */
 export function normalizeWeekStart(value: Date): Date {
   const d = new Date(value);

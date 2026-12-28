@@ -99,7 +99,7 @@ export function ListPagination({
 
   return (
     <div
-      className={`mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${className}`.trim()}
+      className={`wt-pagination flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${className}`.trim()}
     >
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-xs tabular-nums text-wt-text-muted">{summary}</p>
@@ -145,7 +145,7 @@ export function ListPagination({
               type="button"
               variant="outline"
               size="icon-sm"
-              className="rounded-lg border-wt-border bg-wt-surface-1 shadow-sm transition-colors duration-150"
+              className="rounded-lg border-wt-border bg-wt-surface-1"
               disabled={isFirstPage || loading}
               aria-label={UI_COPY.previous}
               onClick={() => onPageChange(Math.max(0, page - 1))}
@@ -156,7 +156,7 @@ export function ListPagination({
 
           {pageTokens.length > 0 ? (
             <div
-              className="inline-flex items-center gap-0.5 rounded-lg border border-wt-border bg-wt-surface-1 p-0.5 shadow-sm"
+              className="inline-flex items-center gap-0.5 rounded-lg border border-wt-border bg-wt-surface-1 p-0.5"
               role="group"
               aria-label="Page numbers"
             >
@@ -177,7 +177,7 @@ export function ListPagination({
                     size="sm"
                     className={`h-7 min-w-7 rounded-md px-2 tabular-nums transition-colors duration-150 ${
                       token === page
-                        ? "shadow-sm"
+                        ? ""
                         : "text-wt-text-muted hover:bg-wt-surface-2 hover:text-wt-text"
                     }`}
                     aria-current={token === page ? "page" : undefined}
@@ -198,8 +198,8 @@ export function ListPagination({
             size={nextOnly ? "sm" : "icon-sm"}
             className={
               nextOnly
-                ? "rounded-lg px-4 shadow-sm"
-                : "rounded-lg border-wt-border bg-wt-surface-1 shadow-sm transition-colors duration-150"
+                ? "rounded-lg px-4"
+                : "rounded-lg border-wt-border bg-wt-surface-1"
             }
             disabled={isLastPage || loading}
             aria-label={UI_COPY.next}

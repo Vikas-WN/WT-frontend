@@ -10,7 +10,7 @@ import { UI_COPY } from "@/constants/uiCopy";
 const BALANCE_FIELDS = [
   { key: "primary", label: "Primary" },
   { key: "secondary", label: "Secondary (incl. carry forward)" },
-  { key: "comp_off", label: "Comp-Off (available)" },
+  { key: "comp_off", label: "Comp-off (available)" },
 ] as const;
 
 export function EditLeaveBalanceDialog({
@@ -77,7 +77,7 @@ export function EditLeaveBalanceDialog({
   return (
     <WtFormDialog
       open={open}
-      title={employee ? `Edit Balance — ${employee.employee_name || employee.emp_id}` : "Edit Balance"}
+      title={employee ? `Edit balance of ${employee.employee_name || employee.emp_id}` : "Edit balance"}
       description="Setting comp-off adds or removes days so the available balance matches this number."
       onClose={onClose}
       onSubmit={() => void handleSubmit()}
@@ -85,7 +85,7 @@ export function EditLeaveBalanceDialog({
       loading={loading}
       maxWidthClass="max-w-lg"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid items-end gap-4 sm:grid-cols-3">
         {BALANCE_FIELDS.map((field) => (
           <InputField
             key={field.key}

@@ -6,6 +6,8 @@ export interface StripDay {
   date: Date;
   /** How much of the day is taken: 0 for a weekend or holiday. */
   taken: 0 | 0.5 | 1;
+  /** Why a day is not taken. */
+  off?: "weekend" | "holiday";
 }
 
 export interface DayStrip {
@@ -16,6 +18,9 @@ export interface DayStrip {
   lastTaken: number;
   /** All days taken, hidden ones included. */
   total: number;
+  /** Days in the range that are not taken, hidden ones included. A holiday at the weekend counts as weekend. */
+  weekendDays: number;
+  holidays: number;
 }
 
 export interface DayStripOptions {
@@ -39,9 +44,10 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
-function isOff(date: Date, options: DayStripOptions): boolean {
-  if (options.everyDay) return false;
-  return date.getDay() === 0 || date.getDay() === 6 || Boolean(options.holidays?.has(isoOf(date)));
+function offReason(date: Date, options: DayStripOptions): StripDay["off"] {
+  if (options.everyDay) return undefined;
+  if (date.getDay() === 0 || date.getDay() === 6) return "weekend";
+  return options.holidays?.has(isoOf(date)) ? "holiday" : undefined;
 }
 
 export function buildDayStrip(from: Date | null, to: Date | null, options: DayStripOptions = {}): DayStrip | null {
@@ -51,7 +57,8 @@ export function buildDayStrip(from: Date | null, to: Date | null, options: DaySt
     const date = addDays(from, offset);
     if (date > to) break;
     const half = (offset === 0 && options.halfFirst) || (options.halfLast && isoOf(date) === isoOf(to));
-    all.push({ iso: isoOf(date), date, taken: isOff(date, options) ? 0 : half ? 0.5 : 1 });
+    const off = offReason(date, options);
+    all.push({ iso: isoOf(date), date, taken: off ? 0 : half ? 0.5 : 1, off });
   }
   const days = all.slice(0, options.max ?? DEFAULT_MAX);
   return {
@@ -59,6 +66,8 @@ export function buildDayStrip(from: Date | null, to: Date | null, options: DaySt
     hidden: all.length - days.length,
     lastTaken: days.reduce((last, day, index) => (day.taken ? index : last), -1),
     total: all.reduce((sum, day) => sum + day.taken, 0),
+    weekendDays: all.filter((day) => day.off === "weekend").length,
+    holidays: all.filter((day) => day.off === "holiday").length,
   };
 }
 

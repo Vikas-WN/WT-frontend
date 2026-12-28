@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverPortal, PopoverPositioner, PopoverTrigger } from "@/components/ui/popover";
@@ -32,13 +32,13 @@ export function MonthSwitcher({
 
   return (
     <div className="flex items-center gap-2">
-      <div className="inline-flex items-center rounded-xl border border-wt-border bg-wt-surface-1 p-1 shadow-[var(--wt-shadow-sm)]">
+      <div className="inline-flex items-center h-[var(--wt-control)] rounded-lg border border-wt-border-md bg-wt-surface-1 px-0.5">
         <button
           type="button"
           aria-label="Previous month"
           disabled={!canPrev}
           onClick={() => onChange(shiftMonth(value, -1))}
-          className="flex size-8 items-center justify-center rounded-lg text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-35"
+          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-35"
         >
           <ChevronLeft className="size-4" />
         </button>
@@ -46,15 +46,14 @@ export function MonthSwitcher({
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             aria-label="Choose month"
-            className="inline-flex h-8 min-w-44 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-wt-text transition-colors hover:bg-wt-surface-2"
+            className="inline-flex h-7 min-w-36 cursor-pointer items-center justify-center rounded-md px-2 text-sm font-medium text-wt-text transition-colors hover:bg-wt-surface-2"
           >
-            <CalendarDays className="size-4 text-[var(--wt-brand)]" aria-hidden />
             {formatMonthLabel(value)}
           </PopoverTrigger>
           <PopoverPortal>
             <PopoverPositioner sideOffset={8}>
               <PopoverContent className="w-72 p-3">
-                <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-wt-text-faint">Jump to a month</p>
+                <p className="mb-2 px-1 text-xs text-wt-text-muted">Jump to a month</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {months.map((month) => (
                     <button
@@ -65,14 +64,14 @@ export function MonthSwitcher({
                         setOpen(false);
                       }}
                       className={cn(
-                        "relative rounded-xl px-2 py-2.5 text-center text-xs font-medium transition-colors",
-                        month === value ? "bg-[var(--wt-brand)] text-[var(--wt-brand-text)]" : "text-wt-text hover:bg-wt-surface-2"
+                        "relative cursor-pointer rounded-lg px-2 py-2 text-center text-xs font-medium transition-colors",
+                        month === value ? "bg-wt-brand text-wt-brand-text" : "text-wt-text hover:bg-wt-surface-2"
                       )}
                     >
                       {formatMonthLabel(month, "short")}
-                      {month === thisMonth ? <span className="block text-[9px] opacity-70">this month</span> : null}
+                      {month === thisMonth ? <span className="block text-xs">this month</span> : null}
                       {marks?.has(month) ? (
-                        <span aria-hidden className={cn("absolute right-1.5 top-1.5 size-1.5 rounded-full", month === value ? "bg-white" : "bg-[var(--wt-brand)]")} />
+                        <span aria-hidden className={cn("absolute right-1.5 top-1.5 size-1.5 rounded-full", month === value ? "bg-wt-brand-text" : "bg-wt-brand")} />
                       ) : null}
                     </button>
                   ))}
@@ -87,7 +86,7 @@ export function MonthSwitcher({
           aria-label="Next month"
           disabled={!canNext}
           onClick={() => onChange(shiftMonth(value, 1))}
-          className="flex size-8 items-center justify-center rounded-lg text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-35"
+          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-wt-text-muted transition-colors hover:bg-wt-surface-2 hover:text-wt-text disabled:pointer-events-none disabled:opacity-35"
         >
           <ChevronRight className="size-4" />
         </button>

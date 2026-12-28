@@ -7,10 +7,6 @@ import { RouteProgress } from "@/components/motion/RouteProgress";
 import { Suspense } from "react";
 import { themeInitScript } from "@/components/shared/ThemeInitScript";
 import "./globals.css";
-import "./workspace.css";
-import "./identity.css";
-import "./calm.css";
-import "./allocation.css";
 import { cn } from "@/lib/utils";
 
 // Self-hosted (latin subset, variable) rather than next/font/google: the Google
@@ -56,8 +52,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f8fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d12" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 

@@ -39,16 +39,16 @@ export const wikiMarkdownComponents: Components = {
     <h5 className="mt-3 text-sm font-semibold text-wt-text">{children}</h5>
   ),
   h6: ({ children }) => (
-    <h6 className="mt-3 text-xs font-semibold uppercase tracking-wide text-wt-text-muted">{children}</h6>
+    <h6 className="mt-3 text-xs font-semibold text-wt-text-muted">{children}</h6>
   ),
-  p: ({ children }) => <p className="text-sm leading-relaxed text-wt-text">{children}</p>,
+  p: ({ children }) => <p className="text-sm text-wt-text">{children}</p>,
   ul: ({ children }) => (
     <ul className="ml-5 list-disc space-y-1 text-sm text-wt-text">{children}</ul>
   ),
   ol: ({ children }) => (
     <ol className="ml-5 list-decimal space-y-1 text-sm text-wt-text">{children}</ol>
   ),
-  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  li: ({ children }) => <li className="">{children}</li>,
   blockquote: ({ children }) => (
     <blockquote className="border-l-2 border-wt-border pl-3 text-sm text-wt-text-muted">
       {children}
@@ -64,7 +64,7 @@ export const wikiMarkdownComponents: Components = {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[var(--wt-brand)] underline-offset-2 hover:underline"
+        className="text-wt-brand underline-offset-2 hover:underline"
       >
         {children}
       </a>
@@ -80,7 +80,7 @@ export const wikiMarkdownComponents: Components = {
     );
   },
   pre: ({ children }) => (
-    <pre className="overflow-x-auto rounded-xl border border-wt-border bg-wt-surface-2 p-3 text-[0.8rem] leading-relaxed">
+    <pre className="overflow-x-auto rounded-xl border border-wt-border bg-wt-surface-2 p-3 text-[0.8rem]">
       {children}
     </pre>
   ),

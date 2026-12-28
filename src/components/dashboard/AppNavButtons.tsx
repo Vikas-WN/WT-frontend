@@ -17,8 +17,8 @@ function NavButton({ label, disabled, onClick, className, children }: { label: s
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-8 place-items-center rounded-[10px] text-wt-text-muted transition-colors duration-[var(--wt-duration)]",
-        "hover:bg-wt-surface-2 hover:text-wt-text active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]",
+        "grid size-8 place-items-center rounded-lg text-wt-text-muted transition-[color,background-color,scale] pointer-coarse:sm:size-11",
+        "hover:bg-wt-surface-2 hover:text-wt-text active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wt-brand",
         "disabled:pointer-events-none disabled:opacity-35",
         className
       )}
@@ -40,7 +40,7 @@ export function AppNavButtons({ className }: { className?: string }) {
     <div
       role="group"
       aria-label={APP_NAV_COPY.group}
-      className={cn("flex shrink-0 items-center rounded-xl border border-wt-border bg-wt-surface-1 p-0.5 shadow-[var(--wt-shadow-sm)]", className)}
+      className={cn("flex shrink-0 items-center", className)}
     >
       <NavButton label={APP_NAV_COPY.back} disabled={!nav.canGoBack} onClick={nav.back}>
         <ArrowLeft className="size-[17px]" aria-hidden />

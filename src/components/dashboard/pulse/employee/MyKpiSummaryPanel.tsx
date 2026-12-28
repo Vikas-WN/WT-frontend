@@ -1,195 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { Award, TrendingUp } from "lucide-react";
 
-import { SectionLoading } from "@/components/dashboard/ui/SectionLoading";
-import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { useLoad } from "@/components/dashboard/pulse/admin/useLoad";
+import { SummarySection } from "@/components/dashboard/pulse/employee/summary/SummarySection";
 import { LoadFailed } from "@/components/dashboard/pulse/shared/LoadFailed";
-import { TrendChart, type TrendPoint } from "@/components/dashboard/pulse/insights/TrendChart";
+import { ROWS_PANE_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
+import { SectionHeading } from "@/components/dashboard/pulse/shared/SectionHeading";
 import { StagePipeline } from "@/components/dashboard/pulse/shared/StagePipeline";
 import { StatusPill } from "@/components/dashboard/pulse/shared/StatusPill";
-import { cn } from "@/lib/utils";
-import { formatMonthLabel, shiftMonth } from "@/utils/pulseMonth";
+import { EmptyState } from "@/components/dashboard/ui/EmptyState";
+import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { hrmsService } from "@/services/hrms.service";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
-import type { AllTimeKpiSummary, MonthKpiPoint, MonthlySubmissionItem } from "@/types/kpi";
+import type { AllTimeKpiSummary, MonthlySubmissionItem } from "@/types/kpi";
+import { formatMonthLabel } from "@/utils/pulseMonth";
 
-function scoreCell(value: number | null): string {
-  return value == null ? "—" : value.toFixed(2);
-}
-
-function StatTile({ label, value, sub, emphasize = false }: { label: string; value: string; sub?: string | null; emphasize?: boolean }) {
+/** Every month's review and how far it got. */
+function HistoryRows({ rows }: { rows: MonthlySubmissionItem[] }) {
+  if (rows.length === 0) return <EmptyState title="No past reviews" description="Your monthly reviews show up here once you have sent one." />;
   return (
-    <div
-      className={cn(
-        "rounded-2xl border p-4 sm:p-5",
-        emphasize ? "border-[var(--wt-brand)]/25 bg-[var(--wt-brand-soft)]" : "border-wt-border bg-wt-surface-1"
-      )}
-    >
-      <p className="text-xs font-medium text-wt-text-muted">{label}</p>
-      <p className={cn("mt-1.5 font-bold tabular-nums tracking-tight text-wt-text", emphasize ? "text-3xl" : "text-2xl")}>{value}</p>
-      {sub ? <p className="mt-0.5 text-xs text-wt-text-muted">{sub}</p> : null}
-    </div>
-  );
-}
-
-/** The 12 months ending at the latest reviewed month, with a gap where a month has nothing. */
-function last12Months(months: readonly MonthKpiPoint[]): TrendPoint[] {
-  if (months.length === 0) return [];
-  const byMonth = new Map(months.map((m) => [m.month, m]));
-  const latest = months[months.length - 1].month;
-  return Array.from({ length: 12 }, (_, i) => shiftMonth(latest, i - 11)).map((month) => {
-    const point = byMonth.get(month);
-    return { month, employee: point?.employee_rating ?? null, manager: point?.manager_rating ?? null, final: point?.admin_rating ?? null };
-  });
-}
-
-/** Exported for reuse by KpiReportsPanel.tsx (admin browsing any employee's summary). */
-/**
- * The all-time summary. `forEmployee` is the employee's own view: no scores at all (the API sends none), only rating
- * names, how many months were reviewed, and each six-month result once its cycle has ended.
- */
-export function SummarySection({ summary, forEmployee = false }: { summary: AllTimeKpiSummary; forEmployee?: boolean }) {
-  const trend = forEmployee ? [] : last12Months(summary.months ?? []);
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {forEmployee ? null : <StatTile label="Final score" value={scoreCell(summary.admin_rating_average)} sub="Average of approved reviews" emphasize />}
-        <StatTile label="Your rating" value={summary.employee_rating_display ?? "—"} />
-        <StatTile label="Manager rating" value={summary.manager_rating_display ?? "—"} />
-        <StatTile label="Reviewed" value={`${summary.reviewed_submissions} / ${summary.total_submissions}`} sub="submissions" />
-        {forEmployee ? null : (
-          <>
-            <StatTile label="All-time KPI average" value={scoreCell(summary.all_time_kpi_average)} />
-            <StatTile label="All-time manager KPI average" value={scoreCell(summary.all_time_manager_kpi_average)} />
-          </>
-        )}
-      </div>
-
-      {forEmployee || summary.cycles.some((c) => c.six_month_result != null) ? (
-        <div>
-          <h4 className="text-sm font-semibold text-wt-text">Six-month results</h4>
-          <p className="mt-0.5 text-xs text-wt-text-muted">
-            {forEmployee
-              ? "Your score is shared once per six-month cycle (May–Oct, Nov–Apr), after the cycle ends. Monthly scores are not shown."
-              : "Each result is the average of the monthly final scores inside that cycle."}
-          </p>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {summary.cycles.map((cycle) => (
-              <div
-                key={cycle.cycle_key}
-                className={cn(
-                  "rounded-2xl border p-4 sm:p-5",
-                  cycle.promotion_eligible ? "border-emerald-500/30 bg-emerald-500/8" : "border-wt-border bg-wt-surface-1"
-                )}
-              >
-                <p className="text-xs font-medium text-wt-text-muted">{cycle.cycle_label}</p>
-                {forEmployee && cycle.six_month_result == null ? (
-                  <p className="mt-2 text-sm font-medium text-wt-text">Shared after this cycle ends</p>
-                ) : (
-                  <p className="mt-1.5 text-3xl font-bold tabular-nums tracking-tight text-wt-text">
-                    {cycle.six_month_result == null ? "—" : cycle.six_month_result.toFixed(2)}
-                  </p>
-                )}
-                <p className="mt-1 text-xs text-wt-text-muted">
-                  {cycle.months_reviewed ?? 0} of 6 months reviewed
-                  {cycle.promotion_eligible ? <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-300">Promotion eligible</span> : null}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {trend.length > 0 ? (
-        <div className="rounded-2xl border border-wt-border bg-wt-surface-1 p-5 sm:p-6">
-          <h4 className="text-sm font-semibold text-wt-text">Your last 12 months</h4>
-          <p className="mt-0.5 text-xs text-wt-text-muted">Self rating, manager rating and final score for each reviewed month.</p>
-          <div className="mt-4">
-            <TrendChart points={trend} />
-          </div>
-        </div>
-      ) : null}
-
-      {summary.cycles.length > 0 && !forEmployee ? (
-        <div>
-          <h4 className="text-sm font-semibold text-wt-text">By cycle</h4>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-wt-border bg-wt-surface-1">
-            <WtTable>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Cycle</TableHead>
-                  <TableHead>Submissions</TableHead>
-                  <TableHead>Your rating</TableHead>
-                  <TableHead>Manager rating</TableHead>
-                  <TableHead>Six-month result</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.cycles.map((cycle) => (
-                  <TableRow key={cycle.cycle_key}>
-                    <TableCell className="text-wt-text">{cycle.cycle_label}</TableCell>
-                    <TableCell>{cycle.submissions}</TableCell>
-                    <TableCell>{cycle.employee_rating_display ?? "—"}</TableCell>
-                    <TableCell>{cycle.manager_rating_display ?? "—"}</TableCell>
-                    <TableCell className="font-semibold">{scoreCell(cycle.six_month_result ?? cycle.admin_rating_average)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </WtTable>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Exported for reuse by KpiReportsPanel.tsx (admin browsing any employee's history). */
-export function HistorySection({ rows }: { rows: MonthlySubmissionItem[] }) {
-  if (rows.length === 0) {
-    return <EmptyState title="No submission history" description="Your past monthly reviews will show up here." />;
-  }
-
-  return (
-    <ol className="relative space-y-3 before:absolute before:bottom-3 before:left-[1.1rem] before:top-3 before:w-0.5 before:rounded-full before:bg-wt-border sm:before:left-[1.35rem]">
+    <ul className={ROWS_PANE_CLASS}>
       {rows.map((row) => (
-        <li key={row.id} className="relative pl-12 sm:pl-14">
-          <span
-            aria-hidden
-            className={cn(
-              "absolute left-2 top-5 size-4 rounded-full border-4 border-wt-surface-1 ring-2 sm:left-2.5",
-              row.review_status === "APPROVED" ? "bg-emerald-500 ring-emerald-500/30" : "bg-[var(--wt-brand)] ring-[var(--wt-brand)]/25"
-            )}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-wt-border bg-wt-surface-1 p-4 transition-colors hover:border-[var(--wt-brand)]/30 sm:p-5">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-wt-text">{formatMonthLabel(row.month)}</p>
-              {row.cycle_label && row.cycle_label !== formatMonthLabel(row.month) ? <p className="mt-0.5 text-xs text-wt-text-muted">{row.cycle_label}</p> : null}
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <StatusPill status={row.review_status} />
-                {row.locked ? <span className="rounded-full border border-wt-border bg-wt-surface-2 px-2.5 py-1 text-xs font-medium text-wt-text-muted">Locked</span> : null}
-              </div>
-            </div>
-            <div className="flex items-center gap-5">
-              <StagePipeline row={row} showLabels className="hidden sm:flex" />
-            </div>
-          </div>
+        <li key={row.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium text-wt-text">{formatMonthLabel(row.month)}</span>
+            <span className="block text-xs text-wt-text-muted">
+              {[row.cycle_label !== formatMonthLabel(row.month) ? row.cycle_label : null, row.locked ? "Locked" : null].filter(Boolean).join(", ")}
+            </span>
+          </span>
+          <StagePipeline row={row} showLabels className="hidden sm:flex" />
+          <span className="flex w-36 justify-end"><StatusPill status={row.review_status} /></span>
         </li>
       ))}
-    </ol>
+    </ul>
   );
 }
 
-/** Employee-facing all-time KPI summary and submission history — read-only. */
+/** Employee-facing all-time KPI summary and past reviews. Read-only. */
 export function MyKpiSummaryPanel() {
   const [tick, setTick] = useState(0);
   const retry = () => setTick((t) => t + 1);
@@ -198,42 +45,26 @@ export function MyKpiSummaryPanel() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-wt-text">
-          <TrendingUp className="size-4 text-wt-text-faint" />
-          All-time KPI summary
-        </h3>
-        {summary.status === "loading" ? (
-          <SectionLoading label="" />
-        ) : summary.status === "error" || !summary.data ? (
-          <LoadFailed what="your summary" onRetry={retry} />
-        ) : summary.data.total_submissions === 0 ? (
-          <EmptyState
-            title="No submissions yet"
-            description="Your KPI summary will appear once you have a reviewed submission."
-          />
-        ) : (
-          <div className="mt-3">
-            <SummarySection summary={summary.data} forEmployee />
-          </div>
-        )}
-      </div>
+      {summary.status === "loading" ? (
+        <TableRowsSkeleton rows={3} columns={3} />
+      ) : summary.status === "error" || !summary.data ? (
+        <LoadFailed what="your summary" onRetry={retry} />
+      ) : summary.data.total_submissions === 0 ? (
+        <EmptyState title="No submissions yet" description="Your KPI summary will appear once you have a reviewed submission." />
+      ) : (
+        <SummarySection summary={summary.data} forEmployee />
+      )}
 
-      <div>
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-wt-text">
-          <Award className="size-4 text-wt-text-faint" />
-          Submission history
-        </h3>
-        <div className="mt-3">
-          {history.status === "loading" ? (
-            <SectionLoading label="" />
-          ) : history.status === "error" ? (
-            <LoadFailed what="your history" onRetry={retry} />
-          ) : (
-            <HistorySection rows={history.data ?? []} />
-          )}
-        </div>
-      </div>
+      <section aria-label="Past reviews" className="space-y-3">
+        <SectionHeading title="Past reviews" />
+        {history.status === "loading" ? (
+          <TableRowsSkeleton rows={3} columns={2} />
+        ) : history.status === "error" ? (
+          <LoadFailed what="your history" onRetry={retry} />
+        ) : (
+          <HistoryRows rows={history.data ?? []} />
+        )}
+      </section>
     </div>
   );
 }

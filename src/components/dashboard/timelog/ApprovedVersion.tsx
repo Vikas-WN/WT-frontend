@@ -10,7 +10,7 @@ export function ApprovedVersion({ entry, canDecide }: { entry: DayTimelogEntry; 
   if (!approved) return null;
   const values = approvedValues(approved, entry);
   return (
-    <div className="mt-1 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs whitespace-normal text-wt-text [overflow-wrap:anywhere]">
+    <div className="mt-1 rounded-md border border-wt-warning-line bg-wt-warning-soft px-2.5 py-1.5 text-xs whitespace-normal text-wt-text [overflow-wrap:anywhere]">
       <p className="font-semibold">{canDecide ? COPY.badge : `${COPY.badge} · ${COPY.withHr}`}</p>
       {values.length ? (
         <p>{COPY.was} {values.join(" · ")}{approved.reviewed_by ? ` ${COPY.approvedBy(approved.reviewed_by)}` : ""}</p>

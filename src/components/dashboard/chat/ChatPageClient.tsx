@@ -1,6 +1,5 @@
 "use client";
 
-import { MessagesSquare } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -42,12 +41,18 @@ export function ChatPageClient() {
   );
 
   return (
-    <DashboardPageShell>
-      <div data-chat-page className="grid grid-cols-1 h-[calc(100dvh-8.5rem)] min-h-[28rem] overflow-hidden rounded-2xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-sm)] md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <DashboardPageShell className="max-w-none pb-0 pt-0">
+      <h1 className="sr-only">{COPY.title}</h1>
+      <div
+        data-chat-page
+        className="-mx-[var(--wt-page-pad)] grid h-[calc(100dvh-var(--wt-header-h)-env(safe-area-inset-top,0px))] grid-cols-1 overflow-hidden bg-wt-surface-1 md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]"
+      >
         <aside className={cn("min-h-0 border-wt-border md:border-r", selected ? "max-md:hidden" : "")}>
           <ConversationList
             conversations={conversations.data ?? []}
             loading={conversations.isLoading}
+            failed={conversations.isError && !conversations.data}
+            onRetry={() => void conversations.refetch()}
             selectedId={selectedId}
             onSelect={open}
             onNewMessage={() => setDialog("new-message")}
@@ -69,11 +74,8 @@ export function ChatPageClient() {
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-              <span className="grid size-14 place-items-center rounded-2xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]" aria-hidden>
-                <MessagesSquare className="size-7" />
-              </span>
               <p className="text-sm text-wt-text-muted">{COPY.pickOne}</p>
-              <Button variant="brand" size="sm" onClick={() => setDialog("new-message")}>
+              <Button variant="outline" onClick={() => setDialog("new-message")}>
                 {COPY.newMessage}
               </Button>
             </div>

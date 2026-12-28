@@ -1,96 +1,42 @@
 "use client";
 
-import { flush, reportClientError } from "@/lib/telemetry/client";
-import { Knot } from "@/components/mascot/Knot";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+import { flush, reportClientError } from "@/lib/telemetry/client";
+
+const CHUNK_ERRORS = ["Loading chunk", "ChunkLoadError", "Failed to fetch dynamically imported module"];
+
+/*
+ * This replaces the root layout, so neither the stylesheet nor the fonts are certain to be there. Everything is inline,
+ * in system colours that follow the device's light or dark setting.
+ */
+const BODY: CSSProperties = { colorScheme: "light dark", margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", padding: "1.5rem", boxSizing: "border-box", fontFamily: "Inter, system-ui, sans-serif", background: "Canvas", color: "CanvasText" };
+const BUTTON: CSSProperties = { minHeight: "2.25rem", padding: "0 0.875rem", borderRadius: "6px", border: "1px solid GrayText", font: "inherit", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer", background: "Canvas", color: "CanvasText" };
+const MAIN_BUTTON: CSSProperties = { ...BUTTON, border: "1px solid CanvasText", background: "CanvasText", color: "Canvas" };
+
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Reporting reaches outside React, once per error.
   useEffect(() => {
     reportClientError("react", error);
     flush();
     console.error("[Global Error Boundary]", error);
   }, [error]);
 
-  const isChunkError =
-    error.message?.includes("Loading chunk") ||
-    error.message?.includes("ChunkLoadError") ||
-    error.message?.includes("Failed to fetch dynamically imported module");
+  const updated = CHUNK_ERRORS.some((text) => error.message?.includes(text));
 
   return (
     <html lang="en">
-      <body
-        style={{
-          fontFamily: "Inter, system-ui, sans-serif",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "100vh",
-          margin: 0,
-          padding: "2rem",
-          background: "#f9fafb",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: "420px",
-            textAlign: "center",
-            padding: "2rem",
-            borderRadius: "12px",
-            border: "1px solid #e5e7eb",
-            background: "#fff",
-          }}
-        >
-          <Knot mood="oops" size={84} />
-          <h2 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>
-            {isChunkError ? "App Updated" : "Something went wrong"}
-          </h2>
-          <p
-            style={{
-              fontSize: "0.875rem",
-              color: "#6b7280",
-              marginTop: "0.5rem",
-            }}
-          >
-            {isChunkError
-              ? "A new version of the app was deployed. Please reload to continue."
-              : "An unexpected error occurred. Please reload the page."}
+      <body style={BODY}>
+        <main style={{ width: "100%", maxWidth: "26rem" }}>
+          <h1 style={{ margin: 0, fontSize: "1.375rem", fontWeight: 600 }}>{updated ? "WebTrak was updated" : "WebTrak stopped working"}</h1>
+          <p style={{ margin: "0.375rem 0 1.25rem", fontSize: "0.875rem", lineHeight: 1.5 }}>
+            {updated ? "Reload the page to use the new version." : "Something went wrong on this page. Reload it to go on."}
           </p>
-          <div style={{ marginTop: "1.25rem", display: "flex", gap: "0.75rem", justifyContent: "center" }}>
-            <button
-              onClick={reset}
-              style={{
-                padding: "0.5rem 1rem",
-                borderRadius: "8px",
-                border: "1px solid #e5e7eb",
-                background: "#fff",
-                cursor: "pointer",
-                fontSize: "0.875rem",
-              }}
-            >
-              Try Again
-            </button>
-            <button
-              onClick={() => window.location.reload()}
-              style={{
-                padding: "0.5rem 1rem",
-                borderRadius: "8px",
-                border: "none",
-                background: "#2563eb",
-                color: "#fff",
-                cursor: "pointer",
-                fontSize: "0.875rem",
-              }}
-            >
-              Reload Page
-            </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <button type="button" style={MAIN_BUTTON} onClick={() => window.location.reload()}>Reload the page</button>
+            <button type="button" style={BUTTON} onClick={reset}>Try again</button>
           </div>
-        </div>
+        </main>
       </body>
     </html>
   );

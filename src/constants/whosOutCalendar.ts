@@ -1,47 +1,72 @@
+import { DAY_KIND } from "@/constants/dayKinds";
+
 /** Monday-first, matching the grid. */
 export const CALENDAR_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-export const CALENDAR_MAX_CHIPS = 3;
-
 export const CALENDAR_COPY = {
+  legend: "What the colours mean",
   legendHoliday: "Holiday",
   legendOptional: "Optional holiday",
-  more: (n: number) => `+${n} more`,
   outCount: (n: number) => `${n} out`,
-  peopleOut: (n: number) => `${n} ${n === 1 ? "person" : "people"} out`,
-  panelEmpty: "Nobody is out this day.",
+  peopleOut: (n: number) => (n === 0 ? "Nobody is out" : `${n} ${n === 1 ? "person" : "people"} out`),
   panelPick: "Pick a day to see who is out.",
-  optionalTag: "optional",
+  optionalTag: "Optional",
   halfDay: "Half day",
   today: "Today",
   viewCalendar: "Calendar",
   viewAgenda: "Agenda",
 } as const;
 
+export const WHOS_OUT_COPY = {
+  title: "Who's out",
+  description: "Approved leave, work from home and holidays.",
+  calendar: "Team calendar",
+  scope: "Whose time off",
+  myTeam: "My team",
+  everyone: "Everyone",
+  view: "View",
+  prev: "Previous month",
+  next: "Next month",
+  loading: "Loading the calendar",
+  failed: "Couldn't load the calendar",
+  failedHint: "Check your connection and try again.",
+  retry: "Try again",
+  noAccess: "This calendar is for people who approve leave",
+  noAccessHint: "Your own time off is on the Leave page.",
+  openLeave: "Open Leave",
+  emptyMonth: (month: string) => `Nobody is out in ${month}`,
+  emptyMonthHint: "Approved leave and work from home appear here.",
+  outToday: (n: number) => (n === 0 ? "Nobody is out today" : `${n} ${n === 1 ? "person" : "people"} out today`),
+  showToday: "Show today",
+  showMore: (n: number) => `Show ${n} more ${n === 1 ? "day" : "days"}`,
+  summary: (people: number, holidays: number, month: string) =>
+    `${people} ${people === 1 ? "person" : "people"} with time off and ${holidays} ${holidays === 1 ? "holiday" : "holidays"} in ${month}`,
+} as const;
+
 export interface OutKindStyle {
   label: string;
+  /** Heading of the group in the day's details. */
+  group: string;
   /** Short count text for a calendar cell, e.g. "5 on leave". */
   summary: (n: number) => string;
-  /** Group heading colour in the day panel. */
-  heading: string;
-  /** Chip / badge colours (works in light and dark). */
   chip: string;
   dot: string;
   order: number;
 }
 
-/** How each kind of time off looks: leave stands out warm; work-from-home is the brand colour; extra WFH is violet. */
+/** How each kind of time off looks: the same looks as in time logs. */
 export const OUT_KINDS: Record<string, OutKindStyle> = {
-  LEAVE: { label: "Leave", summary: (n) => `${n} on leave`, heading: "text-amber-800 dark:text-amber-300", chip: "bg-amber-500/14 text-amber-800 dark:text-amber-300", dot: "bg-amber-500", order: 0 },
-  WFH: { label: "Work from home", summary: (n) => `${n} WFH`, heading: "text-emerald-800 dark:text-emerald-300", chip: "bg-emerald-500/14 text-emerald-800 dark:text-emerald-300", dot: "bg-emerald-600", order: 1 },
-  WFH_EXCEPTION: { label: "Extra WFH", summary: (n) => `${n} extra WFH`, heading: "text-violet-700 dark:text-violet-300", chip: "bg-violet-500/14 text-violet-700 dark:text-violet-300", dot: "bg-violet-500", order: 2 },
+  LEAVE: { label: "Leave", group: "On leave", summary: (n) => `${n} on leave`, ...DAY_KIND.leave, order: 0 },
+  WFH: { label: "Work from home", group: "Working from home", summary: (n) => `${n} at home`, ...DAY_KIND.wfh, order: 1 },
+  WFH_EXCEPTION: { label: "Extra work from home", group: "Extra work from home", summary: (n) => `${n} extra at home`, chip: "border border-wt-border-md text-wt-text-muted", dot: "border border-wt-text-faint", order: 2 },
 };
 
 export const OUT_KIND_FALLBACK: OutKindStyle = {
   label: "Other",
+  group: "Other",
   summary: (n) => `${n} other`,
-  heading: "text-wt-text-muted",
-  chip: "bg-wt-surface-3 text-wt-text-muted",
-  dot: "bg-wt-text-faint",
+  ...DAY_KIND.wfh,
   order: 9,
 };
+
+export const outKind = (type: string): OutKindStyle => OUT_KINDS[type] ?? OUT_KIND_FALLBACK;

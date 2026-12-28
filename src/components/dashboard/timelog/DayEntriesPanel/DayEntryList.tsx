@@ -21,12 +21,11 @@ export function DayEntryList({ entries, wave, projectOptions, actionLoading, onE
   };
 
   return (
-    <ul className="flex flex-col gap-2.5">
-      {[...entries].reverse().map((entry, index) => (
+    <ul className="divide-y divide-wt-border">
+      {[...entries].reverse().map((entry) => (
         <DayEntryCard
           key={entry.id}
           entry={entry}
-          index={index}
           waveFrom={waveOrigin(entry, wave)}
           fresh={!initialIds.has(entry.id)}
           removing={removingId === entry.id}

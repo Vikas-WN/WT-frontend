@@ -30,6 +30,8 @@ the same way as `docs/ARCHITECTURE.md`.
 | 07 | [Production incident log](07-production-incidents.md) | 31 production issues (INC-01…INC-31) plus two found in load testing (INC-32, INC-33) in 7 classes: symptom, root cause, fix, and the guard that now prevents a repeat |
 | 08 | [Operations runbook](08-operations-runbook.md) | Branch flow, deploying, UAT access, migrations, configuration, verifying a release, incident checklist |
 | 09 | [Architecture decision records](09-decision-records.md) | The decisions behind the design, with the alternatives that were rejected |
+| – | [Design system](DESIGN_SYSTEM.md) | Tokens, parts and the nine page types of the website |
+| – | [Workspace redesign](WORKSPACE_TRANSFORMATION.md) | The brief, the [screens](SCREEN_INVENTORY.md) and the [test report](REDESIGN_REPORT.md) |
 | 10 | [Load test](10-load-test.md) | Local k6 stress test (Nov 2026): where one backend process saturates, 1 vs 4 workers, per-endpoint latency, recommendations |
 
 ## Conventions used in these documents

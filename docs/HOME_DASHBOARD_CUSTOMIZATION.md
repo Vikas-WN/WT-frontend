@@ -1,57 +1,93 @@
-# Home Dashboard Customization
+# The Home page and its cards
 
-As of 24 Sep 2026. Frontend-only (WT-frontend). The same file lives at `docs/HOME_DASHBOARD_CUSTOMIZATION.md` in each repo for discoverability alongside the other feature docs — there is no backend component to this one.
+As of 28 Dec 2026. Website only; the backend has no part in the layout. The same file is in `../webtrak1.0/docs/`.
 
-The Home dashboard's widget grid (`src/components/dashboard/home/HomePageClient.tsx`) is drag-to-reorder, resizable (normal/wide), and each widget can be hidden and re-added — a per-browser preference, not a shared/synced one.
+Home answers one question: what needs me today? From top to bottom it shows:
 
-## Why per-browser, not per-account
+1. **A summary line** with the date and what is waiting.
+2. **Key figures**: hours this week, leave left, next holiday and projects; approvers also see what waits for them and who
+   is out. Each opens the page behind it.
+3. **Needs you**: a list of things to act on, each with one button that opens the right page. It is not a card, so it can't be hidden or moved.
+4. **The cards**, in the person's own order.
 
-The layout is stored in `localStorage` (key `wt-home-dashboard-layout-v1`), not on the backend. This was a deliberate scope call: a backend-synced layout would need a preferences table, a migration, an endpoint, and a hook — for a personalization feature nobody asked to have follow them across devices. If that requirement shows up later, `useHomeDashboardLayout` (below) is the only place that would need to change — everything above it (the widget registry, the drag/resize UI) is unaware of where the layout is persisted.
+## Files
 
-## Architecture
+| Piece | File |
+| --- | --- |
+| Page | `src/components/dashboard/home/HomePageClient.tsx` |
+| Key figures | `HomeFigures.tsx`, built on `SummaryStrip` |
+| My week, Where my time went | `src/hooks/dashboard/useHomeTime.ts`, `useHomeWeek.ts`, `home/week/` |
+| My leave | `src/utils/home/leaveYear.ts` (rules, with tests), `src/hooks/dashboard/useHomeLeaveSummary.ts`, `home/leave-card/` |
+| Coming up | `src/hooks/dashboard/useHomeComingUp.ts`, `ComingUpCard.tsx` |
+| What needs you | `src/hooks/dashboard/useHomeAttention.ts`, `AttentionList.tsx` |
+| Data for the page | `src/hooks/dashboard/useHomeData.ts` |
+| Card names, order and default sizes | `src/constants/homeWidgets.ts` |
+| Who sees a card, and when it is empty | `src/components/dashboard/home/homeWidgets.tsx` |
+| Grid, and the frame with the edit buttons | `HomeWidgetGrid.tsx`, `DashboardWidgetFrame.tsx` |
+| Saved order, size and hidden cards | `src/hooks/dashboard/useHomeDashboardLayout.ts` |
 
-| Piece | File | Responsibility |
+## The cards
+
+| Card | Who has it |
+| --- | --- |
+| Pending approvals, Who's out | People who approve requests |
+| Who's where today | Roles that see everyone |
+| My week, Coming up, My leave, Where my time went, News and events, My projects, My learning, Upcoming holidays, Celebrations, Employee handbook | Everyone |
+
+A card with nothing to show is left out of the page, but stays visible while customizing. "My week" and "My leave" always show.
+The rule decides only what is drawn. The backend decides what each person may read.
+
+**Add a card:** its id, title and place in `src/constants/homeWidgets.ts`, and an entry in `homeWidgets.tsx`. Layouts
+people saved earlier keep working: a new card goes right after the card that comes before it in the default order.
+
+**Where the numbers come from:** only from what the API already gives this person; nothing new is asked of the backend.
+
+- *My week* counts submitted and approved hours, and shows drafts apart. The usual hours leave out weekends, holidays, leave
+  and days before joining, with the same rules as Time logs.
+- *My leave* shows total, used and available days of this calendar year, in a ring and per type. The backend counts them
+  (`/profile/balances`); the split of used days per type is worked out from the policy (the first 11 days earned are Primary), and
+  left out when it doesn't add up. Used is approved leave up to the end of this month. When leave was earned but no balance was
+  ever recorded, available shows a dash and a note instead of 0; HR and Admin get a link to add it.
+- *Where my time went* covers this week and the four before it. It reads the latest 200 entries, so for someone with more
+  the period starts later; the card says from which day.
+- *Coming up* joins rooms they booked, events they didn't decline, holidays and their own leave for the next 14 days.
+- *Who's out* shows today and the next four working days.
+- *Next holiday* follows the calendar in the person's profile, or the uploaded company list when that is empty.
+
+## Analytics
+
+The second view of Home (`?view=analytics`, with `scope` and `weeks` in the address, so it can be bookmarked).
+
+| Level | Who | Data |
 | --- | --- | --- |
-| Layout state | `src/hooks/dashboard/useHomeDashboardLayout.ts` | Order, size, and hidden/visible per widget id; reads/writes `localStorage` |
-| Widget chrome | `src/components/dashboard/home/DashboardWidgetFrame.tsx` | Drag handle, resize toggle, hide button — shown only in edit mode |
-| Restore menu | `src/components/dashboard/home/AddWidgetMenu.tsx` | Popover listing hidden-but-eligible widgets, with a button to re-show each |
-| Registry + wiring | `src/components/dashboard/home/HomePageClient.tsx` | Maps each widget id to its actual rendered content + role-eligibility, and renders them in the persisted order |
+| My time | Everyone | My own time logs, at most the latest 1,000 entries |
+| My leave | Everyone | My own balance, and my leave requests of this calendar year |
+| My team | People who approve requests | `/timelog/team/calendar`: only the people and hours on projects they manage |
+| Company | HR and Admin | `/reports/utilization/weekly`: the past weeks and the next four |
 
-### The widget catalog
+- **Every chart filters the others.** Select a week, project, person, department or load; select it again, or its label at the
+  top, to let go. A chart ignores its own filter, so there is always something to compare with. The rules are in
+  `src/utils/analytics/crossFilter.ts`, with tests.
+- The figures and the table follow the filters, and *Download CSV* holds exactly what is selected.
+- Only submitted and approved hours count; drafts don't. A change compares with the same number of weeks before, up to the
+  same weekday.
+- *My leave* always covers the calendar year. Its figures don't follow the filters. Days taken before someone used WebTrak have
+  no request, so the charts can't show them; a line says how many. Comp-off is counted apart.
+- In *Company*, planned is from allocations and logged from time logs. This week has no logged share until it is over.
+- Charts are in `home/analytics/`, their colours are the `--series-*` tokens. They work with the keyboard: Tab to a chart,
+  the arrow keys inside a grid.
 
-Eight widget ids, defined once as `HOME_WIDGET_IDS` in `HomePageClient.tsx`:
+## Customizing
 
-```
-attendance | approvals | leave-balance | learning | whos-out | projects | holidays | celebrations
-```
+The button beside the page title starts it. Each card then has buttons to move it earlier or later, make it wide or
+narrow, and hide it. Dragging with a mouse does the same as the move buttons; keyboard and touch use the buttons. The
+card itself can't be clicked meanwhile. "Add widget" brings back hidden cards, and "Reset layout" restores the start.
 
-(A ninth, `quick-poll`, existed briefly — see the Quick Polls removal note in `docs/EMPLOYEE_ENGAGEMENT_FEATURES.md`.)
+The layout is saved in this browser only (`localStorage`, key `wt-home-dashboard-layout-v1`). It holds card names and
+sizes, no personal data. It doesn't follow someone to another device: that would need a table, a migration and an
+endpoint for a small preference.
 
-Each has a human title in `HOME_WIDGET_TITLES` (shown in the "Add widget" menu) and an entry in `widgetRegistry` — `{ eligible: boolean, node: ReactNode }` — built fresh on every render from the same data (`attendance`, `approvals`, `balance`, …) the old hardcoded grid used. `eligible` reuses the pre-existing role checks (`isApprover`, `canSeeOrgOut`): a widget that's ineligible for the current role is filtered out of the visible grid even if the user's saved layout doesn't mark it hidden — role changes shouldn't leave a stale widget stuck on screen.
+## Layout
 
-**Adding a tenth widget:** append its id to `HOME_WIDGET_IDS`, a title to `HOME_WIDGET_TITLES`, and an entry to `widgetRegistry`. `useHomeDashboardLayout`'s `reconcile()` step already handles a saved layout that predates the new id — it gets appended at the end, visible by default, the next time anyone with an existing saved layout loads the page.
-
-### Drag to reorder
-
-`DashboardWidgetFrame` uses the native HTML5 Drag and Drop API — no new npm dependency (same reasoning as the confetti feature: this environment can't regenerate `pnpm-lock.yaml`, so adding a library like `react-grid-layout` risks a CI install failure that can't be caught locally first).
-
-One subtlety worth knowing if you touch this: the actual reorder only happens **on drop**, not on every `dragover` tick. `dragover` fires continuously (many times a second) while hovering, so calling `reorder(draggedId, targetId)` from it — an earlier draft of this did — made the dragged widget visibly ping-pong between two positions. `onDragOver` now only calls `preventDefault()` (required to allow a drop at all) and sets a local `isDropTarget` highlight; `onDrop` is the only thing that calls `reorder()`, exactly once per gesture.
-
-### Resize
-
-Not a free-form pixel resize — a discrete `normal` / `wide` toggle (`sm:col-span-2` in the `sm:grid-cols-2 xl:grid-cols-3` grid). A true resizable-grid engine (à la `react-grid-layout`) would need to solve collision/reflow for arbitrary sizes, which is a lot of surface area to get right without being able to compile-check the result locally. Two sizes covers the actual need — widgets with more content (Leave Balance, Learning) can go wide.
-
-### Edit mode
-
-The "Customize" button toggles `editMode`. While it's on:
-- `DashboardWidgetFrame` renders a small toolbar (drag handle, resize, hide) in each widget's top-right corner
-- The widget's own content gets `pointer-events-none` — so dragging a card doesn't also click through to its "Details" link mid-drag
-- "Add widget" and "Reset layout" appear next to "Done"
-
-"Reset layout" restores `HOME_WIDGET_IDS`' original order, all `normal` size, nothing hidden — it does not require confirmation, since it only affects this browser's own preference.
-
-## Known limitations
-
-- Touch-device drag reordering is not guaranteed — native HTML5 DnD has historically inconsistent touch support across mobile browsers. Resize and hide/show both work fine on touch (they're plain buttons); only the drag gesture is desktop-reliable.
-- No layout sync across devices/browsers (see "Why per-browser" above).
-- Hiding every widget renders an empty-state message rather than a blank grid, but there's no "recommended layout" or onboarding nudge steering first-time users toward the Customize button — it's discoverable only by noticing the button in the top-right.
+The grid has one, two or three columns by the width of the page area, not of the window, so it also fits when the
+sidebar is open. A wide card takes two columns.

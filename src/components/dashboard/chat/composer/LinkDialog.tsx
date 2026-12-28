@@ -69,7 +69,7 @@ export function LinkDialog({ draft, onClose, onSave }: Props) {
             aria-describedby={tried && !href ? "chat-link-problem" : undefined}
           />
           {tried && !href ? (
-            <p id="chat-link-problem" role="alert" className="mt-1.5 text-xs text-rose-600">
+            <p id="chat-link-problem" role="alert" className="mt-1.5 text-xs text-wt-danger">
               {COPY.linkProblem}
             </p>
           ) : null}

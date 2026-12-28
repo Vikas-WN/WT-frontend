@@ -1,105 +1,57 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { useState } from "react";
 
-import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
-import { EmptyState } from "@/components/dashboard/ui/EmptyState";
-import { PageSectionHeader } from "@/components/dashboard/ui/PageSectionHeader";
+import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
+import { ToolbarFilterSelect } from "@/components/dashboard/ui/ToolbarFilterSelect";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from "@/components/dashboard/ui/wtTable";
+import { ReportPage } from "@/components/reports/parts/ReportPage";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ApiError } from "@/api/error";
-import { useAuth } from "@/context/AuthContext";
-import { showErrorToast, showSuccessToast } from "@/lib/toast";
-import { hrmsService } from "@/services/hrms.service";
-import { downloadBlob } from "@/utils/downloadBlob";
-import { normalizeRoles } from "@/utils/roles";
+import { LEAVE_YEAR_COPY as COPY, LEAVE_YEAR_SHEETS, REPORT_COPY } from "@/constants/reports";
+import { useLeaveYearDownload } from "@/hooks/reports/useLopActions";
 
-const SHEETS: Array<{ name: string; detail: string }> = [
-  { name: "Summary", detail: "One row per employee: days taken in each month, full days, half days and the year total." },
-  { name: "Leave Dates", detail: "One row per employee, one column per month, listing the exact dates (full and half days apart)." },
-  { name: "Detail", detail: "One row for every leave day with date, weekday, full or half day, leave type and loss of pay. Filterable." },
-];
+const YEARS_BACK = 3;
 
+/** The yearly leave workbook. There is nothing to show on screen but what is in it, so the page is short. */
 export function LeaveYearReportPageClient() {
-  const { user } = useAuth();
-  const roles = useMemo(() => normalizeRoles(user?.roles ?? []), [user?.roles]);
-  const isHrOrAdmin = roles.includes("ROLE_HR") || roles.includes("ROLE_ADMIN");
-
-  // Read once per mount; the list of selectable years only needs to be right when the page opens.
+  const { hasHrAccess } = useDashboardAccess();
+  // Read once per mount; the list of years only needs to be right when the page opens.
   const [currentYear] = useState(() => new Date().getFullYear());
+  // UI state: the year to download.
   const [year, setYear] = useState(currentYear);
-  const [downloading, setDownloading] = useState(false);
-  const years = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3];
-
-  const handleDownload = useCallback(async () => {
-    setDownloading(true);
-    try {
-      const blob = await hrmsService.downloadYearlyLeaveReport({ year });
-      downloadBlob(blob, `Leave_Report_${year}.xlsx`);
-      showSuccessToast(`Leave report for ${year} downloaded.`);
-    } catch (error) {
-      const message = error instanceof ApiError || error instanceof Error ? error.message : "";
-      showErrorToast(message || "Could not download the yearly leave report.");
-    } finally {
-      setDownloading(false);
-    }
-  }, [year]);
-
-  if (!isHrOrAdmin) {
-    return (
-      <DashboardPageShell>
-        <EmptyState title="Not available" description="The yearly leave report is available to HR and Admin only." />
-      </DashboardPageShell>
-    );
-  }
+  const download = useLeaveYearDownload(year);
+  const years = Array.from({ length: YEARS_BACK + 1 }, (_, i) => String(currentYear - i));
 
   return (
-    <DashboardPageShell>
-      <PageSectionHeader
-        title="Yearly Leave Report"
-        description="Download an Excel workbook for a calendar year, January to December, showing the dates every employee took leave, with half days marked separately."
-      />
-      <Card>
-        <CardHeader>
-          <CardTitle>Choose a year</CardTitle>
-          <CardDescription>
-            Approved leave and optional leave only. Weekends and company holidays are not counted, so totals match leave balances.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-wt-text-muted">Year</span>
-              <Select value={String(year)} onValueChange={(value) => setYear(Number(value))}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((option) => (
-                    <SelectItem key={option} value={String(option)}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <Button onClick={() => void handleDownload()} disabled={downloading}>
-              {downloading ? "Preparing…" : "Download Excel"}
-            </Button>
+    <ReportPage title={COPY.title} description={COPY.description} denied={!hasHrAccess && REPORT_COPY.hrAdminOnly}>
+      <section aria-labelledby="leave-year-sheets" className="wt-list-workspace max-w-3xl">
+        <header className="wt-list-heading">
+          <h2 id="leave-year-sheets" className="text-base font-semibold text-wt-text">{COPY.sheets}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolbarFilterSelect id="leave-year" className="w-36 min-w-0" aria-label={COPY.year} digitsOnly  value={String(year)} onChange={(value) => value && setYear(Number(value))} options={years.map((value) => ({ value, label: value }))} />
+            <Button type="button" variant="brand" disabled={download.isPending} onClick={() => download.mutate()}><Download className="size-4" aria-hidden />{download.isPending ? COPY.downloading : COPY.download}</Button>
           </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">The workbook has three sheets</p>
-            <ul className="flex flex-col gap-1.5 text-sm text-wt-text-muted">
-              {SHEETS.map((sheet) => (
-                <li key={sheet.name}>
-                  <span className="font-medium text-foreground">{sheet.name}</span> — {sheet.detail}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </CardContent>
-      </Card>
-    </DashboardPageShell>
+        </header>
+        <WtTable aria-labelledby="leave-year-sheets">
+          <TableHeader>
+            <TableRow><TableHead scope="col">{COPY.sheet}</TableHead><TableHead scope="col">{COPY.rowsAre}</TableHead><TableHead scope="col">{COPY.holds}</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
+            {LEAVE_YEAR_SHEETS.map(({ name, row, detail }) => (
+              <TableRow key={name}>
+                <TableCell className="font-medium">{name}</TableCell>
+                <TableCell>{row}</TableCell>
+                <TableCell className="max-w-none whitespace-normal text-wt-text-muted">{detail}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </WtTable>
+      </section>
+      <section className="max-w-3xl">
+        <h2 className="text-base font-semibold text-wt-text">{COPY.countsTitle}</h2>
+        <p className="mt-1 text-sm text-wt-text-muted">{COPY.counts}</p>
+      </section>
+    </ReportPage>
   );
 }

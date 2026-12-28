@@ -42,18 +42,18 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
 
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <h2 className="text-lg font-semibold tracking-[-0.01em] text-wt-text">Read it through, then send</h2>
-        <p className="mt-1 text-sm leading-relaxed text-wt-text-muted">
+      <div className="space-y-0.5">
+        <h2 className="text-base font-semibold text-wt-text">Read it through, then send</h2>
+        <p className="text-sm text-wt-text-muted">
           This is what goes to {ctx.reviewerOptions !== null ? "your reviewer" : "your managers"}. Use Edit on any line to change it. Nothing here shows a score.
         </p>
       </div>
 
       <Section title="Projects" onEdit={() => onEdit("work")}>
-        <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-5">
+        <div className="flex flex-wrap gap-2 px-4 pb-3">
           {chosenProjects.length ? (
             chosenProjects.map((p) => (
-              <span key={p.code} className="rounded-full border border-wt-border bg-wt-surface-2 px-3 py-1 text-xs font-semibold text-wt-text">
+              <span key={p.code} className="rounded-md bg-wt-surface-3 px-2 py-0.5 text-sm text-wt-text">
                 {p.name}
               </span>
             ))
@@ -62,7 +62,7 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
           )}
         </div>
         {goesTo.length ? (
-          <p className="border-t border-wt-border bg-wt-surface-2/60 px-4 py-2.5 text-xs text-wt-text-muted sm:px-5">
+          <p className="border-t border-wt-border px-4 py-2 text-sm text-wt-text-muted">
             Goes to <span className="font-medium text-wt-text">{goesTo.join(", ")}</span>
             {ctx.reviewerOptions === null ? PULSE_COPY.goesToManagers(goesTo.length) : ", the HR or Admin reviewer you chose."}
           </p>
@@ -78,20 +78,20 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
       />
 
       <Section title="Certifications & recognitions" onEdit={() => onEdit("work")}>
-        <div className="space-y-3 px-4 pb-4 text-sm sm:px-5">
+        <div className="space-y-3 px-4 pb-3 text-sm">
           {form.certifications.length ? (
             form.certifications.map((c) => {
               const name = ctx.certRows.find((r) => r.id === c.certification_id)?.name ?? `Certification #${c.certification_id}`;
               const href = safeHttpUrl(c.proof ?? "");
               return (
                 <div key={c.certification_id}>
-                  <p className="font-semibold text-wt-text">{name}</p>
+                  <p className="font-medium text-wt-text">{name}</p>
                   <p className="mt-0.5 break-words text-wt-text-muted">
                     {c.proof?.trim() ? (
                       <>
                         Proof:{" "}
                         {href ? (
-                          <a href={href} target="_blank" rel="noopener noreferrer" className="text-[var(--wt-brand)] hover:underline">
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="text-wt-brand hover:underline">
                             {c.proof.trim()}
                           </a>
                         ) : (
@@ -99,7 +99,7 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
                         )}
                       </>
                     ) : (
-                      <span className="font-medium text-amber-700 dark:text-amber-400">Proof missing</span>
+                      <span className="font-medium text-wt-warning">Proof missing</span>
                     )}
                   </p>
                 </div>
@@ -113,7 +113,7 @@ export function ReadThrough({ api, ctx, onEdit }: { api: ReviewFormApi; ctx: Rev
             {recognitions.length ? (
               <div className="flex flex-wrap gap-2">
                 {recognitions.map((r) => (
-                  <span key={r.type} className="rounded-full border border-wt-border bg-wt-surface-2 px-3 py-1 text-xs font-semibold text-wt-text">
+                  <span key={r.type} className="rounded-md bg-wt-surface-3 px-2 py-0.5 text-sm text-wt-text">
                     {recognitionLabel(r.type)}
                   </span>
                 ))}

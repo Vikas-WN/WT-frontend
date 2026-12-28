@@ -7,14 +7,19 @@ import type { AllocationTimelineView } from "@/utils/allocationTimeline";
 export function AllocationTimeline({ start, end, timeline, className }: { start: string; end: string; timeline: AllocationTimelineView; className?: string }) {
   const dates = start || end ? `${start ? formatApiDateDisplay(start) : "—"} – ${end ? formatApiDateDisplay(end) : ALLOCATION_COPY.noEnd}` : ALLOCATION_COPY.noDates;
   return (
-    <div className={cn("min-w-0", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+    <span className={cn("block min-w-0", className)}>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
         <span className={cn("font-medium", TIMELINE_TEXT_CLASS[timeline.tone])}>{timeline.label}</span>
         <span className="tabular-nums text-wt-text-muted">{dates}</span>
-      </div>
-      <div aria-hidden className={cn("mt-2 h-1 overflow-hidden rounded-full bg-wt-surface-3", timeline.percent === null && "wt-alloc-open")}>
-        {timeline.percent !== null ? <span className={cn("wt-alloc-fill block h-full rounded-full", TIMELINE_BAR_CLASS[timeline.tone])} style={{ width: `${Math.max(timeline.percent, 2)}%` }} /> : null}
-      </div>
-    </div>
+      </span>
+      {timeline.percent === null ? (
+        // No end date: a dashed line that runs on.
+        <span aria-hidden className="mt-1.5 block border-t-2 border-dashed border-wt-border-md" />
+      ) : (
+        <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-wt-surface-3">
+          <span className={cn("block h-full rounded-full", TIMELINE_BAR_CLASS[timeline.tone])} style={{ width: `${Math.max(timeline.percent, 2)}%` }} />
+        </span>
+      )}
+    </span>
   );
 }

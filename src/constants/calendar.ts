@@ -20,6 +20,8 @@ export const CALENDAR_COPY = {
   regenerated: "New link created. Add it to your calendar again.",
   googleNote: "Google refreshes subscribed calendars every few hours, so changes can take a while to show.",
   loadError: "Couldn't load your calendar link.",
+  loading: "Loading your calendar links",
+  retry: "Try again",
   included: "Included: events you're invited to or organise, your room bookings, approved leave and work from home.",
   addToCalendar: "Add to calendar",
   addGoogle: "Google Calendar",

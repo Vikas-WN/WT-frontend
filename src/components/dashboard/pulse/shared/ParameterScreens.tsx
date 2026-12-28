@@ -3,8 +3,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { choiceClass } from "@/components/dashboard/pulse/shared/choiceStyle";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export interface ParameterGroup<T> {
   key: string;
@@ -16,20 +16,11 @@ export interface ParameterGroup<T> {
 }
 
 function ScreenHeader({ title, note, done, total }: { title: string; note?: string | null; done: number; total: number }) {
-  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-  const complete = done === total;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h3 className="text-base font-semibold text-wt-text">{title}</h3>
-      {note ? <span className="rounded-full bg-wt-surface-2 px-2.5 py-0.5 text-xs font-medium text-wt-text-muted">{note}</span> : null}
-      <div className="ml-auto flex min-w-40 items-center gap-2.5">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-wt-surface-3" aria-hidden>
-          <div className={cn("h-full rounded-full transition-[width] duration-500", complete ? "bg-emerald-500" : "bg-[var(--wt-brand)]")} style={{ width: `${percent}%` }} />
-        </div>
-        <span className="text-xs tabular-nums text-wt-text-muted">
-          {done} of {total} done
-        </span>
-      </div>
+      {note ? <span className="text-sm text-wt-text-muted">{note}</span> : null}
+      <span className="ml-auto text-sm tabular-nums text-wt-text-muted">{done} of {total} done</span>
     </div>
   );
 }
@@ -94,14 +85,14 @@ export function ParameterScreens<T>({
   const footer = (
     <div className="flex items-center justify-between gap-3">
       {prev || beforeFirst ? (
-        <Button type="button" variant="ghost" size="sm" className="min-w-0 max-w-[48%]" onClick={prev ? () => open(prev.key) : beforeFirst?.onClick}>
+        <Button type="button" variant="ghost" className="min-w-0 max-w-[48%]" onClick={prev ? () => open(prev.key) : beforeFirst?.onClick}>
           <ChevronLeft className="size-4 shrink-0" /> <span className="truncate">{prev ? prev.title : beforeFirst?.label}</span>
         </Button>
       ) : (
         <span />
       )}
       {next || afterLast ? (
-        <Button type="button" variant="brand" size="sm" className="min-w-0 max-w-[48%]" onClick={next ? () => open(next.key) : afterLast?.onClick}>
+        <Button type="button" className="min-w-0 max-w-[48%]" onClick={next ? () => open(next.key) : afterLast?.onClick}>
           <span className="truncate">{next ? next.title : afterLast?.label}</span> <ChevronRight className="size-4 shrink-0" />
         </Button>
       ) : null}
@@ -112,7 +103,7 @@ export function ParameterScreens<T>({
     <div ref={top} className="scroll-mt-24 space-y-3">
       {groups.length > 1 ? (
         <div
-          className="flex flex-wrap gap-2"
+          className="-ml-1 flex flex-wrap gap-1"
           role="tablist"
           aria-label={`${label} parameters`}
         >
@@ -127,16 +118,11 @@ export function ParameterScreens<T>({
                 role="tab"
                 aria-selected={active}
                 onClick={() => open(g.key)}
-                className={cn(
-                  "inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wt-brand)]/50",
-                  active
-                    ? "border-[var(--wt-brand)] bg-[var(--wt-brand)] text-[var(--wt-brand-text)]"
-                    : "border-wt-border bg-wt-surface-1 text-wt-text-muted hover:border-[var(--wt-brand)]/40"
-                )}
+                className={choiceClass(active)}
               >
                 {complete ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : null}
                 {g.title}
-                <span className={cn("tabular-nums", active ? "opacity-80" : "text-wt-text-faint")}>
+                <span className="font-normal tabular-nums">
                   {done}/{g.units.length}
                 </span>
               </button>

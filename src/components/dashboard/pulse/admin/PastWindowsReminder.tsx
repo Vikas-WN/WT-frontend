@@ -38,9 +38,9 @@ export function PastWindowsReminder() {
   return (
     <div className="space-y-2" role="status" aria-label="Windows to close">
       {stale.map((item) => (
-        <div key={item.month} className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3">
-          <AlarmClock className="size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-          <p className="min-w-0 flex-1 text-sm text-wt-text">
+        <div key={item.month} className="flex flex-wrap items-center gap-3 rounded-lg border border-wt-warning-line bg-wt-warning-soft px-4 py-2.5">
+          <AlarmClock className="size-4 shrink-0 text-wt-warning" aria-hidden />
+          <p className="min-w-52 flex-1 text-sm text-wt-text">
             <span className="font-semibold">{formatMonthLabel(item.month)} is still open.</span>{" "}
             <span className="text-wt-text-muted">It&apos;s {formatMonthLabel(current)} now: close it once the late reviews are in.</span>
           </p>

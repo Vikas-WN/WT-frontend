@@ -1,7 +1,7 @@
 import { toRows } from "@/utils/apiRows";
 
 function readTotalElements(source: Record<string, unknown>): number | null {
-  const raw = source.total_elements ?? source.totalElements ?? source.total_count ?? source.totalCount;
+  const raw = source.total_elements ?? source.totalElements ?? source.total_element ?? source.total_count ?? source.totalCount;
   if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) return raw;
   return null;
 }

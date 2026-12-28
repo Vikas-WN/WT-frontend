@@ -1,9 +1,9 @@
 "use client";
 
-import { Clock } from "lucide-react";
 import { CollectedKeyCard } from "@/components/key-share/CollectedKeyCard";
 import { CollectKeyForm } from "@/components/key-share/CollectKeyForm";
 import { PublicCardShell } from "@/components/shared/PublicCardShell";
+import { FormFieldsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { Button } from "@/components/ui/button";
 import { COLLECT_COPY as COPY } from "@/constants/keyShare";
 import { useKeyCollect } from "@/hooks/key-share/useKeyCollect";
@@ -15,25 +15,22 @@ function KeyShareFlow() {
   if (page.collected) return <CollectedKeyCard collected={page.collected} />;
   if (page.gone) {
     return (
-      <div className="flex flex-col items-center px-6 py-10 text-center">
-        <span className="wt-pop grid size-14 place-items-center rounded-full bg-amber-500/15 text-amber-600" aria-hidden>
-          <Clock className="size-7" />
-        </span>
-        <h1 className="mt-5 text-xl font-semibold text-wt-text">{COPY.goneTitle}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-wt-text-muted">{COPY.goneDetail}</p>
+      <div className="p-5 sm:p-6">
+        <h1 className="text-xl font-semibold text-wt-text">{COPY.goneTitle}</h1>
+        <p className="mt-1.5 text-sm text-wt-text-muted">{COPY.goneDetail}</p>
       </div>
     );
   }
   if (page.share) return <CollectKeyForm page={page} share={page.share} />;
   if (page.loadFailed) {
     return (
-      <div className="space-y-4 px-6 py-10 text-center">
+      <div className="space-y-4 p-5 sm:p-6">
         <p className="text-sm text-wt-text-muted">{COPY.loadError}</p>
         <Button variant="outline" onClick={page.retry}>{COPY.retry}</Button>
       </div>
     );
   }
-  return <div className="h-96 animate-pulse bg-wt-surface-2" aria-busy />;
+  return <div className="p-5 sm:p-6" aria-busy="true"><FormFieldsSkeleton rows={4} /></div>;
 }
 
 /** Public page behind the link in the "Collect your WebTrak API key" email. */

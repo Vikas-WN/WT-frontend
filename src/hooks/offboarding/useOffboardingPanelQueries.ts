@@ -353,6 +353,8 @@ export function useOffboardingPanelQueries() {
       });
       return parseOffboardListPayload(res);
     },
+    // The last list stays on screen while the next one loads.
+    placeholderData: (previous) => previous,
     staleTime: OFFBOARDING_LIST_STALE_MS,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
@@ -452,7 +454,8 @@ export function useOffboardingPanelQueries() {
     refreshOffboardingData,
     resetListFilters,
     refetchList: listQ.refetch,
-    listFetched: listQ.isFetched,
+    listLoading: listQ.isLoading,
+    listFailed: listQ.isError,
     financialYearOptions: FINANCIAL_YEAR_OPTIONS,
   };
 }

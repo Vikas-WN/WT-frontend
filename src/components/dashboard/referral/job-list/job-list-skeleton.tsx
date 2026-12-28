@@ -3,12 +3,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function JobCardSkeleton() {
   return (
-    <div className="w-full rounded-xl border border-wt-border bg-wt-surface-1 p-4" aria-hidden>
+    <div className="w-full px-4 py-3" aria-hidden>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex items-center gap-2">
             <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-5 w-14 rounded-full" />
+            <Skeleton className="h-5 w-14" />
           </div>
           <div className="flex gap-4">
             <Skeleton className="h-3 w-24" />
@@ -35,11 +35,11 @@ export function JobListSkeleton({ count = 3 }: { count?: number }) {
           <CardTitle>
             <Skeleton className="h-5 w-36" />
           </CardTitle>
-          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-20" />
         </div>
       </CardHeader>
       <div className="border-t border-wt-border px-5 py-4 sm:px-6">
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton className="h-[var(--wt-control)] w-full rounded-lg" />
       </div>
       <div className="space-y-3 px-5 pb-6 sm:px-6">
         {Array.from({ length: count }).map((_, i) => (

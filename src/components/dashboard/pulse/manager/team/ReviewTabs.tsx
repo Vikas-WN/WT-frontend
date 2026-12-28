@@ -4,7 +4,8 @@ import { recognitionLabel } from "@/constants/pulseRecognitions";
 import { explainedRowDomId } from "@/components/dashboard/pulse/ExplainedRatingRow";
 import { SideBySideRow } from "@/components/dashboard/pulse/manager/SideBySideRow";
 import type { ManagerReviewDraftApi } from "@/components/dashboard/pulse/manager/useManagerReviewDraft";
-import { ThemeCards } from "@/components/dashboard/pulse/shared/ThemeCards";
+import { ROWS_PANE_CLASS } from "@/components/dashboard/pulse/shared/choiceStyle";
+import { ThemeRows } from "@/components/dashboard/pulse/shared/ThemeRows";
 import { ParameterScreens, type ParameterGroup } from "@/components/dashboard/pulse/shared/ParameterScreens";
 import { ParameterCommentField } from "@/components/dashboard/pulse/shared/ParameterCommentField";
 import { formatWeight, groupKpisByParameter, hasKpiParameters } from "@/utils/kpiParameters";
@@ -71,8 +72,9 @@ export function KpiTab({
       isDone={(kpi) => isExplained(draft.fields.kpi[kpi.id], draft.fields.kpiComments[kpi.id], MANAGER_KPI_COMMENT_REQUIRED_ABOVE)}
       label="KPI"
       afterLast={afterLast}
-      render={(group) => [
-        ...group.units.map((kpi) => (
+      render={(group) => (
+        <div className={ROWS_PANE_CLASS}>
+        {group.units.map((kpi) => (
           <SideBySideRow
             key={kpi.id}
             domId={explainedRowDomId("kpi", kpi.id)}
@@ -89,9 +91,9 @@ export function KpiTab({
             commentRequiredAbove={MANAGER_KPI_COMMENT_REQUIRED_ABOVE}
             employeeFirstName={employeeFirstName(submission)}
           />
-        )),
-        // The employee's overall comment on this parameter beside the manager's own (shared with the co-managers).
-        withParameters && group.units[0]?.parameter ? (
+        ))}
+        {/* The employee's overall comment on this parameter beside the manager's own (shared with the co-managers). */}
+        {withParameters && group.units[0]?.parameter ? (
           <ParameterCommentField
             key={`parameter:${group.title}`}
             parameter={group.title}
@@ -101,8 +103,9 @@ export function KpiTab({
             employeeComment={submission.parameter_comments?.[group.title] ?? ""}
             employeeFirstName={employeeFirstName(submission)}
           />
-        ) : null,
-      ]}
+        ) : null}
+        </div>
+      )}
     />
   );
 }
@@ -128,7 +131,7 @@ export function ValuesTab({
   if (themes.length === 0) return <p className="text-sm text-wt-text-muted">The employee rated no values.</p>;
   const selfEntries: ValueEntry[] = submission.value_ratings.map((r) => ({ value_id: r.value_id, rating: r.rating, comment: r.comment ?? "" }));
   return (
-    <ThemeCards
+    <ThemeRows
       target={target}
       themes={themes}
       keyOf={(theme) => theme.id}
@@ -158,12 +161,9 @@ export function ValuesTab({
             disabled={readOnly}
             employeeFirstName={employeeFirstName(submission)}
           >
-            <ul className="mb-3 space-y-1.5 rounded-xl bg-wt-surface-2/60 px-4 py-3" aria-label={`Values in ${theme.title}`}>
+            <ul className="mb-3 list-disc space-y-0.5 pl-4 text-sm text-wt-text-muted marker:text-wt-text-faint" aria-label={`Values in ${theme.title}`}>
               {theme.values.map((value) => (
-                <li key={value.id} className="flex gap-2 text-sm text-wt-text">
-                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--wt-brand)]" />
-                  {value.title}
-                </li>
+                <li key={value.id}>{value.title}</li>
               ))}
             </ul>
           </SideBySideRow>
@@ -178,17 +178,17 @@ export function NotesTab({ submission }: { submission: MonthlySubmissionItem }) 
   return (
     <div className="space-y-4">
       {submission.certifications.length > 0 || submission.recognitions_count > 0 ? (
-        <section className="rounded-xl border border-wt-border bg-wt-surface-1 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-wt-text-faint">Certifications &amp; recognition</h3>
+        <section className="rounded-xl border border-wt-border bg-wt-surface-1 px-4 py-3">
+          <h3 className="text-sm font-semibold text-wt-text">Certifications &amp; recognition</h3>
           <ul className="mt-2 space-y-1 text-sm text-wt-text-muted">
             {submission.certifications.map((c) => (
-              <li key={c.certification_id}>{certName(c.certification_id)}{c.proof ? ` — ${c.proof}` : ""}</li>
+              <li key={c.certification_id}>{certName(c.certification_id)}{c.proof ? `: ${c.proof}` : ""}</li>
             ))}
             {submission.recognitions?.length
               ? submission.recognitions.map((r) => (
                   <li key={r.type}>
                     {recognitionLabel(r.type)}
-                    {r.note ? ` — ${r.note}` : ""}
+                    {r.note ? `: ${r.note}` : ""}
                   </li>
                 ))
               : submission.recognitions_count > 0

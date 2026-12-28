@@ -41,6 +41,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
   return (
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
+      aria-label="Clear selection"
       render={<InputGroupButton variant="ghost" size="icon-xs" />}
       className={cn(className)}
       {...props}
@@ -62,7 +63,7 @@ function ComboboxInput({
   showClear?: boolean
 }) {
   return (
-    <InputGroup className={cn("h-10 w-full", className)}>
+    <InputGroup className={cn("h-[var(--wt-control)] w-full", className)}>
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
         {...props}
@@ -72,6 +73,7 @@ function ComboboxInput({
           <InputGroupButton
             size="icon-xs"
             variant="ghost"
+            aria-label="Show options"
             render={<ComboboxTrigger />}
             data-slot="input-group-button"
             className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
@@ -148,7 +150,7 @@ function ComboboxContent({
             // Width tracks the trigger but is capped at 28rem — a full-column-width
             // trigger (e.g. Reporting Manager on the onboarding form) would otherwise
             // open a popup that hugs / spills past the right edge of the screen.
-            "group/combobox-content relative z-[200] flex max-h-[min(15rem,var(--available-height,calc(100dvh-1rem)))] w-[min(var(--anchor-width),var(--available-width,100vw),28rem)] max-w-[min(var(--available-width,100vw),calc(100vw-1rem))] min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)] duration-100 dark:border-wt-border-md dark:shadow-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "group/combobox-content relative z-[200] flex max-h-[min(15rem,var(--available-height,calc(100dvh-1rem)))] w-[min(var(--anchor-width),var(--available-width,100vw),28rem)] max-w-[min(var(--available-width,100vw),calc(100vw-1rem))] min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-hidden rounded-xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)] duration-100 dark:border-wt-border-md data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}
@@ -214,7 +216,7 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxPrimitive.List.Props>(
         {canScrollUp ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center bg-gradient-to-b from-wt-surface-1 via-wt-surface-1/90 to-transparent py-1"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center py-1"
           >
             <ChevronDownIcon className="size-3.5 rotate-180 text-muted-foreground" />
           </div>
@@ -222,7 +224,7 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxPrimitive.List.Props>(
         {canScrollDown ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-gradient-to-t from-wt-surface-1 via-wt-surface-1/90 to-transparent py-1"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center py-1"
           >
             <ChevronDownIcon className="size-3.5 text-muted-foreground" />
           </div>
@@ -353,6 +355,7 @@ function ComboboxChip({
           render={<Button variant="ghost" size="icon-xs" />}
           className="-ml-1 opacity-50 hover:opacity-100"
           data-slot="combobox-chip-remove"
+          aria-label={typeof children === "string" ? `Remove ${children}` : "Remove"}
         >
           <XIcon className="pointer-events-none" />
         </ComboboxPrimitive.ChipRemove>

@@ -61,7 +61,7 @@ const PopoverPopup = React.forwardRef<HTMLDivElement, PopoverPrimitive.Popup.Pro
         ref={ref}
         data-slot="popover-popup"
         className={cn(
-          "w-auto rounded-xl border border-border bg-popover p-0 shadow-lg shadow-black/5 outline-none data-[side='bottom']:animate-in data-[side='top']:animate-out data-[side='top']:fade-out-0 data-[side='bottom']:fade-in-0 data-[side='bottom']:slide-in-from-top-2 data-[side='top']:slide-out-from-bottom-2",
+          "w-auto rounded-xl border border-border bg-popover p-0 shadow-lg outline-none transition-opacity duration-[var(--wt-duration-fast)] data-ending-style:opacity-0 data-starting-style:opacity-0",
           // Clamp to the viewport, not just the space the positioner reports: inside a
           // portalled modal the reported width is the panel's, which can still overflow.
           "max-w-[min(var(--available-width,100vw),calc(100vw-1rem))]",

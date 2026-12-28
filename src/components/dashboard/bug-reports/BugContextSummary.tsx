@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ShieldCheck } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { BUG_CONTEXT_COPY as COPY } from "@/constants/bugReports";
@@ -23,12 +23,11 @@ export function BugContextSummary({ context, included, onIncludedChange }: { con
   const when = new Date(context.captured_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
   const { recent } = context;
   return (
-    <div className="rounded-xl bg-wt-surface-2 px-3.5 py-3">
+    <div className="border-t border-wt-border pt-4">
       <label className="flex cursor-pointer items-start gap-2.5">
         <Checkbox checked={included} onCheckedChange={(next) => onIncludedChange(next === true)} className="mt-0.5" />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5 text-sm font-medium text-wt-text">
-            <ShieldCheck className="size-4 text-emerald-600" aria-hidden />
             {COPY.include}
           </span>
           <span className="mt-0.5 block text-xs text-wt-text-muted">{COPY.includeHint}</span>
@@ -38,7 +37,7 @@ export function BugContextSummary({ context, included, onIncludedChange }: { con
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--wt-brand)] hover:underline"
+        className="mt-1.5 inline-flex min-h-6 items-center gap-1 text-xs font-medium text-wt-brand hover:underline"
       >
         {open ? COPY.hide : COPY.show}
         <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />

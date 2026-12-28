@@ -4,13 +4,11 @@ import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { OnboardingGate } from "@/components/dashboard/shared/OnboardingGate";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
 import { PageHero } from "@/components/dashboard/ui/PageHero";
-import { CONTENT_CARD_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { WfhExceptionModal } from "@/components/dashboard/wfh/WfhExceptionModal";
 import { WfhRequestSection } from "@/components/dashboard/wfh/WfhRequestSection";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { WFH_PAGE_COPY } from "@/constants/wfhRequest";
 import { useWfhPage } from "@/hooks/wfh/useWfhPage";
-import { cn } from "@/lib/utils";
 
 /** Work from home: apply for a day, track and withdraw your requests, or ask HR for a custom exception. */
 export function WfhPageClient() {
@@ -18,32 +16,27 @@ export function WfhPageClient() {
   const page = useWfhPage();
 
   return (
-    <DashboardPageShell>
-      <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>
-        <PageHero raw title={WFH_PAGE_COPY.title} description={WFH_PAGE_COPY.description} />
-        <section className={cn(CONTENT_CARD_CLASS, "p-5 sm:p-6")}>
-          <WfhRequestSection
-            showHrReviewNotice={page.submitsToHrForReview}
-            tab={page.tab}
-            onTabChange={page.setTab}
-            actions={page.actions}
-            busy={page.busy}
-            requestWaiting={page.requestWaiting}
-            form={{
-              form: page.form,
-              onFormChange: page.setForm,
-              managerEmails: page.managerEmails,
-              onManagerEmailsChange: page.setManagerEmails,
-              editing: page.editing,
-              busy: page.busy,
-              projectsLoading: page.allocationsLoading,
-              requiresClientApproval: page.requiresClientApproval,
-              routesToHr: page.routesToHr,
-              onOpenException: () => page.setExceptionOpen(true),
-            }}
-            history={page.history}
-          />
-        </section>
+    <OnboardingGate requiresSelfOnboarding={requiresSelfOnboarding}>
+      <DashboardPageShell>
+        <PageHero title={WFH_PAGE_COPY.title} description={WFH_PAGE_COPY.description} />
+        <WfhRequestSection
+          showHrReviewNotice={page.submitsToHrForReview}
+          actions={page.actions}
+          form={{
+            form: page.form,
+            onFormChange: page.setForm,
+            managerEmails: page.managerEmails,
+            onManagerEmailsChange: page.setManagerEmails,
+            editing: page.editing,
+            busy: page.busy,
+            projectsLoading: page.allocationsLoading,
+            requiresClientApproval: page.requiresClientApproval,
+            routesToHr: page.routesToHr,
+          }}
+          history={page.history}
+          listFirst={page.listFirst}
+          onOpenException={() => page.setExceptionOpen(true)}
+        />
         <WfhExceptionModal open={page.exceptionOpen} onClose={() => page.setExceptionOpen(false)} onSubmit={page.submitException} />
         <ConfirmDialog
           open={Boolean(page.confirmState)}
@@ -55,7 +48,7 @@ export function WfhPageClient() {
           onCancel={page.closeConfirm}
           onConfirm={page.confirmPending}
         />
-      </OnboardingGate>
-    </DashboardPageShell>
+      </DashboardPageShell>
+    </OnboardingGate>
   );
 }

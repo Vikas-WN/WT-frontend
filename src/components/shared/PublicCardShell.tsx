@@ -23,7 +23,7 @@ export function PublicCardShell({ children, className }: { children: React.React
           <div className="mb-6 flex justify-center">
             <WebTrakBrand variant="header" />
           </div>
-          <div className="overflow-hidden rounded-3xl border border-wt-border bg-wt-surface-1 shadow-[var(--wt-shadow-lg)]">{children}</div>
+          <div className="overflow-hidden rounded-xl border border-wt-border bg-wt-surface-1">{children}</div>
         </div>
       </main>
     </QueryClientProvider>

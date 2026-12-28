@@ -10,11 +10,11 @@ src/
 │   ├── learning-development/
 │   ├── allocation/
 │   ├── reports/
-│   └── shared/             # Cross-feature UI (e.g. WebTrakBrand)
+│   └── shared/             # Cross-feature UI
 ├── context/                # React context providers (AuthContext)
 ├── hooks/                  # Shared hooks
 │   └── learning/           # Learning & development hooks
-├── services/               # API / backend access (hrms, employeeApi)
+├── services/               # API / backend access (hrms and one file per feature)
 ├── api/                    # HTTP client, endpoints, errors
 ├── utils/                  # Pure helpers (formatters, transforms)
 │   ├── dashboard/

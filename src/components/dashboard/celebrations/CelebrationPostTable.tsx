@@ -4,58 +4,78 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow, WtTable } from 
 import { WtStatusBadge } from "@/components/dashboard/ui/WtStatusBadge";
 import { Button } from "@/components/ui/button";
 import { CELEBRATION_COPY as COPY, CELEBRATION_KIND, CELEBRATION_STATUS } from "@/constants/celebrationPosts";
+import { useCompactViewport } from "@/hooks/useCompactViewport";
 import type { CelebrationPost } from "@/types/celebrationPosts";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 
+const keyOf = (post: CelebrationPost) => `${post.kind}-${post.user_id}-${post.on_date}`;
+const whatOf = (post: CelebrationPost) => [CELEBRATION_KIND[post.kind].label, post.years ? COPY.years(post.years) : null].filter(Boolean).join(", ");
+
 function PostMessage({ post }: { post: CelebrationPost }) {
   if (post.kind !== "ANNIVERSARY") return null;
-  const open = post.waiting_for.length > 0;
+  const waiting = post.waiting_for.length > 0;
   return (
     <div className="space-y-1">
-      {post.messages.map((one) => (
-        <p key={one.author_id} className="line-clamp-2"><span className="font-medium text-wt-text">{one.name}:</span> {one.words}</p>
-      ))}
-      {open ? <p className="text-xs text-wt-text-muted">{COPY.waitingFor(post.waiting_for)}</p> : null}
-      {!open && post.messages.length === 0 ? <p className="text-xs text-wt-text-muted">{post.status === "WILL_POST" ? COPY.noManager : COPY.noMessageYet}</p> : null}
+      {post.messages.map((one) => <p key={one.author_id} className="line-clamp-2 break-words"><span className="font-medium text-wt-text">{one.name}:</span> {one.words}</p>)}
+      {waiting ? <p className="text-wt-text-muted">{COPY.waitingFor(post.waiting_for)}</p> : null}
+      {!waiting && post.messages.length === 0 ? <p className="text-wt-text-muted">{post.status === "WILL_POST" ? COPY.noManager : COPY.noMessageYet}</p> : null}
     </div>
   );
 }
 
-export function CelebrationPostTable({ posts, onOpen }: { posts: CelebrationPost[]; onOpen: (post: CelebrationPost) => void }) {
+function PostAction({ post, onOpen }: { post: CelebrationPost; onOpen: (post: CelebrationPost) => void }) {
+  if (!post.can_write && !post.can_skip) return null;
+  const asked = post.can_write && !post.messages.some((one) => one.mine);
   return (
-    <div className="wt-scroll-x-visible w-full overflow-x-auto">
-      <WtTable className="w-full text-sm">
+    <Button size="sm" variant={asked ? "outline" : "ghost"} aria-label={asked ? COPY.writeFor(post.name) : COPY.openPost(post.name)} onClick={() => onOpen(post)}>
+      {asked ? COPY.write : COPY.open}
+    </Button>
+  );
+}
+
+function Status({ post }: { post: CelebrationPost }) {
+  return <WtStatusBadge tone={CELEBRATION_STATUS[post.status].tone}>{CELEBRATION_STATUS[post.status].label}</WtStatusBadge>;
+}
+
+/** Who is celebrated in the next days, and what is still needed. */
+export function CelebrationPostTable({ posts, onOpen }: { posts: CelebrationPost[]; onOpen: (post: CelebrationPost) => void }) {
+  const compact = useCompactViewport();
+  if (compact) {
+    return (
+      <ul className="wt-flush divide-y divide-wt-border">
+        {posts.map((post) => (
+          <li key={keyOf(post)} className="px-4 py-3 text-sm">
+            <div className="flex items-start justify-between gap-3"><span className="min-w-0 font-medium text-wt-text">{post.name}</span><Status post={post} /></div>
+            <p className="text-xs text-wt-text-muted">{formatApiDateDisplay(post.on_date)} · {whatOf(post)}</p>
+            <div className="mt-1 text-xs"><PostMessage post={post} /></div>
+            <div className="mt-2 empty:hidden"><PostAction post={post} onOpen={onOpen} /></div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="wt-flush w-full overflow-x-auto">
+      <WtTable>
         <TableHeader>
           <TableRow>
-            <TableHead>{COPY.columns.person}</TableHead>
-            <TableHead>{COPY.columns.what}</TableHead>
             <TableHead>{COPY.columns.day}</TableHead>
+            <TableHead>{COPY.columns.person}</TableHead>
+            <TableHead className="hidden lg:table-cell">{COPY.columns.what}</TableHead>
             <TableHead>{COPY.columns.message}</TableHead>
             <TableHead>{COPY.columns.status}</TableHead>
-            <TableHead />
+            <TableHead className="w-36"><span className="sr-only">{COPY.columns.action}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {posts.map((post) => (
-            <TableRow key={`${post.kind}-${post.user_id}-${post.on_date}`}>
-              <TableCell className="min-w-40">
-                <p className="font-medium text-wt-text">{post.name}</p>
-                <p className="mt-0.5 text-xs text-wt-text-muted">{post.department}</p>
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {CELEBRATION_KIND[post.kind].label}
-                {post.years ? <p className="mt-0.5 text-xs text-wt-text-muted">{COPY.years(post.years)}</p> : null}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">{formatApiDateDisplay(post.on_date)}</TableCell>
-              <TableCell className="max-w-md min-w-48"><PostMessage post={post} /></TableCell>
-              <TableCell><WtStatusBadge tone={CELEBRATION_STATUS[post.status].tone}>{CELEBRATION_STATUS[post.status].label}</WtStatusBadge></TableCell>
-              <TableCell className="text-right">
-                {post.can_write || post.can_skip ? (
-                  <Button size="sm" variant={post.can_write && !post.messages.some((one) => one.mine) ? "brand" : "outline"} onClick={() => onOpen(post)}>
-                    {post.can_write && !post.messages.some((one) => one.mine) ? COPY.write : COPY.open}
-                  </Button>
-                ) : null}
-              </TableCell>
+            <TableRow key={keyOf(post)}>
+              <TableCell className="whitespace-nowrap tabular-nums">{formatApiDateDisplay(post.on_date)}</TableCell>
+              <TableCell className="whitespace-nowrap"><span className="block font-medium text-wt-text">{post.name}</span><span className="block text-xs text-wt-text-muted">{post.department}</span><span className="block text-xs text-wt-text-muted lg:hidden">{whatOf(post)}</span></TableCell>
+              <TableCell className="hidden whitespace-nowrap lg:table-cell">{whatOf(post)}</TableCell>
+              <TableCell className="min-w-32 max-w-md whitespace-normal"><PostMessage post={post} /></TableCell>
+              <TableCell><Status post={post} /></TableCell>
+              <TableCell className="py-1 text-right"><PostAction post={post} onOpen={onOpen} /></TableCell>
             </TableRow>
           ))}
         </TableBody>

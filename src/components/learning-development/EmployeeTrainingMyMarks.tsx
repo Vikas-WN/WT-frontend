@@ -4,17 +4,7 @@ import { useState } from "react";
 import { Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CertificateModal } from "@/components/learning-development/CertificateModal";
-import { ScrollableTable } from "@/components/dashboard/ui/ScrollableTable";
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  WT_STICKY_TABLE_HEAD_CLASS,
-  WtTable,
-} from "@/components/dashboard/ui/wtTable";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMyTrainingMarks } from "@/hooks/learning/useLearningTrainings";
@@ -50,7 +40,7 @@ function myMarksErrorMessage(error: unknown): {
       message:
         detail.includes("Publish") || detail.includes("publish")
           ? detail
-          : "Scores are saved but not published yet. HR must click Publish for each assessment on the Scores tab before you can view them here.",
+          : "Scores are saved but not published yet. You will see them here once HR publishes each assessment.",
       showEnroll: false,
     };
   }
@@ -74,6 +64,7 @@ export function EmployeeTrainingMyMarks({
 }) {
   const qc = useQueryClient();
   const marksQ = useMyTrainingMarks(trainingId, Boolean(enabled && trainingId.trim()));
+  // The certificate dialog.
   const [showCertificate, setShowCertificate] = useState(false);
 
   const enrollMut = useMutation({
@@ -84,35 +75,15 @@ export function EmployeeTrainingMyMarks({
     },
   });
 
-  if (marksQ.isLoading) {
-    return (
-      <div className="space-y-4" aria-hidden>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="rounded-xl border border-wt-border bg-wt-surface-2 p-4 space-y-2">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-8 w-16" />
-              <Skeleton className="h-3 w-40" />
-            </div>
-          ))}
-        </div>
-        <TableRowsSkeleton rows={4} columns={4} />
-      </div>
-    );
-  }
+  if (marksQ.isLoading) return <TableRowsSkeleton rows={4} columns={4} />;
 
   if (marksQ.isError) {
     const { message, showEnroll } = myMarksErrorMessage(marksQ.error);
     return (
-      <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="text-sm text-wt-text-muted">{message}</p>
         {showEnroll ? (
-          <Button variant="brand" size="sm" type="button" className="px-4 py-2 text-sm" disabled={enrollMut.isPending} onClick={() =>
-              enrollMut.mutate(undefined, {
-                onError: (e) => notifyError(e instanceof Error ? e.message : String(e)),
-              })
-            }
-          >
+          <Button type="button" disabled={enrollMut.isPending} onClick={() => enrollMut.mutate(undefined, { onError: (e) => notifyError(e instanceof Error ? e.message : String(e)) })}>
             {enrollMut.isPending ? "Enrolling…" : "Enroll in this training"}
           </Button>
         ) : null}
@@ -121,93 +92,39 @@ export function EmployeeTrainingMyMarks({
   }
 
   const marks = marksQ.data;
-  if (!marks?.assessments.length) {
-    return (
-      <p className="text-sm text-wt-text-muted">
-        No published scores yet for this training.
-      </p>
-    );
-  }
+  if (!marks?.assessments.length) return <p className="px-4 py-3 text-sm text-wt-text-muted">No published scores yet for this training.</p>;
 
-  const scoredCount = marks.assessments.length;
-  const totalWeight = marks.assessments.reduce(
-    (sum, a) => sum + (a.weightPercent > 0 ? a.weightPercent : 0),
-    0
-  );
-
+  const totalWeight = marks.assessments.reduce((sum, a) => sum + (a.weightPercent > 0 ? a.weightPercent : 0), 0);
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button type="button" variant="outline" size="sm" onClick={() => setShowCertificate(true)}>
-          <Award className="mr-1.5 size-4" /> View Certificate
-        </Button>
+    <>
+      <SummaryStrip
+        label="My scores"
+        className="rounded-none border-0 border-b"
+        items={[
+          { id: "overall", label: "Overall score", value: marks.finalScorePercent != null ? `${marks.finalScorePercent}%` : "—", hint: marks.allAssessmentsPublished ? "Every assessment is published" : "Shown once every assessment is published" },
+          { id: "scored", label: "Assessments scored", value: marks.assessments.length },
+          { id: "published", label: "Published", value: marks.allAssessmentsPublished ? "All" : "Some", hint: totalWeight > 0 ? `Total weight ${totalWeight}%` : undefined },
+        ]}
+      />
+      <table aria-label="My assessment scores" className="wt-stack-table w-full text-sm">
+        <thead>
+          <tr className="border-b border-wt-border">{["Assessment", "Weight", "Score", "Status"].map((heading) => <th key={heading} scope="col" className="px-4 py-2 text-left">{heading}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-wt-border">
+          {marks.assessments.map((a) => (
+            <tr key={a.assessmentId}>
+              <td data-wide className="px-4 py-2 font-medium text-wt-text">{a.name}</td>
+              <td data-label="Weight" className="px-4 py-2 tabular-nums text-wt-text-muted">{a.weightPercent > 0 ? `${a.weightPercent}%` : "—"}</td>
+              <td data-label="Score" className="px-4 py-2 tabular-nums text-wt-text">{a.score}%</td>
+              <td data-label="Status" className="px-4 py-2 text-wt-text-muted">Published</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="border-t border-wt-border px-4 py-3">
+        <Button type="button" variant="outline" onClick={() => setShowCertificate(true)}><Award aria-hidden />View certificate</Button>
       </div>
-      {showCertificate ? (
-        <CertificateModal trainingId={trainingId} onClose={() => setShowCertificate(false)} />
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-            Overall score
-          </p>
-          <p className="text-2xl font-semibold mt-1 text-[var(--wt-brand)]">
-            {marks.finalScorePercent != null ? `${marks.finalScorePercent}%` : "—"}
-          </p>
-          <p className="text-xs text-wt-text-muted mt-1">
-            {marks.allAssessmentsPublished
-              ? "Final score (all assessments published)"
-              : "Shown when every assessment is published"}
-          </p>
-        </article>
-        <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-            Assessments scored
-          </p>
-          <p className="text-2xl font-semibold mt-1">{scoredCount}</p>
-        </article>
-        <article className="rounded-xl border border-wt-border bg-wt-surface-2 p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-wt-text-muted">
-            Publication status
-          </p>
-          <p
-            className={`text-lg font-semibold mt-1 ${
-              marks.allAssessmentsPublished
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-amber-700 dark:text-amber-300"
-            }`}
-          >
-            {marks.allAssessmentsPublished ? "All published" : "Partially published"}
-          </p>
-          {totalWeight > 0 ? (
-            <p className="text-xs text-wt-text-muted mt-1">Total weight: {totalWeight}%</p>
-          ) : null}
-        </article>
-      </div>
-
-      <ScrollableTable maxHeightClass="max-h-[min(70vh,520px)]">
-        <WtTable>
-          <TableHeader className={WT_STICKY_TABLE_HEAD_CLASS}>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Assessment</TableHead>
-              <TableHead>Weight</TableHead>
-              <TableHead>Score (%)</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {marks.assessments.map((a) => (
-              <TableRow key={a.assessmentId}>
-                <TableCell className="px-3 py-2">{a.name}</TableCell>
-                <TableCell className="px-3 py-2">
-                  {a.weightPercent > 0 ? `${a.weightPercent}%` : "—"}
-                </TableCell>
-                <TableCell className="px-3 py-2">{a.score}%</TableCell>
-                <TableCell className="px-3 py-2">Published</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </WtTable>
-      </ScrollableTable>
-    </div>
+      {showCertificate ? <CertificateModal trainingId={trainingId} onClose={() => setShowCertificate(false)} /> : null}
+    </>
   );
 }

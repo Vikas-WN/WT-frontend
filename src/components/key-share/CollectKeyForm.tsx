@@ -1,7 +1,6 @@
 "use client";
 
 import { RequiredMark } from "@/components/ui/required-mark";
-import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -15,23 +14,18 @@ import { formatApiDateTimeDisplay } from "@/utils/apiDate";
 export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySharePreview }) {
   return (
     <form
-      className="px-6 pb-7 pt-7 sm:px-8"
+      className="p-5 sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         if (page.canOpen) page.open();
       }}
     >
-      <div className="wt-fade-up flex items-start gap-3.5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--wt-brand-soft)] text-[var(--wt-brand)]" aria-hidden>
-          <KeyRound className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold leading-snug text-wt-text [overflow-wrap:anywhere]">{COPY.title(share.app_name)}</h1>
-          <p className="mt-1 text-sm text-wt-text-muted">{COPY.intro(share.recipient_name, share.shared_by)}</p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-xl font-semibold leading-snug text-wt-text [overflow-wrap:anywhere]">{COPY.title(share.app_name)}</h1>
+        <p className="mt-1 text-sm text-wt-text-muted">{COPY.intro(share.recipient_name, share.shared_by)}</p>
+      </header>
 
-      <dl className="mt-5 grid gap-x-6 gap-y-3 rounded-2xl border border-wt-border bg-wt-surface-2 px-4 py-3.5 text-sm sm:grid-cols-2">
+      <dl className="mt-5 grid gap-x-6 gap-y-3 border-y border-wt-border py-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-wt-text-muted">{COPY.linkUntil}</dt>
           <dd className="mt-0.5 font-medium text-wt-text">{formatApiDateTimeDisplay(share.link_expires_at)}</dd>
@@ -45,7 +39,7 @@ export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySh
       {KEY_NOTICES.map((notice) => (
         <section key={notice.title} className="mt-5">
           <h2 className="text-sm font-semibold text-wt-text">{notice.title}</h2>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm leading-relaxed text-wt-text-muted">
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-wt-text-muted">
             {notice.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </section>
@@ -64,11 +58,11 @@ export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySh
           placeholder={COPY.codePlaceholder}
           aria-invalid={page.error ? true : undefined}
           aria-describedby="access-code-hint"
-          className="h-12 text-center font-mono text-lg uppercase tracking-[0.12em]"
+          className="h-11 max-w-60 font-mono text-lg"
           onChange={(event) => page.setCode(event.target.value)}
         />
         <p id="access-code-hint" className="text-xs text-wt-text-muted">{COPY.codeHint(share.shared_by)}</p>
-        {page.error ? <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{page.error}</p> : null}
+        {page.error ? <p role="alert" className="text-sm text-wt-danger">{page.error}</p> : null}
       </div>
 
       <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-wt-text">
@@ -76,10 +70,10 @@ export function CollectKeyForm({ page, share }: { page: KeyCollect; share: KeySh
         <span>{COPY.accept} <RequiredMark /></span>
       </label>
 
-      <Button type="submit" variant="brand" size="lg" className="mt-5 w-full" disabled={!page.canOpen}>
+      <Button type="submit" className="mt-5" disabled={!page.canOpen}>
         {page.opening ? COPY.opening : COPY.open}
       </Button>
-      <p className="mt-3 text-center text-xs text-wt-text-muted">{COPY.once}</p>
+      <p className="mt-2 text-xs text-wt-text-muted">{COPY.once}</p>
     </form>
   );
 }
