@@ -26,9 +26,15 @@ export function useBoard(space: Space, board: SpaceBoard, filter: TicketFilter) 
     const there = cardsIn(column, lanes.find((one) => one.id === lane)?.cards ?? []);
     const from = there.findIndex((one) => one.number === card.number);
     if (from >= 0 && (index === from || index === from + 1)) return; // where it was
-    move.mutate({ number: card.number, status_id: status, ...placeAt(there, index, card.number) });
     const name = ticketName(space.key, card.number);
-    setSaid(from >= 0 ? COPY.placed(name) : COPY.moved(name, column.name));
+    setSaid("");
+    move.mutate(
+      { number: card.number, status_id: status, ...placeAt(there, index, card.number) },
+      {
+        onSuccess: () => setSaid(from >= 0 ? COPY.placed(name) : COPY.moved(name, column.name)),
+        onError: () => setSaid(COPY.failed),
+      },
+    );
   };
 
   const drag = useBoardDrag((card, spot) => {
