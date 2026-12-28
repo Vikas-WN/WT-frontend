@@ -4,6 +4,8 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
 ### Added and changed
 
 - Project spaces: a logo for each space, and icons for priorities, statuses and work types from a picker with search. The Spaces page compares ticket counts, and administrators of WebTrak can look after every space.

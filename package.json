@@ -1,6 +1,6 @@
 {
   "name": "webtrak",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "scripts": {
     "prepare": "node -e \"import('./ci/before-push.mjs').then((m) => console.log(m.install())).catch(() => {})\"",
