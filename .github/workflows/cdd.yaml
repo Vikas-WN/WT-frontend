@@ -4,8 +4,12 @@
 name: CDD
 
 on:
-  push:
-    branches: [develop] # a merge: its cards go to Done
+  # CI on develop has finished. When it was green, the cards of that merge go to Done; otherwise nothing happens.
+  # GitHub takes this file and ci/ from the default branch here, and runs nothing of the commit that was tested.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
   workflow_dispatch:
     inputs:
       to:
@@ -21,7 +25,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: cdd-${{ inputs.to || 'develop' }}
+  # One step to a branch at a time. After CI each commit has its own group: a waiting run would otherwise be dropped.
+  group: cdd-${{ inputs.to || github.event.workflow_run.head_sha }}
   cancel-in-progress: false
 
 defaults:
@@ -116,20 +121,25 @@ jobs:
     name: Move the Jira cards
     needs: [scorecard, promote, deploy]
     if: >-
-      !cancelled() && (github.event_name == 'push'
+      !cancelled() && ((github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
       || (needs.promote.result == 'success' && needs.deploy.result != 'failure'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read # to find the green run before this one
     steps:
       - *checkout
       - name: One step on
         env:
+          GH_TOKEN: ${{ github.token }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
-          OLD: ${{ needs.scorecard.outputs.old || github.event.before }}
-          COMMIT: ${{ needs.scorecard.outputs.commit || github.sha }}
+          OLD: ${{ needs.scorecard.outputs.old }}
+          COMMIT: ${{ needs.scorecard.outputs.commit || github.event.workflow_run.head_sha }}
           NOTE: ${{ needs.deploy.outputs.how }}
         run: python3 ci/delivery.py cards --to "$TO" --from "$OLD" --commit "$COMMIT" --card "$CARD" --note "$NOTE"

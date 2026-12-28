@@ -3,6 +3,7 @@ runs it. The guide: docs/operations/delivery.md in the backend. The same file is
 
     python3 ci/delivery.py scorecard --to uat --card WEBTRAK-20
     python3 ci/delivery.py cards --to uat --from OLD --commit NEW [--card WEBTRAK-20] [--note "..."]
+    python3 ci/delivery.py cards --to develop --commit NEW      everything since the last green CI on develop
 
 A step never makes a new commit: the branch moves forward to the commit that was tested. So squash merges into develop
 can't make the branches drift apart."""
@@ -115,6 +116,16 @@ def not_approved(commits: list[str], repo: str, run: Run = git, api: Callable[[s
         if not good:
             missing.append(f"#{pulls[0]['number']}" if pulls else commit[:8])
     return missing
+
+
+def green_before(commit: str, repo: str, run: Run = git, api: Callable[[str], Any] = github) -> str:
+    """The commit of develop whose CI was green before this one. What came after it is new: also a merge whose own CI
+    failed, because the commit that repaired it holds it too."""
+    asked = f"repos/{repo}/actions/workflows/ci.yml/runs?branch=develop&event=push&status=success&per_page=50"
+    for one in api(asked)["workflow_runs"]:
+        if one["head_sha"] != commit and works(run, "merge-base", "--is-ancestor", one["head_sha"], commit):
+            return str(one["head_sha"])
+    return f"{commit}^"
 
 
 def version_at(commit: str, run: Run) -> str:
@@ -230,7 +241,8 @@ def main() -> int:
     try:
         jira = Jira.from_environment()
         if asked.what == "cards":
-            said = move_cards(asked.to, changes(asked.old, asked.commit), jira, asked.note, asked.card)
+            old = asked.old or green_before(asked.commit, os.environ["GITHUB_REPOSITORY"])
+            said = move_cards(asked.to, changes(old, asked.commit), jira, asked.note, asked.card)
             text = "\n".join(["### Jira", "", *(f"- {one}" for one in said or ["No card had to move."])])
             good = True
         else:
