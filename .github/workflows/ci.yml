@@ -1,4 +1,4 @@
-# What has to be true before a change is merged. The guide: docs/operations/pull-requests.md in the backend repository
+# What has to be true before a change is merged. The guide: docs/operations/ci.md in the backend repository
 # Every job runs at the same time. "All checks passed" is the only one the branch rules ask for.
 name: CI
 

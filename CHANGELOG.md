@@ -4,6 +4,10 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+### Added and changed
+
+- Documentation for contributing, pull requests, CI, changing the backend, the security policy, secure coding and data protection, with links in the developer portal.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added and changed

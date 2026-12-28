@@ -388,7 +388,7 @@ def main() -> int:
             extra[title] = file.read_text(encoding="utf-8")[:20_000]
 
     ai, key = None, os.environ.get("REVIEW_OPENAI_API_KEY", "")
-    why_not = "It is off. An administrator of the repository can switch it on: docs/operations/pull-requests.md in the backend."
+    why_not = "It is off. An administrator of the repository can switch it on: docs/operations/ci.md in the backend."
     if settings["promotions"].get(pull.into) == pull.source:
         why_not = "Not repeated for a promotion: these changes were reviewed before."
     elif not chosen.facts_only and key and os.environ.get("AI_REVIEW") == "on":

@@ -45,9 +45,13 @@ export const WEBTRAK_DOCUMENTATION: readonly PortalLinkGroup[] = [
   {
     title: "Change",
     links: [
-      { label: "Pull requests", description: "The checks, the review comment and the approval.", href: doc("operations/pull-requests.html") },
+      { label: "Contributing", description: "From an idea to production, and when a change is done.", href: doc("contributing/index.html") },
+      { label: "Pull requests", description: "How to raise one, step by step, with an example of a good description.", href: doc("operations/pull-requests.html") },
+      { label: "Checks (CI)", description: "What is checked, when, and what to do when a check is red.", href: doc("operations/ci.html") },
+      { label: "Change the backend", description: "One feature, from the table to the test.", href: doc("backend/add-a-feature.html") },
+      { label: "Raise an issue", description: "What a good bug report says, and what the labels mean.", href: doc("operations/issues.html") },
       { label: "Assistant skills", description: "How the AI assistant's skills are built.", href: doc("modules/assistant.html#skills") },
-      { label: "Skill checks", description: "What is checked when a skill changes.", href: doc("operations/pull-requests.html#skill-checks") },
+      { label: "Skill checks", description: "What is checked when a skill changes.", href: doc("operations/ci.html#skill-checks") },
       { label: "Decisions", description: "Why things are the way they are.", href: doc("architecture/decisions.html") },
       { label: "The documentation site", description: "How to change and rebuild these pages.", href: doc("getting-started/docs-site.html") },
     ],
@@ -59,7 +63,10 @@ export const WEBTRAK_DOCUMENTATION: readonly PortalLinkGroup[] = [
       { label: "Release notes", description: "What changed, and what to do when deploying it.", href: doc("operations/release-notes.html") },
       { label: "Deploying", description: "How each app is deployed.", href: doc("operations/deploying.html") },
       { label: "Troubleshooting", description: "Known problems and their fixes.", href: doc("operations/troubleshooting.html") },
-      { label: "Security practices", description: "Access, secrets and data protection.", href: doc("operations/security.html") },
+      { label: "Security policy", description: "Report a problem, and what everyone agrees to.", href: doc("security/index.html") },
+      { label: "Secure coding", description: "The rules for code, with examples.", href: doc("security/secure-coding.html") },
+      { label: "Data protection", description: "What is stored about people, who sees it and for how long.", href: doc("security/data-protection.html") },
+      { label: "Security practices", description: "How WebTrak is run safely.", href: doc("operations/security.html") },
     ],
   },
 ];

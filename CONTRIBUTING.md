@@ -4,6 +4,8 @@ How a change gets into WebTrak's website. The rules for the code itself are in [
 
 > **This repository is public.** No real names, customer data, server addresses, secrets or screenshots of real records, anywhere.
 
+The long version is in the developer documentation, after you sign in to WebTrak: **Help & guide → Documentation → Contributing**. It shows each step, a good pull request and what to do when a check is red.
+
 ## Set up once
 
 ```bash
