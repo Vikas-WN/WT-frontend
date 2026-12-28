@@ -1,7 +1,7 @@
 # ----------------------------
 # Stage 1: Install dependencies
 # ----------------------------
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN pnpm install --frozen-lockfile
 # ----------------------------
 # Stage 2: Build application
 # ----------------------------
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -42,7 +42,7 @@ RUN pnpm build
 # ----------------------------
 # Stage 3: Production image
 # ----------------------------
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 
 WORKDIR /app
 
