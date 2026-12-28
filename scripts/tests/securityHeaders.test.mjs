@@ -33,7 +33,7 @@ test("development can reload code and reach a local API", () => {
 });
 
 test("only the documentation may load fonts and diagrams from elsewhere, and its rule comes last", () => {
-  assert.ok(csp(production, "/documentation/:path*")["script-src"].includes("https://unpkg.com"));
+  assert.deepEqual(csp(production, "/documentation/:path*")["script-src"], ["'self'", "'unsafe-inline'", "https://unpkg.com"]);
   assert.ok(!header(production, PAGES, "Content-Security-Policy").includes("unpkg"));
   assert.equal(production.at(-1).source, "/documentation/:path*");
 });

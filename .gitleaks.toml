@@ -4,8 +4,8 @@
 useDefault = true
 
 [[allowlists]]
-description = "The example key in the guide for the integration API"
-regexes = ['''wtak_your_api_key''']
+description = "The example key and request number in the guide for the integration API"
+regexes = ['''wtak_your_api_key''', '''^3f1c9a52-7d0e-''']
 
 [[allowlists]]
 description = "Names under which the browser remembers settings"

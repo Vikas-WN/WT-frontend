@@ -35,6 +35,6 @@
     <p>WebTrak needs a connection to show your latest data. We'll be right here when you're back online.</p>
     <button type="button" id="retry">Try again</button>
   </main>
-  <script>var to = new URLSearchParams(location.search).get("to"); function go() { if (to) location.href = to; } document.getElementById("retry").addEventListener("click", go); addEventListener("online", go);</script>
+  <script>var to = new URLSearchParams(location.search).get("to"); function go() { try { var url = new URL(to); if (url.protocol === "https:" || url.protocol === "http:") location.assign(url.href); } catch (e) { /* no address: stay here */ } } document.getElementById("retry").addEventListener("click", go); addEventListener("online", go);</script>
 </body>
 </html>

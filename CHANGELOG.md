@@ -24,6 +24,7 @@ WebTrak 2.0. The first version with a number; what came before is only in the Gi
 - The container runs without administrator rights and without npm.
 - Checks for every push and pull request: types, lint, tests, a real browser, passwords and keys, packages, CodeQL, container settings and the container itself.
 - Dependabot suggests newer packages every week.
+- The desktop app's offline page only opens web addresses.
 - Server addresses and operating instructions are no longer in this public repository.
 
 ### Documentation
