@@ -1,6 +1,6 @@
 """Jira pre-merge check (PMC): a change is merged only for a card that somebody is working on.
 
-    python3 ci/jira.py pull-request      checks the title in TITLE (runs from .github/workflows/jira.yml)
+    python3 ci/jira.py pull-request      checks TITLE and BRANCH (runs from .github/workflows/jira.yml)
     python3 ci/jira.py keys "some text"  prints the card numbers in a text
 
 It needs JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN from the environment. Without them it fails: a check that can't
@@ -24,6 +24,11 @@ KEY = re.compile(rf"(?<![A-Za-z0-9-]){PROJECT}-[1-9]\d{{0,6}}(?!\d)")
 WORKING = "In Progress"
 # Between these branches only .github/workflows/cdd.yaml moves changes on.
 DELIVERED = {"uat", "prod", "master", "main"}
+BRANCH_HELP = (
+    f"Call it like this: fix/{PROJECT}-12-half-day-leave. A branch with an open pull request can't get a new name "
+    f"without closing it, so make a new one: git switch -c fix/{PROJECT}-12-half-day-leave, push it, and open the "
+    "pull request from there."
+)
 
 
 class JiraProblem(Exception):
@@ -102,16 +107,21 @@ def not_being_worked_on(jira: Jira, found: list[str]) -> list[str]:
     return wrong
 
 
-def pull_request(title: str, base: str, from_here: bool, jira: Jira | None = None) -> list[str]:
+def pull_request(title: str, branch: str, base: str, from_here: bool, jira: Jira | None = None) -> list[str]:
     """What stops this pull request. An empty list is a yes."""
     if not from_here:
         return ["It comes from a copy (fork). Only members of the organization work on WebTrak: see CONTRIBUTING.md."]
     if base in DELIVERED:
         return [f"Nothing is merged into {base} by hand. Start the workflow 'CDD' and choose {base}."]
-    found = keys(title)
+    found, in_branch = keys(title), keys(branch)
+    wrong = []
     if not found:
-        return [f"The title names no Jira card. Write it like this: '{PROJECT}-12: what changes'."]
-    return not_being_worked_on(jira or Jira.from_environment(), found)
+        wrong.append(f"The title names no Jira card. Write it like this: '{PROJECT}-12: what changes'.")
+    if not in_branch:
+        wrong.append(f"The branch names no Jira card. {BRANCH_HELP}")
+    elif found and not set(found) & set(in_branch):
+        wrong.append(f"The branch is for {', '.join(in_branch)}, the title for {', '.join(found)}. Use the same card.")
+    return wrong or not_being_worked_on(jira or Jira.from_environment(), found)
 
 
 def main() -> int:
@@ -123,7 +133,8 @@ def main() -> int:
         return 2
     env = os.environ
     try:
-        wrong = pull_request(env.get("TITLE", ""), env.get("BASE", ""), env.get("FROM_HERE") == "true")
+        from_here = env.get("FROM_HERE") == "true"
+        wrong = pull_request(env.get("TITLE", ""), env.get("BRANCH", ""), env.get("BASE", ""), from_here)
     except JiraProblem as problem:
         wrong = [str(problem)]
     for one in wrong:

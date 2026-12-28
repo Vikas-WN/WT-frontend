@@ -93,6 +93,12 @@ export function notAMember(ask = spawnSync) {
   return "GitHub couldn't say who you are. Run: gh auth login (or: gh auth refresh -s read:org)";
 }
 
+/** The name of a working branch that names no Jira card: its pull request couldn't be merged (ci/jira.py). */
+function branchWithoutCard(target) {
+  const branch = target.replace(/^refs\/heads\//, "");
+  return branch !== target && !SHARED.has(branch) && !CARD.test(branch) ? branch : "";
+}
+
 /** New commits that no Jira card belongs to. A card in the name of the branch counts for all of them. */
 function withoutCard(root, commits, branch) {
   if (CARD.test(branch)) return [];
@@ -161,6 +167,10 @@ export async function beforePush(lines, url, { root = ROOT, todo, member = notAM
     if (git(root, "rev-parse", `${local}^{commit}`).trim() !== head) {
       throw new Stop(`${target.split("/").slice(2).join("/")} isn't the branch you have open, so it can't be checked. Open it first.`);
     }
+    const wrong = branchWithoutCard(target);
+    if (wrong) {
+      throw new Stop(`The branch '${wrong}' names no Jira card, so its pull request could not be merged. Give it the number of your card, then push again:\n\n  git branch -m fix/WEBTRAK-12-short-name\n  git push -u origin HEAD\n`);
+    }
     commits.forEach((commit) => fresh.add(commit));
     branch = target.replace(/^refs\/heads\//, "");
   }
@@ -177,7 +187,7 @@ export async function beforePush(lines, url, { root = ROOT, todo, member = notAM
   const nameless = withoutCard(root, [...fresh], branch);
   if (nameless.length) {
     say(nameless.map((one) => `  FAILED  no Jira card: ${one}`).join("\n"));
-    throw new Stop("Name the card in the branch (feat/WEBTRAK-12-short-name) or in each commit ('WEBTRAK-12: what changes').");
+    throw new Stop("On a shared branch each commit names its card: 'WEBTRAK-12: what changes'.");
   }
   if (!todo && !existsSync(join(root, "node_modules", "next"))) throw new Stop("The packages aren't installed here. Run: pnpm install");
   if (git(root, "status", "--porcelain").trim()) {

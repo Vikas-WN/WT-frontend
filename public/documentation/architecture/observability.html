@@ -4968,50 +4968,13 @@
 <p>The defaults come from <code>Settings</code>: <code>CIRCUIT_BREAKER_FAIL_MAX=5</code>, <code>CIRCUIT_BREAKER_RESET_SECONDS=30</code>, <code>CIRCUIT_BREAKER_HALF_OPEN_MAX_CALLS=1</code>. <code>CIRCUIT_BREAKER_ENABLED=false</code> turns them off. While open, calls fail fast with <code>CircuitOpenError</code> and are counted as <code>rejected</code>. Callers degrade instead of failing the user action. For example, WK Business serves stale local data (see <a href="integrations.html">Integrations</a>). <code>GET /health/dependencies</code> returns each breaker's <code>state</code>, <code>failures</code>, <code>opened_for_seconds</code> and <code>last_error</code>.</p>
 <p>Breakers are <strong>per process</strong>. With several uvicorn workers, each keeps its own state.</p>
 <h2 id="local-observability-stack-observability">Local observability stack (<code>observability/</code>)<a class="headerlink" href="#local-observability-stack-observability" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">cd</span><span class="w"> </span>observability
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cp<span class="w"> </span>.env.observability.example<span class="w"> </span>.env<span class="w">        </span><span class="c1"># set the Grafana admin password</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker-compose.observability.yml<span class="w"> </span>up<span class="w"> </span>-d
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python3<span class="w"> </span>observability/start.py
 </span></code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Service</th>
-<th>Port</th>
-<th>Notes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Grafana</td>
-<td>3001 (container 3000)</td>
-<td>Provisioned dashboards: API Overview, Resilience &amp; Dependencies, Background Jobs</td>
-</tr>
-<tr>
-<td>Prometheus</td>
-<td>9090</td>
-<td>Scrapes <code>host.docker.internal:8080</code> by default (<code>prometheus/prometheus.yml</code>)</td>
-</tr>
-<tr>
-<td>Tempo</td>
-<td>3200</td>
-<td>Trace store (Grafana datasource)</td>
-</tr>
-<tr>
-<td>OTel collector</td>
-<td>4317 (gRPC), 4318 (HTTP), 8889 (own metrics)</td>
-<td>Point <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> at 4318</td>
-</tr>
-<tr>
-<td>Loki, Alloy, Alertmanager, blackbox, node-exporter, cAdvisor, postgres-exporter</td>
-<td>not published</td>
-<td>Log shipping, alerting, uptime probes, host, container and DB metrics</td>
-</tr>
-</tbody>
-</table>
-<p>The overlays <code>docker-compose.prod.yml</code> (Caddy in front of Grafana, other ports unpublished) and <code>docker-compose.webtrak-prod.yml</code> (UIs bound to localhost only, joins the app network) are for servers. Deployment details are in <code>docs/OBSERVABILITY.md</code> in the backend repository.</p>
+<p>It makes <code>observability/.env</code> with a random Grafana password and starts the small setup: Grafana on port 3001, Prometheus on 9090, Alertmanager, Loki, Alloy, the uptime probes and the machine's numbers. Every port is open to your computer only. Traces (Tempo and the collector, ports 3200, 4317 and 4318) and the containers' numbers belong to the full setup, <code>docker-compose.observability.yml</code> without <code>docker-compose.lean.yml</code>.</p>
+<p>Ten dashboards come with it. <strong>Start here</strong> opens first and says which of the others to look at. The guide for servers, alerts and runbooks is <code>docs/OBSERVABILITY.md</code> in the backend repository.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>Change the Grafana admin password from the example value before exposing the stack anywhere. Keep <code>METRICS_AUTH_TOKEN</code> in the environment, not in Prometheus config committed to git.</p>
+<p><code>METRICS_AUTH_TOKEN</code> and all passwords stay in the environment or in <code>observability/secrets/</code>, never in a file that is committed.</p>
 </div>
 
 

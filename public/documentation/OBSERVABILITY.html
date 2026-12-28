@@ -4116,10 +4116,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2b-the-monitoring-stack" class="md-nav__link">
+  <a href="#2b-on-your-computer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2b. The monitoring stack
+        2b. On your computer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2c-on-the-production-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2c. On the production server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2d-the-dashboard-product-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2d. The dashboard "Product usage"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2e-alerts-by-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2e. Alerts by email
       
     </span>
   </a>
@@ -4414,10 +4447,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2b-the-monitoring-stack" class="md-nav__link">
+  <a href="#2b-on-your-computer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2b. The monitoring stack
+        2b. On your computer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2c-on-the-production-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2c. On the production server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2d-the-dashboard-product-usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2d. The dashboard "Product usage"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2e-alerts-by-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2e. Alerts by email
       
     </span>
   </a>
@@ -4564,6 +4630,11 @@
 </thead>
 <tbody>
 <tr>
+<td>Is anything wrong?</td>
+<td>Grafana → <strong>Start here</strong></td>
+<td>everything below</td>
+</tr>
+<tr>
 <td>Is the site up right now? Is the certificate about to expire?</td>
 <td>Grafana → <strong>SLO &amp; infrastructure</strong></td>
 <td>blackbox probes of the public URLs</td>
@@ -4609,9 +4680,14 @@
 <td>node-exporter, cAdvisor, postgres-exporter</td>
 </tr>
 <tr>
+<td>Does the assistant answer, how fast, and what does it cost?</td>
+<td>Grafana → <strong>Assistant</strong></td>
+<td>backend <code>/metrics</code></td>
+</tr>
+<tr>
 <td>Someone must be told</td>
-<td>Slack / e-mail</td>
-<td>Alertmanager (30 alert rules + SLO burn-rate alerts)</td>
+<td>E-mail, or Grafana → <strong>Start here</strong></td>
+<td>Alertmanager (32 alert rules)</td>
 </tr>
 </tbody>
 </table>
@@ -4619,7 +4695,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Browser ──(page views, web vitals, errors, failed calls; batched)──► /api/v1/telemetry/events ─┐
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>   │  X-Request-ID                                                                              │
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   ▼                                                                                            ▼
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Next.js BFF  ── forwards X-Request-ID, logs slow upstream ──►  FastAPI backend ── /metrics ──► Prometheus ──► Alertmanager ──► Slack/e-mail
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Next.js BFF  ── forwards X-Request-ID, logs slow upstream ──►  FastAPI backend ── /metrics ──► Prometheus ──► Alertmanager ──► e-mail
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a> (/api/health)                                                  JSON logs (request_id, trace_id) ─► Alloy ─► Loki ─┐
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                                                                traces (OTLP) ─► Collector ─► Tempo ───────────────┼──► Grafana
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                                                                errors ─► Sentry/GlitchTip                          │
@@ -4662,7 +4738,7 @@ response header <code>X-Request-ID</code> and the trace. Given any one of them y
 <tr>
 <td><code>METRICS_AUTH_TOKEN</code></td>
 <td>long random string</td>
-<td><strong>set this if <code>/metrics</code> is reachable from the internet</strong>; put the same value in <code>observability/secrets/metrics_token</code></td>
+<td><strong>set this if <code>/metrics</code> is reachable from the internet</strong>; put the same value in <code>observability/secrets/metrics_token</code>, and take the comment signs away in <code>prometheus/prometheus.yml</code></td>
 </tr>
 <tr>
 <td><code>SENTRY_DSN</code></td>
@@ -4684,32 +4760,58 @@ response header <code>X-Request-ID</code> and the trace. Given any one of them y
 <p>Frontend: build with the release label, e.g.
 <code>docker build --build-arg NEXT_PUBLIC_APP_RELEASE=$(git rev-parse --short HEAD) .</code></p>
 <p>The new database migration (<code>20261019_01</code>, adds <code>analytics_page_views</code> and five <code>analytics_*</code> views) runs automatically on backend start.</p>
-<h3 id="2b-the-monitoring-stack">2b. The monitoring stack<a class="headerlink" href="#2b-the-monitoring-stack" title="Permanent link">&para;</a></h3>
-<p>Run it on a <strong>separate small machine</strong> (2 vCPU / 4 GB is plenty) so that if the app host dies you still get the alert. It can share the app host to start, but then host-down alerts can't fire.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>&lt;repo&gt;<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>webtrak1.0/observability
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>.env.observability.example<span class="w"> </span>.env<span class="w">          </span><span class="c1"># set the passwords, GRAFANA_DOMAIN, etc.</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>secrets<span class="w">                            </span><span class="c1"># create the files listed in .env.observability.example</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># edit: prometheus/prometheus.yml (backend address), prometheus/targets/uptime.yml (your public URLs),</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1">#       alertmanager/alertmanager.yml (SMTP + recipients)</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>psql<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URL</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">pw</span><span class="o">=</span><span class="s2">"'strong-password'"</span><span class="w"> </span>-f<span class="w"> </span>sql/grafana_ro.sql<span class="w">   </span><span class="c1"># read-only analytics user</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker-compose.observability.yml<span class="w"> </span>-f<span class="w"> </span>docker-compose.prod.yml<span class="w"> </span>up<span class="w"> </span>-d
+<h3 id="2b-on-your-computer">2b. On your computer<a class="headerlink" href="#2b-on-your-computer" title="Permanent link">&para;</a></h3>
+<p>Docker has to run. Then, in the backend's folder:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>observability/start.py
 </span></code></pre></div>
-<p>Point DNS for <code>GRAFANA_DOMAIN</code> at the machine; Caddy obtains the HTTPS certificate automatically. Only ports 80/443 are exposed — Prometheus,
-Alertmanager, Loki and Tempo are reachable only through Grafana. Use a firewall to allow the backend host to reach port 4318 (traces) if you
-enable them. <strong>Locally:</strong> drop the prod overlay and open <code>http://localhost:3001</code>.</p>
-<p>Alloy reads the logs of every container on the machine it runs on, so for log search run an Alloy (the same <code>alloy/config.alloy</code>, with
-<code>loki.write</code> pointing at your Loki address) on the <strong>app host</strong> too.</p>
+<p>It makes <code>observability/.env</code> with a random password for Grafana, starts everything and waits until it runs. Open <a href="http://localhost:3001">http://localhost:3001</a>. The name is <code>admin</code>, the password is in that file. You land on <strong>Start here</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Address</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://localhost:3001">http://localhost:3001</a></td>
+<td>Grafana, the dashboards</td>
+</tr>
+<tr>
+<td><a href="http://localhost:9090">http://localhost:9090</a></td>
+<td>Prometheus, the numbers. <em>Status → Target health</em> shows whom it can reach</td>
+</tr>
+</tbody>
+</table>
+<p>It watches the backend on port 8080 and the website on port 3000. Three things stay empty on a computer: <strong>Logs</strong>, because Alloy reads only what runs in Docker; the certificate's days, because there is no https; and the containers' memory.</p>
+<p>Stop it. The numbers it collected stay:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>observability/start.py<span class="w"> </span>stop
+</span></code></pre></div>
+<p>Check the settings and test the alert rules, after you changed one:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python3<span class="w"> </span>observability/start.py<span class="w"> </span>check
+</span></code></pre></div>
+<h3 id="2c-on-the-production-server">2c. On the production server<a class="headerlink" href="#2c-on-the-production-server" title="Permanent link">&para;</a></h3>
+<p>It has a guide of its own: Monitoring in production.</p>
+<h3 id="2d-the-dashboard-product-usage">2d. The dashboard "Product usage"<a class="headerlink" href="#2d-the-dashboard-product-usage" title="Permanent link">&para;</a></h3>
+<p>It reads six views with counts, through a database role that can see nothing else. Make the role once. Its password comes from the file, so nobody types it into a command.</p>
+<p>Fill in <code>GRAFANA_RO_PASSWORD</code> in <code>observability/.env</code> with a long random one (<code>openssl rand -hex 32</code>), and <code>ANALYTICS_DB_HOST</code> and <code>ANALYTICS_DB_NAME</code>. Then, as an administrator of the database, in the folder <code>observability</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="o">(</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>./.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a<span class="p">;</span><span class="w"> </span>psql<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URL</span><span class="s2">"</span><span class="w"> </span>-f<span class="w"> </span>sql/grafana_ro.sql<span class="w"> </span><span class="o">)</span>
+</span></code></pre></div>
+<p><code>DATABASE_URL</code> is your own administrator's connection. The database server has to let the application server in for the role <code>grafana_ro</code>, and only with TLS: <code>ANALYTICS_DB_SSLMODE=require</code>. Start <code>start.py</code> again afterwards.</p>
+<h3 id="2e-alerts-by-email">2e. Alerts by email<a class="headerlink" href="#2e-alerts-by-email" title="Permanent link">&para;</a></h3>
+<p>Without this, alerts only show in Grafana. Fill in the four <code>ALERT_…</code> lines in <code>observability/.env</code>, put the mail password into <code>observability/secrets/smtp_password</code>, and start again. Critical alerts repeat every hour, others every four hours.</p>
 <h2 id="3-in-prod-how-do-i-see-the-analytics-step-by-step">3. "In prod, how do I see the analytics?" — step by step<a class="headerlink" href="#3-in-prod-how-do-i-see-the-analytics-step-by-step" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Open <code>https://&lt;GRAFANA_DOMAIN&gt;</code> and sign in (<code>GF_SECURITY_ADMIN_USER</code> / <code>GF_SECURITY_ADMIN_PASSWORD</code>; create named users for HR/managers under <em>Administration → Users</em>, role <strong>Viewer</strong>).</li>
-<li><strong>Dashboards</strong> menu → folder of WebTrak dashboards:</li>
+<li>Open Grafana (on the server: through SSH) and sign in with your own login.</li>
+<li><strong>Start here</strong> opens first. Green is fine; every other tile names the dashboard to open next. The others are in <strong>All dashboards</strong>:</li>
 <li><strong>Product usage</strong> — daily/weekly/monthly active people, adoption %, most used pages, requests by type and outcome, Pulse by month, headcount. Change the time picker (top right) for any period. This is the one to show HR/leadership.</li>
 <li><strong>Frontend experience</strong> — Core Web Vitals per page, browser errors, failed calls, most visited pages, feature usage.</li>
 <li><strong>Business health</strong> — pending requests, requests stuck over 48 h, e-mail failures.</li>
 <li><strong>SLO &amp; infrastructure</strong> — uptime, TLS days left, error budget, CPU/memory/disk/containers/database.</li>
+<li><strong>Assistant</strong> — answers, failures, speed, ratings, skills and cost.</li>
 <li><strong>Logs</strong> — search; type a request id into the box at the top.</li>
 <li><strong>API overview / Background jobs / Resilience</strong> — backend internals.</li>
-<li>Alerts: <strong>Alerting → Alert rules / Active notifications</strong> in Grafana shows what is firing; Alertmanager sends Slack/e-mail.</li>
+<li>Alerts: <strong>Alerting → Alert rules / Active notifications</strong> in Grafana shows what is firing; Alertmanager sends the e-mails, if they are set up.</li>
 </ol>
 <p>Usage numbers appear after the new frontend + backend are deployed and people use the app (the <em>Product usage</em> adoption tiles fill in over the first days).</p>
 <h2 id="4-runbook">4. Runbook<a class="headerlink" href="#4-runbook" title="Permanent link">&para;</a></h2>
@@ -4724,7 +4826,7 @@ enable them. <strong>Locally:</strong> drop the prod overlay and open <code>http
 <h2 id="5-privacy-and-cost-guard-rails">5. Privacy and cost guard-rails<a class="headerlink" href="#5-privacy-and-cost-guard-rails" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Telemetry never contains names, e-mails or free text from forms. Route paths are reduced to templates (<code>/dashboard/leave/[id]</code>), event names are capped, and URLs are stripped of query strings. Sentry events are scrubbed of e-mails, tokens and cookies before leaving the server.</li>
-<li>Grafana's database user can read only the five aggregate <code>analytics_*</code> views.</li>
+<li>Grafana's database user can read only the six aggregate <code>analytics_*</code> views.</li>
 <li>Telemetry intake is rate-limited and size-capped; metric label cardinality is bounded.</li>
 <li>Retention: metrics 90 days, logs 30 days, traces per <code>tempo/tempo.yaml</code>. Raise/lower in <code>docker-compose.observability.yml</code> and <code>loki/loki.yaml</code>. <code>analytics_page_views</code> holds one row per person per page per day; prune it with a periodic <code>DELETE ... WHERE day &lt; now() - interval '2 years'</code> if desired.</li>
 </ul>
@@ -4735,7 +4837,8 @@ enable them. <strong>Locally:</strong> drop the prod overlay and open <code>http
 <li>Dashboards are generated by <code>python3 observability/tools/build_dashboards.py</code>; edit that and re-run rather than hand-editing JSON.</li>
 </ul>
 <h2 id="7-verified-vs-not-verified">7. Verified vs. not verified<a class="headerlink" href="#7-verified-vs-not-verified" title="Permanent link">&para;</a></h2>
-<p>Verified locally: all unit tests and an end-to-end script against a real Postgres (telemetry intake → metrics → analytics views); Prometheus alert/recording rules and every dashboard PromQL expression parse with <code>promtool</code>; every dashboard SQL query runs against the real views; compose files validate. <strong>Not verified</strong> (needs your servers): the containers themselves starting, Slack/SMTP delivery, Let's Encrypt, and dashboards rendering with live data.</p>
+<p>Verified on 28 December 2026, with the versions in the compose file: the containers start with the small setup; every panel of all ten dashboards was asked for its data and gives no error; log search finds the lines of a container; the alert rules pass their tests; the database role can read the counts and nothing else. <code>tests/test_observability_stack.py</code> checks on every push that each number on a dashboard exists.</p>
+<p><strong>Not verified</strong>: the setup on the production server, e-mails, <code>docker-compose.prod.yml</code> with its certificate, traces (Tempo), and the numbers of cAdvisor and the postgres-exporter.</p>
 
 
 

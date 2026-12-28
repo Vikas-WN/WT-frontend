@@ -14,6 +14,7 @@
 
 ## Checklist
 
+- [ ] The title and the branch name the same Jira card (`WEBTRAK-12: …` and `fix/WEBTRAK-12-…`), and it is on In Progress
 - [ ] Nobody can see another person's private data because of this
 - [ ] No password, key or real employee data is in the changes
 - [ ] The documentation says the same as the code

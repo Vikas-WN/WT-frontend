@@ -4597,10 +4597,11 @@
 </tr>
 </tbody>
 </table>
-<p>Then the number of the Jira card, and two to four words. The card has to be on <strong>In Progress</strong>.</p>
+<p>Then <strong>the number of the Jira card you work on</strong>, in capital letters, and two to four words. The card has to be on <strong>In Progress</strong>.</p>
+<p>The number is required. A push of a branch without it is stopped on your computer, and the Jira pre-merge check refuses its pull request. Did you forget it? <code>git branch -m fix/WEBTRAK-12-half-day-leave</code> gives the open branch a new name.</p>
 <h3 id="2-make-the-change">2. Make the change<a class="headerlink" href="#2-make-the-change" title="Permanent link">&para;</a></h3>
 <p>Write the test that fails first, then the change. The rest depends on what you touched: the table <em>If you change this, also do that</em> in <code>AGENTS.md</code> of each repository, and <a href="../backend/add-a-feature.html">Change the backend</a>.</p>
-<p>Commit in small steps. The first word says what kind it is: <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>ci:</code> or <code>chore:</code>. For example <code>fix: keep half-day leave when a request is edited</code>. The branch names the card already; if it doesn't, each commit has to.</p>
+<p>Commit in small steps. The first word says what kind it is: <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>ci:</code> or <code>chore:</code>. For example <code>fix: keep half-day leave when a request is edited</code>. The branch names the card already.</p>
 <h3 id="3-bring-in-what-others-merged">3. Bring in what others merged<a class="headerlink" href="#3-bring-in-what-others-merged" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
 </span></code></pre></div>

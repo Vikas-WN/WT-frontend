@@ -1,4 +1,4 @@
-# The Jira pre-merge check (PMC): the title names a card, and the card is on "In Progress". The guide:
+# The Jira pre-merge check (PMC): the title and the branch name a card, and the card is on "In Progress". The guide:
 # docs/operations/delivery.md in the backend. The same file is in both repositories.
 name: Jira
 
@@ -31,6 +31,7 @@ jobs:
       - name: The card is in progress
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
           BASE: ${{ github.event.pull_request.base.ref }}
           FROM_HERE: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}

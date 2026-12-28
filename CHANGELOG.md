@@ -8,6 +8,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 - A Jira card for every pull request: the title names it, and it has to be on *In Progress*. The workflow CDD moves a release from `develop` to `uat`, `prod` and `main` after a scorecard, and the cards follow by themselves.
 - Important changes need a person's approval: settings, sign-in, packages and the checks. A comment on the pull request says what, why, who and how, and the scorecard asks again before a release.
+- The Jira pre-merge check also wants the card's number in the branch name, the same one as in the title. A push of a branch without it stops, and shows how to rename it.
 - CDD starts only after CI on `develop` is green. A red CI moves no card.
 - Avenir Next on every page, where the device has it (every Mac, iPhone and iPad), else Inter. Its files are not in this public repository: it is a paid font.
 - Only members of the organization can push. The check before a push asks GitHub, and says how to get access.

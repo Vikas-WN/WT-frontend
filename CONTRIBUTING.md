@@ -26,7 +26,7 @@ Ask a teammate for the values in the settings file. Never commit it. The backend
 
 ## Make a change
 
-1. Take a Jira card and move it to **In Progress**. Branch from `develop` with its number: `feat/WEBTRAK-12-…` for something new, `fix/…` for a repair, `docs/…` or `ci/…`.
+1. Take a Jira card and move it to **In Progress**. Branch from `develop`. **The name has to hold the card's number**, otherwise the push stops: `feat/WEBTRAK-12-…` for something new, `fix/…` for a repair, `docs/…` or `ci/…`.
 2. Keep it small. One topic for each pull request is easier to review and to undo.
 3. Write a test that fails without your change.
 4. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) if people or developers notice it. If employees see it, also add an entry at the top of `src/constants/releaseNotes.ts`.
@@ -41,7 +41,7 @@ pnpm build
 ```
 
 6. Push. The last line says **Push accepted** with the link to open a pull request.
-7. Open the pull request **into `develop`**. GitHub suggests `main`: change that. The title starts with the card: `WEBTRAK-12: what changes`.
+7. Open the pull request **into `develop`**. GitHub suggests `main`: change that. The title starts with the same card as the branch: `WEBTRAK-12: what changes`.
 8. Merge with **Squash and merge** when **All checks passed**, **Jira pre-merge check** and **Human approval** are green and a code owner has approved.
 
 Does the change touch what the API sends or takes? Then the backend (`webtrak1.0`) needs a change too. Name both pull requests in each other.

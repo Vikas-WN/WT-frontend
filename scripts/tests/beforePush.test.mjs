@@ -99,9 +99,10 @@ test("who counts as a member", () => {
   assert.match(answer(null, "", "", { code: "ENOENT" }), /cli\.github\.com/);
 });
 
-test("every commit needs a card, unless the branch names one", async (t) => {
+test("a branch names its card, and on a shared branch each commit does", async (t) => {
   const root = clone(t);
   const sha = commit(root, "a.txt", "a");
-  await assert.rejects(beforePush(line(sha, "feature/x"), "", { root, todo: GOOD }), /Name the card/);
+  await assert.rejects(beforePush(line(sha, "feature/x"), "", { root, todo: GOOD }), /names no Jira card[^]*git branch -m fix\/WEBTRAK-12-short-name/);
+  await assert.rejects(beforePush(line(sha, "develop"), "", { root, todo: GOOD }), /each commit names its card/);
   await beforePush(line(sha, "feature/WEBTRAK-7-x"), "", { root, todo: GOOD });
 });
