@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { ApiError } from "@/api/error";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { BacklogView } from "@/components/dashboard/spaces/backlog/BacklogView";
 import { SpaceBoardView } from "@/components/dashboard/spaces/board/SpaceBoardView";
@@ -25,7 +26,9 @@ import { useSpacePage } from "@/hooks/spaces/useSpacePage";
 /** One space: its board, backlog, list, reports, people and settings, with the open ticket over them. */
 export function SpacePageClient({ spaceKey }: { spaceKey: string }) {
   const page = useSpacePage(spaceKey);
-  const space = page.space.data;
+  // Deleted, or I was taken off it, while this page was open: what was loaded before isn't shown any longer.
+  const gone = page.space.error instanceof ApiError && page.space.error.status === 404;
+  const space = gone ? undefined : page.space.data;
 
   if (!space) {
     return (

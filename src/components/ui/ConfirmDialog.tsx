@@ -13,6 +13,8 @@ export type ConfirmDialogProps = {
   cancelLabel?: string;
   tone?: "default" | "danger";
   loading?: boolean;
+  /** Something in `children` still has to be filled in. */
+  confirmDisabled?: boolean;
   /** Extra content under the description, e.g. a summary of what is about to be confirmed. */
   children?: ReactNode;
   onConfirm: () => void;
@@ -20,7 +22,7 @@ export type ConfirmDialogProps = {
 };
 
 /** Accessible focus trapping, Escape handling and focus restoration come from Base UI. */
-export function ConfirmDialog({ open, title, description, confirmLabel = "Confirm", cancelLabel = "Cancel", tone = "default", loading = false, children, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, description, confirmLabel = "Confirm", cancelLabel = "Cancel", tone = "default", loading = false, confirmDisabled = false, children, onConfirm, onCancel }: ConfirmDialogProps) {
   const danger = tone === "danger";
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next && !loading) onCancel(); }}>
@@ -37,7 +39,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Confir
           </div>
           <div className="flex flex-wrap justify-end gap-2 border-t border-wt-border bg-wt-surface-2 px-5 py-3">
             <Button variant="outline" disabled={loading} onClick={onCancel}>{cancelLabel}</Button>
-            <Button variant={danger ? "destructive" : "brand"} disabled={loading} onClick={onConfirm}>{loading ? "Please wait…" : confirmLabel}</Button>
+            <Button variant={danger ? "destructive" : "brand"} disabled={loading || confirmDisabled} onClick={onConfirm}>{loading ? "Please wait…" : confirmLabel}</Button>
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

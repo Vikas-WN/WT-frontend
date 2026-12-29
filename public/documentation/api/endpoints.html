@@ -5630,7 +5630,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>536 operations</strong> in <strong>60 areas</strong>.</p>
+<p><strong>537 operations</strong> in <strong>60 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5849,7 +5849,7 @@
 </tr>
 <tr>
 <td><a href="#spaces">spaces</a></td>
-<td>43</td>
+<td>44</td>
 </tr>
 <tr>
 <td><a href="#staffing-requests">staffing-requests</a></td>
@@ -9230,6 +9230,12 @@
 <td><code>PATCH</code></td>
 <td><code>/api/v1/spaces/{key}</code></td>
 <td>Change a space's name, text or key</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}</code></td>
+<td>Delete a space with all its tickets</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>

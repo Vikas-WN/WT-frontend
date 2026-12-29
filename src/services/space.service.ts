@@ -44,6 +44,9 @@ export const spaceService = {
   get: (key: string) => apiClient.get<ApiEnvelope<Space>>(space(key)),
   update: (key: string, changes: SpaceChanges) => apiClient.patch<ApiEnvelope<Space>>(space(key), json(changes)),
 
+  /** `confirm`: the key as the person typed it. */
+  remove: (key: string, confirm: string) => apiClient.delete<ApiEnvelope<null>>(space(key), { query: { confirm } }),
+
   setMember: (key: string, userId: number, role: SpaceRole) => apiClient.put<ApiEnvelope<Space>>(`${space(key)}/members/${userId}`, json({ role })),
   /** Empty when it was me and I can no longer see the space. */
   removeMember: (key: string, userId: number) => apiClient.delete<ApiEnvelope<Space | null>>(`${space(key)}/members/${userId}`),

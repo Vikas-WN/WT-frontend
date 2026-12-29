@@ -2698,6 +2698,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#github-pre-merge-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4554,6 +4565,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deleting-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#github-pre-merge-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4666,7 +4688,7 @@
 <tr>
 <td>Administrator</td>
 <td>WebTrak global administrators, the project's managers and people an administrator names</td>
-<td>Everything below, and the settings: people, statuses, work types, boards</td>
+<td>Everything below, and the settings: people, statuses, work types, boards, and deleting the space</td>
 </tr>
 <tr>
 <td>Member</td>
@@ -4695,6 +4717,7 @@
 <li>When Spaces is enabled, WebTrak global administrators see Spaces under Projects even with no allocations. They can manage all enabled spaces, including tickets and files. This does not add them to project teams or make them assignees. The project allowlist still applies.</li>
 <li>The team follows the allocation by itself. The strongest role someone has counts.</li>
 <li>The last administrator can't leave.</li>
+<li>An administrator can <a href="#deleting-a-space">delete the space</a>.</li>
 <li>The backend asks for the role again on every call, also when a file is opened.</li>
 </ul>
 <h2 id="clients-in-a-space">Clients in a space<a class="headerlink" href="#clients-in-a-space" title="Permanent link">&para;</a></h2>
@@ -4851,6 +4874,15 @@
 <h2 id="logo-and-symbols">Logo and symbols<a class="headerlink" href="#logo-and-symbols" title="Permanent link">&para;</a></h2>
 <p>Administrators select the pencil on the space's logo, choose a picture, place it in the circle and save. A wide logo starts whole, on white. Use a still PNG, JPEG or WebP up to 2 MB and 4096 pixels per side. WebTrak normalizes it to a PNG thumbnail and checks current access on every read. The logo uses the same private object storage as ticket attachments. In development only, an unset bucket stores logos under the ignored <code>.space-logos/</code> directory.</p>
 <p>Choose icons for P1 through P4 and for individual workflow statuses. Open an icon button and search by name; "Use automatic icon" restores the default. Symbols do not change urgency, completion rules or allowed moves.</p>
+<h2 id="deleting-a-space">Deleting a space<a class="headerlink" href="#deleting-a-space" title="Permanent link">&para;</a></h2>
+<p><em>Settings</em>, <em>General</em>, <em>Delete this space</em>, for administrators of the space. WebTrak asks for the space's key, so that nobody does it by accident.</p>
+<ul>
+<li>Gone for good: tickets, comments, files, boards, sprints, saved filters, the logo, and the news about its tickets in people's inboxes. <strong>There is no undo.</strong> Only a backup of the database brings the tickets back, and files are not in it.</li>
+<li>It stays: the project, who is allocated to it, and logged time. A project manager can create a new space for the project, which starts at ticket 1.</li>
+<li>Pages that are open on the space say at once that it isn't there any more.</li>
+<li>If a repository checks its pull requests against this space, remove its entry from <code>SPACES_GITHUB_BINDINGS</code> too. Until then the check finds no ticket, and another project that takes the same key would answer for it.</li>
+<li>The server's log says which space was deleted, when, and by which user ID.</li>
+</ul>
 <h2 id="github-pre-merge-check">GitHub pre-merge check<a class="headerlink" href="#github-pre-merge-check" title="Permanent link">&para;</a></h2>
 <p>GitHub can check that every pull request names a ticket of the space, such as <code>ORBIT-42</code>, in its title and its description, and that the ticket exists. It is off until you switch it on for a repository. What to write, how to switch it on and what to do when it is red: <a href="../operations/spaces-check.html">Tickets in pull requests</a>.</p>
 <h2 id="notifications">Notifications<a class="headerlink" href="#notifications" title="Permanent link">&para;</a></h2>
