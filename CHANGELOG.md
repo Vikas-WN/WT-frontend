@@ -4,6 +4,8 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
 ### Added and changed
 
 - Project spaces: a backlog with sprints, estimates and reports. Boards change by themselves when a colleague moves or edits a ticket, and show who is here.
