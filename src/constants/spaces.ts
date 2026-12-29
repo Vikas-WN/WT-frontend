@@ -534,6 +534,17 @@ export const SPACE_SETTINGS_COPY = {
   newRow: "the new one",
 } as const;
 
+export const DELETE_SPACE_COPY = {
+  title: "Delete this space",
+  hint: "For a space nobody needs any more. There is no undo.",
+  stays: "The project, its team and logged time stay.",
+  button: "Delete space",
+  question: (name: string) => `Delete “${name}” for good?`,
+  gone: "All its tickets, comments, files, boards and sprints are deleted for everyone. Nobody can bring them back.",
+  type: (key: string) => `Type ${key} to confirm`,
+  done: "The space was deleted.",
+} as const;
+
 export const SPACE_SETTINGS_PARTS = [
   { value: "general", label: SPACE_SETTINGS_COPY.general },
   { value: "workflow", label: SPACE_SETTINGS_COPY.workflow },

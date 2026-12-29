@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppearanceSettings } from "@/components/dashboard/spaces/settings/AppearanceSettings";
 import { BoardSettings } from "@/components/dashboard/spaces/settings/BoardSettings";
 import { ClientAccessSettings } from "@/components/dashboard/spaces/settings/ClientAccessSettings";
+import { DeleteSpaceSettings } from "@/components/dashboard/spaces/settings/DeleteSpaceSettings";
 import { DetailsSettings } from "@/components/dashboard/spaces/settings/DetailsSettings";
 import { StatusSettings } from "@/components/dashboard/spaces/settings/StatusSettings";
 import { WorkTypeSettings } from "@/components/dashboard/spaces/settings/WorkTypeSettings";
@@ -23,6 +24,7 @@ export function SpaceSettings({ space }: { space: Space }) {
         <DetailsSettings key={`details ${space.key} ${space.name} ${space.description}`} space={space} />
         <AppearanceSettings key={space.key} space={space} />
         <ClientAccessSettings space={space} />
+        <DeleteSpaceSettings space={space} />
       </div>
       <div hidden={part !== "workflow"} className="space-y-4">
         <StatusSettings key={`statuses ${JSON.stringify([space.statuses, space.moves, space.restrict_moves])}`} space={space} />

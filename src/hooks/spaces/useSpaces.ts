@@ -2,10 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useRouter } from "next/navigation";
+
 import type { ApiEnvelope } from "@/api/httpClient";
-import { SPACE_QUERY_KEYS, SPACES_COPY, SPACES_FRESH_MS } from "@/constants/spaces";
+import { DASHBOARD_ROUTES } from "@/constants/routes";
+import { DELETE_SPACE_COPY, SPACE_QUERY_KEYS, SPACES_COPY, SPACES_FRESH_MS } from "@/constants/spaces";
 import { useAuth } from "@/context/AuthContext";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { spaceService } from "@/services/space.service";
 import type { Space, SpaceInput } from "@/types/space";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
@@ -56,6 +59,21 @@ export function useChangeSpace() {
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.backlogs(space.key) });
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.reports(space.key) });
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
+    },
+    onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),
+  });
+}
+
+/** Deletes the space for good and leaves its page. */
+export function useDeleteSpace(key: string) {
+  const client = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (confirm: string) => spaceService.remove(key, confirm),
+    onSuccess: () => {
+      showSuccessToast(DELETE_SPACE_COPY.done);
+      router.replace(DASHBOARD_ROUTES.spaces);
+      return client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
     },
     onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),
   });

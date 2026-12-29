@@ -34,6 +34,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-05",
+    releasedOn: "2026-12-29",
+    title: "Delete a space you don't need",
+    highlights: [
+      {
+        area: "Spaces",
+        title: "Delete a space",
+        description: "Administrators of a space find it at the end of its settings, under General. Type the space's key to confirm. Its tickets and files are gone for good; the project and logged time stay.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-04",
     releasedOn: "2026-12-29",
     title: "Clients can join a project's space",
