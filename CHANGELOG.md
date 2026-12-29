@@ -9,6 +9,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 - People of a client get their project's space without the sidebar, with their own short Settings and help.
 - *Clients* has a tab *People*, where HR and Admin invite people of a client and allocate them to projects.
 - In a space with client access, a comment or file says whether the client can read it. It starts as team only.
+- The Spaces pre-merge check wants the ticket in the pull request's title and in its description, and names the ticket that doesn't exist. Off until a repository switches it on; the guide is in the documentation.
 
 ## [2.3.0] - 2026-12-29
 
