@@ -4,6 +4,7 @@ import { WithFace } from "@/components/dashboard/ui/person/WithFace";
 import { personKey } from "@/utils/person";
 import { AllocationTimeline } from "@/components/dashboard/allocation/AllocationTimeline";
 import { ProjectPeople } from "@/components/dashboard/allocation/ProjectPeople";
+import { ProjectSpace } from "@/components/dashboard/allocation/ProjectSpace";
 import { OpportunitiesSection } from "@/components/dashboard/clients/OpportunitiesSection";
 import { DetailList } from "@/components/dashboard/ui/DetailList";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -33,6 +34,7 @@ function ProjectRecord({ row, typeLabels }: { row: AllocationRecord; typeLabels:
           { label: COPY.timeLeft, wide: true, value: <AllocationTimeline start={card.start} end={card.end} timeline={card.timeline} className="max-w-md" /> },
         ]}
       />
+      <ProjectSpace projectCode={card.code} projectName={card.name} />
       <ProjectPeople code={card.code} projectName={card.name} />
       <OpportunitiesSection
         items={linked}

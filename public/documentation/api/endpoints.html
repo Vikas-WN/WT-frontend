@@ -5548,7 +5548,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>517 operations</strong> in <strong>59 areas</strong>.</p>
+<p><strong>529 operations</strong> in <strong>59 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5763,7 +5763,7 @@
 </tr>
 <tr>
 <td><a href="#spaces">spaces</a></td>
-<td>30</td>
+<td>42</td>
 </tr>
 <tr>
 <td><a href="#staffing-requests">staffing-requests</a></td>
@@ -9099,6 +9099,12 @@
 </tr>
 <tr>
 <td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/backlog</code></td>
+<td>The open sprints and the backlog, with their tickets</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
 <td><code>/api/v1/spaces/{key}/boards</code></td>
 <td>Add a board</td>
 <td>Signed-in user (service may narrow)</td>
@@ -9113,6 +9119,12 @@
 <td><code>DELETE</code></td>
 <td><code>/api/v1/spaces/{key}/boards/{board_id}</code></td>
 <td>Remove a board, not its tickets</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/boards/{board_id}/cards</code></td>
+<td>All cards of a board</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
@@ -9131,6 +9143,12 @@
 <td><code>DELETE</code></td>
 <td><code>/api/v1/spaces/{key}/filters/{filter_id}</code></td>
 <td>Remove a saved filter</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/live</code></td>
+<td>Follow a space live</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
@@ -9164,9 +9182,63 @@
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/people</code></td>
+<td>Find people of the space by name</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/plan</code></td>
+<td>Put tickets into a sprint or back into the backlog</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/report</code></td>
+<td>How the space is doing</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/spaces/{key}/search</code></td>
 <td>Tickets that fit a filter, newest first</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/sprints</code></td>
+<td>Plan a new sprint</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/spaces/{key}/sprints/{sprint_id}</code></td>
+<td>Change a sprint</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/spaces/{key}/sprints/{sprint_id}</code></td>
+<td>Remove a sprint that has not started</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/sprints/{sprint_id}/end</code></td>
+<td>End a sprint</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/sprints/{sprint_id}/report</code></td>
+<td>A sprint, day by day</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/spaces/{key}/sprints/{sprint_id}/start</code></td>
+<td>Start a sprint</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>

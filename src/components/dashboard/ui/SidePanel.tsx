@@ -36,7 +36,7 @@ export function SidePanel({
       <Dialog.Portal>
         <Dialog.Backdrop className="wt-modal-overlay fixed inset-0 z-[200] bg-slate-950/40 dark:bg-black/60" />
         <Dialog.Popup className={cn("wt-side-panel fixed inset-y-0 right-0 z-[201] flex w-full flex-col border-l border-wt-border bg-wt-surface-1 text-wt-text shadow-xl outline-none", WIDTH_CLASS[width])}>
-          <header className="flex items-start justify-between gap-3 border-b border-wt-border py-3 pl-5 pr-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <header className={cn("flex justify-between gap-3 border-b border-wt-border py-3 pl-5 pr-3 pt-[max(0.75rem,env(safe-area-inset-top))]", description ? "items-start" : "items-center")}>
             <div className="min-w-0">
               <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
               {description ? <Dialog.Description className="text-sm text-wt-text-muted">{description}</Dialog.Description> : null}

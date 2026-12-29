@@ -87,7 +87,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "group-data-[variant=default]/tabs-list:data-active:text-wt-text",
 
         // Underline (line)
-        "group-data-[variant=line]/tabs-list:h-9 pointer-coarse:min-h-11 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:border-0 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:shadow-none",
+        "group-data-[variant=line]/tabs-list:h-9 group-data-[variant=line]/tabs-list:focus-visible:ring-inset pointer-coarse:min-h-11 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:border-0 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:shadow-none",
         "group-data-[variant=line]/tabs-list:text-wt-text-muted",
         "group-data-[variant=line]/tabs-list:hover:text-wt-text",
         "group-data-[variant=line]/tabs-list:data-active:bg-transparent group-data-[variant=line]/tabs-list:data-active:text-wt-brand group-data-[variant=line]/tabs-list:data-active:shadow-none",

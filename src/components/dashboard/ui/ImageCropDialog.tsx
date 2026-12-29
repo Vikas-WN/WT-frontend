@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { Button } from "@/components/ui/button";
 import { MODAL_BODY_CLASS, MODAL_FOOTER_CLASS, MODAL_HEADER_CLASS, MODAL_OVERLAY_CLASS, MODAL_PANEL_CLASS } from "@/components/dashboard/ui/uiLayout";
 import { IMAGE_CROP_COPY } from "@/constants/uiCopy";
-import { clampCropOffset, cropSquareFor, renderCrop } from "@/lib/cropImage";
+import { cn } from "@/lib/utils";
+import { clampCropOffset, cropSquareFor, firstLogoZoom, renderCrop, wholeImageZoom } from "@/lib/cropImage";
 
 const VIEW = 288;
 const CIRCLE = 256;
@@ -19,10 +20,15 @@ const PREVIEW = 1600;
 /** Pick the part of a photo to keep: drag to position, slide or scroll to zoom, inside a circular frame. */
 export function ImageCropDialog({
   file,
+  title = IMAGE_CROP_COPY.title,
+  whole = false,
   onConfirm,
   onCancel,
 }: {
   file: File;
+  title?: string;
+  /** For a logo: it may be made so small that all of it fits in the circle, on white. */
+  whole?: boolean;
   onConfirm: (cropped: File) => void;
   onCancel: () => void;
 }) {
@@ -53,6 +59,7 @@ export function ImageCropDialog({
         context.drawImage(decoded, 0, 0, canvas.width, canvas.height);
         imageRef.current = decoded;
         setNatural({ width: decoded.width, height: decoded.height });
+        if (whole) setZoom(firstLogoZoom(decoded.width, decoded.height));
       })
       .catch(() => {
         if (!closed) setFailed(true);
@@ -62,9 +69,10 @@ export function ImageCropDialog({
       imageRef.current = null;
       bitmap?.close();
     };
-  }, [file]);
+  }, [file, whole]);
 
   const scale = natural ? Math.max(CIRCLE / natural.width, CIRCLE / natural.height) * zoom : 1;
+  const minZoom = whole && natural ? wholeImageZoom(natural.width, natural.height) : MIN_ZOOM;
   const displayWidth = natural ? natural.width * scale : 0;
   const displayHeight = natural ? natural.height * scale : 0;
   // The stored offset is re-clamped on every render, so zooming out never leaves the frame over empty space.
@@ -92,7 +100,7 @@ export function ImageCropDialog({
     dragRef.current = null;
   };
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - event.deltaY * 0.002)));
+    setZoom((z) => Math.min(MAX_ZOOM, Math.max(minZoom, z - event.deltaY * 0.002)));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, [number, number]> = {
@@ -129,9 +137,9 @@ export function ImageCropDialog({
 
   return (
     <div className={MODAL_OVERLAY_CLASS} role="presentation">
-      <div role="dialog" aria-modal="true" aria-label={IMAGE_CROP_COPY.title} className={`${MODAL_PANEL_CLASS} max-w-sm`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`${MODAL_PANEL_CLASS} max-w-sm`}>
         <div className={MODAL_HEADER_CLASS}>
-          <h2 className="text-base font-semibold text-wt-text">{IMAGE_CROP_COPY.title}</h2>
+          <h2 className="text-base font-semibold text-wt-text">{title}</h2>
           <p className="mt-1 text-sm text-wt-text-muted">{IMAGE_CROP_COPY.hint}</p>
         </div>
         <div className={MODAL_BODY_CLASS}>
@@ -139,7 +147,7 @@ export function ImageCropDialog({
             tabIndex={0}
             role="application"
             aria-label={IMAGE_CROP_COPY.hint}
-            className="relative mx-auto touch-none select-none overflow-hidden rounded-xl bg-black outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-wt-brand cursor-grab active:cursor-grabbing"
+            className={cn("relative mx-auto touch-none select-none overflow-hidden rounded-xl outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-wt-brand cursor-grab active:cursor-grabbing", whole ? "bg-white" : "bg-black")}
             style={{ width: VIEW, height: VIEW }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -169,7 +177,7 @@ export function ImageCropDialog({
             <span className="text-sm text-wt-text-muted">{IMAGE_CROP_COPY.zoom}</span>
             <input
               type="range"
-              min={MIN_ZOOM}
+              min={minZoom}
               max={MAX_ZOOM}
               step={0.01}
               value={zoom}
@@ -181,9 +189,7 @@ export function ImageCropDialog({
           {failed ? <p className="mt-3 text-center text-sm text-wt-danger">{IMAGE_CROP_COPY.loadError}</p> : null}
         </div>
         <div className={MODAL_FOOTER_CLASS}>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-            {IMAGE_CROP_COPY.cancel}
-          </Button>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>{IMAGE_CROP_COPY.cancel}</Button>
           <Button type="button" variant="brand" onClick={() => void confirm()} disabled={!natural || saving || failed}>
             {saving ? IMAGE_CROP_COPY.saving : IMAGE_CROP_COPY.confirm}
           </Button>

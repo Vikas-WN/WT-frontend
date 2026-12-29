@@ -3,11 +3,10 @@
 import { Eye, EyeOff, Link2 } from "lucide-react";
 
 import { TicketChildren, TicketParent } from "@/components/dashboard/spaces/ticket/TicketChildren";
-import { TicketComments } from "@/components/dashboard/spaces/ticket/TicketComments";
+import { TicketActivity } from "@/components/dashboard/spaces/ticket/TicketActivity";
 import { TicketDescription } from "@/components/dashboard/spaces/ticket/TicketDescription";
 import { TicketFields } from "@/components/dashboard/spaces/ticket/TicketFields";
 import { TicketFiles } from "@/components/dashboard/spaces/ticket/TicketFiles";
-import { TicketHistory } from "@/components/dashboard/spaces/ticket/TicketHistory";
 import { TicketTitle } from "@/components/dashboard/spaces/ticket/TicketTitle";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
@@ -54,7 +53,7 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
       {ticket.isPending ? <FormFieldsSkeleton rows={6} /> : null}
       {ticket.isError && !data ? <EmptyState className="border-0" title={COPY.loadFailed} description={COPY.loadFailedHint} action={<Button variant="outline" onClick={() => void ticket.refetch()}>{SPACES_COPY.retry}</Button>} /> : null}
       {data ? (
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
           <div className="min-w-0 space-y-6">
             <div className="space-y-1.5">
               {data.parent ? <TicketParent space={space} parent={data.parent} onOpen={page.openTicket} /> : null}
@@ -63,8 +62,7 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
             <TicketDescription space={space} ticket={data} canWrite={canWrite} change={change} />
             <TicketChildren space={space} ticket={data} canWrite={canWrite} page={page} />
             <TicketFiles space={space} ticket={data} canWrite={canWrite} change={change} />
-            <TicketComments space={space} ticket={data} canWrite={canWrite} change={change} />
-            <TicketHistory ticket={data} />
+            <TicketActivity space={space} ticket={data} canWrite={canWrite} change={change} />
           </div>
           <TicketFields space={space} ticket={data} canWrite={canWrite} change={change} />
         </div>

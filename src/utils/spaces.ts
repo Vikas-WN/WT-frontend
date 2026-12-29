@@ -1,15 +1,15 @@
 /** The rules of a board, without React: which card is where, and what a drop means. The server checks everything again. */
 
-import type { BoardColumn, BoardLanes, CardMove, CardPlace, Space, SpacePerson, TicketCard, TicketFilter, TicketPriority } from "@/types/space";
+import type { BoardColumn, BoardLanes, CardMove, CardPlace, Space, SpaceBoard, SpacePerson, TicketCard, TicketFilter, TicketInput, TicketPriority } from "@/types/space";
 
-export const EMPTY_TICKET_FILTER: TicketFilter = { q: "", mine: false, unassigned: false, assignees: [], types: [], statuses: [], priorities: [], epics: [], due: "" };
+export const EMPTY_TICKET_FILTER: TicketFilter = { q: "", mine: false, unassigned: false, assignees: [], types: [], statuses: [], priorities: [], epics: [], due: "", sprint: "", sprints: [] };
 
 export const ticketName = (spaceKey: string, number: number) => `${spaceKey}-${number}`;
 
 /** How many fields of the filter are set, the search text aside. */
 export function countFilters(filter: TicketFilter): number {
   const people = filter.mine || filter.unassigned || filter.assignees.length > 0;
-  return [people, filter.types.length, filter.statuses.length, filter.priorities.length, filter.epics.length, filter.due].filter(Boolean).length;
+  return [people, filter.types.length, filter.statuses.length, filter.priorities.length, filter.epics.length, filter.due, filter.sprint || filter.sprints.length].filter(Boolean).length;
 }
 
 export const isFiltered = (filter: TicketFilter) => filter.q.trim() !== "" || countFilters(filter) > 0;
@@ -120,3 +120,24 @@ export const movePair = (from: string, to: string) => `${from}>${to}`;
 /** A key as it may be typed: capitals and digits, up to 10. */
 export const cleanSpaceKey = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
 export const isSpaceKey = (text: string) => /^[A-Z][A-Z0-9]{1,9}$/.test(text);
+
+/** The type a new ticket gets unless another one is chosen. */
+export function usualType(space: Pick<Space, "work_types">) {
+  const types = space.work_types.filter((type) => type.level === "STANDARD");
+  return types.find((type) => type.icon === "task") ?? types[0];
+}
+
+/** A ticket with nothing but a title. Null: this space has no type for it. */
+export function quickTicket(space: Pick<Space, "work_types">, title: string, { status, sprint }: { status?: number; sprint?: number | null }): TicketInput | null {
+  const type = usualType(space);
+  if (!type) return null;
+  return { title, description: "", work_type_id: type.id, status_id: status, priority: "P3", assignee_id: null, parent: null, due_date: null, sprint_id: sprint ?? null };
+}
+
+/** The sprint a ticket must be in to show up on this board: the running one, when the board shows only that. */
+export function sprintOfBoard(space: Pick<Space, "sprints">, board: Pick<SpaceBoard, "filter"> | undefined): number | null {
+  const { sprint, sprints } = board?.filter ?? EMPTY_TICKET_FILTER;
+  const open = space.sprints.filter((one) => one.state !== "CLOSED");
+  if (sprints?.length) return open.find((one) => sprints.includes(one.id))?.id ?? null;
+  return sprint === "active" ? open.find((one) => one.state === "ACTIVE")?.id ?? null : null;
+}

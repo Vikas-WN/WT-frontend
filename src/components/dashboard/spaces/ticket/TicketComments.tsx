@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { TicketCommentItem } from "@/components/dashboard/spaces/ticket/TicketCommentItem";
-import { TicketSection } from "@/components/dashboard/spaces/ticket/TicketSection";
 import { TicketTextBox } from "@/components/dashboard/spaces/ticket/TicketTextBox";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -24,7 +23,7 @@ export function TicketComments({ space, ticket, canWrite, change }: { space: Spa
   const [removing, setRemoving] = useState<number | null>(null);
 
   return (
-    <TicketSection title={COPY.comments}>
+    <>
       {ticket.comment_list.length === 0 && !writing ? <p className="mb-3 text-sm text-wt-text-muted">{COPY.noComments}</p> : null}
       <ul className="space-y-4">
         {ticket.comment_list.map((comment) => (
@@ -60,6 +59,6 @@ export function TicketComments({ space, ticket, canWrite, change }: { space: Spa
         onCancel={() => setRemoving(null)}
         onConfirm={() => { if (removing !== null) change.mutate(() => spaceService.removeComment(key, number, removing), { onSettled: () => setRemoving(null) }); }}
       />
-    </TicketSection>
+    </>
   );
 }

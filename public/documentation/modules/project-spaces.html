@@ -2613,6 +2613,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backlog-and-sprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backlog and sprints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#live-boards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live boards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logo-and-symbols" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4395,6 +4428,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backlog-and-sprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backlog and sprints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#live-boards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live boards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#logo-and-symbols" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4478,7 +4544,7 @@
 
 
 <h1 id="project-spaces">Project spaces<a class="headerlink" href="#project-spaces" title="Permanent link">&para;</a></h1>
-<p>A space is where a project's team keeps its work: tickets on boards, the way Jira does it. Every project can have one. <strong>It is switched off until <code>SPACES_FOR</code> names the projects that may use it.</strong></p>
+<p>A space is where a project's team keeps its work: tickets on boards, sprints and reports, the way Jira does it. <strong>One project has one space</strong>, and a space can have many boards. <strong>It is switched off until <code>SPACES_FOR</code> names the projects that may use it.</strong></p>
 <h2 id="switch-it-on">Switch it on<a class="headerlink" href="#switch-it-on" title="Permanent link">&para;</a></h2>
 <p>Set <code>SPACES_FOR</code> in the backend's environment and restart it.</p>
 <table>
@@ -4504,7 +4570,7 @@
 </tbody>
 </table>
 <p>Taking a project out again hides its space. Nothing is deleted.</p>
-<p>Files on tickets need the same object storage as every other upload. In development only, without a bucket, they are kept in the ignored <code>.ticket-files/</code> folder. When it is on for everyone, add a "What's new" note in the website.</p>
+<p>Files on tickets need the same object storage as every other upload. In development only, without a bucket, they are kept in the ignored <code>.ticket-files/</code> folder. Anywhere else, a missing bucket gives the answer 503 and says that file storage is not set up. When it is on for everyone, add a "What's new" note in the website.</p>
 <h2 id="who-may-do-what">Who may do what<a class="headerlink" href="#who-may-do-what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4538,7 +4604,7 @@
 </tbody>
 </table>
 <ul>
-<li>A project manager or WebTrak global administrator can create one space per eligible project.</li>
+<li>A project manager or WebTrak global administrator can create one space per eligible project: on the page Spaces, under <em>My allocations</em>, or beside the project in <em>Projects</em>. Afterwards the same places open the space.</li>
 <li>When Spaces is enabled, WebTrak global administrators see Spaces under Projects even with no allocations. They can manage all enabled spaces, including tickets and files. This does not add them to project teams or make them assignees. The project allowlist still applies.</li>
 <li>The team follows the allocation by itself. The strongest role someone has counts.</li>
 <li>The last administrator can't leave.</li>
@@ -4558,8 +4624,75 @@
 <h2 id="boards">Boards<a class="headerlink" href="#boards" title="Permanent link">&para;</a></h2>
 <p>A space starts with "Team board", a column for each status. It can have up to 20 boards, each with its own columns, a filter, rows by person, priority or epic, and a limit for a column. A limit is a warning: the number turns amber, the move still works.</p>
 <p>Drag a card, or open its menu to move it with the keyboard or on a phone.</p>
+<h2 id="backlog-and-sprints">Backlog and sprints<a class="headerlink" href="#backlog-and-sprints" title="Permanent link">&para;</a></h2>
+<p>The tab <strong>Backlog</strong> shows the open sprints and, below them, every ticket that is in none. Epics are not listed, and subtasks go with their ticket.</p>
+<ol>
+<li><em>Plan a sprint</em> gives it a name, a goal and, if you like, its dates.</li>
+<li>Drag tickets into it, the most important on top, or use a ticket's menu. The order is the same as on the board.</li>
+<li><em>Start sprint</em> asks for the first and last day: 2 to 60 days, two weeks if you change nothing. An empty sprint can't start.</li>
+<li><em>End sprint</em> asks where unfinished tickets go: back to the backlog, or into another open sprint.</li>
+</ol>
+<p>Members plan, start and end sprints. Several can run at once, for teams that share a space. An ended sprint stays in the reports. For a board that shows only the running sprint, set its filter to <em>In a running sprint</em>; a ticket added there joins that sprint.</p>
+<p><strong>Estimates</strong> are points from 0 to 999 in steps of 0.5. They are optional, and the reports can count tickets or points.</p>
+<h2 id="reports">Reports<a class="headerlink" href="#reports" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Report</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Figures on top</td>
+<td>Open now, finished in 4 weeks, the usual time to finish (half of the tickets) and the time within which nearly all (85 of 100) were finished</td>
+</tr>
+<tr>
+<td>Sprint, day by day</td>
+<td>What was left at the end of each day, beside a steady pace over the working days, and what was added or taken out after the start</td>
+</tr>
+<tr>
+<td>Sprint after sprint</td>
+<td>Planned at the start against finished</td>
+</tr>
+<tr>
+<td>New and finished</td>
+<td>Tickets per week, for 12 weeks</td>
+</tr>
+<tr>
+<td>Where open work is, who has how much, epics</td>
+<td>Open tickets by status and person, and how far each epic is</td>
+</tr>
+</tbody>
+</table>
+<p>They are worked out from the tickets' history, so nobody fills in anything. Everyone in the space sees them. They are for planning, not for judging people.</p>
+<h2 id="live-boards">Live boards<a class="headerlink" href="#live-boards" title="Permanent link">&para;</a></h2>
+<p>A change by a colleague shows up by itself, usually within a second or two. The green dot says that the connection is there, and the faces beside it who has the space open. Without the connection, boards load again every 45 seconds and when you come back to the page.</p>
+<ul>
+<li>Each open page holds one connection (<code>GET /spaces/{key}/live</code>, server-sent events). One small query a second per process looks for changes, however many people listen, and the same answer goes to everyone.</li>
+<li>Access is checked again every 30 seconds, and at once when the space's people change. A connection ends after 8 to 12 minutes and the browser opens a new one, which checks the session again.</li>
+<li><code>SPACES_LIVE_CONNECTIONS</code> limits the connections of one process (5,000). Above it, and at <code>0</code>, boards fall back to loading again by themselves.</li>
+</ul>
+<p><strong>10,000 people on one board</strong> were tried with <code>loadtest/spaces_live.py</code>: 4 server processes on one laptop, everyone connected at once, while cards were being moved. No request failed. Half of the moves were on the other screens within 0.6 seconds, 95 of 100 within 1.5 and 99 of 100 within 3. Not tried: the way through the website's server and nginx, production's own hardware, and everyone connecting again in the same moment after a restart.</p>
+<p>For that many people in production:</p>
+<ol>
+<li>Run enough backend processes for the connections: 10,000 people need at least 2 at the default limit, better 4.</li>
+<li>Allow open files for them: <code>ulimit -n</code> of at least 20,000 for nginx and for the backend.</li>
+<li>Send the live connections from nginx straight to the backend, past the website's server, without buffering:</li>
+</ol>
+<div class="language-nginx highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">location</span><span class="w"> </span><span class="p">~</span><span class="w"> </span><span class="sr">^/api/v1/spaces/[^/]+/live$</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://webtrak_backend</span><span class="p">;</span><span class="w">   </span><span class="c1"># the upstream of the backend</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Connection</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="kn">proxy_buffering</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">90s</span><span class="p">;</span><span class="w">              </span><span class="c1"># the server sends a sign of life every 25 seconds</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Without this it works too, through the website's server, which then holds the connections as well.</p>
 <h2 id="logo-and-symbols">Logo and symbols<a class="headerlink" href="#logo-and-symbols" title="Permanent link">&para;</a></h2>
-<p>In <strong>Settings</strong>, administrators can upload or remove a private space logo. Use a still PNG, JPEG or WebP up to 2 MB and 4096 pixels per side. WebTrak normalizes it to a PNG thumbnail and checks current access on every read. The logo uses the same private object storage as ticket attachments. In development only, an unset bucket stores logos under the ignored <code>.space-logos/</code> directory.</p>
+<p>Administrators select the pencil on the space's logo, choose a picture, place it in the circle and save. A wide logo starts whole, on white. Use a still PNG, JPEG or WebP up to 2 MB and 4096 pixels per side. WebTrak normalizes it to a PNG thumbnail and checks current access on every read. The logo uses the same private object storage as ticket attachments. In development only, an unset bucket stores logos under the ignored <code>.space-logos/</code> directory.</p>
 <p>Choose icons for P1 through P4 and for individual workflow statuses. Open an icon button and search by name; "Use automatic icon" restores the default. Symbols do not change urgency, completion rules or allowed moves.</p>
 <h2 id="github-pre-merge-check">GitHub pre-merge check<a class="headerlink" href="#github-pre-merge-check" title="Permanent link">&para;</a></h2>
 <p>For a connected repository, mention a ticket such as <code>ORBIT-42</code> in the pull request description. The check on PRs into <code>develop</code> requires 1–20 distinct references for the configured key and validates every one against the enabled space. Hidden HTML comments do not count. The check verifies existence, regardless of status. The existing Jira check runs independently.</p>
@@ -4635,10 +4768,22 @@
 <td>Saved filters</td>
 <td>50</td>
 </tr>
+<tr>
+<td>Tickets shown at once in a sprint or the backlog</td>
+<td>100, with the real count beside it. A filter or the list finds the others</td>
+</tr>
+<tr>
+<td>Tickets moved in one step</td>
+<td>100</td>
+</tr>
+<tr>
+<td>Live connections</td>
+<td>8 for each person, <code>SPACES_LIVE_CONNECTIONS</code> for each process</td>
+</tr>
 </tbody>
 </table>
 <h2 id="not-there-yet">Not there yet<a class="headerlink" href="#not-there-yet" title="Permanent link">&para;</a></h2>
-<p>Backlog and sprints, estimates, links between tickets, labels, versions, time on tickets, changing many tickets at once, a report to download, and archiving a quiet space after 30 days.</p>
+<p>Links between tickets, labels, versions, time on tickets, changing many tickets at once, a report to download, and archiving a quiet space after 30 days.</p>
 <h2 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4650,7 +4795,7 @@
 <tbody>
 <tr>
 <td>Pages</td>
-<td><code>/dashboard/spaces</code> and <code>/dashboard/spaces/&lt;key&gt;</code> → <code>src/components/dashboard/spaces</code>, <code>src/hooks/spaces</code>. <code>?view=board</code>, <code>list</code>, <code>people</code> or <code>settings</code>; <code>?board=&lt;id&gt;</code>; <code>?ticket=&lt;number&gt;</code> opens a ticket</td>
+<td><code>/dashboard/spaces</code> and <code>/dashboard/spaces/&lt;key&gt;</code> → <code>src/components/dashboard/spaces</code>, <code>src/hooks/spaces</code>. <code>?view=board</code>, <code>backlog</code>, <code>list</code>, <code>reports</code>, <code>people</code> or <code>settings</code>; <code>?board=&lt;id&gt;</code>; <code>?ticket=&lt;number&gt;</code> opens a ticket</td>
 </tr>
 <tr>
 <td>Router</td>
@@ -4658,7 +4803,7 @@
 </tr>
 <tr>
 <td>Services</td>
-<td><code>app/services/space_access.py</code> (who may come in), <code>space_service.py</code>, <code>ticket_service.py</code>, <code>ticket_notices.py</code></td>
+<td><code>app/services/space_access.py</code> (who may come in), <code>space_service.py</code>, <code>sprint_service.py</code>, <code>ticket_service.py</code>, <code>ticket_notices.py</code>, <code>space_live.py</code> (live boards)</td>
 </tr>
 <tr>
 <td>Queries</td>
@@ -4666,7 +4811,7 @@
 </tr>
 <tr>
 <td>Rules</td>
-<td><code>app/domain/space_rules.py</code>, <code>app/domain/ticket_rank.py</code> (the order of cards)</td>
+<td><code>app/domain/space_rules.py</code>, <code>app/domain/ticket_rank.py</code> (the order of cards), <code>app/domain/sprint_report.py</code></td>
 </tr>
 <tr>
 <td>Tables</td>
@@ -4674,7 +4819,11 @@
 </tr>
 <tr>
 <td>Tests</td>
-<td><code>tests/test_spaces.py</code>; <code>scripts/tests/spaces.test.mjs</code> in the website</td>
+<td><code>tests/test_spaces.py</code>, <code>test_space_sprints.py</code>, <code>test_space_live.py</code>; <code>scripts/tests/spaces.test.mjs</code>, <code>spaceLive.test.mjs</code>, <code>sprints.test.mjs</code> in the website</td>
+</tr>
+<tr>
+<td>Load test</td>
+<td><code>loadtest/spaces_live.py</code>, development only</td>
 </tr>
 </tbody>
 </table>

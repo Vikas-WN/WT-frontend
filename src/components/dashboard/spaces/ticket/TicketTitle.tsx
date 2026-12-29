@@ -1,6 +1,5 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,10 +12,9 @@ export function TicketTitle({ title, canWrite, busy, onSave }: { title: string; 
 
   if (draft === null) {
     return (
-      <div className="flex items-start gap-1">
-        <h3 className="min-w-0 text-xl font-semibold text-wt-text [overflow-wrap:anywhere]">{title}</h3>
-        {canWrite ? <Button variant="ghost" size="icon-sm" aria-label={COPY.editTitle} onClick={() => setDraft(title)}><Pencil aria-hidden /></Button> : null}
-      </div>
+      <h3 className="text-xl font-semibold text-wt-text [overflow-wrap:anywhere]">
+        {canWrite ? <button type="button" title={COPY.editTitle} onClick={() => setDraft(title)} className="-mx-2 w-full cursor-text rounded-lg px-2 py-1 text-left outline-none hover:bg-wt-surface-2 focus-visible:ring-2 focus-visible:ring-wt-brand">{title}</button> : title}
+      </h3>
     );
   }
   const written = draft.trim();

@@ -6,14 +6,19 @@ import { useState } from "react";
 
 import { AddMemberPanel } from "@/components/dashboard/spaces/AddMemberPanel";
 import { SpaceMemberRow } from "@/components/dashboard/spaces/SpaceMemberRow";
+import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
-import { PEOPLE_COPY as COPY } from "@/constants/spaces";
+import { PEOPLE_COPY as COPY, PICKER_COPY } from "@/constants/spaces";
+import { useMemberSearch } from "@/hooks/spaces/useMemberSearch";
 import { useChangeSpace, useRemoveMember } from "@/hooks/spaces/useSpaces";
 import { showSuccessToast } from "@/lib/toast";
 import { spaceService } from "@/services/space.service";
 import type { Space, SpaceMember, SpaceRole } from "@/types/space";
+
+/** With more people than this, a box to find one of them. */
+const MANY = 10;
 
 /** Who is in the space, why, and what they may do. */
 export function SpacePeople({ space, isAdmin }: { space: Space; isAdmin: boolean }) {
@@ -23,6 +28,9 @@ export function SpacePeople({ space, isAdmin }: { space: Space; isAdmin: boolean
   // UI state: the panel to name someone, and the person about to be taken off.
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<SpaceMember | null>(null);
+  // The name typed to find someone.
+  const [typed, setTyped] = useState("");
+  const { people, incomplete } = useMemberSearch(space, typed, { viewers: true });
   const setRole = (userId: number, role: SpaceRole) => change.mutateAsync(() => spaceService.setMember(space.key, userId, role)).then(() => showSuccessToast(COPY.saved), () => undefined);
 
   function takeOff(person: SpaceMember) {
@@ -41,11 +49,14 @@ export function SpacePeople({ space, isAdmin }: { space: Space; isAdmin: boolean
         <p className="max-w-3xl text-sm text-wt-text-muted">{COPY.hint}</p>
         {isAdmin ? <Button variant="outline" onClick={() => setAdding(true)}><UserPlus aria-hidden /> {COPY.add}</Button> : null}
       </div>
+      {space.people_total > MANY ? <SearchInput id="space-people-search" value={typed} onChange={setTyped} placeholder={PICKER_COPY.search} aria-label={PICKER_COPY.search} className="sm:w-72" /> : null}
       <ul className="divide-y divide-wt-border rounded-xl border border-wt-border bg-wt-surface-1">
-        {space.members.map((person) => (
+        {people.map((person) => (
           <SpaceMemberRow key={person.user_id} person={person} isMe={person.user_id === space.me} isAdmin={isAdmin} busy={change.isPending} onRole={(role) => void setRole(person.user_id, role)} onRemove={() => setRemoving(person)} />
         ))}
+        {typed && people.length === 0 ? <li className="px-4 py-6 text-center text-sm text-wt-text-muted">{PICKER_COPY.none}</li> : null}
       </ul>
+      {incomplete && !typed ? <p className="text-sm text-wt-text-muted">{PICKER_COPY.morePeople(space.people_total)}</p> : null}
       {adding ? <AddMemberPanel space={space} busy={change.isPending} onClose={() => setAdding(false)} onAdd={(userId, role) => void change.mutateAsync(() => spaceService.setMember(space.key, userId, role)).then(() => setAdding(false), () => undefined)} /> : null}
       <ConfirmDialog
         open={removing !== null}
