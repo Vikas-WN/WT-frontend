@@ -136,7 +136,6 @@ export const SPACE_COPY = {
 export const PICKER_COPY = {
   search: "Search by name",
   nobody: "Nobody",
-  me: "Me",
   none: "Nobody found",
   morePeople: (total: number) => `Type a name to find any of the ${total} people.`,
   pick: (label: string, name: string) => `${label}: ${name}`,

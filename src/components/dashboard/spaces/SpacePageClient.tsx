@@ -7,6 +7,7 @@ import { BacklogView } from "@/components/dashboard/spaces/backlog/BacklogView";
 import { SpaceBoardView } from "@/components/dashboard/spaces/board/SpaceBoardView";
 import { ReportsView } from "@/components/dashboard/spaces/reports/ReportsView";
 import { SpaceHeader } from "@/components/dashboard/spaces/SpaceHeader";
+import { SpaceMe } from "@/components/dashboard/spaces/SpaceName";
 import { SpacePeople } from "@/components/dashboard/spaces/SpacePeople";
 import { SpaceToolbar } from "@/components/dashboard/spaces/SpaceToolbar";
 import { TicketList } from "@/components/dashboard/spaces/TicketList";
@@ -37,18 +38,20 @@ export function SpacePageClient({ spaceKey }: { spaceKey: string }) {
 
   const withTickets = page.view === "board" || page.view === "backlog" || page.view === "list";
   return (
-    <DashboardPageShell>
-      <SpaceHeader space={space} page={page} />
-      {withTickets ? <SpaceToolbar space={space} page={page} /> : null}
-      {page.view === "board" && page.board ? <SpaceBoardView key={`board ${page.board.id}`} space={space} board={page.board} page={page} /> : null}
-      {page.view === "backlog" ? <BacklogView space={space} page={page} /> : null}
-      {page.view === "reports" ? <ReportsView space={space} page={page} /> : null}
-      {page.view === "list" ? <TicketList space={space} page={page} /> : null}
-      {page.view === "people" ? <SpacePeople space={space} isAdmin={page.isAdmin} /> : null}
-      {page.view === "settings" ? <SpaceSettings space={space} /> : null}
-      {/* Two dialogs can't be open at once: the ticket steps aside while one below it is written, and comes back. */}
-      {page.ticket && !page.starting ? <TicketPanel key={`ticket ${page.ticket}`} space={space} number={page.ticket} page={page} /> : null}
-      {page.starting ? <CreateTicketDialog space={space} start={page.starting} onClose={page.stopStarting} onOpen={page.openTicket} /> : null}
-    </DashboardPageShell>
+    <SpaceMe value={space.me}>
+      <DashboardPageShell>
+        <SpaceHeader space={space} page={page} />
+        {withTickets ? <SpaceToolbar space={space} page={page} /> : null}
+        {page.view === "board" && page.board ? <SpaceBoardView key={`board ${page.board.id}`} space={space} board={page.board} page={page} /> : null}
+        {page.view === "backlog" ? <BacklogView space={space} page={page} /> : null}
+        {page.view === "reports" ? <ReportsView space={space} page={page} /> : null}
+        {page.view === "list" ? <TicketList space={space} page={page} /> : null}
+        {page.view === "people" ? <SpacePeople space={space} isAdmin={page.isAdmin} /> : null}
+        {page.view === "settings" ? <SpaceSettings space={space} /> : null}
+        {/* Two dialogs can't be open at once: the ticket steps aside while one below it is written, and comes back. */}
+        {page.ticket && !page.starting ? <TicketPanel key={`ticket ${page.ticket}`} space={space} number={page.ticket} page={page} /> : null}
+        {page.starting ? <CreateTicketDialog space={space} start={page.starting} onClose={page.stopStarting} onOpen={page.openTicket} /> : null}
+      </DashboardPageShell>
+    </SpaceMe>
   );
 }

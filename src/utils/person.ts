@@ -1,3 +1,5 @@
+import { YOU } from "@/constants/person";
+
 /** Flat, muted fills: enough to tell people apart, quiet in a long table. White initials clear 4.5:1 on each. */
 const COLORS = ["#41608f", "#23716b", "#4a7050", "#85601f", "#96513f", "#87486a", "#635698", "#51677c"] as const;
 
@@ -5,6 +7,11 @@ const COLORS = ["#41608f", "#23716b", "#4a7050", "#85601f", "#96513f", "#87486a"
 export function plainPersonName(name: string | null | undefined): string {
   const whole = String(name ?? "").trim();
   return whole.split("|")[0].trim() || whole;
+}
+
+/** My own name says so: "Asha Rao (You)". */
+export function nameWithYou(name: string, isMe: boolean): string {
+  return isMe ? `${name} ${YOU}` : name;
 }
 
 /** The first letter of the first name and of the last name: "Asha Devi Rao" is "AR", "Asha" is "A". */

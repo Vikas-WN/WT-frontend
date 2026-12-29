@@ -4,6 +4,7 @@ import { BoardCard } from "@/components/dashboard/spaces/board/BoardCard";
 import { BOARD_COLUMN_CLASS, BOARD_GROUND_CLASS } from "@/components/dashboard/spaces/board/boardLayout";
 import { QuickAdd } from "@/components/dashboard/spaces/QuickAdd";
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { BOARD_COPY as COPY } from "@/constants/spaces";
 import { listId, type BoardApi } from "@/hooks/spaces/useBoard";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function BoardLane({ space, board, lane, api, canWrite }: { space: Space;
       {lane.label ? (
         <h4 className="sticky left-0 flex w-fit items-center gap-2 px-1 pb-2 text-sm font-medium text-wt-text">
           {lane.person ? <SpaceFace person={lane.person} size="xs" /> : null}
-          {lane.label} <span className="font-normal tabular-nums text-wt-text-muted">{lane.cards.length}</span>
+          {lane.person ? <SpaceName person={lane.person} /> : lane.label} <span className="font-normal tabular-nums text-wt-text-muted">{lane.cards.length}</span>
         </h4>
       ) : null}
       <div className="flex flex-1 gap-3">

@@ -1,3 +1,4 @@
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { ActivityTimeline } from "@/components/dashboard/ui/ActivityTimeline";
 import { WithFace } from "@/components/dashboard/ui/person/WithFace";
 import { TICKET_CHANGE, TICKET_CHANGE_OTHER, TICKET_COPY as COPY } from "@/constants/spaces";
@@ -11,7 +12,7 @@ export function TicketHistory({ ticket }: { ticket: Ticket }) {
     id: String(id),
     title: (
       <WithFace name={actor.name} who={personKey({ email: actor.email, userId: actor.user_id })} size="xs">
-        {actor.name} <span className="font-normal text-wt-text-muted [overflow-wrap:anywhere]">{TICKET_CHANGE[field]?.(before, after) ?? TICKET_CHANGE_OTHER}</span>
+        <SpaceName person={actor} /> <span className="font-normal text-wt-text-muted [overflow-wrap:anywhere]">{TICKET_CHANGE[field]?.(before, after) ?? TICKET_CHANGE_OTHER}</span>
         <span className="block text-xs font-normal text-wt-text-muted">{ticketWhen(created_at)}</span>
       </WithFace>
     ),

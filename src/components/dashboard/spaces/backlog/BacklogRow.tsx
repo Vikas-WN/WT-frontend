@@ -2,6 +2,7 @@ import { MoreHorizontal } from "lucide-react";
 import { memo } from "react";
 
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
+import { useSpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { Estimate, TicketFacts } from "@/components/dashboard/spaces/TicketFacts";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
@@ -28,6 +29,7 @@ interface Props {
 
 /** One ticket in a sprint or the backlog, on one line. The menu does what dragging does, for a finger or the keyboard. */
 export const BacklogRow = memo(function BacklogRow({ space, card, section, index, count, canWrite, lifted, actions }: Props) {
+  const nameOf = useSpaceName();
   const status = space.statuses.find((one) => one.id === card.status_id);
   const done = status?.category === "DONE";
   const name = ticketName(space.key, card.number);
@@ -49,7 +51,7 @@ export const BacklogRow = memo(function BacklogRow({ space, card, section, index
         <StatusMark status={status} />
         <Estimate points={card.estimate} />
         <PriorityMark symbol={space.priority_icons?.[card.priority]} priority={card.priority} bare />
-        <span className="flex w-6 justify-center">{card.assignee ? <span title={card.assignee.name} className="relative z-[1] flex"><SpaceFace person={card.assignee} size="xs" /></span> : null}</span>
+        <span className="flex w-6 justify-center">{card.assignee ? <span title={nameOf(card.assignee)} className="relative z-[1] flex"><SpaceFace person={card.assignee} size="xs" /></span> : null}</span>
       </span>
       {canWrite ? (
         <Menu>

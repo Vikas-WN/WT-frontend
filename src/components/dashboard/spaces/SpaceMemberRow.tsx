@@ -1,3 +1,4 @@
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { DropdownSelect } from "@/components/dashboard/ui/DropdownSelect";
 import { WithFace } from "@/components/dashboard/ui/person/WithFace";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ export function SpaceMemberRow({ person, isMe, isAdmin, busy, onRole, onRemove }
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
       <WithFace name={person.name} who={personKey({ email: person.email, userId: person.user_id })} size="sm" className="min-w-52 flex-1">
-        <span className="block truncate font-medium text-wt-text">{person.name}</span>
+        <span className="block truncate font-medium text-wt-text"><SpaceName person={person} /></span>
         <span className="block truncate text-xs text-wt-text-muted">{person.named ? COPY.named : COPY.allocated}</span>
       </WithFace>
       {isAdmin ? (

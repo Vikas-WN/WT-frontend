@@ -1,4 +1,5 @@
 import { ChatMarkdown } from "@/components/dashboard/chat/ChatMarkdown";
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { TicketTextBox } from "@/components/dashboard/spaces/ticket/TicketTextBox";
 import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export function TicketCommentItem({ comment, draft, people, mine, mayRemove, edi
       <PersonFace name={author.name} who={personKey({ email: author.email, userId: author.user_id })} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="text-sm">
-          <span className="font-medium text-wt-text">{author.name}</span>{" "}
+          <span className="font-medium text-wt-text"><SpaceName person={author} /></span>{" "}
           <span className="text-xs text-wt-text-muted">{ticketWhen(comment.created_at)}{comment.edited_at ? ` · ${COPY.edited}` : ""}</span>
         </p>
         {editing
