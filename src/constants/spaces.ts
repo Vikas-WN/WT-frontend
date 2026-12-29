@@ -128,7 +128,6 @@ export const SPACE_COPY = {
   noTicketsHint: "Write down the first thing that has to be done.",
   noColumns: "This board has no columns with a status",
   count: (count: number) => plural(count, "ticket", "tickets"),
-  live: "Live: changes of others show up by themselves",
   viewers: (count: number) => (count === 1 ? "Only you are here now" : `${count} people are here now`),
   assigned: (name: string) => `Tickets of ${name}`,
 } as const;
