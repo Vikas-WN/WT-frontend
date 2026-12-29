@@ -4605,7 +4605,7 @@ prefixed with <code>ROLE_</code> if missing (<code>HR</code> becomes <code>ROLE_
 <tr>
 <td>Portal role (<code>POST /roles/set-portal-role</code>, Employee directory)</td>
 <td>HR, Admin</td>
-<td>Replaces the global staff role. Employee strips every staff role on every project; Manager keeps project-scoped manager rows; any other staff role also drops all manager rows. All the person's refresh tokens are revoked.</td>
+<td>Replaces every other staff role, also one that is attached to a project. Projects of the chosen role itself are kept: a new Manager still manages theirs. Employee removes every staff role on every project. All the person's refresh tokens are revoked.</td>
 </tr>
 <tr>
 <td>Project manager (<code>POST /roles/assign-project-manager</code>)</td>
