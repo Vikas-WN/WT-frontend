@@ -6,6 +6,7 @@ import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { BacklogView } from "@/components/dashboard/spaces/backlog/BacklogView";
 import { SpaceBoardView } from "@/components/dashboard/spaces/board/SpaceBoardView";
 import { ReportsView } from "@/components/dashboard/spaces/reports/ReportsView";
+import { SpaceClientView } from "@/components/dashboard/spaces/SpaceFace";
 import { SpaceHeader } from "@/components/dashboard/spaces/SpaceHeader";
 import { SpaceMe } from "@/components/dashboard/spaces/SpaceName";
 import { SpacePeople } from "@/components/dashboard/spaces/SpacePeople";
@@ -39,6 +40,7 @@ export function SpacePageClient({ spaceKey }: { spaceKey: string }) {
   const withTickets = page.view === "board" || page.view === "backlog" || page.view === "list";
   return (
     <SpaceMe value={space.me}>
+      <SpaceClientView value={space.as_client ? space.key : null}>
       <DashboardPageShell>
         <SpaceHeader space={space} page={page} />
         {withTickets ? <SpaceToolbar space={space} page={page} /> : null}
@@ -52,6 +54,7 @@ export function SpacePageClient({ spaceKey }: { spaceKey: string }) {
         {page.ticket && !page.starting ? <TicketPanel key={`ticket ${page.ticket}`} space={space} number={page.ticket} page={page} /> : null}
         {page.starting ? <CreateTicketDialog space={space} start={page.starting} onClose={page.stopStarting} onOpen={page.openTicket} /> : null}
       </DashboardPageShell>
+      </SpaceClientView>
     </SpaceMe>
   );
 }

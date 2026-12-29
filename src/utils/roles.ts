@@ -10,6 +10,7 @@ const SESSION_ROLE_LABELS: Record<string, string> = {
   ROLE_AM: "Account Manager",
   ROLE_DM: "Delivery Manager",
   ROLE_OFFICE_ADMIN: "Office Admin",
+  ROLE_EXTERNAL: "Client",
 };
 
 /** Canonical ROLE_* names for auth/session (matches backend resolve_session_roles). */

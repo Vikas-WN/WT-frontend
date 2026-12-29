@@ -4556,6 +4556,10 @@
 <tbody>
 <tr>
 <td>HR / Admin</td>
+<td>Under <em>Clients</em>, <em>People</em>: invite people of a client and allocate them to its projects, so that they can follow them in the <a href="project-spaces.html#clients-in-a-space">project's space</a>.</td>
+</tr>
+<tr>
+<td>HR / Admin</td>
 <td>See all clients and projects, create a client or a manual project, link a project to a client, see the sync status and press <strong>Sync now</strong>.</td>
 </tr>
 <tr>
@@ -4586,7 +4590,7 @@
 <tbody>
 <tr>
 <td><code>/dashboard/clients</code></td>
-<td><code>src/components/dashboard/clients/ClientsPageClient.tsx</code> and <code>ClientDetailDialog.tsx</code> (nav roles HR, Admin). Shows <code>WkBusinessSyncStatusBar</code>.</td>
+<td><code>src/components/dashboard/clients/ClientsPageClient.tsx</code> and <code>ClientDetailDialog.tsx</code> (nav roles HR, Admin). Shows <code>WkBusinessSyncStatusBar</code>. <code>?view=people</code> lists the people of clients (<code>clients/people</code>).</td>
 </tr>
 <tr>
 <td><code>/dashboard/allocation</code></td>
@@ -4611,7 +4615,7 @@
 <tbody>
 <tr>
 <td>Routers</td>
-<td><code>app/api/project.py</code> (<code>/project…</code>, <code>/projects…</code>, <code>/manager-projects…</code>, <code>/project/wk-sync</code>), <code>app/api/client.py</code> (<code>/masters/clients…</code>, <code>/clients/allocate…</code>), <code>app/api/opportunity.py</code></td>
+<td><code>app/api/project.py</code> (<code>/project…</code>, <code>/projects…</code>, <code>/manager-projects…</code>, <code>/project/wk-sync</code>), <code>app/api/client.py</code> (<code>/masters/clients…</code>, <code>/clients/allocate…</code>), <code>app/api/client_people.py</code> (<code>/client-people…</code>), <code>app/api/opportunity.py</code></td>
 </tr>
 <tr>
 <td>Sync</td>

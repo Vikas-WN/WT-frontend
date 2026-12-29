@@ -20,7 +20,7 @@ import { useGuide } from "@/hooks/guide/useGuide";
 
 export function GuidePageClient() {
   const {
-    meta, query, setQuery, exporting, handleDownloadPdf, hasChapters, handbookView, handbookFilters, setHandbookOverride,
+    isClient, meta, query, setQuery, exporting, handleDownloadPdf, hasChapters, handbookView, handbookFilters, setHandbookOverride,
     groupedChapters, orderedChapters, firstPulseId, activeChapter, setActiveChapterId, contentRef,
   } = useGuide();
 
@@ -31,8 +31,10 @@ export function GuidePageClient() {
         description={meta.subtitle}
         action={
           <>
+            {isClient ? null : <>
             <Button variant="ghost" nativeButton={false} render={<Link href="/documentation/" aria-label={COPY.documentationAria} />}><ArrowUpRight aria-hidden />{COPY.documentation}</Button>
             <Button variant="ghost" nativeButton={false} render={<Link href={dashboardHref("developers")} aria-label={PORTAL_LINK_COPY.aria} />}><CodeXml aria-hidden />{PORTAL_LINK_COPY.label}</Button>
+            </>}
             <Button type="button" variant="outline" disabled={exporting || !hasChapters} onClick={() => void handleDownloadPdf()}>{exporting ? <Loader2 className="animate-spin" aria-hidden /> : <FileDown aria-hidden />}{meta.downloadLabel}</Button>
           </>
         }

@@ -56,14 +56,14 @@ export function BacklogSection({ space, page, section, api, onStep }: Props) {
           {cards.map((card, index) => (
             <Fragment key={card.number}>
               {spot === index ? <DropLine /> : null}
-              <BacklogRow space={space} card={card} section={own} index={index} count={cards.length} canWrite={page.canWrite} lifted={drag.moving?.number === card.number} actions={actions} />
+              <BacklogRow space={space} card={card} section={own} index={index} count={cards.length} canWrite={page.canPlan} lifted={drag.moving?.number === card.number} actions={actions} />
             </Fragment>
           ))}
           {cards.length === 0 ? <li className="grid min-h-14 place-items-center px-4 text-center text-sm text-wt-text-muted">{sprint ? COPY.empty : COPY.emptyBacklog}</li> : null}
           {spot !== null && spot === cards.length ? <DropLine /> : null}
         </ul>
         {cards.length < total ? <p className="border-t border-wt-border px-4 py-2 text-xs text-wt-text-muted">{COPY.more(cards.length, total)}</p> : null}
-        {page.canWrite ? <div className="border-t border-wt-border p-1"><QuickAdd space={space} sprint={section.sprint_id} label={`${QUICK_ADD_COPY.open}, ${name}`} /></div> : null}
+        {page.canPlan ? <div className="border-t border-wt-border p-1"><QuickAdd space={space} sprint={section.sprint_id} label={`${QUICK_ADD_COPY.open}, ${name}`} /></div> : null}
       </div>
     </section>
   );

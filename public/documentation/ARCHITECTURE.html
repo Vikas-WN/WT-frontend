@@ -4544,6 +4544,10 @@ for automation. See ADR-016 in the backend's <code>docs/design/09-decision-recor
 <td>Admin (<code>ROLE_ADMIN</code>)</td>
 <td>Everything HR can do plus system administration; reviews HR members' Pulse submissions</td>
 </tr>
+<tr>
+<td>Client (<code>ROLE_EXTERNAL</code>)</td>
+<td>Someone from a client: only the spaces of projects they are allocated to. Every other route refuses them</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Goals:</strong> one source of truth for people data, role-scoped self-service, auditable approval workflows, and API parity with the legacy backend during migration.</p>
@@ -4816,7 +4820,7 @@ for automation. See ADR-016 in the backend's <code>docs/design/09-decision-recor
 </tr>
 <tr>
 <td>Project spaces</td>
-<td><code>spaces</code>, <code>space_*</code> (people, work types, statuses, boards, filters, sprints), <code>tickets</code>, <code>ticket_*</code> (comments, files, history, watchers)</td>
+<td><code>client_allocations</code>, <code>spaces</code>, <code>space_*</code> (people, work types, statuses, boards, filters, sprints), <code>tickets</code>, <code>ticket_*</code> (comments, files, history, watchers)</td>
 </tr>
 <tr>
 <td>Performance (Pulse)</td>
@@ -4917,7 +4921,7 @@ for automation. See ADR-016 in the backend's <code>docs/design/09-decision-recor
 <td>Project spaces</td>
 <td><code>spaces</code></td>
 <td><code>spaces</code></td>
-<td>Boards, sprints, reports and tickets for a project's team, one space for each project. Changes arrive live (server-sent events from <code>space_live.py</code>). Roles come from the allocation; outsiders, HR included, get "not found". Off until <code>SPACES_FOR</code> is set</td>
+<td>Boards, sprints, reports and tickets for a project's team, one space for each project. Changes arrive live (server-sent events from <code>space_live.py</code>). Roles come from the allocation; outsiders, HR included, get "not found". The project's client can be let in, with comments and files for the team only until someone shares them. Off until <code>SPACES_FOR</code> is set</td>
 </tr>
 <tr>
 <td>Learning</td>

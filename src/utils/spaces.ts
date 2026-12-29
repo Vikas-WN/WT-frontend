@@ -135,8 +135,10 @@ export function quickTicket(space: Pick<Space, "work_types">, title: string, { s
 }
 
 /** The sprint a ticket must be in to show up on this board: the running one, when the board shows only that. */
-export function sprintOfBoard(space: Pick<Space, "sprints">, board: Pick<SpaceBoard, "filter"> | undefined): number | null {
+export function sprintOfBoard(space: Pick<Space, "sprints"> & Partial<Pick<Space, "as_client">>, board: Pick<SpaceBoard, "filter"> | undefined): number | null {
   const { sprint, sprints } = board?.filter ?? EMPTY_TICKET_FILTER;
+  // Only the team puts a ticket into a sprint.
+  if (space.as_client) return null;
   const open = space.sprints.filter((one) => one.state !== "CLOSED");
   if (sprints?.length) return open.find((one) => sprints.includes(one.id))?.id ?? null;
   return sprint === "active" ? open.find((one) => one.state === "ACTIVE")?.id ?? null : null;

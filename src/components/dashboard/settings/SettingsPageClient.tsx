@@ -12,8 +12,10 @@ import { useGoogleAccount } from "@/hooks/integrations/useGoogleAccount";
 import { useGoogleChatStatus } from "@/hooks/integrations/useGoogleChatStatus";
 import { useSettingsForm } from "@/hooks/settings/useSettingsForm";
 import { usePetEnabled } from "@/lib/petPreference";
+import { isClientAccount } from "@/utils/clientAccount";
 import { normalizeRoles } from "@/utils/roles";
 import { CelebrationPrivacySection } from "./CelebrationPrivacySection";
+import { ClientSettings } from "./ClientSettings";
 import { GoogleAccountSection } from "./GoogleAccountSection";
 import { GoogleChatSettingsSection } from "./GoogleChatSettingsSection";
 import { PreferenceSections } from "./PreferenceSections";
@@ -25,6 +27,11 @@ import { SettingsSaveBar } from "./SettingsSaveBar";
 import { TimelogTaskSettings } from "./TimelogTaskSettings";
 
 export function SettingsPageClient() {
+  const { user } = useAuth();
+  return isClientAccount(user?.roles) ? <ClientSettings /> : <StaffSettings />;
+}
+
+function StaffSettings() {
   const { user } = useAuth();
   const form = useSettingsForm();
   const [petEnabled, setPetEnabled] = usePetEnabled();

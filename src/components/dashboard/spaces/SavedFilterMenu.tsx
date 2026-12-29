@@ -53,7 +53,7 @@ export function SavedFilterMenu({ space, filter, onPick }: { space: Space; filte
             {isFiltered(filter) ? (
               <form className="space-y-2 border-t border-wt-border pt-3" onSubmit={(event) => { event.preventDefault(); if (name.trim()) save(); }}>
                 <InputField label={COPY.name} value={name} onChange={(text) => setName(text.slice(0, SPACE_LIMITS.boardName))} />
-                {space.role !== "VIEWER" ? <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={shared} onCheckedChange={setShared} /> {COPY.share}</label> : null}
+                {space.role !== "VIEWER" && !space.as_client ? <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={shared} onCheckedChange={setShared} /> {COPY.share}</label> : null}
                 <Button type="submit" variant="brand" size="sm" disabled={!name.trim() || change.isPending}>{COPY.save}</Button>
               </form>
             ) : <p className="border-t border-wt-border pt-3 text-xs text-wt-text-muted">{COPY.saveHint}</p>}

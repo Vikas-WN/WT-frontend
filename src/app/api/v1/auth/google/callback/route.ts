@@ -84,6 +84,7 @@ export async function GET(request: NextRequest) {
       "unregistered_user",
       "account_inactive",
       "unauthorized_email_domain",
+      "google_email_not_verified",
       "invalid_redirect_uri",
       "google_token_exchange_failed",
       "google_code_expired_or_used",

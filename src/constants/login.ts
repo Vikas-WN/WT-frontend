@@ -3,13 +3,13 @@ export const LOGIN_COPY = {
   tagline: "Leave, time, projects and reviews, for everyone at WebKnot.",
   copyright: (year: number) => `© ${year} WebKnot Technologies`,
   title: "Welcome to WebTrak",
-  description: "Sign in with your WebKnot Google account. There is no separate password.",
+  description: "Sign in with your Google account. There is no separate password.",
   google: "Continue with Google",
   redirecting: "Redirecting to Google…",
   checking: "Checking session…",
-  helpBefore: "Only registered",
+  helpBefore: "Use your",
   domain: "@webknot.in",
-  helpAfter: "accounts can sign in. If yours doesn't work, contact HR.",
+  helpAfter: "account, or the address your invitation was sent to. If it doesn't work, colleagues ask HR and clients their contact at WebKnot.",
 } as const;
 
 /** Small pictures of the app beside the sign-in. Examples, not anyone's data. */

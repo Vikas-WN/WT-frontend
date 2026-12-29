@@ -33,7 +33,8 @@ export function CreateTicketDialog({ space, start, onClose, onOpen }: { space: S
   const [due, setDue] = useState("");
   const level = types.find((type) => String(type.id) === typeId)?.level;
   const isEpic = level === "EPIC";
-  const planned = level === "STANDARD";
+  // Sprints and estimates belong to the project's team.
+  const planned = level === "STANDARD" && !space.as_client;
   const sprints = openSprints(space.sprints);
 
   function parent(): number | null {

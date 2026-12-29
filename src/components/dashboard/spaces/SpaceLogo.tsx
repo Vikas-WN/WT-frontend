@@ -6,7 +6,7 @@ import { useState } from "react";
 import { endpoints } from "@/api/endpoints";
 import { cn } from "@/lib/utils";
 
-const SIZES = { md: "size-10 text-sm", lg: "size-14 text-lg" } as const;
+const SIZES = { sm: "size-6 text-2xs", md: "size-10 text-sm", lg: "size-14 text-lg" } as const;
 
 /** A space's picture, or the first letters of its key. Always a circle, and the picture always fills it. */
 export function SpaceLogo({ space, size = "md" }: { space: { key: string; logo_version?: string | null }; size?: keyof typeof SIZES }) {

@@ -4511,11 +4511,16 @@ gives <code>ROLE_EMPLOYEE</code>, and a staff role (for example HR or Manager) i
 <td><code>ROLE_FINANCE</code></td>
 <td>A signed-in staff role with access to general screens (Home, Chat, Engage, policies, annual calendar, meeting rooms). The monthly LOP sheet is <strong>emailed</strong> to the finance address; no Reports screen is opened to Finance.</td>
 </tr>
+<tr>
+<td>Client</td>
+<td><code>ROLE_EXTERNAL</code></td>
+<td>Someone from a client. Only the spaces of projects they are allocated to, own notifications and preferences. Never together with another role. See <a href="../modules/project-spaces.html#clients-in-a-space">Clients in a space</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>Role names are normalized by the backend (<code>app/api/access.py</code>, <code>app/domain/session_roles.py</code>): tokens are uppercased and
-prefixed with <code>ROLE_</code> if missing (<code>HR</code> becomes <code>ROLE_HR</code>). All eight roles are seeded at startup (<code>_seed_roles</code> in
-<code>app/main.py</code>). <code>AUTHENTICATED_ROLES</code> lists all eight and is what "Any signed-in user" means in the
+prefixed with <code>ROLE_</code> if missing (<code>HR</code> becomes <code>ROLE_HR</code>). The roles are seeded at startup (<code>_seed_roles</code> in
+<code>app/main.py</code>). <code>AUTHENTICATED_ROLES</code> lists the eight roles of the staff, not Client, and is what "Any signed-in user" means in the
 <a href="../api/endpoints.html">endpoint reference</a>.</p>
 <h2 id="how-roles-are-assigned">How roles are assigned<a class="headerlink" href="#how-roles-are-assigned" title="Permanent link">&para;</a></h2>
 <table>
@@ -4556,6 +4561,11 @@ prefixed with <code>ROLE_</code> if missing (<code>HR</code> becomes <code>ROLE_
 <td><code>reconcile_stale_manager_roles_daily</code> job (daily 00:00 IST)</td>
 <td>System</td>
 <td>Removes project-scoped <code>ROLE_MANAGER</code> rows where the person no longer has an active allocation on that project (<code>BENCH</code> and <code>GLOBAL</code> excluded).</td>
+</tr>
+<tr>
+<td>Inviting someone from a client (<code>POST /client-people</code>)</td>
+<td>HR, Admin</td>
+<td>Creates the account with <code>ROLE_EXTERNAL</code>. This is the only way to get that role; it can't be assigned, and no other role can be added to it.</td>
 </tr>
 <tr>
 <td>App key roles (<code>/admin/api-keys</code>)</td>

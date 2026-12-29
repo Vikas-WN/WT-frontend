@@ -1,3 +1,5 @@
+import { isClientAccount } from "@/utils/clientAccount";
+
 
 /** The page of one project space. */
 export const spaceHref = (key: string) => `/dashboard/spaces/${encodeURIComponent(key)}`;
@@ -170,8 +172,9 @@ export function colleagueProfilePath(empId: string): string {
 }
 
 /** Landing route after login based on the user's roles. */
-export function defaultDashboardPathForRoles(_roles: string[]): string {
-  // Every authenticated user now lands on the Home dashboard. (INVITED /
+export function defaultDashboardPathForRoles(roles: string[]): string {
+  if (isClientAccount(roles)) return DASHBOARD_ROUTES.spaces;
+  // Every colleague now lands on the Home dashboard. (INVITED /
   // ONBOARDING employees are still routed to the onboarding form earlier, by
   // shouldRequireSelfOnboardingForUser.) To restore the old per-role landings,
   // revert this commit — the mapping was: HR/Admin/Finance → Directory,

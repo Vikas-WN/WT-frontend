@@ -1,12 +1,13 @@
 import { SHOW_PULSE_NAV } from "@/constants/featureFlags";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import type { GuideShot } from "@/content/guide/guideScreenshots";
+import { CLIENT_CHAPTERS } from "@/content/guide/clientChapters";
 import { PULSE_CHAPTERS } from "@/content/guide/pulseChapters";
 
-export type GuideAudience = "shared" | "hr" | "manager";
+export type GuideAudience = "shared" | "hr" | "manager" | "client";
 
 /** Role-specific handbook export / default view. */
-export type GuideHandbookKind = "employee" | "hr" | "manager";
+export type GuideHandbookKind = "employee" | "hr" | "manager" | "client";
 
 export type GuideStep = {
   title: string;
@@ -177,6 +178,19 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
         title: "Approve your team's claims",
         body: "Managers have a Team approvals tab. Open a claim, check each receipt, then approve it or send it back with a reason.",
       },
+    ],
+  },
+  {
+    id: "hr-client-people",
+    audience: "hr",
+    title: "Give a client access to their project",
+    summary: "People of a client can follow their project in its space. They see nothing else in WebTrak and are not counted as staff.",
+    relatedHref: "/dashboard/clients?view=people",
+    steps: [
+      { title: "Invite the person", body: "Open Clients, then People, and select “Invite someone”. Use the address of their Google account." },
+      { title: "Allocate them", body: "Choose a project of their company, the first day and, if you know it, the last day. Access ends with it." },
+      { title: "Have the space opened", body: "An administrator of the space switches on “Client access” in its settings. WebTrak tells you when that is still missing." },
+      { title: "End access early", body: "Open the person and take them off the project, or switch off the account. Both work at once." },
     ],
   },
   {
@@ -521,10 +535,12 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
 export type GuideExportAudience = GuideHandbookKind;
 
 export function resolvePrimaryHandbook(options: {
+  isClient?: boolean;
   hasHrAccess: boolean;
   hasManagerAccess: boolean;
   hasDmAccess?: boolean;
 }): GuideHandbookKind {
+  if (options.isClient) return "client";
   if (options.hasHrAccess) return "hr";
   if (options.hasManagerAccess || options.hasDmAccess) return "manager";
   return "employee";
@@ -538,6 +554,14 @@ export function handbookMeta(kind: GuideHandbookKind): {
   downloadLabel: string;
 } {
   switch (kind) {
+    case "client":
+      return {
+        title: "WebTrak for clients",
+        pageTitle: "Help & guide",
+        subtitle: "How to follow your project, create tickets and talk with the team.",
+        filename: "WebTrak-Guide.pdf",
+        downloadLabel: "Download as PDF",
+      };
     case "hr":
       return {
         title: "HR Handbook",
@@ -570,8 +594,9 @@ export function handbookMeta(kind: GuideHandbookKind): {
 
 export function filterChaptersForRoles(
   chapters: GuideChapter[],
-  options: { hasHrAccess: boolean; hasManagerAccess: boolean; hasDmAccess?: boolean }
+  options: { isClient?: boolean; hasHrAccess: boolean; hasManagerAccess: boolean; hasDmAccess?: boolean }
 ): GuideChapter[] {
+  if (options.isClient) return CLIENT_CHAPTERS;
   const canManager = options.hasManagerAccess || options.hasDmAccess;
   return chapters.filter((chapter) => {
     if (chapter.audience === "shared") return true;
@@ -585,6 +610,7 @@ export function filterChaptersForHandbook(
   chapters: GuideChapter[],
   handbook: GuideHandbookKind
 ): GuideChapter[] {
+  if (handbook === "client") return chapters.filter((c) => c.audience === "client");
   if (handbook === "employee") {
     return chapters.filter((c) => c.audience === "shared");
   }
@@ -609,6 +635,7 @@ export function guideAudienceLabel(
   if (audience === "shared") {
     return handbook === "employee" || !handbook ? "Employee" : "Everyone";
   }
+  if (audience === "client") return "For you";
   if (audience === "hr") return "HR";
   return "Manager";
 }

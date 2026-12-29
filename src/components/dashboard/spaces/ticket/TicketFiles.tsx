@@ -4,6 +4,7 @@ import { FileText, Film, LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
+import { AudienceChoice, AudienceMark } from "@/components/dashboard/spaces/ticket/Audience";
 import { TicketSection } from "@/components/dashboard/spaces/ticket/TicketSection";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -31,7 +32,10 @@ export function TicketFiles({ space, ticket, canWrite, change }: { space: Space;
   // UI state: the file somebody asked to remove, until they confirm.
   const [removing, setRemoving] = useState<TicketFile | null>(null);
   const mayRemove = (file: TicketFile) => canWrite && (file.uploaded_by.user_id === space.me || space.role === "ADMIN");
-  const { sending, over, room, add, drop } = useTicketFiles(space, ticket, change);
+  // Who the next files are for: the team, until somebody says otherwise.
+  const [teamOnly, setTeamOnly] = useState(true);
+  const withClient = space.clients_allowed && !space.as_client;
+  const { sending, over, room, add, drop } = useTicketFiles(space, ticket, change, teamOnly);
   const mayAdd = canWrite && room > 0;
   const empty = ticket.file_list.length === 0 && sending.length === 0;
   const button = mayAdd && !empty ? <Button variant="ghost" size="sm" onClick={() => picker.current?.click()}><Paperclip aria-hidden /> {COPY.addFile}</Button> : null;
@@ -39,6 +43,7 @@ export function TicketFiles({ space, ticket, canWrite, change }: { space: Space;
   return (
     <TicketSection title={COPY.files} action={button}>
       <input ref={picker} type="file" multiple hidden accept={TICKET_FILE_ACCEPT} aria-label={COPY.addFile} onChange={(event) => { add([...(event.target.files ?? [])]); event.target.value = ""; }} />
+      {mayAdd && withClient ? <div className="mb-2"><AudienceChoice teamOnly={teamOnly} onChange={setTeamOnly} /></div> : null}
       <div {...(mayAdd ? drop : null)} className={cn("rounded-lg", over && "outline-2 outline-dashed outline-offset-4 outline-wt-brand")}>
       {empty && !mayAdd ? <p className="text-sm text-wt-text-muted">{COPY.none}</p> : null}
       {empty && mayAdd ? (
@@ -55,6 +60,7 @@ export function TicketFiles({ space, ticket, canWrite, change }: { space: Space;
               <span className="min-w-0 max-w-40">
                 <span className="block truncate text-xs font-medium text-wt-text">{file.name}</span>
                 <span className="block truncate text-2xs text-wt-text-muted">{formatBytes(file.size_bytes)} · <SpaceName person={file.uploaded_by} /></span>
+                {withClient && !file.uploaded_by.client ? <AudienceMark teamOnly={file.team_only} /> : null}
               </span>
             </a>
             {mayRemove(file) ? <Button variant="ghost" size="icon-sm" aria-label={COPY.removeFile(file.name)} onClick={() => setRemoving(file)}><Trash2 aria-hidden /></Button> : null}

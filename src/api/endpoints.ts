@@ -532,6 +532,15 @@ export const endpoints = {
   spaces: {
     base: `${api}/spaces`,
     byKey: (key: string) => `${api}/spaces/${encodeURIComponent(key)}`,
+    personPhoto: (key: string, userId: number) => `${api}/spaces/${encodeURIComponent(key)}/people/${userId}/photo`,
+  },
+
+  clientPeople: {
+    base: `${api}/client-people`,
+    byId: (userId: number) => `${api}/client-people/${userId}`,
+    allocations: (userId: number) => `${api}/client-people/${userId}/allocations`,
+    allocation: (userId: number, projectId: number) => `${api}/client-people/${userId}/allocations/${projectId}`,
+    invite: (userId: number) => `${api}/client-people/${userId}/invite`,
   },
 
   overwork: {

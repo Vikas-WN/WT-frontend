@@ -21,7 +21,7 @@ export function SpaceHeader({ space, page }: { space: Space; page: SpacePage }) 
           {page.isAdmin ? <SpaceLogoEditor space={space} /> : <SpaceLogo space={space} size="lg" />}
           <div className="min-w-0">
             <p className="truncate text-xs text-wt-text-muted">
-              <Link href={DASHBOARD_ROUTES.spaces} className="hover:text-wt-text hover:underline">{SPACES_COPY.title}</Link> / {space.project_name}
+              {space.as_client ? null : <><Link href={DASHBOARD_ROUTES.spaces} className="hover:text-wt-text hover:underline">{SPACES_COPY.title}</Link> / </>}{space.project_name}
             </p>
             <h1 className="truncate text-2xl font-semibold leading-tight text-wt-text">{space.name}</h1>
             {space.description ? <p title={space.description} className="line-clamp-1 max-w-2xl text-sm text-wt-text-muted">{space.description}</p> : null}

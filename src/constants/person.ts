@@ -1,5 +1,7 @@
 export const PERSON_QUERY_KEYS = { one: (key: string) => ["person", key] as const };
 
+/** After the name of someone from a client. */
+export const FROM_CLIENT = "(Client)";
 /** After my own name in a list of people. */
 export const YOU = "(You)";
 

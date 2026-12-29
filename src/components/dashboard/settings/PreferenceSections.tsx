@@ -13,11 +13,13 @@ interface PreferenceSectionsProps {
   /** What is saved now: a sound preview goes back to it. */
   saved: Pick<SettingsDraft, "sound_effects" | "haptic_feedback">;
   disabled: boolean;
+  /** Someone from a client: without what is only about our own people. */
+  client?: boolean;
   onChange: SetSetting;
 }
 
 /** The settings that wait for "Save changes". */
-export function PreferenceSections({ draft, saved, disabled, onChange }: PreferenceSectionsProps) {
+export function PreferenceSections({ draft, saved, disabled, client = false, onChange }: PreferenceSectionsProps) {
   const changeSound = (next: boolean) => {
     onChange("sound_effects", next);
     if (!next) return;
@@ -32,17 +34,17 @@ export function PreferenceSections({ draft, saved, disabled, onChange }: Prefere
       <SettingsSection id="appearance" {...COPY.appearance}>
         <SettingChoice {...COPY.theme} value={draft.theme} options={THEME_OPTIONS} disabled={disabled} onChange={(next) => onChange("theme", next)} />
         <SettingChoice {...COPY.density} value={draft.density} options={DENSITY_OPTIONS} disabled={disabled} onChange={(next) => onChange("density", next)} />
-        <SettingToggle {...COPY.festive} checked={draft.festive_look} disabled={disabled} onChange={(next) => onChange("festive_look", next)} />
+        {client ? null : <SettingToggle {...COPY.festive} checked={draft.festive_look} disabled={disabled} onChange={(next) => onChange("festive_look", next)} />}
       </SettingsSection>
 
-      <SettingsSection id="feedback" {...COPY.feedback}>
+      {client ? null : <SettingsSection id="feedback" {...COPY.feedback}>
         <SettingToggle {...COPY.motion} checked={draft.reduce_motion} disabled={disabled} onChange={(next) => onChange("reduce_motion", next)} />
         <SettingToggle {...COPY.sound} checked={draft.sound_effects} disabled={disabled} onChange={changeSound} />
         <SettingToggle {...COPY.haptic} checked={draft.haptic_feedback} disabled={disabled} onChange={(next) => onChange("haptic_feedback", next)} />
-      </SettingsSection>
+      </SettingsSection>}
 
       <SettingsSection id="notifications" {...COPY.notifications}>
-        <SettingToggle {...COPY.email} checked={draft.email_notifications} disabled={disabled} onChange={(next) => onChange("email_notifications", next)} />
+        <SettingToggle {...(client ? COPY.emailClient : COPY.email)} checked={draft.email_notifications} disabled={disabled} onChange={(next) => onChange("email_notifications", next)} />
         <SettingToggle {...COPY.inApp} checked={draft.desktop_notifications} disabled={disabled} onChange={(next) => onChange("desktop_notifications", next)} />
       </SettingsSection>
 

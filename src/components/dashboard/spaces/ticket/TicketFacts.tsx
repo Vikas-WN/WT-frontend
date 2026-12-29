@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
 import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
@@ -21,12 +23,12 @@ export function TicketOrigin({ ticket }: { ticket: Ticket }) {
   );
 }
 
-/** The ticket's fields for someone who may only read. */
-export function TicketFactList({ space, ticket }: { space: Space; ticket: Ticket }) {
+/** The ticket's fields for someone who may only read, or change nothing but the status. */
+export function TicketFactList({ space, ticket, status }: { space: Space; ticket: Ticket; status?: ReactNode }) {
   const date = (value: string | null) => (value ? formatApiDateDisplay(value) : null);
   return (
     <aside className="space-y-4 text-sm text-wt-text">
-      <StatusMark status={space.statuses.find((status) => status.id === ticket.status_id)} />
+      {status ?? <StatusMark status={space.statuses.find((one) => one.id === ticket.status_id)} />}
       <DetailList columns={1} items={[
         { label: COPY.assignee, value: ticket.assignee ? <Person person={ticket.assignee} /> : COPY.nobody },
         { label: COPY.priority, value: <PriorityMark symbol={space.priority_icons?.[ticket.priority]} priority={ticket.priority} long /> },

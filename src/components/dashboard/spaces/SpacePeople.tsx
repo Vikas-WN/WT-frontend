@@ -46,7 +46,7 @@ export function SpacePeople({ space, isAdmin }: { space: Space; isAdmin: boolean
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-3xl text-sm text-wt-text-muted">{COPY.hint}</p>
+        <p className="max-w-3xl text-sm text-wt-text-muted">{space.as_client ? COPY.hintForClient : COPY.hint}{isAdmin && space.clients_allowed ? ` ${COPY.hintClients}` : ""}</p>
         {isAdmin ? <Button variant="outline" onClick={() => setAdding(true)}><UserPlus aria-hidden /> {COPY.add}</Button> : null}
       </div>
       {space.people_total > MANY ? <SearchInput id="space-people-search" value={typed} onChange={setTyped} placeholder={PICKER_COPY.search} aria-label={PICKER_COPY.search} className="sm:w-72" /> : null}

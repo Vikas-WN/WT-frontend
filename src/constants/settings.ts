@@ -20,6 +20,8 @@ export const SETTINGS_COPY = {
   haptic: { title: "Vibration on approvals", hint: "A light buzz on phones and tablets that support it." },
   companion: { title: "Show the desk companion", hint: "Your companion and its pinned position are saved in this browser." },
   notifications: { title: "Notifications", description: "Where WebTrak may reach you." },
+  emailClient: { title: "Email", hint: "One message when a ticket is given to you or someone mentions you." },
+  descriptionClient: "How WebTrak looks and when it writes to you.",
   email: { title: "Email", hint: "Leave, birthdays and important HR updates to your work inbox." },
   inApp: { title: "In the app", hint: "Badges and messages while you work in WebTrak." },
   calendar: { title: "Date and time", description: "How dates and local time are shown to you." },

@@ -16,13 +16,16 @@ import {
   type GuideHandbookKind,
 } from "@/content/guide/guideContent";
 import { PULSE_HANDBOOK_COPY } from "@/content/guide/pulseChapters";
+import { useAuth } from "@/context/AuthContext";
 import { notifyError } from "@/lib/notify";
+import { isClientAccount } from "@/utils/clientAccount";
 import { exportGuidePdf } from "@/utils/guide/exportGuidePdf";
 
-const AUDIENCE_GROUP_ORDER: GuideAudience[] = ["shared", "hr", "manager"];
+const AUDIENCE_GROUP_ORDER: GuideAudience[] = ["shared", "hr", "manager", "client"];
 
 function groupHeading(audience: GuideAudience, handbook: GuideHandbookKind): string {
   if (audience === "shared") return handbook === "employee" ? GUIDE_COPY.basicsGroup : GUIDE_COPY.everyoneGroup;
+  if (audience === "client") return GUIDE_COPY.clientGroup;
   if (audience === "hr") return GUIDE_COPY.hrGroup;
   return GUIDE_COPY.managerGroup;
 }
@@ -30,10 +33,11 @@ function groupHeading(audience: GuideAudience, handbook: GuideHandbookKind): str
 /** The handbook for the reader's roles: which chapters show, how they are grouped, the one in view, and the PDF. */
 export function useGuide() {
   const { hasHrAccess, hasManagerAccess, hasDmAccess } = useDashboardAccess();
+  const isClient = isClientAccount(useAuth().user?.roles);
 
   const primaryHandbook = useMemo(
-    () => resolvePrimaryHandbook({ hasHrAccess, hasManagerAccess, hasDmAccess }),
-    [hasHrAccess, hasManagerAccess, hasDmAccess]
+    () => resolvePrimaryHandbook({ isClient, hasHrAccess, hasManagerAccess, hasDmAccess }),
+    [isClient, hasHrAccess, hasManagerAccess, hasDmAccess]
   );
 
   const handbookFilters = useMemo(
@@ -56,8 +60,8 @@ export function useGuide() {
 
   const roleVisible = useMemo(
     () =>
-      filterChaptersForRoles(GUIDE_CHAPTERS, { hasHrAccess, hasManagerAccess, hasDmAccess }),
-    [hasHrAccess, hasManagerAccess, hasDmAccess]
+      filterChaptersForRoles(GUIDE_CHAPTERS, { isClient, hasHrAccess, hasManagerAccess, hasDmAccess }),
+    [isClient, hasHrAccess, hasManagerAccess, hasDmAccess]
   );
 
   const handbookChapters = useMemo(
@@ -143,7 +147,7 @@ export function useGuide() {
   }
 
   return {
-    meta, handbookView, handbookFilters, setHandbookOverride, query, setQuery, exporting, handleDownloadPdf,
+    isClient, meta, handbookView, handbookFilters, setHandbookOverride, query, setQuery, exporting, handleDownloadPdf,
     hasChapters: handbookChapters.length > 0, groupedChapters, orderedChapters, firstPulseId, activeChapter, setActiveChapterId, contentRef,
   };
 }

@@ -34,6 +34,28 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-04",
+    releasedOn: "2026-12-29",
+    title: "Clients can join a project's space",
+    highlights: [
+      {
+        area: "Spaces",
+        title: "Work with the client on the same board",
+        description: "An administrator of a space can let the project's client in, in the space's settings. They see the tickets, create their own, comment and move them. It is off until somebody switches it on.",
+      },
+      {
+        area: "Spaces",
+        title: "Comments and files stay with the team",
+        description: "In a space with client access, every comment and file is for the team only until you choose “Client can read”. Everything written before stays with the team.",
+      },
+      {
+        area: "Clients",
+        title: "Invite people of a client",
+        description: "HR and Admin find them under Clients, People: invite someone with their own Google account, allocate them to a project and say until when.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-03",
     releasedOn: "2026-12-29",
     title: "Spaces: sprints, reports and live boards",
