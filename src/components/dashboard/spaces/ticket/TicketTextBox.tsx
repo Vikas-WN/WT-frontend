@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ComposerActions } from "@/components/dashboard/chat/composer/ComposerActions";
 import { RichTextBox } from "@/components/dashboard/chat/composer/RichTextBox";
@@ -23,12 +23,14 @@ interface Props {
   busy?: boolean;
   /** A description may be emptied; a comment may not. */
   mayBeEmpty?: boolean;
+  /** Something to choose before saving, above the text. */
+  choice?: ReactNode;
   onSave: (body: string) => void;
   onCancel: () => void;
 }
 
 /** The text box of chat for a description or a comment: formatting, and "@" for the people of the space. */
-export function TicketTextBox({ label, draft, people, initial, limit, saveLabel = COPY.save, busy = false, mayBeEmpty = false, onSave, onCancel }: Props) {
+export function TicketTextBox({ label, draft, people, initial, limit, saveLabel = COPY.save, busy = false, mayBeEmpty = false, choice, onSave, onCancel }: Props) {
   const mentionable = people.map((person) => ({ user_id: person.user_id, name: person.name, department: null }));
   const text = useChatEditor({ conversationId: null, people: mentionable, longText: true, label, initial: readDraft(draft) ?? initial, onSubmit: save, onCancel: leave });
   const [showFormatting, toggleFormatting] = useShowFormatting();
@@ -58,6 +60,7 @@ export function TicketTextBox({ label, draft, people, initial, limit, saveLabel 
   return (
     // Escape belongs to the text box: the panel around it stays open.
     <div onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}>
+      {choice ? <div className="mb-2">{choice}</div> : null}
       <RichTextBox text={text} showFormatting={showFormatting} limit={limit} nearLimit={TICKET_LIMITS.nearLimit}>
         <div className="flex flex-wrap items-center gap-1 px-1.5 pb-1.5">
           <ComposerActions editor={editor} showFormatting={showFormatting} onToggleFormatting={toggleFormatting} />

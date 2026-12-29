@@ -56,6 +56,8 @@ export function useSpacePage(spaceKey: string) {
     /** The filter as it is asked for: the search waits until typing pauses. */
     asked: { ...filter, q },
     canWrite: space.data !== undefined && space.data.role !== "VIEWER",
+    /** Sprints, estimates and the order of work belong to the project's team. */
+    canPlan: space.data !== undefined && space.data.role !== "VIEWER" && !space.data.as_client,
     isAdmin: space.data?.role === "ADMIN",
     starting,
     setFilter,

@@ -28,6 +28,7 @@ webtrak1.0 is a Python rewrite of a legacy Java/Spring backend. It keeps that ba
 | Finance (`ROLE_FINANCE`) | Finance-facing reports |
 | HR (`ROLE_HR`) | Onboarding, directory, masters, policies, Pulse administration and final approval |
 | Admin (`ROLE_ADMIN`) | Everything HR can do plus system administration; reviews HR members' Pulse submissions |
+| Client (`ROLE_EXTERNAL`) | Someone from a client: only the spaces of projects they are allocated to. Every other route refuses them |
 
 **Goals:** one source of truth for people data, role-scoped self-service, auditable approval workflows, and API parity with the legacy backend during migration.
 
@@ -181,7 +182,7 @@ Reading it: arrows are foreign keys; the dotted line is a soft reference, becaus
 | People | `users`, `user_profile`, `user_roles`, `roles`, `bands`, `designation`, `user_type_transition`, `refresh_token` |
 | Time off | `user_request`, `user_request_tracking`, `leave_mapping`, `leave_transaction`, `comp_off_grant`, `comp_off_usage`, `comp_off_approval`, `optional_leave_pair`, `holiday_calendar`, `holiday_calendar_day`, `annual_calendar` |
 | Work | `projects`, `clients`, `opportunity`, `allocations` (+ role, type and location overrides), `allocation_extension_request`, `timelog` |
-| Project spaces | `spaces`, `space_*` (people, work types, statuses, boards, filters, sprints), `tickets`, `ticket_*` (comments, files, history, watchers) |
+| Project spaces | `client_allocations`, `spaces`, `space_*` (people, work types, statuses, boards, filters, sprints), `tickets`, `ticket_*` (comments, files, history, watchers) |
 | Performance (Pulse) | `monthly_submissions`, `kpi_definitions`, `webknot_value`, `certification`, `submission_cycles`, `pulse_score_settings` |
 | Learning | `training`, `training_session`, `training_participant`, `training_attendance`, `training_assessment`, `training_material`, `training_trainer`, `training_withdrawal_request` |
 | Lifecycle | `attrition`, `exit_interview_response`, `exit_survey_token`, `background_verification`, `referral` |
@@ -211,7 +212,7 @@ Each business area is a vertical slice: a dashboard route and page client on the
 | Google Chat app | — | `google_chat` | Time-off requests and approvals from Google Chat, over the same services |
 | AI assistant | — | `assistant/` | Answers work questions in Google Chat through OpenAI: picks skills, then uses their read-only lookups. Model, limits and skills come from `assistant_config/`, or live from `config_server/`. Traces go to Langfuse when set. Uses Drive, Chat, calendar, to-dos and mail only with the person's own Google sign-in, and sends or changes something only after they press a button |
 | Projects and allocation | `allocation`, `allocation-extension`, `my-allocations`, `clients` | `project`, `allocation`, `allocation_extension`, `client`, `opportunity` | Allocations with % capacity, bench / Talent Pool, extension requests, WK Business sync |
-| Project spaces | `spaces` | `spaces` | Boards, sprints, reports and tickets for a project's team, one space for each project. Changes arrive live (server-sent events from `space_live.py`). Roles come from the allocation; outsiders, HR included, get "not found". Off until `SPACES_FOR` is set |
+| Project spaces | `spaces` | `spaces` | Boards, sprints, reports and tickets for a project's team, one space for each project. Changes arrive live (server-sent events from `space_live.py`). Roles come from the allocation; outsiders, HR included, get "not found". The project's client can be let in, with comments and files for the team only until someone shares them. Off until `SPACES_FOR` is set |
 | Learning | `learning-development` | `learning` | Trainings, sessions, attendance, assessments, withdrawals |
 | Assets | `assets`, `my-assets` | `assets` | Asset register, assignment, QR codes |
 | Policies and wiki | `policies` | `policy`, `wiki` | Send policies, track viewed and signed, reminders |

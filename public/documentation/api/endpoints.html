@@ -3568,6 +3568,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        client-people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#comp-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5035,6 +5046,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#client-people" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        client-people
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#comp-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5548,7 +5570,7 @@
 <li>Dates are <code>dd/mm/yyyy</code> — see <a href="conventions.html">Conventions</a>.</li>
 </ul>
 </div>
-<p><strong>529 operations</strong> in <strong>59 areas</strong>.</p>
+<p><strong>536 operations</strong> in <strong>60 areas</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -5616,6 +5638,10 @@
 <tr>
 <td><a href="#client">client</a></td>
 <td>5</td>
+</tr>
+<tr>
+<td><a href="#client-people">client-people</a></td>
+<td>6</td>
 </tr>
 <tr>
 <td><a href="#comp-off">comp-off</a></td>
@@ -5763,7 +5789,7 @@
 </tr>
 <tr>
 <td><a href="#spaces">spaces</a></td>
-<td>42</td>
+<td>43</td>
 </tr>
 <tr>
 <td><a href="#staffing-requests">staffing-requests</a></td>
@@ -6772,6 +6798,55 @@
 <td><code>PUT</code></td>
 <td><code>/api/v1/masters/clients/{client_id}</code></td>
 <td>Update client</td>
+<td>HR, Admin</td>
+</tr>
+</tbody>
+</table>
+<h2 id="client-people">client-people<a class="headerlink" href="#client-people" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+<th>Who may call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/client-people</code></td>
+<td>People of our clients, and their projects</td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/client-people</code></td>
+<td>Add someone from a client</td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/client-people/{user_id}</code></td>
+<td>Change a name, or switch an account on or off</td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/client-people/{user_id}/allocations</code></td>
+<td>Allocate someone from a client to a project of their company</td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/client-people/{user_id}/allocations/{project_id}</code></td>
+<td>Take someone from a client off a project</td>
+<td>HR, Admin</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/client-people/{user_id}/invite</code></td>
+<td>Send the invitation again</td>
 <td>HR, Admin</td>
 </tr>
 </tbody>
@@ -9185,6 +9260,12 @@
 <td><code>GET</code></td>
 <td><code>/api/v1/spaces/{key}/people</code></td>
 <td>Find people of the space by name</td>
+<td>Signed-in user (service may narrow)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/spaces/{key}/people/{user_id}/photo</code></td>
+<td>Photo of someone in the space</td>
 <td>Signed-in user (service may narrow)</td>
 </tr>
 <tr>

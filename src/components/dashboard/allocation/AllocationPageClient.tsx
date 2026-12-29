@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { AllocateEmployeeDialog } from "@/components/allocation/AllocateEmployeeDialog";
@@ -18,6 +19,7 @@ import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { PageHero } from "@/components/dashboard/ui/PageHero";
 import { PageTabs } from "@/components/dashboard/ui/PageTabs";
 import { Button } from "@/components/ui/button";
+import { CLIENT_PEOPLE_COPY, CLIENT_PEOPLE_PATH } from "@/constants/clientPeople";
 import { ALLOCATE_COPY, ALLOCATION_COPY as COPY, ALLOCATION_TABS, type AllocationTab } from "@/constants/allocationView";
 import { useAllocationWorkspace } from "@/hooks/allocation/useAllocationWorkspace";
 import { replaceUrlParam } from "@/utils/urlParam";
@@ -41,7 +43,12 @@ function AllocationWorkspace({ canOpenPool, ready }: { canOpenPool: boolean; rea
 
   return (
     <div className="min-w-0 space-y-4">
-      <PageHero title={COPY.pageTitle} description={COPY.pageDescription} action={<Button type="button" variant="brand" onClick={work.startAllocation}>{ALLOCATE_COPY.action}</Button>} />
+      <PageHero title={COPY.pageTitle} description={COPY.pageDescription} action={
+        <>
+          <Button variant="outline" nativeButton={false} render={<Link href={CLIENT_PEOPLE_PATH} />}>{CLIENT_PEOPLE_COPY.allocationLink}</Button>
+          <Button type="button" variant="brand" onClick={work.startAllocation}>{ALLOCATE_COPY.action}</Button>
+        </>
+      } />
       <PageTabs aria-label={COPY.tabsLabel} value={tab} onValueChange={(value) => work.setTab(value as AllocationTab)} items={ALLOCATION_TABS} />
       {tab === "project" ? (
         <ProjectsView rows={projects} typeLabels={work.typeLabels} typeOptions={work.typeOptions} loading={projectsQ.isLoading} refreshing={projectsQ.isFetching} failed={projectsQ.isError && !projectsQ.data} onRefresh={() => void projectsQ.refetch()} onOpen={(code) => replaceUrlParam("project", code)} />

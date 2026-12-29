@@ -12,7 +12,7 @@ import { sortFiles } from "@/utils/ticketFiles";
 const holdsFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
 
 /** Adding files to a ticket: chosen, or dropped on it. */
-export function useTicketFiles(space: Space, ticket: Ticket, change: ChangeTicket) {
+export function useTicketFiles(space: Space, ticket: Ticket, change: ChangeTicket, teamOnly: boolean) {
   // The names of the files on their way, and whether files are held over the ticket.
   const [sending, setSending] = useState<string[]>([]);
   const [over, setOver] = useState(false);
@@ -26,7 +26,7 @@ export function useTicketFiles(space: Space, ticket: Ticket, change: ChangeTicke
     for (const file of good) {
       const arrived = () => setSending((names) => names.filter((_, index) => index !== names.indexOf(file.name)));
       // Its own promise: with several files the callbacks of `mutate` run only for the last one. The hook shows what failed.
-      change.mutateAsync(() => spaceService.addFile(space.key, ticket.number, file)).then(arrived, arrived);
+      change.mutateAsync(() => spaceService.addFile(space.key, ticket.number, file, teamOnly)).then(arrived, arrived);
     }
   }
 

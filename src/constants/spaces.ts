@@ -81,6 +81,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 export const SPACES_COPY = {
   title: "Spaces",
   description: "Boards, tickets and sprints, one space for each project.",
+  descriptionClient: "The projects we work on for you.",
+  emptyClient: "No space is open for you right now",
+  emptyClientHint: "Your access follows your project. If you expected to see one, ask your contact at WebKnot.",
   find: "Find a space",
   noneFound: "No space with this name",
   openLabel: "Open",
@@ -432,6 +435,11 @@ export const PEOPLE_COPY = {
   hint: "The project's managers and team are here because of their allocation. Someone else can be named by an administrator. People who have left the project can still read.",
   add: "Name someone",
   addHint: "They don't need to be allocated to the project.",
+  hintForClient: "The people who work on your project, and your colleagues who can see it.",
+  hintClients: "People of the client are invited and allocated by HR, under Clients.",
+  client: "Client",
+  fromClient: "From the client, allocated to the project",
+  clientDoes: "Creates, comments on and moves tickets. Never sees what is for the team only.",
   named: "Named",
   allocated: "From the project",
   role: (name: string) => `Role of ${name}`,
@@ -443,6 +451,40 @@ export const PEOPLE_COPY = {
   leaveTitle: "Leave this space?",
   leaveHint: "If you are allocated to the project, you stay in the space with the role that gives you. Otherwise you can't open it any more.",
   saved: "Saved.",
+} as const;
+
+/** Who may read a comment or a file. */
+export const AUDIENCE_COPY = {
+  label: "Who can read this",
+  team: "Team only",
+  client: "Client can read",
+  teamHint: "The client doesn't see it, nor that it is there.",
+  clientHint: "The client sees it too.",
+} as const;
+export const AUDIENCE_OPTIONS = [
+  { value: "team", label: AUDIENCE_COPY.team },
+  { value: "client", label: AUDIENCE_COPY.client },
+];
+
+export const CLIENT_ACCESS_COPY = {
+  title: "Client access",
+  hint: "Whether people of the client can open this space. HR invites and allocates them, under Clients.",
+  on: "On.",
+  off: "Off.",
+  count: (count: number) => (count === 1 ? "1 person of the client is allocated today." : `${count} people of the client are allocated today.`),
+  open: "Let clients in",
+  close: "Switch off",
+  facts: [
+    "They see every ticket with its title, description, status, dates and history, and the team's names and photos.",
+    "Comments and files are for the team only, until somebody chooses “Client can read”. That includes everything written before.",
+    "They create tickets, change their own, comment, add files and move tickets. They don't plan sprints or change settings.",
+  ],
+  openTitle: "Let the client into this space?",
+  openHint: "Everyone of the client who is allocated to the project sees all its tickets, also the old ones. Read through titles and descriptions first. Comments and files so far stay with the team.",
+  closeTitle: "Switch off client access?",
+  closeHint: "People of the client can't open this space any more, from this moment. What they wrote stays.",
+  opened: "People of the client can open this space now.",
+  closed: "Client access is off.",
 } as const;
 
 export const SPACE_SETTINGS_COPY = {

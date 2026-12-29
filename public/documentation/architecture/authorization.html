@@ -4635,8 +4635,14 @@
 <td>Facilities / IT</td>
 <td>Asset tracking, and looking up any employee to assign assets</td>
 </tr>
+<tr>
+<td><code>ROLE_EXTERNAL</code></td>
+<td>People of a client</td>
+<td>Spaces of the projects they are allocated to, and nothing else</td>
+</tr>
 </tbody>
 </table>
+<p><strong>Clients meet a closed door.</strong> <code>ActorRolesMiddleware</code> refuses <code>ROLE_EXTERNAL</code> with 403 on every route that is not on the short list in <code>app/domain/client_access.py</code>. A new route is closed to clients until somebody adds it there on purpose. Behind the door, <code>app/services/space_access.py</code> decides about the space, and <code>app/core/client_people.py</code> keeps client accounts out of every query about people unless the query asks for them.</p>
 <p><code>ROLE_INTEGRATION_STAFFING_WRITE</code> is not a person role. It is a permission that can only be granted to a <code>wtak_</code> API key (<code>STAFFING_WRITE_ROLE</code> in <code>app/domain/staffing_requests.py</code>).</p>
 <p>Old databases stored names without the prefix (<code>MANAGER</code>, <code>HR</code>, …). <code>_cleanup_legacy_roles()</code> in <code>app/main.py</code> merges them into the <code>ROLE_*</code> rows at startup. <code>resolve_session_roles()</code> in <code>app/domain/session_roles.py</code> normalizes any remaining alias, and returns <code>ROLE_EMPLOYEE</code> when a user has no role at all.</p>
 <p><code>AUTHENTICATED_ROLES</code> in <code>app/api/access.py</code> is the set "any signed-in person": the eight roles above.</p>

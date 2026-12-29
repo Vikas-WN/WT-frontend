@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES, defaultDashboardPathForRoles } from "@/constants/routes";
+import { isClientAccount } from "@/utils/clientAccount";
 import { shouldRequireSelfOnboardingForUser } from "@/utils/userStatus";
 
 export default function DashboardPage() {
@@ -15,7 +16,7 @@ export default function DashboardPage() {
     // INVITED/ONBOARDING employees must complete the onboarding form first —
     // route them to Profile (the only page that renders the form). Staff-portal
     // users (HR/Admin/Manager/…) are exempt so a missing status never traps them.
-    if (shouldRequireSelfOnboardingForUser(user.status, allRoles)) {
+    if (!isClientAccount(user.roles) && shouldRequireSelfOnboardingForUser(user.status, allRoles)) {
       router.replace(DASHBOARD_ROUTES.profile);
       return;
     }

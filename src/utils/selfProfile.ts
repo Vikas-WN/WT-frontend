@@ -6,10 +6,12 @@ import {
   hasHrRole,
   hasManagerRole,
 } from "@/utils/roles";
+import { isClientAccount } from "@/utils/clientAccount";
 import { shouldRequireSelfOnboarding } from "@/utils/userStatus";
 
-/** DM-only portal users cannot call GET /profile. */
+/** DM-only portal users and people of a client cannot call GET /profile. */
 export function shouldSkipSelfProfileFetch(roles: string[]): boolean {
+  if (isClientAccount(roles)) return true;
   if (roles.includes("ROLE_EMPLOYEE")) return false;
   if (hasHrRole(roles)) return false;
   if (hasManagerRole(roles)) return false;

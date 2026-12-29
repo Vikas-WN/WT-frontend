@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { DASHBOARD_ROUTES } from "@/constants/routes";
 import { useDashboardAccess } from "@/components/dashboard/shared/useDashboardAccess";
+import { ClientChrome } from "@/components/dashboard/client/ClientChrome";
 import { DashboardNavProvider } from "@/components/dashboard/DashboardNavContext";
 import { DashboardChrome } from "@/components/dashboard/DashboardChrome";
 import { CommandPaletteProvider } from "@/components/dashboard/CommandPalette";
@@ -13,6 +14,7 @@ import { KeyboardShortcutsProvider } from "@/components/dashboard/KeyboardShortc
 import { UserPreferencesProvider } from "@/context/UserPreferencesContext";
 import { WhatsNewGate } from "@/components/dashboard/whats-new/WhatsNewGate";
 import { WtLoaderCentered } from "@/components/dashboard/ui/WtLoader";
+import { isClientAccount } from "@/utils/clientAccount";
 
 function PendingOnboardingGuard({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
@@ -82,6 +84,8 @@ function DashboardChromeBoundary({ children }: { children: ReactNode }) {
 }
 
 export default function DashboardRouteLayout({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (isClientAccount(user?.roles)) return <UserPreferencesProvider><ClientChrome>{children}</ClientChrome></UserPreferencesProvider>;
   return (
     <DashboardChromeBoundary>{children}</DashboardChromeBoundary>
   );

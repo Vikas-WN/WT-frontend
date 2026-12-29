@@ -32,6 +32,8 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
   const name = ticketName(space.key, number);
   const data = ticket.data;
   const type = space.work_types.find((one) => one.id === data?.work_type_id);
+  // Someone from the client changes the tickets they wrote; of the others only the status.
+  const mayEdit = canWrite && (!space.as_client || data?.reporter.user_id === space.me);
   const watching = data?.watchers.some((person) => person.user_id === space.me) ?? false;
 
   const copyLink = () =>
@@ -59,14 +61,14 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
           <div className="min-w-0 space-y-6">
             <div className="space-y-1.5">
               {data.parent ? <TicketParent space={space} parent={data.parent} onOpen={page.openTicket} /> : null}
-              <TicketTitle title={data.title} canWrite={canWrite} busy={change.isPending} onSave={(title) => change.mutate((version) => spaceService.updateTicket(space.key, number, version, { title }))} />
+              <TicketTitle title={data.title} canWrite={mayEdit} busy={change.isPending} onSave={(title) => change.mutate((version) => spaceService.updateTicket(space.key, number, version, { title }))} />
             </div>
-            <TicketDescription space={space} ticket={data} canWrite={canWrite} change={change} />
+            <TicketDescription space={space} ticket={data} canWrite={mayEdit} change={change} />
             <TicketChildren space={space} ticket={data} canWrite={canWrite} page={page} />
             <TicketFiles space={space} ticket={data} canWrite={canWrite} change={change} />
             <TicketActivity space={space} ticket={data} canWrite={canWrite} change={change} />
           </div>
-          <TicketFields space={space} ticket={data} canWrite={canWrite} change={change} />
+          <TicketFields space={space} ticket={data} canWrite={canWrite} mayEdit={mayEdit} change={change} />
         </div>
       ) : null}
     </SidePanel>

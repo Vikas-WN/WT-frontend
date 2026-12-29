@@ -1,6 +1,6 @@
 export const CLIENTS_COPY = {
   title: "Clients",
-  description: "Client accounts, who owns them, and the projects they are linked to.",
+  description: "Client accounts, who owns them, the projects they are linked to, and who of them has access.",
   deniedTitle: "Not available",
   denied: "Clients are available to HR and Admin.",
   figures: "Clients by status",

@@ -2591,6 +2591,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#clients-in-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clients in a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tickets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4406,6 +4417,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#clients-in-a-space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clients in a space
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tickets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4597,6 +4619,11 @@
 <td>Read, watch</td>
 </tr>
 <tr>
+<td>Client</td>
+<td>People of the project's client, while they are allocated to it and the space is open to clients</td>
+<td>See every ticket, create tickets, change their own, move any, comment and add files. Nothing else in WebTrak. See <a href="#clients-in-a-space">Clients in a space</a></td>
+</tr>
+<tr>
 <td>Everyone else</td>
 <td>Includes HR without project access</td>
 <td>Nothing. WebTrak answers "not found", whether the space exists or not</td>
@@ -4610,6 +4637,56 @@
 <li>The last administrator can't leave.</li>
 <li>The backend asks for the role again on every call, also when a file is opened.</li>
 </ul>
+<h2 id="clients-in-a-space">Clients in a space<a class="headerlink" href="#clients-in-a-space" title="Permanent link">&para;</a></h2>
+<p>People of a client can work on the same board as the team. They sign in with their own Google account, any address, and get no sidebar: only the space, their notifications, a short Settings page and a help written for them. With several projects they choose one at the top.</p>
+<p><strong>Let a client in.</strong> All three are needed, in any order:</p>
+<ol>
+<li>The project has its client: <em>Projects</em>, or WK Business for synced projects.</li>
+<li>HR or an administrator of WebTrak invites the person under <em>Clients</em>, <em>People</em>, and allocates them to the project with a first day and, if it is known, a last day. <em>Send the invitation</em> writes them an email.</li>
+<li>An administrator of the space switches on <em>Client access</em>, in the space's settings under <em>General</em>. Read through the titles and descriptions first: clients see all tickets, old ones too.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Clients see</th>
+<th>Clients never see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tickets</td>
+<td>All of them: title, description, status, dates, sprint, estimate, history</td>
+<td></td>
+</tr>
+<tr>
+<td>Comments and files</td>
+<td>Their own, and those marked <em>Client can read</em></td>
+<td>Those for the team only, nor that they exist</td>
+</tr>
+<tr>
+<td>People</td>
+<td>Names and photos of the project's team, their own colleagues in the space</td>
+<td>Work emails, employee IDs, profiles, who has how much open work</td>
+</tr>
+<tr>
+<td>WebTrak</td>
+<td>Spaces, notifications, Settings, Help &amp; guide</td>
+<td>Everything else</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Team only is the start.</strong> Every comment and file is for the team, and everything written before stays that way. Choose <em>Client can read</em> for each one that isn't. A lock or an eye beside it says which it is.</li>
+<li>A client changes the text, priority and dates of tickets they created. On other tickets they change the status only. Sprints, estimates, the order of tickets, boards and settings belong to the team: a card that a client moves to another column keeps its rank.</li>
+<li><strong>Access ends by itself</strong> after the last day of the allocation, when the project or the client is no longer active, when <em>Client access</em> is switched off or when HR switches off the account. The check runs on every call, and an open page closes within 30 seconds.</li>
+<li>Someone can be allocated only to projects of their own client, and can't have a role of the staff. An address of our own company can't be a client account.</li>
+<li>They are not staff: they don't appear in the directory, reports, allocations, headcounts, celebrations, reminders or the assistant. Their allocations are in a table of their own.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Before the first invitation</p>
+<p>In the Google Cloud console, the OAuth consent screen's <em>Audience</em> must be <strong>External</strong> and published. With <em>Internal</em>, Google turns away everyone outside the company before WebTrak hears of them.</p>
+</div>
 <h2 id="tickets">Tickets<a class="headerlink" href="#tickets" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Work types:</strong> epic, story, task, bug and subtask at the start. A story, task or bug can be part of an epic; a subtask is part of a story, task or bug.</li>
@@ -4819,11 +4896,15 @@
 </tr>
 <tr>
 <td>Router</td>
-<td><code>app/api/spaces.py</code></td>
+<td><code>app/api/spaces.py</code>; <code>app/api/client_people.py</code> (inviting and allocating clients)</td>
 </tr>
 <tr>
 <td>Services</td>
 <td><code>app/services/space_access.py</code> (who may come in), <code>space_service.py</code>, <code>sprint_service.py</code>, <code>ticket_service.py</code>, <code>ticket_notices.py</code>, <code>space_live.py</code> (live boards)</td>
+</tr>
+<tr>
+<td>Clients</td>
+<td><code>app/domain/client_access.py</code> (the only routes a client may call), <code>app/core/client_people.py</code> (keeps them out of every query about staff), <code>app/services/client_people_service.py</code>, table <code>client_allocations</code>; <code>src/components/dashboard/client</code> and <code>clients/people</code> in the website</td>
 </tr>
 <tr>
 <td>Queries</td>
@@ -4839,7 +4920,7 @@
 </tr>
 <tr>
 <td>Tests</td>
-<td><code>tests/test_spaces.py</code>, <code>test_space_sprints.py</code>, <code>test_space_live.py</code>; <code>scripts/tests/spaces.test.mjs</code>, <code>spaceLive.test.mjs</code>, <code>sprints.test.mjs</code> in the website</td>
+<td><code>tests/test_spaces.py</code>, <code>test_space_sprints.py</code>, <code>test_space_live.py</code>, <code>test_external_clients.py</code>; <code>scripts/tests/spaces.test.mjs</code>, <code>spaceLive.test.mjs</code>, <code>sprints.test.mjs</code>, <code>clientAccount.test.mjs</code> in the website</td>
 </tr>
 <tr>
 <td>Load test</td>

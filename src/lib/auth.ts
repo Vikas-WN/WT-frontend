@@ -294,7 +294,7 @@ export function describeOAuthError(code: string, maskedEmail?: string | null): s
   const account = maskedEmail?.trim();
   if (account) {
     if (code === "unregistered_user") {
-      return `Google signed you in as ${account}, but that address isn't registered in WebTrak. Sign in with the work email HR registered for you. If that is the one you used, ask HR to check the email on your profile.`;
+      return `Google signed you in as ${account}, but that address isn't registered in WebTrak. Sign in with the work email HR registered for you. If that is the one you used, ask HR to check the email on your profile. If you were invited as a client, use the address the invitation was sent to.`;
     }
     if (code === "account_inactive") {
       return `${account} is registered, but the account is inactive. Please contact HR.`;
@@ -315,6 +315,8 @@ export const oauthErrorMessages: Record<string, string> = {
   unregistered_user:
     "Your Google account is not registered. Please contact your administrator.",
   account_inactive: "Your account is inactive. Please contact HR.",
+  google_email_not_verified:
+    "Google hasn't confirmed this email address yet. Confirm it in your Google account, then sign in again.",
   unauthorized_email_domain:
     "Sign in with your company Google account",
   invalid_redirect_uri:

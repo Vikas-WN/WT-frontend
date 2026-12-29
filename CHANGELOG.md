@@ -4,6 +4,12 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+### Added and changed
+
+- People of a client get their project's space without the sidebar, with their own short Settings and help.
+- *Clients* has a tab *People*, where HR and Admin invite people of a client and allocate them to projects.
+- In a space with client access, a comment or file says whether the client can read it. It starts as team only.
+
 ## [2.3.0] - 2026-12-29
 
 ### Added and changed

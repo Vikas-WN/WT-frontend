@@ -9,6 +9,7 @@ import type {
   PlanMove,
   SavedFilterInput,
   Space,
+  SpaceChanges,
   SpaceInput,
   SpaceList,
   SpaceMember,
@@ -41,7 +42,7 @@ export const spaceService = {
   list: () => apiClient.get<ApiEnvelope<SpaceList>>(endpoints.spaces.base),
   create: (input: SpaceInput) => apiClient.post<ApiEnvelope<Space>>(endpoints.spaces.base, json(input)),
   get: (key: string) => apiClient.get<ApiEnvelope<Space>>(space(key)),
-  update: (key: string, changes: Partial<Omit<SpaceInput, "project_id">>) => apiClient.patch<ApiEnvelope<Space>>(space(key), json(changes)),
+  update: (key: string, changes: SpaceChanges) => apiClient.patch<ApiEnvelope<Space>>(space(key), json(changes)),
 
   setMember: (key: string, userId: number, role: SpaceRole) => apiClient.put<ApiEnvelope<Space>>(`${space(key)}/members/${userId}`, json({ role })),
   /** Empty when it was me and I can no longer see the space. */
@@ -84,12 +85,14 @@ export const spaceService = {
   watch: (key: string, number: number, on: boolean) =>
     on ? apiClient.put<ApiEnvelope<Ticket>>(`${ticket(key, number)}/watch`) : apiClient.delete<ApiEnvelope<Ticket>>(`${ticket(key, number)}/watch`),
 
-  addComment: (key: string, number: number, body: string) => apiClient.post<ApiEnvelope<Ticket>>(`${ticket(key, number)}/comments`, json({ body })),
-  editComment: (key: string, number: number, id: number, body: string) => apiClient.patch<ApiEnvelope<Ticket>>(`${ticket(key, number)}/comments/${id}`, json({ body })),
+  /** `teamOnly`: hidden from people of the client. */
+  addComment: (key: string, number: number, body: string, teamOnly: boolean) => apiClient.post<ApiEnvelope<Ticket>>(`${ticket(key, number)}/comments`, json({ body, team_only: teamOnly })),
+  editComment: (key: string, number: number, id: number, body: string, teamOnly: boolean) => apiClient.patch<ApiEnvelope<Ticket>>(`${ticket(key, number)}/comments/${id}`, json({ body, team_only: teamOnly })),
   removeComment: (key: string, number: number, id: number) => apiClient.delete<ApiEnvelope<Ticket>>(`${ticket(key, number)}/comments/${id}`),
-  addFile: (key: string, number: number, file: File) => {
+  addFile: (key: string, number: number, file: File, teamOnly: boolean) => {
     const body = new FormData();
     body.append("file", file);
+    body.append("team_only", String(teamOnly));
     return apiClient.post<ApiEnvelope<Ticket>>(`${ticket(key, number)}/files`, { body, timeoutMs: SPACE_FILE_TIMEOUT_MS });
   },
   removeFile: (key: string, number: number, id: number) => apiClient.delete<ApiEnvelope<Ticket>>(`${ticket(key, number)}/files/${id}`),

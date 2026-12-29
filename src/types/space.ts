@@ -25,8 +25,11 @@ export interface TicketFilter {
 export interface SpacePerson {
   user_id: number;
   name: string;
+  /** Null for someone from a client. */
   email: string | null;
   emp_id: string | null;
+  /** From the client, not a colleague. */
+  client?: boolean;
 }
 
 export interface SpaceMember extends SpacePerson {
@@ -117,6 +120,12 @@ export interface Space {
   /** My own user id. */
   me: number;
   role: SpaceRole;
+  /** I am from the client myself. */
+  as_client: boolean;
+  /** People of the client may come in. */
+  clients_allowed: boolean;
+  /** How many of them are allocated to the project today. */
+  clients: number;
   key_can_change: boolean;
   restrict_moves: boolean;
   /** Allowed moves, from status to status. Only counts when moves are restricted. */
@@ -238,6 +247,8 @@ export interface TicketComment {
   id: number;
   author: SpacePerson;
   body: string;
+  /** Hidden from people of the client. */
+  team_only: boolean;
   created_at: string;
   edited_at: string | null;
 }
@@ -248,6 +259,7 @@ export interface TicketFile {
   ref: string;
   content_type: string;
   size_bytes: number;
+  team_only: boolean;
   uploaded_by: SpacePerson;
   created_at: string;
 }
@@ -283,6 +295,9 @@ export interface SpaceInput {
   name: string;
   description: string;
 }
+
+/** Only what changes. */
+export type SpaceChanges = Partial<Omit<SpaceInput, "project_id"> & { clients_allowed: boolean }>;
 
 export interface TicketInput {
   title: string;

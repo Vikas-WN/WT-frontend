@@ -1,12 +1,11 @@
+import { WithSpaceFace } from "@/components/dashboard/spaces/SpaceFace";
 import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
-import { WithFace } from "@/components/dashboard/ui/person/WithFace";
 import { TICKET_COPY as COPY } from "@/constants/spaces";
 import { cn } from "@/lib/utils";
 import type { Space, TicketCard } from "@/types/space";
 import { compareApiDates, formatApiDateDisplay, todayApiDate } from "@/utils/apiDate";
-import { personKey } from "@/utils/person";
 import { ticketName } from "@/utils/spaces";
 
 const CELL = "px-4 md:table-cell md:py-2.5";
@@ -30,7 +29,7 @@ export function TicketRow({ space, ticket, onOpen }: { space: Space; ticket: Tic
       <td className={CELL}><PriorityMark symbol={space.priority_icons?.[ticket.priority]} priority={ticket.priority} /></td>
       <td className={CELL}>
         {ticket.assignee
-          ? <WithFace name={ticket.assignee.name} who={personKey({ email: ticket.assignee.email, userId: ticket.assignee.user_id })} size="xs" className="whitespace-nowrap"><SpaceName person={ticket.assignee} /></WithFace>
+          ? <WithSpaceFace person={ticket.assignee} size="xs" className="whitespace-nowrap"><SpaceName person={ticket.assignee} /></WithSpaceFace>
           : <span className="text-wt-text-muted">{COPY.nobody}</span>}
       </td>
       <td className={cn(CELL, "whitespace-nowrap tabular-nums", late ? "font-medium text-wt-danger" : "text-wt-text-muted", !ticket.due_date && "hidden")}>{ticket.due_date ? formatApiDateDisplay(ticket.due_date) : "—"}</td>

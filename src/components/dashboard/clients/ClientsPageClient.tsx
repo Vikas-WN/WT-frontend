@@ -4,17 +4,20 @@ import { useSearchParams } from "next/navigation";
 
 import { ClientPanel } from "@/components/dashboard/clients/ClientPanel";
 import { ClientsTable } from "@/components/dashboard/clients/ClientsTable";
+import { ClientPeopleView } from "@/components/dashboard/clients/people/ClientPeopleView";
 import { DashboardPageShell } from "@/components/dashboard/DashboardPageShell";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { ListPagination } from "@/components/dashboard/ui/ListPagination";
 import { ListToolbar } from "@/components/dashboard/ui/ListToolbar";
 import { PageHero } from "@/components/dashboard/ui/PageHero";
+import { PageTabs } from "@/components/dashboard/ui/PageTabs";
 import { RefreshIconButton } from "@/components/dashboard/ui/RefreshIconButton";
 import { SearchInput } from "@/components/dashboard/ui/SearchInput";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
 import { SummaryStrip } from "@/components/dashboard/ui/SummaryStrip";
 import { WkBusinessSyncStatusBar } from "@/components/dashboard/wk-business/WkBusinessSyncStatusBar";
 import { Button } from "@/components/ui/button";
+import { CLIENT_PEOPLE_COPY, CLIENT_PEOPLE_VIEW, CLIENTS_VIEWS } from "@/constants/clientPeople";
 import { CLIENTS_COPY as COPY } from "@/constants/clients";
 import { useAuth } from "@/context/AuthContext";
 import { useClientList, type ClientStatusFilter } from "@/hooks/clients/useClientList";
@@ -70,7 +73,18 @@ function ClientsWorkspace() {
   );
 }
 
-/** Client accounts: who owns them and which projects they are linked to. For HR and Admin. */
+/** The view lives in the address, so other pages can lead to the people. */
+function ClientsViews() {
+  const people = useSearchParams().get("view") === CLIENT_PEOPLE_VIEW;
+  return (
+    <>
+      <PageTabs aria-label={CLIENT_PEOPLE_COPY.views} value={people ? CLIENT_PEOPLE_VIEW : CLIENTS_VIEWS[0].value} onValueChange={(view) => replaceUrlParam("view", view === CLIENT_PEOPLE_VIEW ? view : null)} items={CLIENTS_VIEWS} />
+      {people ? <ClientPeopleView /> : <ClientsWorkspace />}
+    </>
+  );
+}
+
+/** Client accounts: who owns them, which projects they are linked to, and which of their people have access. For HR and Admin. */
 export function ClientsPageClient() {
   const { user, status } = useAuth();
   const roles: readonly string[] = user?.roles ?? [];
@@ -79,7 +93,7 @@ export function ClientsPageClient() {
     <DashboardPageShell>
       <div className="min-w-0 space-y-4">
         <PageHero title={COPY.title} description={COPY.description} />
-        {status === "authenticated" && canView ? <ClientsWorkspace /> : status === "loading" ? null : <EmptyState title={COPY.deniedTitle} description={COPY.denied} />}
+        {status === "authenticated" && canView ? <ClientsViews /> : status === "loading" ? null : <EmptyState title={COPY.deniedTitle} description={COPY.denied} />}
       </div>
     </DashboardPageShell>
   );
