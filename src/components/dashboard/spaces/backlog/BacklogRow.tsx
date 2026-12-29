@@ -3,7 +3,7 @@ import { memo } from "react";
 
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
 import { useSpaceName } from "@/components/dashboard/spaces/SpaceName";
-import { Estimate, TicketFacts } from "@/components/dashboard/spaces/TicketFacts";
+import { DueFact, Estimate, TicketFacts } from "@/components/dashboard/spaces/TicketFacts";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { dragProps } from "@/hooks/spaces/useTicketDrag";
 import { cn } from "@/lib/utils";
 import type { Space, TicketCard } from "@/types/space";
 import { ticketName } from "@/utils/spaces";
-import { openSprints } from "@/utils/sprints";
+import { isPastDue, openSprints } from "@/utils/sprints";
 
 interface Props {
   space: Space;
@@ -32,6 +32,7 @@ export const BacklogRow = memo(function BacklogRow({ space, card, section, index
   const nameOf = useSpaceName();
   const status = space.statuses.find((one) => one.id === card.status_id);
   const done = status?.category === "DONE";
+  const late = !done && isPastDue(card);
   const name = ticketName(space.key, card.number);
   const places = [...openSprints(space.sprints).map((sprint) => ({ id: String(sprint.id), name: sprint.name })), { id: "backlog", name: COPY.backlog }].filter((place) => place.id !== section);
   return (
@@ -48,6 +49,7 @@ export const BacklogRow = memo(function BacklogRow({ space, card, section, index
       {card.parent ? <span className="hidden max-w-40 truncate rounded bg-wt-brand-soft px-1.5 py-0.5 text-2xs font-medium text-wt-brand xl:block">{card.parent.title}</span> : null}
       <span className="hidden items-center gap-3 text-xs text-wt-text-muted lg:flex"><TicketFacts card={card} done={done} /></span>
       <span className="ml-auto flex shrink-0 items-center gap-2.5 sm:ml-0">
+        {late ? <span className="text-xs lg:hidden"><DueFact card={card} late /></span> : null}
         <StatusMark status={status} />
         <Estimate points={card.estimate} />
         <PriorityMark symbol={space.priority_icons?.[card.priority]} priority={card.priority} bare />

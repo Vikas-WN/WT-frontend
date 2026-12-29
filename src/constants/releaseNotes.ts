@@ -41,7 +41,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       {
         area: "Spaces",
         title: "Plan in sprints",
-        description: "The new Backlog holds everything that isn't planned yet. Drag tickets into a sprint, start it, and end it when the time is up. Tickets can have an estimate in points.",
+        description: "A new page shows your sprints and, under them, the backlog: everything that is in no sprint yet. Drag tickets into a sprint, start it, and end it when the time is up. Overdue tickets are counted in both. Tickets can have an estimate in points.",
       },
       {
         area: "Spaces",

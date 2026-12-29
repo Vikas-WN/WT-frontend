@@ -8,7 +8,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ### Added and changed
 
-- Project spaces: a backlog with sprints, estimates and reports. Boards change by themselves when a colleague moves or edits a ticket, and show who is here.
+- Project spaces: sprints and, apart from them, a backlog, with estimates and reports. Both count their overdue tickets. Boards change by themselves when a colleague moves or edits a ticket, and show who is here.
 - Spaces are calmer to look at and quicker to use: one toolbar with people's faces, adding a ticket right in its column, cards that glide to their place, and settings in three parts.
 - A round logo for a space, placed with a pencil and a cropper, with room for a wide logo as a whole.
 - A project links to its space, in *My allocations* and beside the project.

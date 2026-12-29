@@ -2,12 +2,16 @@
 
 import { REPORT_LATELY_WEEKS } from "@/constants/spaces";
 import type { PlanMove, PlanSection, Space, SpaceReport, Sprint, TicketCard } from "@/types/space";
-import { compareApiDates, formatApiDate, formatApiDateDisplay, parseApiDate } from "@/utils/apiDate";
+import { compareApiDates, formatApiDate, formatApiDateDisplay, parseApiDate, todayApiDate } from "@/utils/apiDate";
 
 const points = (cards: readonly TicketCard[]) => cards.reduce((sum, card) => sum + (card.estimate ?? 0), 0);
 
+/** Overdue: the day it was due is over. Whether it is finished, its status says. */
+export const isPastDue = (card: Pick<TicketCard, "due_date">, today = todayApiDate()) => Boolean(card.due_date) && compareApiDates(card.due_date ?? "", today) < 0;
+
 /** The backlog as it will be once the server has said yes. */
-export function afterPlan(sections: readonly PlanSection[], move: PlanMove): PlanSection[] {
+export function afterPlan(sections: readonly PlanSection[], move: PlanMove, finished: ReadonlySet<number>): PlanSection[] {
+  const late = (cards: readonly TicketCard[]) => cards.filter((card) => !finished.has(card.status_id) && isPastDue(card)).length;
   const moving = move.tickets.flatMap((number) => sections.flatMap((section) => section.cards.filter((card) => card.number === number)));
   return sections.map((section) => {
     const leaving = section.cards.filter((card) => move.tickets.includes(card.number));
@@ -21,6 +25,7 @@ export function afterPlan(sections: readonly PlanSection[], move: PlanMove): Pla
       cards: here ? [...staying.slice(0, at), ...arriving, ...staying.slice(at)] : staying,
       total: section.total - leaving.length + arriving.length,
       points: section.points - points(leaving) + points(arriving),
+      late: section.late - late(leaving) + late(arriving),
     };
   });
 }

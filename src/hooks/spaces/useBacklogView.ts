@@ -15,7 +15,7 @@ export const sectionId = (section: Pick<PlanSection, "sprint_id">) => String(sec
 /** The open sprints and the backlog, and the ways to move a ticket between them. */
 export function useBacklogView(space: Space, page: SpacePage) {
   const backlog = useBacklog(space.key, page.asked, page.live);
-  const plan = usePlan(space.key, page.asked);
+  const plan = usePlan(space, page.asked);
   // What a screen reader hears after a move, and the ticket that I dropped myself.
   const [said, setSaid] = useState("");
   const [dropped, setDropped] = useState<number | null>(null);
