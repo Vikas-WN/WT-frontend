@@ -1,3 +1,4 @@
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
 import { WithFace } from "@/components/dashboard/ui/person/WithFace";
@@ -29,7 +30,7 @@ export function TicketRow({ space, ticket, onOpen }: { space: Space; ticket: Tic
       <td className={CELL}><PriorityMark symbol={space.priority_icons?.[ticket.priority]} priority={ticket.priority} /></td>
       <td className={CELL}>
         {ticket.assignee
-          ? <WithFace name={ticket.assignee.name} who={personKey({ email: ticket.assignee.email, userId: ticket.assignee.user_id })} size="xs" className="whitespace-nowrap">{ticket.assignee.name}</WithFace>
+          ? <WithFace name={ticket.assignee.name} who={personKey({ email: ticket.assignee.email, userId: ticket.assignee.user_id })} size="xs" className="whitespace-nowrap"><SpaceName person={ticket.assignee} /></WithFace>
           : <span className="text-wt-text-muted">{COPY.nobody}</span>}
       </td>
       <td className={cn(CELL, "whitespace-nowrap tabular-nums", late ? "font-medium text-wt-danger" : "text-wt-text-muted", !ticket.due_date && "hidden")}>{ticket.due_date ? formatApiDateDisplay(ticket.due_date) : "—"}</td>

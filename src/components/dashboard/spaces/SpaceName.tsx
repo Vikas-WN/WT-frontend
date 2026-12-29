@@ -1,0 +1,30 @@
+"use client";
+
+import { createContext, useContext } from "react";
+
+import { YOU } from "@/constants/person";
+import type { SpacePerson } from "@/types/space";
+import { nameWithYou } from "@/utils/person";
+
+const Me = createContext<number | null>(null);
+
+/** Tells every name inside a space who is looking at it. */
+export const SpaceMe = Me.Provider;
+
+/** A person's name as plain text, for a tooltip or a label: "Asha Rao (You)" when it is mine. */
+export function useSpaceName(): (person: SpacePerson) => string {
+  const me = useContext(Me);
+  return (person) => nameWithYou(person.name, person.user_id === me);
+}
+
+/** A person's name, with "(You)" after my own. A long name is cut before that, so it always stays readable. */
+export function SpaceName({ person }: { person: SpacePerson }) {
+  const me = useContext(Me);
+  if (person.user_id !== me) return person.name;
+  return (
+    <span className="inline-flex max-w-full align-bottom">
+      <span className="truncate">{person.name}</span>
+      <span className="shrink-0 whitespace-pre font-normal text-wt-text-muted">{` ${YOU}`}</span>
+    </span>
+  );
+}

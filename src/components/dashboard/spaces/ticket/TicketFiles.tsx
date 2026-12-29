@@ -3,6 +3,7 @@
 import { FileText, Film, LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { TicketSection } from "@/components/dashboard/spaces/ticket/TicketSection";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -53,7 +54,7 @@ export function TicketFiles({ space, ticket, canWrite, change }: { space: Space;
               <Preview file={file} />
               <span className="min-w-0 max-w-40">
                 <span className="block truncate text-xs font-medium text-wt-text">{file.name}</span>
-                <span className="block truncate text-2xs text-wt-text-muted">{formatBytes(file.size_bytes)} · {file.uploaded_by.name}</span>
+                <span className="block truncate text-2xs text-wt-text-muted">{formatBytes(file.size_bytes)} · <SpaceName person={file.uploaded_by} /></span>
               </span>
             </a>
             {mayRemove(file) ? <Button variant="ghost" size="icon-sm" aria-label={COPY.removeFile(file.name)} onClick={() => setRemoving(file)}><Trash2 aria-hidden /></Button> : null}

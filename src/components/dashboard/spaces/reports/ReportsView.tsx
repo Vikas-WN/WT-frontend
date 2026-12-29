@@ -7,6 +7,7 @@ import { PairChart } from "@/components/dashboard/spaces/reports/PairChart";
 import { ReportCard } from "@/components/dashboard/spaces/reports/ReportCard";
 import { SprintReportCard } from "@/components/dashboard/spaces/reports/SprintReportCard";
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { EmptyState } from "@/components/dashboard/ui/EmptyState";
 import { SegmentedTabs } from "@/components/dashboard/ui/SegmentedTabs";
 import { TableRowsSkeleton } from "@/components/dashboard/ui/SectionSkeleton";
@@ -58,7 +59,7 @@ export function ReportsView({ space, page }: { space: Space; page: SpacePage }) 
           <AmountList none={COPY.noOpen} rows={statuses.map((one) => ({ id: String(one.status_id), label: space.statuses.find((status) => status.id === one.status_id)?.name, amount: one[measure] }))} />
         </ReportCard>
         <ReportCard title={COPY.people}>
-          <AmountList none={COPY.noOpen} rows={people.map((one) => ({ id: String(one.person?.user_id ?? 0), amount: one[measure], label: one.person ? <span className="flex items-center gap-2"><SpaceFace person={one.person} size="xs" /><span className="truncate">{one.person.name}</span></span> : COPY.nobody }))} />
+          <AmountList none={COPY.noOpen} rows={people.map((one) => ({ id: String(one.person?.user_id ?? 0), amount: one[measure], label: one.person ? <span className="flex items-center gap-2"><SpaceFace person={one.person} size="xs" /><span className="min-w-0 truncate"><SpaceName person={one.person} /></span></span> : COPY.nobody }))} />
         </ReportCard>
         <ReportCard title={COPY.epics}>
           <AmountList none={COPY.noEpics} rows={epics.map((one) => ({ id: String(one.epic.number), amount: one.done, of: one.total, words: COPY.progress(one.done, one.total), label: <button type="button" onClick={() => page.openTicket(one.epic.number)} className="block max-w-full cursor-pointer truncate rounded text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wt-brand">{one.epic.title}</button> }))} />

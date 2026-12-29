@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,7 +52,7 @@ export function FilterFields({ space, filter, onChange, withStatus = false }: { 
           {people.map((person) => (
             <Choice key={person.user_id} checked={filter.assignees.includes(person.user_id)} onChange={() => set({ assignees: toggled(filter.assignees, person.user_id) })}>
               <SpaceFace person={person} size="xs" card={false} />
-              <span className="truncate">{person.name}</span>
+              <span className="truncate"><SpaceName person={person} /></span>
             </Choice>
           ))}
         </div>

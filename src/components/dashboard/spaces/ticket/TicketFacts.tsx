@@ -1,4 +1,5 @@
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
+import { SpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { PriorityMark, StatusMark } from "@/components/dashboard/spaces/TicketMarks";
 import { DetailList } from "@/components/dashboard/ui/DetailList";
 import { SPRINT_COPY, TICKET_COPY as COPY } from "@/constants/spaces";
@@ -6,7 +7,7 @@ import type { Space, SpacePerson, Ticket } from "@/types/space";
 import { formatApiDateDisplay } from "@/utils/apiDate";
 import { ticketWhen } from "@/utils/ticketTime";
 
-const Person = ({ person }: { person: SpacePerson }) => <span className="flex items-center gap-2"><SpaceFace person={person} size="xs" /> <span className="truncate">{person.name}</span></span>;
+const Person = ({ person }: { person: SpacePerson }) => <span className="flex items-center gap-2"><SpaceFace person={person} size="xs" /> <span className="min-w-0 truncate"><SpaceName person={person} /></span></span>;
 
 /** Who made it and when. */
 export function TicketOrigin({ ticket }: { ticket: Ticket }) {

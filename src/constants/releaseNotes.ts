@@ -64,6 +64,11 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         description: "Administrators of a space select the pencil on its logo, place the picture in the circle and save.",
       },
       {
+        area: "Spaces",
+        title: "Find yourself at once",
+        description: "Your own name says (You) wherever a space names people: in the people list, on tickets, in comments and in reports.",
+      },
+      {
         area: "Allocations",
         title: "From a project to its space",
         description: "My allocations and the project's page now link to the space. If a project has none yet, its manager can create it there.",

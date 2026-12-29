@@ -12,6 +12,7 @@ What changed in each version, for people who run or develop WebTrak. The format 
 - Spaces are calmer to look at and quicker to use: one toolbar with people's faces, adding a ticket right in its column, cards that glide to their place, and settings in three parts.
 - A round logo for a space, placed with a pencil and a cropper, with room for a wide logo as a whole.
 - A project links to its space, in *My allocations* and beside the project.
+- Your own name in a space says "(You)": in the people list, tickets, comments, history, reports and filters, and on your card.
 - A new sign-in page, in light and dark and on a phone.
 
 ### Fixed

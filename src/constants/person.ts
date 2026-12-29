@@ -1,5 +1,8 @@
 export const PERSON_QUERY_KEYS = { one: (key: string) => ["person", key] as const };
 
+/** After my own name in a list of people. */
+export const YOU = "(You)";
+
 export const PERSON_COPY = {
   open: (name: string) => `Who is ${name}?`,
   loading: "Loading",

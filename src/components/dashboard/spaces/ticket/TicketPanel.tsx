@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, Link2 } from "lucide-react";
 
+import { useSpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { TicketChildren, TicketParent } from "@/components/dashboard/spaces/ticket/TicketChildren";
 import { TicketActivity } from "@/components/dashboard/spaces/ticket/TicketActivity";
 import { TicketDescription } from "@/components/dashboard/spaces/ticket/TicketDescription";
@@ -27,6 +28,7 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
   const ticket = useTicket(space.key, number);
   const change = useChangeTicket(space.key, number);
   const { canWrite } = page;
+  const nameOf = useSpaceName();
   const name = ticketName(space.key, number);
   const data = ticket.data;
   const type = space.work_types.find((one) => one.id === data?.work_type_id);
@@ -44,7 +46,7 @@ export function TicketPanel({ space, number, page }: { space: Space; number: num
       <Button variant="outline" size="sm" disabled={change.isPending} onClick={() => change.mutate(() => spaceService.watch(space.key, number, !watching))}>
         {watching ? <EyeOff aria-hidden /> : <Eye aria-hidden />} {watching ? COPY.unwatch : COPY.watch}
       </Button>
-      <span title={data.watchers.map((person) => person.name).join(", ")} className="text-xs text-wt-text-muted">{COPY.watchers(data.watchers.length)}</span>
+      <span title={data.watchers.map(nameOf).join(", ")} className="text-xs text-wt-text-muted">{COPY.watchers(data.watchers.length)}</span>
     </>
   ) : null;
 

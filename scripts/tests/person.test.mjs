@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { gather } from "../../src/utils/gather.ts";
-import { personColor, personInitials, personKey } from "../../src/utils/person.ts";
+import { nameWithYou, personColor, personInitials, personKey } from "../../src/utils/person.ts";
 
 test("initials are the first letter of the first and of the last name", () => {
   const cases = { "Asha Devi Rao": "AR", "asha rao": "AR", Asha: "A", "Asha Rao | Webknot": "AR", "  ": "?", "| Webknot": "|W", "Élan Noor": "ÉN" };
@@ -13,6 +13,11 @@ test("initials are the first letter of the first and of the last name", () => {
 test("a person has one colour, however the name is written", () => {
   assert.equal(personColor("Asha Rao"), personColor(" asha rao | Webknot "));
   assert.ok(new Set(["Asha", "Ben", "Chitra", "Dev", "Esha"].map(personColor)).size > 1);
+});
+
+test("only my own name says that it is me", () => {
+  assert.equal(nameWithYou("Asha Rao", true), "Asha Rao (You)");
+  assert.equal(nameWithYou("Asha Rao", false), "Asha Rao");
 });
 
 test("the key is the email, the employee ID or the number, in that order", () => {

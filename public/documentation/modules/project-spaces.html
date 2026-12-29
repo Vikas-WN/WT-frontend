@@ -4667,7 +4667,7 @@
 </table>
 <p>They are worked out from the tickets' history, so nobody fills in anything. Everyone in the space sees them. They are for planning, not for judging people.</p>
 <h2 id="live-boards">Live boards<a class="headerlink" href="#live-boards" title="Permanent link">&para;</a></h2>
-<p>A change by a colleague shows up by itself, usually within a second or two. The green dot says that the connection is there, and the faces beside it who has the space open. Without the connection, boards load again every 45 seconds and when you come back to the page.</p>
+<p>A change by a colleague shows up by itself, usually within a second or two. The faces at the top show who has the space open, and your own name says "(You)" wherever a space names people. Without the connection, boards load again every 45 seconds and when you come back to the page.</p>
 <ul>
 <li>Each open page holds one connection (<code>GET /spaces/{key}/live</code>, server-sent events). One small query a second per process looks for changes, however many people listen, and the same answer goes to everyone.</li>
 <li>Access is checked again every 30 seconds, and at once when the space's people change. A connection ends after 8 to 12 minutes and the browser opens a new one, which checks the session again.</li>

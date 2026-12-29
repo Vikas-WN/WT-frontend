@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useChatMembership } from "@/hooks/chat/useChatActions";
 import { usePerson } from "@/hooks/people/usePerson";
 import type { PersonCard } from "@/types/person";
-import { personKey, plainPersonName } from "@/utils/person";
+import { nameWithYou, personKey, plainPersonName } from "@/utils/person";
 
 function Actions({ person, isMe }: { person: PersonCard; isMe: boolean }) {
   const router = useRouter();
@@ -33,6 +33,7 @@ export function PersonDetails({ name, who, photo }: { name: string; who: string;
   const { user } = useAuth();
   const me = usePerson(personKey({ email: user?.email }));
   const { data: person, isPending, isError } = usePerson(who);
+  const isMe = person !== undefined && person !== null && person.user_id === me.data?.user_id;
   const about = [person?.job_title, person?.department].filter(Boolean).join(" · ");
   const line = isError ? COPY.failed : person ? about || COPY.noDetails : COPY.unknown;
   return (
@@ -40,12 +41,12 @@ export function PersonDetails({ name, who, photo }: { name: string; who: string;
       <div className="flex items-center gap-3">
         <FaceCircle name={name} photo={photo} size="lg" />
         <div className="min-w-0">
-          <p className="font-semibold text-wt-text [overflow-wrap:anywhere]">{plainPersonName(person?.name ?? name)}</p>
+          <p className="font-semibold text-wt-text [overflow-wrap:anywhere]">{nameWithYou(plainPersonName(person?.name ?? name), isMe)}</p>
           {isPending ? <Skeleton role="status" aria-label={COPY.loading} className="mt-1 h-4 w-32" /> : <p className="text-xs text-wt-text-muted">{line}</p>}
           {who.includes("@") ? <a href={`mailto:${who}`} className="text-xs text-wt-brand hover:underline [overflow-wrap:anywhere]">{who}</a> : null}
         </div>
       </div>
-      {person ? <Actions person={person} isMe={person.user_id === me.data?.user_id} /> : null}
+      {person ? <Actions person={person} isMe={isMe} /> : null}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { memo } from "react";
 
 import { CardMenu } from "@/components/dashboard/spaces/board/CardMenu";
 import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
+import { useSpaceName } from "@/components/dashboard/spaces/SpaceName";
 import { Estimate, hasFacts, TicketFacts } from "@/components/dashboard/spaces/TicketFacts";
 import { PriorityMark } from "@/components/dashboard/spaces/TicketMarks";
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
@@ -24,6 +25,7 @@ interface Props {
 
 /** One ticket on a board. A click opens it; the mouse drags it; its menu moves it by finger or keyboard. Drawn again only when it changed itself. */
 export const BoardCard = memo(function BoardCard({ space, board, card, index, count, canWrite, lifted, actions }: Props) {
+  const nameOf = useSpaceName();
   const done = space.statuses.find((status) => status.id === card.status_id)?.category === "DONE";
   return (
     <li
@@ -45,7 +47,7 @@ export const BoardCard = memo(function BoardCard({ space, board, card, index, co
         <span className="mr-auto tabular-nums">{ticketName(space.key, card.number)}</span>
         <Estimate points={card.estimate} />
         <PriorityMark symbol={space.priority_icons?.[card.priority]} priority={card.priority} bare />
-        {card.assignee ? <span title={card.assignee.name} className="relative z-[1] flex"><SpaceFace person={card.assignee} size="xs" /></span> : null}
+        {card.assignee ? <span title={nameOf(card.assignee)} className="relative z-[1] flex"><SpaceFace person={card.assignee} size="xs" /></span> : null}
       </div>
     </li>
   );
