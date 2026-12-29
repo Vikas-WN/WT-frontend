@@ -893,6 +893,8 @@
       
         
       
+        
+      
     
     
     
@@ -962,6 +964,34 @@
     
   
     Raise a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/spaces-check.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tickets in pull requests (Spaces check)
   
 
     
@@ -3643,6 +3673,8 @@
       
         
       
+        
+      
     
     
     
@@ -3740,6 +3772,34 @@
     
   
     Deploying and redeploying
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes, autoscaling and Argo CD
   
 
     
@@ -4792,13 +4852,7 @@
 <p>Administrators select the pencil on the space's logo, choose a picture, place it in the circle and save. A wide logo starts whole, on white. Use a still PNG, JPEG or WebP up to 2 MB and 4096 pixels per side. WebTrak normalizes it to a PNG thumbnail and checks current access on every read. The logo uses the same private object storage as ticket attachments. In development only, an unset bucket stores logos under the ignored <code>.space-logos/</code> directory.</p>
 <p>Choose icons for P1 through P4 and for individual workflow statuses. Open an icon button and search by name; "Use automatic icon" restores the default. Symbols do not change urgency, completion rules or allowed moves.</p>
 <h2 id="github-pre-merge-check">GitHub pre-merge check<a class="headerlink" href="#github-pre-merge-check" title="Permanent link">&para;</a></h2>
-<p>For a connected repository, mention a ticket such as <code>ORBIT-42</code> in the pull request description. The check on PRs into <code>develop</code> requires 1–20 distinct references for the configured key and validates every one against the enabled space. Hidden HTML comments do not count. The check verifies existence, regardless of status. The existing Jira check runs independently.</p>
-<ol>
-<li>Deploy the backend and enable the project in <code>SPACES_FOR</code>. Set <code>SPACES_GITHUB_BINDINGS</code> using the secret manager as a JSON map. Use a lowercase GitHub owner/repository as each key. Its value has <code>space</code> (uppercase Space key) and <code>token</code> (a distinct random secret of at least 32 characters). Restart the backend.</li>
-<li>Install <code>.github/workflows/spaces.yml</code> in the repository. Store that repository’s matching token as the Actions secret <code>SPACES_CHECK_TOKEN</code>. Set Actions variables <code>SPACES_KEY</code> and <code>SPACES_CHECK_URL</code>. The latter must be the HTTPS backend URL ending in <code>/api/v1/integrations/github/spaces/check</code>.</li>
-<li>Set the Actions variable <code>SPACES_CHECK_ENABLED</code> to <code>true</code>. Test a missing, unknown and valid reference before requiring <strong>Spaces pre-merge check</strong> in branch rules. Fork PRs without a secret cannot pass. Never expose a secret to fork code.</li>
-<li>The workflow sends the repository and ticket IDs only. The API returns a boolean. Rotate a binding by replacing both copies of the token. Update the key on both sides if a space is renamed.</li>
-</ol>
+<p>GitHub can check that every pull request names a ticket of the space, such as <code>ORBIT-42</code>, in its title and its description, and that the ticket exists. It is off until you switch it on for a repository. What to write, how to switch it on and what to do when it is red: <a href="../operations/spaces-check.html">Tickets in pull requests</a>.</p>
 <h2 id="notifications">Notifications<a class="headerlink" href="#notifications" title="Permanent link">&para;</a></h2>
 <p>WebTrak tells as few people as possible. A project manager doesn't hear about every ticket: they watch the ones they want to follow.</p>
 <table>
