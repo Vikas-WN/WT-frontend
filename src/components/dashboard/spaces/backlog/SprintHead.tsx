@@ -1,9 +1,10 @@
-import { MoreHorizontal } from "lucide-react";
+import { CalendarClock, MoreHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { SPRINT_COPY as COPY, SPRINT_STATE } from "@/constants/spaces";
 import { cn } from "@/lib/utils";
+import type { SpacePage } from "@/hooks/spaces/useSpacePage";
 import type { PlanSection, Sprint } from "@/types/space";
 import { daysLeft, sprintDates } from "@/utils/sprints";
 
@@ -24,6 +25,18 @@ export function SprintActions({ sprint, empty, onStep }: { sprint: Sprint; empty
         </MenuContent>
       </Menu>
     </span>
+  );
+}
+
+/** How many are overdue. Selecting it shows only those, and all of them again. */
+export function OverdueButton({ page, count }: { page: SpacePage; count: number }) {
+  const { filter, setFilter } = page;
+  const only = filter.due === "overdue";
+  if (!count) return null;
+  return (
+    <button type="button" aria-pressed={only} title={COPY.overdueHint} onClick={() => setFilter({ ...filter, due: only ? "" : "overdue" })} className={cn("inline-flex cursor-pointer items-center gap-1 rounded-full bg-wt-danger-soft px-2 py-0.5 text-xs font-medium tabular-nums text-wt-danger outline-none hover:underline focus-visible:ring-2 focus-visible:ring-wt-brand pointer-coarse:min-h-9", only && "ring-1 ring-wt-danger")}>
+      <CalendarClock aria-hidden className="size-3.5" />{COPY.overdue(count)}
+    </button>
   );
 }
 

@@ -179,6 +179,8 @@ export interface PlanSection {
   points: number;
   done: number;
   points_done: number;
+  /** Overdue: not finished, and the day it was due is over. */
+  late: number;
 }
 
 export interface Backlog {

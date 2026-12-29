@@ -2613,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#backlog-and-sprints" class="md-nav__link">
+  <a href="#sprints-and-backlog" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Backlog and sprints
+        Sprints and backlog
       
     </span>
   </a>
@@ -4428,10 +4428,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#backlog-and-sprints" class="md-nav__link">
+  <a href="#sprints-and-backlog" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Backlog and sprints
+        Sprints and backlog
       
     </span>
   </a>
@@ -4624,13 +4624,33 @@
 <h2 id="boards">Boards<a class="headerlink" href="#boards" title="Permanent link">&para;</a></h2>
 <p>A space starts with "Team board", a column for each status. It can have up to 20 boards, each with its own columns, a filter, rows by person, priority or epic, and a limit for a column. A limit is a warning: the number turns amber, the move still works.</p>
 <p>Drag a card, or open its menu to move it with the keyboard or on a phone.</p>
-<h2 id="backlog-and-sprints">Backlog and sprints<a class="headerlink" href="#backlog-and-sprints" title="Permanent link">&para;</a></h2>
-<p>The tab <strong>Backlog</strong> shows the open sprints and, below them, every ticket that is in none. Epics are not listed, and subtasks go with their ticket.</p>
+<h2 id="sprints-and-backlog">Sprints and backlog<a class="headerlink" href="#sprints-and-backlog" title="Permanent link">&para;</a></h2>
+<p>The tab <strong>Sprints &amp; backlog</strong> has two parts, with the same meaning as in Jira:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sprints</strong></td>
+<td>What the team works on now and next, each with a first and a last day: the running sprint first, then the planned ones. A finished ticket stays in its sprint until the sprint ends</td>
+</tr>
+<tr>
+<td><strong>Backlog</strong></td>
+<td>Open tickets that are in no sprint yet, the most important on top. A finished ticket is not listed</td>
+</tr>
+</tbody>
+</table>
+<p><em>Finished</em> means a status of the kind finished. In a new space that is <strong>Closed</strong>: a ticket in <em>Done</em>, <em>Verify</em> or <em>QA</em> still has steps before it, so it stays in the list.</p>
+<p>The backlog is not a list of late work. A ticket is <em>overdue</em> when the day it was due is over and it isn't finished, wherever it is. Each part says how many it has, and selecting that number shows only those. Epics are not listed, and subtasks go with their ticket.</p>
 <ol>
 <li><em>Plan a sprint</em> gives it a name, a goal and, if you like, its dates.</li>
 <li>Drag tickets into it, the most important on top, or use a ticket's menu. The order is the same as on the board.</li>
 <li><em>Start sprint</em> asks for the first and last day: 2 to 60 days, two weeks if you change nothing. An empty sprint can't start.</li>
-<li><em>End sprint</em> asks where unfinished tickets go: back to the backlog, or into another open sprint.</li>
+<li><em>End sprint</em> asks where unfinished tickets go: back to the backlog, or into another open sprint. Finished ones are in the sprint's report.</li>
 </ol>
 <p>Members plan, start and end sprints. Several can run at once, for teams that share a space. An ended sprint stays in the reports. For a board that shows only the running sprint, set its filter to <em>In a running sprint</em>; a ticket added there joins that sprint.</p>
 <p><strong>Estimates</strong> are points from 0 to 999 in steps of 0.5. They are optional, and the reports can count tickets or points.</p>

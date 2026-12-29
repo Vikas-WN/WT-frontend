@@ -8,7 +8,7 @@ import { refreshLists } from "@/hooks/spaces/useTickets";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
 import { showErrorToast } from "@/lib/toast";
 import { spaceService } from "@/services/space.service";
-import type { Backlog, PlanMove, TicketFilter } from "@/types/space";
+import type { Backlog, PlanMove, Space, TicketFilter } from "@/types/space";
 import { afterPlan } from "@/utils/sprints";
 import { toUserFriendlyApiErrorMessage } from "@/utils/userFriendlyApiError";
 
@@ -24,16 +24,17 @@ export function useBacklog(key: string, filter: TicketFilter, live: boolean) {
 }
 
 /** Moving tickets between sprints shows at once, and goes back when the server refuses. */
-export function usePlan(key: string, filter: TicketFilter) {
+export function usePlan({ key, statuses }: Pick<Space, "key" | "statuses">, filter: TicketFilter) {
   const client = useQueryClient();
   const queryKey = SPACE_QUERY_KEYS.backlog(key, filter);
+  const finished = new Set(statuses.filter((status) => status.category === "DONE").map((status) => status.id));
   return useMutation({
     scope: { id: `plan-${key}` },
     mutationFn: async (move: PlanMove) => (await spaceService.plan(key, move)).data,
     onMutate: async (move) => {
       await client.cancelQueries({ queryKey });
       const before = client.getQueryData<Backlog>(queryKey);
-      if (before) client.setQueryData<Backlog>(queryKey, { ...before, sections: afterPlan(before.sections, move) });
+      if (before) client.setQueryData<Backlog>(queryKey, { ...before, sections: afterPlan(before.sections, move, finished) });
       return before;
     },
     onSuccess: ({ cards }) => {

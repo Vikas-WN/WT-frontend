@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { afterPlan, daysLeft, nextSprintName, openSprints, parseEstimate, reportFigures, sprintLengthFits, sprintPlan, startedSprints } from "@/utils/sprints";
+import { afterPlan as plan, daysLeft, isPastDue, nextSprintName, openSprints, parseEstimate, reportFigures, sprintLengthFits, sprintPlan, startedSprints } from "@/utils/sprints";
 
 const card = (number, estimate = null) => ({ number, estimate, sprint_id: null });
-const section = (sprint_id, cards) => ({ sprint_id, cards, total: cards.length, points: cards.reduce((sum, one) => sum + (one.estimate ?? 0), 0), done: 0 });
+const section = (sprint_id, cards) => ({ sprint_id, cards, total: cards.length, points: cards.reduce((sum, one) => sum + (one.estimate ?? 0), 0), done: 0, late: 0 });
+const afterPlan = (sections, move) => plan(sections, move, new Set());
 const sprint = (id, state, name = `Sprint ${id}`) => ({ id, state, name, start_date: null, end_date: null });
 const numbers = (one) => one.cards.map((each) => each.number);
 
@@ -16,6 +17,18 @@ test("planning shows at once: places, counts and points", () => {
   assert.deepEqual(numbers(afterPlan(before, { tickets: [1], sprint_id: 1, after: 2 })[0]), [2, 1]);
   assert.deepEqual(numbers(afterPlan(before, { tickets: [1], sprint_id: null })[1]), [3, 4, 1]);
   assert.deepEqual(numbers(before[0]), [1, 2], "the old backlog is untouched");
+});
+
+test("overdue tickets are counted where they are, finished ones never", () => {
+  const [OPEN, CLOSED] = [1, 2];
+  const due = (number, due_date, status_id = OPEN) => ({ ...card(number), due_date, status_id });
+  assert.equal(isPastDue(due(1, "28/12/2026"), "29/12/2026"), true);
+  assert.equal(isPastDue(due(1, "29/12/2026"), "29/12/2026"), false, "due today is not late yet");
+  assert.equal(isPastDue(due(1, null), "29/12/2026"), false);
+  const before = [section(1, []), { ...section(null, [due(3, "01/01/2020"), due(4, "01/01/2020", CLOSED)]), late: 1 }];
+  const late = (tickets) => plan(before, { tickets, sprint_id: 1 }, new Set([CLOSED])).map((one) => one.late);
+  assert.deepEqual(late([3]), [1, 0]);
+  assert.deepEqual(late([4]), [0, 1]);
 });
 
 test("running sprints come first; ended ones only count for reports", () => {

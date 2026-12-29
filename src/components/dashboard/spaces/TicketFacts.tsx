@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BOARD_COPY as COPY } from "@/constants/spaces";
 import { cn } from "@/lib/utils";
 import type { TicketCard } from "@/types/space";
-import { compareApiDates, todayApiDate } from "@/utils/apiDate";
+import { isPastDue } from "@/utils/sprints";
 
 function Fact({ icon: Icon, label, late = false, children }: { icon: LucideIcon; label: string; late?: boolean; children: ReactNode }) {
   return (
@@ -14,12 +14,17 @@ function Fact({ icon: Icon, label, late = false, children }: { icon: LucideIcon;
   );
 }
 
+/** The day it is due, in red once that is over. */
+export function DueFact({ card, late }: { card: TicketCard; late: boolean }) {
+  if (!card.due_date) return null;
+  return <Fact icon={CalendarClock} late={late} label={late ? COPY.overdue : COPY.due(card.due_date)}>{card.due_date.slice(0, 5)}</Fact>;
+}
+
 /** When it is due and what hangs on it. Only what there is. */
 export function TicketFacts({ card, done }: { card: TicketCard; done: boolean }) {
-  const late = card.due_date !== null && !done && compareApiDates(card.due_date, todayApiDate()) < 0;
   return (
     <>
-      {card.due_date ? <Fact icon={CalendarClock} late={late} label={late ? COPY.overdue : COPY.due(card.due_date)}>{card.due_date.slice(0, 5)}</Fact> : null}
+      <DueFact card={card} late={!done && isPastDue(card)} />
       {card.subtasks > 0 ? <Fact icon={ListTree} label={COPY.subtasks(card.subtasks_done, card.subtasks)}>{card.subtasks_done}/{card.subtasks}</Fact> : null}
       {card.comments > 0 ? <Fact icon={MessageSquare} label={COPY.comments(card.comments)}>{card.comments}</Fact> : null}
       {card.files > 0 ? <Fact icon={Paperclip} label={COPY.files(card.files)}>{card.files}</Fact> : null}
