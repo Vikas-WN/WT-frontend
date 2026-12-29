@@ -34,6 +34,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-06",
+    releasedOn: "2026-12-29",
+    title: "A changed role stays changed",
+    highlights: [
+      {
+        area: "People",
+        title: "Changing someone's portal role works again",
+        description: "A new role under Access could go back to the old one after a moment. It now replaces the old role everywhere, on projects too. If you changed one before and it went back, choose it once more.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-05",
     releasedOn: "2026-12-29",
     title: "Delete a space you don't need",

@@ -12,6 +12,10 @@ What changed in each version, for people who run or develop WebTrak. The format 
 - Administrators can delete a space in its settings, after typing its key. A page that is open on a deleted space says so.
 - The Spaces pre-merge check wants the ticket in the pull request's title and in its description, and names the ticket that doesn't exist. Off until a repository switches it on; the guide is in the documentation.
 
+### Fixed
+
+- A portal role that HR or Admin changed under *People*, *Access* no longer goes back to the old one. The fix is in the backend.
+
 ## [2.3.0] - 2026-12-29
 
 ### Added and changed
