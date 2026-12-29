@@ -17,6 +17,9 @@ export interface TicketFilter {
   /** Numbers of epics. */
   epics: number[];
   due: "" | "overdue" | "week";
+  /** In a sprint that runs now, or in none that is open. */
+  sprint: "" | "active" | "none";
+  sprints: number[];
 }
 
 export interface SpacePerson {
@@ -37,6 +40,8 @@ export interface SpaceCard {
   key: string;
   name: string;
   description: string | null;
+  project_id: number;
+  project_code: string;
   project_name: string;
   role: SpaceRole;
   open_tickets: number;
@@ -46,6 +51,7 @@ export interface SpaceCard {
 
 export interface SpaceProjectChoice {
   project_id: number;
+  project_code: string;
   project_name: string;
   key: string;
 }
@@ -99,7 +105,15 @@ export interface Space {
   key: string;
   name: string;
   description: string | null;
+  project_id: number;
   project_name: string;
+  /** What is newer than this comes over the live connection. */
+  revision: number;
+  /** The first 200, administrators first. */
+  members: SpaceMember[];
+  people_total: number;
+  /** The open ones and the last few that ended. */
+  sprints: Sprint[];
   /** My own user id. */
   me: number;
   role: SpaceRole;
@@ -110,8 +124,20 @@ export interface Space {
   statuses: SpaceStatus[];
   work_types: SpaceWorkType[];
   boards: SpaceBoard[];
-  members: SpaceMember[];
   filters: SavedTicketFilter[];
+}
+
+export type SprintState = "PLANNED" | "ACTIVE" | "CLOSED";
+
+export interface Sprint {
+  id: number;
+  name: string;
+  goal: string | null;
+  state: SprintState;
+  start_date: string | null;
+  end_date: string | null;
+  started_at: string | null;
+  closed_at: string | null;
 }
 
 export interface TicketRef {
@@ -119,6 +145,7 @@ export interface TicketRef {
   title: string;
   work_type_id: number;
   status_id: number;
+  sprint_id: number | null;
 }
 
 export interface TicketCard extends TicketRef {
@@ -132,12 +159,72 @@ export interface TicketCard extends TicketRef {
   files: number;
   subtasks: number;
   subtasks_done: number;
+  estimate: number | null;
+  /** The order on boards and in the backlog: compared letter by letter. */
+  rank: string;
 }
 
 export interface BoardView {
   cards: TicketCard[];
   /** How many tickets each status really has: a long column is not sent whole. */
   totals: Record<string, number>;
+  revision: number;
+}
+
+/** The tickets of one open sprint, or without a sprint the backlog. */
+export interface PlanSection {
+  sprint_id: number | null;
+  cards: TicketCard[];
+  total: number;
+  points: number;
+  done: number;
+  points_done: number;
+}
+
+export interface Backlog {
+  sections: PlanSection[];
+  revision: number;
+}
+
+export interface Amount {
+  tickets: number;
+  points: number;
+}
+
+export interface BurndownDay {
+  day: string;
+  ideal_tickets: number;
+  ideal_points: number;
+  /** Null: this day is still to come. */
+  left: Amount | null;
+  scope: Amount | null;
+}
+
+export interface SprintReport {
+  sprint: Sprint;
+  committed: Amount;
+  added: Amount;
+  removed: Amount;
+  done: Amount;
+  left: Amount;
+  days: BurndownDay[];
+}
+
+export interface SpaceReport {
+  results: { sprint_id: number; name: string; committed: Amount; done: Amount }[];
+  weeks: { week: string; created: number; finished: number }[];
+  statuses: { status_id: number; tickets: number; points: number }[];
+  people: { person: SpacePerson | null; tickets: number; points: number }[];
+  epics: { epic: TicketRef; total: number; done: number }[];
+  /** Days from creating to finishing: half took at most the first, 85% the second. */
+  usual_days: number | null;
+  most_days: number | null;
+}
+
+/** Who has the space open now. */
+export interface SpaceViewers {
+  count: number;
+  people: SpacePerson[];
 }
 
 export interface TicketPage {
@@ -204,6 +291,8 @@ export interface TicketInput {
   assignee_id: number | null;
   parent: number | null;
   due_date: string | null;
+  sprint_id?: number | null;
+  estimate?: number | null;
 }
 
 /** Only what changes. */
@@ -217,6 +306,8 @@ export type TicketChanges = Partial<{
   parent: number | null;
   start_date: string | null;
   due_date: string | null;
+  sprint_id: number | null;
+  estimate: number | null;
 }>;
 
 /** Where a card was dropped: before or after another one. */
@@ -228,6 +319,19 @@ export interface CardPlace {
 export interface CardMove extends CardPlace {
   number: number;
   status_id: number;
+}
+
+/** Tickets on their way into a sprint, or without one into the backlog. */
+export interface PlanMove extends CardPlace {
+  tickets: number[];
+  sprint_id: number | null;
+}
+
+export interface SprintInput {
+  name: string;
+  goal: string;
+  start_date: string | null;
+  end_date: string | null;
 }
 
 export interface WorkflowInput {

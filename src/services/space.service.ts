@@ -2,15 +2,22 @@ import { endpoints } from "@/api/endpoints";
 import { apiClient, type ApiEnvelope } from "@/api/httpClient";
 import { SPACE_FILE_TIMEOUT_MS, SPACE_LIST_SIZE } from "@/constants/spaces";
 import type {
+  Backlog,
   BoardInput,
   BoardView,
   CardMove,
+  PlanMove,
   SavedFilterInput,
   Space,
   SpaceInput,
   SpaceList,
+  SpaceMember,
+  SpaceReport,
   SpaceRole,
+  SprintInput,
+  SprintReport,
   Ticket,
+  TicketCard,
   TicketChanges,
   TicketFilter,
   TicketInput,
@@ -49,8 +56,22 @@ export const spaceService = {
   saveFilter: (key: string, filter: SavedFilterInput) => apiClient.post<ApiEnvelope<Space>>(`${space(key)}/filters`, json(filter)),
   removeFilter: (key: string, id: number) => apiClient.delete<ApiEnvelope<Space>>(`${space(key)}/filters/${id}`),
 
-  cards: (key: string, boardId: number, filter: TicketFilter, signal?: AbortSignal) =>
-    apiClient.post<ApiEnvelope<BoardView>>(`${space(key)}/boards/${boardId}/cards`, { ...json(filter), signal }),
+  people: (key: string, q: string, signal?: AbortSignal) => apiClient.get<ApiEnvelope<{ people: SpaceMember[] }>>(`${space(key)}/people`, { query: { q }, signal }),
+  /** `atLeast`: the newest change that is already known here. An answer from a moment ago is then good enough. */
+  cards: (key: string, boardId: number, filter: TicketFilter, signal?: AbortSignal, atLeast?: number) =>
+    apiClient.post<ApiEnvelope<BoardView>>(`${space(key)}/boards/${boardId}/cards`, { ...json(filter), query: { at_least: atLeast }, signal }),
+  backlog: (key: string, filter: TicketFilter, signal?: AbortSignal, atLeast?: number) =>
+    apiClient.post<ApiEnvelope<Backlog>>(`${space(key)}/backlog`, { ...json(filter), query: { at_least: atLeast }, signal }),
+  plan: (key: string, move: PlanMove) => apiClient.post<ApiEnvelope<{ cards: TicketCard[]; revision: number }>>(`${space(key)}/plan`, json(move)),
+
+  saveSprint: (key: string, id: number | null, sprint: SprintInput) =>
+    id === null ? apiClient.post<ApiEnvelope<Space>>(`${space(key)}/sprints`, json(sprint)) : apiClient.put<ApiEnvelope<Space>>(`${space(key)}/sprints/${id}`, json(sprint)),
+  removeSprint: (key: string, id: number) => apiClient.delete<ApiEnvelope<Space>>(`${space(key)}/sprints/${id}`),
+  startSprint: (key: string, id: number, start_date: string, end_date: string) => apiClient.post<ApiEnvelope<Space>>(`${space(key)}/sprints/${id}/start`, json({ start_date, end_date })),
+  endSprint: (key: string, id: number, move_to: number | null) => apiClient.post<ApiEnvelope<Space>>(`${space(key)}/sprints/${id}/end`, json({ move_to })),
+  sprintReport: (key: string, id: number, signal?: AbortSignal) => apiClient.get<ApiEnvelope<SprintReport>>(`${space(key)}/sprints/${id}/report`, { signal }),
+  report: (key: string, signal?: AbortSignal) => apiClient.get<ApiEnvelope<SpaceReport>>(`${space(key)}/report`, { signal }),
+
   search: (key: string, filter: TicketFilter, page: number, signal?: AbortSignal, size = SPACE_LIST_SIZE) =>
     apiClient.post<ApiEnvelope<TicketPage>>(`${space(key)}/search`, { ...json(filter), query: { page, size }, signal }),
 

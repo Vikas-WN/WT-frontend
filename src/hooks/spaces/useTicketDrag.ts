@@ -5,8 +5,8 @@ import { useState, type DragEvent } from "react";
 import type { TicketCard } from "@/types/space";
 
 export interface DropSpot {
-  lane: string;
-  column: number;
+  /** The list it would land in. */
+  list: string;
   /** Before the card at this place; the number of cards means the end. */
   index: number;
 }
@@ -21,8 +21,8 @@ function indexUnder(list: HTMLElement, pointer: number): number {
   return at < 0 ? cards.length : at;
 }
 
-/** Dragging a card with the mouse. Fingers and keys use the card's own menu, which does the same. */
-export function useBoardDrag(onDrop: (card: TicketCard, spot: DropSpot) => void) {
+/** Dragging a ticket with the mouse, on a board or in the backlog. Fingers and keys use the ticket's own menu, which does the same. */
+export function useTicketDrag(onDrop: (card: TicketCard, spot: DropSpot) => void) {
   // UI state: the card in the air, and where it would land.
   const [moving, setMoving] = useState<TicketCard | null>(null);
   const [spot, setSpot] = useState<DropSpot | null>(null);
@@ -35,33 +35,39 @@ export function useBoardDrag(onDrop: (card: TicketCard, spot: DropSpot) => void)
   return {
     moving,
     spot,
-    card: (card: TicketCard) => ({
-      draggable: true,
-      onDragStart: (event: DragEvent<HTMLElement>) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", String(card.number)); // Firefox starts no drag without data
-        setMoving(card);
-      },
-      onDragEnd: stop,
-    }),
-    list: (lane: string, column: number, allowed: boolean) => ({
+    lift: setMoving,
+    stop,
+    list: (list: string, allowed: boolean) => ({
       onDragOver: (event: DragEvent<HTMLElement>) => {
         if (!moving || !allowed) return;
         event.preventDefault(); // "you may drop here"
         event.dataTransfer.dropEffect = "move";
         const index = indexUnder(event.currentTarget, event.clientY);
-        if (spot?.lane !== lane || spot.column !== column || spot.index !== index) setSpot({ lane, column, index });
+        if (spot?.list !== list || spot.index !== index) setSpot({ list, index });
       },
       onDragLeave: (event: DragEvent<HTMLElement>) => {
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setSpot(null);
       },
       onDrop: (event: DragEvent<HTMLElement>) => {
         event.preventDefault();
-        if (moving && allowed) onDrop(moving, { lane, column, index: indexUnder(event.currentTarget, event.clientY) });
+        if (moving && allowed) onDrop(moving, { list, index: indexUnder(event.currentTarget, event.clientY) });
         stop();
       },
     }),
   };
 }
 
-export type BoardDrag = ReturnType<typeof useBoardDrag>;
+export type TicketDrag = ReturnType<typeof useTicketDrag>;
+
+/** What makes a card draggable. */
+export function dragProps(card: TicketCard, { lift, stop }: { lift: (card: TicketCard) => void; stop: () => void }) {
+  return {
+    draggable: true,
+    onDragStart: (event: DragEvent<HTMLElement>) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(card.number)); // Firefox starts no drag without data
+      lift(card);
+    },
+    onDragEnd: stop,
+  };
+}

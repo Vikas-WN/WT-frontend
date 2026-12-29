@@ -1,15 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { WorkTypeIcon } from "@/components/dashboard/spaces/WorkTypeIcon";
-import { PersonFace } from "@/components/dashboard/ui/person/PersonFace";
+import { SpaceFace } from "@/components/dashboard/spaces/SpaceFace";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DUE_OPTIONS, FILTER_COPY as COPY, PRIORITY_OPTIONS } from "@/constants/spaces";
+import { Input } from "@/components/ui/input";
+import { DUE_OPTIONS, FILTER_COPY as COPY, PRIORITY_OPTIONS, SPRINT_OPTIONS } from "@/constants/spaces";
+import { useMemberSearch } from "@/hooks/spaces/useMemberSearch";
 import { useEpics } from "@/hooks/spaces/useTickets";
 import type { Space, TicketFilter } from "@/types/space";
-import { personKey } from "@/utils/person";
 import { toggled } from "@/utils/spaces";
+import { openSprints } from "@/utils/sprints";
+
+/** With more people than this, a box to find one of them. */
+const MANY = 8;
 
 function Choice({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
   return (
@@ -32,16 +37,20 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 /** Everything tickets can be filtered by. Used for the search on a page and for what a board shows. */
 export function FilterFields({ space, filter, onChange, withStatus = false }: { space: Space; filter: TicketFilter; onChange: (filter: TicketFilter) => void; withStatus?: boolean }) {
   const epics = useEpics(space);
+  // The name typed to find someone.
+  const [typed, setTyped] = useState("");
+  const { people } = useMemberSearch(space, typed);
   const set = (changes: Partial<TicketFilter>) => onChange({ ...filter, ...changes });
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Group label={COPY.people}>
         <Choice checked={filter.mine} onChange={() => set({ mine: !filter.mine })}>{COPY.mine}</Choice>
         <Choice checked={filter.unassigned} onChange={() => set({ unassigned: !filter.unassigned })}>{COPY.unassigned}</Choice>
+        {space.people_total > MANY ? <Input value={typed} onChange={(event) => setTyped(event.target.value)} aria-label={COPY.findPerson} placeholder={COPY.findPerson} className="my-1.5 h-8" /> : null}
         <div className="max-h-40 overflow-y-auto">
-          {space.members.map((person) => (
+          {people.map((person) => (
             <Choice key={person.user_id} checked={filter.assignees.includes(person.user_id)} onChange={() => set({ assignees: toggled(filter.assignees, person.user_id) })}>
-              <PersonFace name={person.name} who={personKey({ email: person.email, userId: person.user_id })} size="xs" card={false} />
+              <SpaceFace person={person} size="xs" card={false} />
               <span className="truncate">{person.name}</span>
             </Choice>
           ))}
@@ -69,6 +78,14 @@ export function FilterFields({ space, filter, onChange, withStatus = false }: { 
         </Group>
       ) : null}
       <div className="space-y-4">
+        <Group label={COPY.sprint}>
+          {SPRINT_OPTIONS.map(({ value, label }) => (
+            <Choice key={value} checked={filter.sprint === value} onChange={() => set({ sprint: filter.sprint === value ? "" : value })}>{label}</Choice>
+          ))}
+          {openSprints(space.sprints).map((sprint) => (
+            <Choice key={sprint.id} checked={filter.sprints.includes(sprint.id)} onChange={() => set({ sprints: toggled(filter.sprints, sprint.id) })}><span className="truncate">{sprint.name}</span></Choice>
+          ))}
+        </Group>
         <Group label={COPY.due}>
           {DUE_OPTIONS.map(({ value, label }) => (
             <Choice key={value} checked={filter.due === value} onChange={() => set({ due: filter.due === value ? "" : value })}>{label}</Choice>

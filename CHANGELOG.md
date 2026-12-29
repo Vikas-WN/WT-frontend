@@ -4,6 +4,20 @@ What changed in each version, for people who run or develop WebTrak. The format 
 
 ## [Unreleased]
 
+### Added and changed
+
+- Project spaces: a backlog with sprints, estimates and reports. Boards change by themselves when a colleague moves or edits a ticket, and show who is here.
+- Spaces are calmer to look at and quicker to use: one toolbar with people's faces, adding a ticket right in its column, cards that glide to their place, and settings in three parts.
+- A round logo for a space, placed with a pencil and a cropper, with room for a wide logo as a whole.
+- A project links to its space, in *My allocations* and beside the project.
+- A new sign-in page, in light and dark and on a phone.
+
+### Fixed
+
+- Files can be dropped on a ticket. A file that can't be added is named with the reason before it is sent.
+- A card dropped at the very top of a column stays there.
+- A failed sign-in without a known reason says what to do next.
+
 ## [2.2.0] - 2026-12-29
 
 ### Added and changed

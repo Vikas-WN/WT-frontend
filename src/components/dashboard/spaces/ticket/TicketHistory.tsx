@@ -1,4 +1,3 @@
-import { TicketSection } from "@/components/dashboard/spaces/ticket/TicketSection";
 import { ActivityTimeline } from "@/components/dashboard/ui/ActivityTimeline";
 import { WithFace } from "@/components/dashboard/ui/person/WithFace";
 import { TICKET_CHANGE, TICKET_CHANGE_OTHER, TICKET_COPY as COPY } from "@/constants/spaces";
@@ -17,5 +16,5 @@ export function TicketHistory({ ticket }: { ticket: Ticket }) {
       </WithFace>
     ),
   }));
-  return <TicketSection title={COPY.history}><ActivityTimeline label={COPY.history} entries={entries} /></TicketSection>;
+  return <ActivityTimeline label={COPY.history} entries={entries} />;
 }

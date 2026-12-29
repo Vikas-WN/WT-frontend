@@ -35,6 +35,9 @@
   --wt-success-soft: #ecfdf5;
   --wt-success-line: #a7e3cb;
   --wt-success-solid: #10b981;
+  /* Two series side by side in a chart: told apart by colour-blind readers too. */
+  --wt-chart-1: #2563eb;
+  --wt-chart-2: #0ea472;
   --wt-warning: #a54a09;
   --wt-warning-soft: #fffaeb;
   --wt-warning-line: #f5d489;
@@ -178,6 +181,8 @@
   --wt-success-soft: #0f2c2a;
   --wt-success-line: #1c5447;
   --wt-success-solid: #34b98a;
+  --wt-chart-1: #4a7df0;
+  --wt-chart-2: #1aa877;
   --wt-warning: #f2bd5c;
   --wt-warning-soft: #2c2415;
   --wt-warning-line: #5e4a1f;

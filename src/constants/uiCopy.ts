@@ -21,10 +21,10 @@ export const UI_COPY = {
 
 export const IMAGE_CROP_COPY = {
   title: "Crop your photo",
-  hint: "Drag the photo to position it, and use the slider to zoom.",
+  hint: "Drag the picture to position it, and use the slider to zoom.",
   zoom: "Zoom",
   cancel: "Cancel",
-  confirm: "Use this photo",
+  confirm: "Use this picture",
   saving: "Preparing…",
   loadError: "That image could not be opened. Please pick a different one.",
   fileName: "profile-picture.jpg",

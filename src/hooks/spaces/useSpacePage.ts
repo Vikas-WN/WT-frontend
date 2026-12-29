@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { SPACE_VIEWS, type SpaceView } from "@/constants/spaces";
+import { useSpaceLive } from "@/hooks/spaces/useSpaceLive";
 import { useSpace } from "@/hooks/spaces/useSpaces";
 import { useSearchTerm } from "@/hooks/useSearchTerm";
 import type { TicketFilter } from "@/types/space";
@@ -14,6 +15,7 @@ export interface TicketStart {
   status?: number;
   parent?: number;
   subtask?: boolean;
+  sprint?: number | null;
 }
 
 /** The address holds the view, the board and the open ticket, because notifications and copied links lead there. */
@@ -22,6 +24,7 @@ export function useSpacePage(spaceKey: string) {
   const pathname = usePathname();
   const url = useSearchParams();
   const space = useSpace(spaceKey);
+  const { live, viewers } = useSpaceLive(spaceKey, space.data?.revision);
 
   // UI state: the filter, and the dialog for a new ticket with what it starts with.
   const [filter, setFilter] = useState<TicketFilter>(EMPTY_TICKET_FILTER);
@@ -43,6 +46,8 @@ export function useSpacePage(spaceKey: string) {
 
   return {
     space,
+    live,
+    viewers,
     views,
     view: views.find((view) => view.value === url.get("view"))?.value ?? "board",
     board: boards.find((board) => board.id === Number(url.get("board"))) ?? boards[0],

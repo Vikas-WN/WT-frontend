@@ -4816,7 +4816,7 @@ for automation. See ADR-016 in the backend's <code>docs/design/09-decision-recor
 </tr>
 <tr>
 <td>Project spaces</td>
-<td><code>spaces</code>, <code>space_*</code> (people, work types, statuses, boards, filters), <code>tickets</code>, <code>ticket_*</code> (comments, files, history, watchers)</td>
+<td><code>spaces</code>, <code>space_*</code> (people, work types, statuses, boards, filters, sprints), <code>tickets</code>, <code>ticket_*</code> (comments, files, history, watchers)</td>
 </tr>
 <tr>
 <td>Performance (Pulse)</td>
@@ -4917,7 +4917,7 @@ for automation. See ADR-016 in the backend's <code>docs/design/09-decision-recor
 <td>Project spaces</td>
 <td><code>spaces</code></td>
 <td><code>spaces</code></td>
-<td>Boards and tickets for a project's team. Roles come from the allocation; outsiders, HR included, get "not found". Off until <code>SPACES_FOR</code> is set</td>
+<td>Boards, sprints, reports and tickets for a project's team, one space for each project. Changes arrive live (server-sent events from <code>space_live.py</code>). Roles come from the allocation; outsiders, HR included, get "not found". Off until <code>SPACES_FOR</code> is set</td>
 </tr>
 <tr>
 <td>Learning</td>

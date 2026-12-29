@@ -303,7 +303,7 @@ export function describeOAuthError(code: string, maskedEmail?: string | null): s
       return `${account} isn't a company address. Choose your company Google account.`;
     }
   }
-  return oauthErrorMessages[code] ?? "An unknown error occurred.";
+  return oauthErrorMessages[code] ?? "The sign-in didn't work. Please try again. If it happens again, contact HR.";
 }
 
 /** Human-readable messages for OAuth error query params */

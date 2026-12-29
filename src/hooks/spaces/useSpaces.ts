@@ -21,6 +21,13 @@ export function useSpacesShown(): boolean {
   return list.data?.enabled ?? false;
 }
 
+/** The space of a project, or the offer to create it. Both undefined for someone who can do neither. */
+export function useProjectSpace(projectCode: string) {
+  const { data } = useSpaceList();
+  const ofProject = (one: { project_code: string }) => one.project_code === projectCode;
+  return { space: data?.spaces.find(ofProject), choice: data?.can_create.find(ofProject) };
+}
+
 export function useSpace(key: string) {
   return useQuery({ queryKey: SPACE_QUERY_KEYS.space(key), queryFn: async () => (await spaceService.get(key)).data });
 }
@@ -46,6 +53,8 @@ export function useChangeSpace() {
       client.setQueryData(SPACE_QUERY_KEYS.space(space.key), space);
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.boards(space.key) });
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.searches(space.key) });
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.backlogs(space.key) });
+      void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.reports(space.key) });
       void client.invalidateQueries({ queryKey: SPACE_QUERY_KEYS.list });
     },
     onError: (error) => showErrorToast(toUserFriendlyApiErrorMessage(error, SPACES_COPY.failed)),

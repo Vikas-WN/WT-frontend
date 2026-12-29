@@ -15,13 +15,13 @@ const PRIORITY: Record<TicketPriority, { icon: LucideIcon; className: string }> 
 };
 const TONE: Record<StatusCategory, Parameters<typeof filledBadgeClass>[0]> = { TODO: "neutral", DOING: "info", DONE: "success" };
 
-/** The arrow says how urgent; the short name stands beside it, so colour is never the only sign. */
-export function PriorityMark({ priority, symbol, long = false }: { symbol?: string; priority: TicketPriority; long?: boolean }) {
+/** The arrow says how urgent, so colour is never the only sign. `bare`: without the short name, where there is little room. */
+export function PriorityMark({ priority, symbol, long = false, bare = false }: { symbol?: string; priority: TicketPriority; long?: boolean; bare?: boolean }) {
   const { icon: Icon, className } = PRIORITY[priority];
   return (
-    <span title={PRIORITY_LABEL[priority]} className="inline-flex shrink-0 items-center gap-1 font-medium text-wt-text" style={{ fontSize: long ? "0.875rem" : "0.75rem" }}>
+    <span title={PRIORITY_LABEL[priority]} className={cn("inline-flex shrink-0 items-center gap-1 text-wt-text", long ? "text-sm" : "text-xs")}>
       {symbol ? <SpaceIcon value={symbol} /> : <Icon aria-hidden className={cn("size-4", className)} />}
-      {long ? PRIORITY_LABEL[priority] : priority}
+      {bare ? <span className="sr-only">{PRIORITY_LABEL[priority]}</span> : long ? PRIORITY_LABEL[priority] : priority}
     </span>
   );
 }

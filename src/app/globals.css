@@ -107,11 +107,16 @@
   --color-background: var(--background);
   --color-wt-surface-raised: var(--wt-surface-raised);
   --color-wt-navy: var(--wt-navy);
+  --color-wt-login-card: #16213d;
+  --color-wt-mark-light: var(--wt-mark-light);
+  --color-wt-mark-mid: var(--wt-mark-mid);
   --color-wt-brand-text: var(--wt-brand-text);
   --color-wt-success: var(--wt-success);
   --color-wt-success-soft: var(--wt-success-soft);
   --color-wt-success-line: var(--wt-success-line);
   --color-wt-success-solid: var(--wt-success-solid);
+  --color-wt-chart-1: var(--wt-chart-1);
+  --color-wt-chart-2: var(--wt-chart-2);
   --color-wt-warning: var(--wt-warning);
   --color-wt-warning-soft: var(--wt-warning-soft);
   --color-wt-warning-line: var(--wt-warning-line);

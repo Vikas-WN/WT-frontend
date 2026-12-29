@@ -11,6 +11,16 @@ export function clampCropOffset(offset: number, displaySize: number, circle: num
   return Math.min(Math.max(offset, -limit), limit);
 }
 
+/** The zoom at which all of the picture, corners included, fits in the circle. At zoom 1 its short side fills the circle. */
+export function wholeImageZoom(width: number, height: number): number {
+  return Math.min(width, height) / Math.hypot(width, height);
+}
+
+/** How a logo is first shown: a wide or tall one whole, a nearly square one filling the circle. */
+export function firstLogoZoom(width: number, height: number): number {
+  return Math.max(width, height) / Math.min(width, height) > 1.25 ? wholeImageZoom(width, height) : 1;
+}
+
 /** Map the picture's position in the viewport back to a square of the original image. */
 export function cropSquareFor(input: {
   naturalWidth: number;

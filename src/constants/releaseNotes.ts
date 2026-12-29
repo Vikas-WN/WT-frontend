@@ -34,6 +34,48 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: "2026-12-29-03",
+    releasedOn: "2026-12-29",
+    title: "Spaces: sprints, reports and live boards",
+    highlights: [
+      {
+        area: "Spaces",
+        title: "Plan in sprints",
+        description: "The new Backlog holds everything that isn't planned yet. Drag tickets into a sprint, start it, and end it when the time is up. Tickets can have an estimate in points.",
+      },
+      {
+        area: "Spaces",
+        title: "Reports that build themselves",
+        description: "See what is left in the sprint day by day, how much each sprint finished, how long tickets usually take, and who has how much open.",
+      },
+      {
+        area: "Spaces",
+        title: "Boards move while you watch",
+        description: "When a colleague moves or changes a ticket, you see it within moments, without reloading. The faces at the top show who is here now.",
+      },
+      {
+        area: "Spaces",
+        title: "Files by drag and drop",
+        description: "Drop pictures, PDFs, text files and videos on a ticket. You see the progress, and a clear reason if a file can't be added.",
+      },
+      {
+        area: "Spaces",
+        title: "A round logo for your space",
+        description: "Administrators of a space select the pencil on its logo, place the picture in the circle and save.",
+      },
+      {
+        area: "Allocations",
+        title: "From a project to its space",
+        description: "My allocations and the project's page now link to the space. If a project has none yet, its manager can create it there.",
+      },
+      {
+        area: "Sign-in",
+        title: "A new sign-in page",
+        description: "It looks better on a computer and a phone. You sign in with Google as before.",
+      },
+    ],
+  },
+  {
     id: "2026-12-29-02",
     releasedOn: "2026-12-29",
     title: "Change your picture in one click",

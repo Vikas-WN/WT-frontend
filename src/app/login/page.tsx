@@ -26,16 +26,16 @@ export default function LoginPage() {
         reason={login.sessionLogoutReason ?? "server"}
         onConfirm={login.dismissSessionLogoutDialog}
       />
-      <h1 className="text-2xl font-semibold tracking-[-0.015em]">{COPY.title}</h1>
-      <p className="mt-1 text-base text-wt-text-muted">{COPY.description}</p>
+      <h1 className="text-3xl font-semibold tracking-[-0.02em] text-balance">{COPY.title}</h1>
+      <p className="mt-2 text-base text-wt-text-muted text-pretty">{COPY.description}</p>
       {login.error ? (
         <p role="alert" className="mt-5 rounded-lg border border-wt-danger-line bg-wt-danger-soft px-3 py-2.5 text-sm text-wt-danger">{login.error}</p>
       ) : null}
-      <Button id="google-signin-btn" type="button" variant="outline" onClick={login.signIn} disabled={login.googleLoading} className="mt-6 h-11 w-full gap-2.5 text-base">
-        {login.googleLoading ? <span className="wt-loader wt-loader--sm" aria-hidden /> : <GoogleIcon size={18} />}
+      <Button id="google-signin-btn" type="button" variant="brand" onClick={login.signIn} disabled={login.googleLoading} className="mt-8 h-12 w-full gap-3 rounded-xl text-base">
+        {login.googleLoading ? <span className="wt-loader wt-loader--sm" aria-hidden /> : <span className="grid size-7 place-items-center rounded-full bg-white"><GoogleIcon size={18} /></span>}
         {login.googleLoading ? COPY.redirecting : COPY.google}
       </Button>
-      <p className="mt-4 text-sm text-wt-text-muted">
+      <p className="mt-6 border-t border-wt-border pt-6 text-sm text-wt-text-muted">
         {COPY.helpBefore} <span className="font-medium text-wt-text">{COPY.domain}</span> {COPY.helpAfter}
       </p>
     </LoginShell>

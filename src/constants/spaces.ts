@@ -1,15 +1,21 @@
-import type { BoardLanes, SpaceRole, StatusCategory, TicketFilter, TicketPriority, WorkLevel } from "@/types/space";
+import type { BoardLanes, SpaceRole, SprintState, StatusCategory, TicketFilter, TicketPriority, WorkLevel } from "@/types/space";
 
 export const SPACE_LIST_SIZE = 25;
 export const SPACE_EPICS_SIZE = 100;
 export const SPACE_FILE_TIMEOUT_MS = 120_000;
-/** A colleague's changes show up after this long, or at once when you come back to the page. */
+/** Without the live connection, a colleague's changes show up after this long, or when you come back to the page. */
 export const BOARD_REFRESH_MS = 45_000;
+/** How long the live connection stays while the page is out of sight. */
+export const SPACES_LIVE_LEAVE_MS = 60_000;
+export const SPACE_LOGO_TYPES = "image/png,image/jpeg,image/webp";
+export const SPACE_REPORT_FRESH_MS = 60_000;
+export const SPRINT_DAYS = 14;
+export const SPRINT_LIMITS = { name: 60, goal: 500, days: 60 } as const;
+export const MAX_ESTIMATE = 999;
 /** Whether spaces are on for me changes rarely. */
 export const SPACES_FRESH_MS = 5 * 60_000;
 export const TICKET_LIMITS = { title: 200, description: 20_000, comment: 10_000, nearLimit: 500, files: 20 } as const;
 export const SPACE_LIMITS = { name: 120, description: 500, rowName: 40, boardName: 60 } as const;
-export const TICKET_FILE_ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log,.json,.mp4,.webm,.mov";
 
 export const SPACE_QUERY_KEYS = {
   all: ["spaces"] as const,
@@ -19,6 +25,12 @@ export const SPACE_QUERY_KEYS = {
   cards: (key: string, board: number, filter: TicketFilter) => ["spaces", "cards", key, board, filter] as const,
   search: (key: string, filter: TicketFilter, page: number) => ["spaces", "search", key, filter, page] as const,
   searches: (key: string) => ["spaces", "search", key] as const,
+  backlogs: (key: string) => ["spaces", "backlog", key] as const,
+  backlog: (key: string, filter: TicketFilter) => ["spaces", "backlog", key, filter] as const,
+  reports: (key: string) => ["spaces", "report", key] as const,
+  report: (key: string) => ["spaces", "report", key, "space"] as const,
+  sprintReport: (key: string, sprint: number) => ["spaces", "report", key, sprint] as const,
+  people: (key: string, q: string) => ["spaces", "people", key, q] as const,
   epics: (key: string) => ["spaces", "search", key, "epics"] as const,
   tickets: (key: string) => ["spaces", "ticket", key] as const,
   ticket: (key: string, number: number) => ["spaces", "ticket", key, number] as const,
@@ -49,10 +61,17 @@ export const DUE_OPTIONS: { value: TicketFilter["due"]; label: string }[] = [
   { value: "week", label: "Due within 7 days" },
 ];
 
-export type SpaceView = "board" | "list" | "people" | "settings";
+export const SPRINT_OPTIONS: { value: TicketFilter["sprint"]; label: string }[] = [
+  { value: "active", label: "In a running sprint" },
+  { value: "none", label: "In no open sprint" },
+];
+
+export type SpaceView = "board" | "backlog" | "list" | "reports" | "people" | "settings";
 export const SPACE_VIEWS: { value: SpaceView; label: string; adminOnly?: boolean }[] = [
   { value: "board", label: "Board" },
+  { value: "backlog", label: "Backlog" },
   { value: "list", label: "List" },
+  { value: "reports", label: "Reports" },
   { value: "people", label: "People" },
   { value: "settings", label: "Settings", adminOnly: true },
 ];
@@ -61,7 +80,11 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export const SPACES_COPY = {
   title: "Spaces",
-  description: "Project teams and WebTrak administrators can access these boards and tickets.",
+  description: "Boards, tickets and sprints, one space for each project.",
+  find: "Find a space",
+  noneFound: "No space with this name",
+  openLabel: "Open",
+  mineLabel: "Yours",
   create: "Create space",
   loadFailed: "Spaces couldn't be loaded",
   retry: "Try again",
@@ -82,6 +105,7 @@ export const SPACES_COPY = {
   keyHint: (key: string) => `Every ticket's name starts with it: ${key || "KEY"}-1. It can't change after the first ticket.`,
   keyWrong: "2 to 10 letters and numbers, starting with a letter.",
   about: "What is it for?",
+  administers: "Administrator",
   failed: "That didn't work. Please try again.",
 } as const;
 
@@ -104,7 +128,155 @@ export const SPACE_COPY = {
   noTicketsHint: "Write down the first thing that has to be done.",
   noColumns: "This board has no columns with a status",
   count: (count: number) => plural(count, "ticket", "tickets"),
+  live: "Live: changes of others show up by themselves",
+  viewers: (count: number) => (count === 1 ? "Only you are here now" : `${count} people are here now`),
+  assigned: (name: string) => `Tickets of ${name}`,
 } as const;
+
+export const PICKER_COPY = {
+  search: "Search by name",
+  nobody: "Nobody",
+  me: "Me",
+  none: "Nobody found",
+  morePeople: (total: number) => `Type a name to find any of the ${total} people.`,
+  pick: (label: string, name: string) => `${label}: ${name}`,
+} as const;
+
+export const QUICK_ADD_COPY = {
+  open: "Add a ticket",
+  label: "Title of the new ticket",
+  hint: "Type a title, then Enter",
+} as const;
+
+export const SPRINT_STATE: Record<SprintState, string> = { PLANNED: "Planned", ACTIVE: "Running", CLOSED: "Ended" };
+
+export const SPRINT_COPY = {
+  word: "Sprint",
+  field: "Sprint",
+  none: "Backlog",
+  backlog: "Backlog",
+  backlogHint: "Drag tickets into a sprint, the most important on top.",
+  estimate: "Estimate",
+  estimateHint: "Points: 0 to 999, in steps of 0.5.",
+  noEstimate: "No estimate",
+  points: (points: number) => `${points} ${points === 1 ? "point" : "points"}`,
+  progress: (done: number, total: number) => `${done} of ${total} finished`,
+  create: "Plan a sprint",
+  createHint: "Drag tickets into it, then start it.",
+  edit: "Edit the sprint",
+  editShort: "Edit",
+  remove: "Remove",
+  removeTitle: (name: string) => `Remove “${name}”?`,
+  removeHint: "Its tickets go back to the backlog.",
+  start: "Start sprint",
+  startTitle: (name: string) => `Start “${name}”`,
+  startHint: "From now on the reports compare what gets done with what is in the sprint at this moment.",
+  startEmpty: "Put at least one ticket into it first.",
+  end: "End sprint",
+  endTitle: (name: string) => `End “${name}”`,
+  endDone: (done: number, total: number) => `${done} of ${plural(total, "ticket is", "tickets are")} finished.`,
+  endRest: "Unfinished tickets go to",
+  name: "Name",
+  goal: "Goal",
+  goalHint: "What should be reached? Optional.",
+  from: "First day",
+  to: "Last day",
+  save: "Save",
+  saved: "Sprint saved.",
+  started: "The sprint is running.",
+  ended: "The sprint has ended. Its report is ready.",
+  removed: "Sprint removed.",
+  tooLong: "A sprint lasts 2 to 60 days.",
+  daysLeft: (days: number) => (days < 0 ? `${plural(-days, "day", "days")} over` : days === 0 ? "Last day" : `${plural(days, "day", "days")} left`),
+  actions: (name: string) => `More for ${name}`,
+  empty: "Drag tickets here",
+  emptyBacklog: "The backlog is empty. Add a ticket, or enjoy the moment.",
+  more: (shown: number, total: number) => `The first ${shown} of ${total}. Use a filter or the list to see the others.`,
+  moveTicket: (name: string) => `Move ${name}`,
+  moveTo: "Move to",
+  toTop: "To the top",
+  toBottom: "To the bottom",
+  moved: (name: string, to: string) => `${name} is now in ${to}.`,
+  collapse: (name: string) => `Show or hide ${name}`,
+  failed: "The ticket couldn't be moved",
+} as const;
+
+export const REPORT_COPY = {
+  loadFailed: "The reports couldn't be loaded",
+  measure: "Count by",
+  tickets: "Tickets",
+  points: "Points",
+  open: "Open now",
+  finishedLately: "Finished in 4 weeks",
+  usual: "Usual time to finish",
+  usualHint: "Half of the tickets of the last 12 weeks were finished within this time after they were created.",
+  most: "Nearly always within",
+  mostHint: "85 of 100 tickets were finished within this time.",
+  days: (days: number) => plural(Math.round(days * 10) / 10, "day", "days"),
+  underADay: "Under a day",
+  nothing: "–",
+  burndown: "Sprint, day by day",
+  burndownHint: "What was left at the end of each day, beside a steady pace over the working days.",
+  noSprint: "No sprint has started yet",
+  noSprintHint: "Plan one in the backlog. Its report builds itself from the first day.",
+  toBacklog: "Open the backlog",
+  left: "Left",
+  steady: "Steady pace",
+  committed: "Planned",
+  added: "Added",
+  removed: "Taken out",
+  done: "Finished",
+  results: "Sprint after sprint",
+  resultsHint: "How much was planned at the start, and how much was finished.",
+  noResults: "Shows up once the first sprint has ended.",
+  flow: "New and finished",
+  flowHint: "Tickets per week, for the last 12 weeks.",
+  created: "New",
+  finished: "Finished",
+  weekOf: (day: string) => `Week of ${day}`,
+  statuses: "Where open work is",
+  people: "Who has how much",
+  peopleHint: "Open tickets per person.",
+  epics: "Epics",
+  noEpics: "No open epics.",
+  noOpen: "No open tickets.",
+  nobody: "Nobody",
+  table: "Show as a table",
+  day: "Day",
+  week: "Week",
+  sprint: "Sprint",
+  chart: (title: string) => `${title}. The same numbers are in the table below it.`,
+  progress: (done: number, total: number) => `${done} of ${total}`,
+} as const;
+
+export type ReportMeasure = "tickets" | "points";
+export const REPORT_MEASURES: { value: ReportMeasure; label: string }[] = [
+  { value: "tickets", label: REPORT_COPY.tickets },
+  { value: "points", label: REPORT_COPY.points },
+];
+/** The flow chart reaches back this many weeks for the "lately" figure. */
+export const REPORT_LATELY_WEEKS = 4;
+
+export const PROJECT_SPACE_COPY = {
+  title: "Space",
+  open: "Open the space",
+  openOf: (project: string) => `Open the space of ${project}`,
+  createOf: (project: string) => `Create a space for ${project}`,
+  create: "Create its space",
+  none: "This project has no space yet.",
+  noneHint: "Boards, tickets and sprints for the project's team.",
+} as const;
+
+export const SPACE_LOGO_COPY = {
+  change: "Change the logo",
+  choose: "Choose a picture",
+  remove: "Remove the logo",
+  crop: "Place your logo in the circle",
+  saved: "Logo saved.",
+  removed: "Logo removed.",
+} as const;
+
+export const SYMBOL_COPY = { auto: "Auto", search: "Search icons", none: "No matching icons", useAuto: "Use the automatic icon" } as const;
 
 export const FILTER_COPY = {
   button: "Filter",
@@ -116,6 +288,8 @@ export const FILTER_COPY = {
   statuses: "Status",
   epics: "Epic",
   due: "Due",
+  sprint: "Sprint",
+  findPerson: "Find someone",
   clear: "Clear all",
   saved: "Saved filters",
   none: "No saved filters yet",
@@ -148,6 +322,7 @@ export const BOARD_COPY = {
   unassigned: "Nobody",
   noEpic: "No epic",
   overdue: "Overdue",
+  estimate: (points: number) => `Estimate: ${points}`,
   due: (date: string) => `Due ${date}`,
   subtasks: (done: number, all: number) => `${done} of ${all} subtasks finished`,
   comments: (count: number) => plural(count, "comment", "comments"),
@@ -196,7 +371,11 @@ export const TICKET_COPY = {
   none: "None.",
   files: "Files",
   addFile: "Add files",
-  noFiles: "No files yet. Pictures, recordings, PDFs and text files up to 10 MB, videos up to 25 MB.",
+  dropFiles: "Drop files here, or choose them",
+  fileRules: "Pictures, PDFs and text files up to 10 MB, videos up to 25 MB.",
+  sending: "Uploading…",
+  tooManyFiles: (most: number) => `A ticket can hold up to ${most} files.`,
+  details: "Details",
   removeFile: (name: string) => `Remove ${name}`,
   removeFileTitle: "Remove this file?",
   removeFileHint: "It is deleted for everyone and can't be brought back.",
@@ -210,11 +389,20 @@ export const TICKET_COPY = {
   removeComment: "Delete this comment?",
   removeCommentHint: "It can't be brought back.",
   history: "History",
+  activity: "Comments and history",
+  more: "More",
   loadFailed: "This ticket can't be opened",
   loadFailedHint: "It may not exist, or you're not in its space.",
   failed: "That couldn't be saved",
   updated: (when: string) => `Changed ${when}`,
   createdAt: (when: string) => `Created ${when}`,
+} as const;
+
+/** Why a file can't be added to a ticket. */
+export const TICKET_FILE_PROBLEM = {
+  type: (name: string) => `${name} can't be added. ${TICKET_COPY.fileRules}`,
+  empty: (name: string) => `${name} is empty.`,
+  size: (name: string, most: number) => `${name} is larger than ${most} MB.`,
 } as const;
 
 /** A line of the history: what someone did. */
@@ -227,6 +415,8 @@ export const TICKET_CHANGE: Record<string, (before: string | null, after: string
   assignee: (before, after) => (after ? `gave it to ${after}` : `took it from ${before}`),
   work_type: (before, after) => `changed the work type from ${before} to ${after}`,
   parent: (before, after) => (after ? `put it under ${after}` : `took it out of ${before}`),
+  sprint: (before, after) => (after ? `moved it to ${after}` : `moved it from ${before} to the backlog`),
+  estimate: (before, after) => (after ? `estimated it at ${after}` : `removed the estimate ${before}`),
   start_date: (_, after) => (after ? `set the start date to ${after}` : "removed the start date"),
   due_date: (_, after) => (after ? `set the due date to ${after}` : "removed the due date"),
   file_added: (_, after) => `added the file ${after}`,
@@ -259,6 +449,9 @@ export const SPACE_SETTINGS_COPY = {
   statusesHint: "The steps of your work, in order. The kind tells WebTrak when a ticket counts as finished.",
   addStatus: "Add a status",
   kind: "Kind",
+  priorities: "Priority symbols",
+  prioritiesHint: "What stands beside each priority. Auto shows the usual arrow.",
+  iconFor: (priority: string) => `Symbol for ${priority}`,
   restrict: "Only allow the moves I choose",
   restrictHint: "Off: a ticket can go from any status to any other.",
   movesFrom: "From",
@@ -283,6 +476,9 @@ export const SPACE_SETTINGS_COPY = {
   shows: "Only show",
   showsHint: "Leave everything unticked to show all tickets.",
   notShown: (names: string) => `Not on this board: ${names}`,
+  parts: "Parts of the settings",
+  general: "General",
+  workflow: "Workflow",
   up: (name: string) => `Move ${name} up`,
   down: (name: string) => `Move ${name} down`,
   remove: (name: string) => `Remove ${name}`,
@@ -291,3 +487,9 @@ export const SPACE_SETTINGS_COPY = {
   saved: "Saved.",
   newRow: "the new one",
 } as const;
+
+export const SPACE_SETTINGS_PARTS = [
+  { value: "general", label: SPACE_SETTINGS_COPY.general },
+  { value: "workflow", label: SPACE_SETTINGS_COPY.workflow },
+  { value: "boards", label: SPACE_SETTINGS_COPY.boards },
+];
